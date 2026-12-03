@@ -401,6 +401,7 @@ select.catux-enhanced{display:none!important}
   <div class="v2-options" role="group" aria-label="預覽模式">
    <button type="button" data-v2-view="design">設計圖</button>
    <button type="button" data-v2-view="3d">3D 預覽</button>
+   <button type="button" data-v2-view="base">比較空白底材</button>
   </div>
   <div class="v2-options" role="group" aria-label="預覽哪一耳">
    <button type="button" data-v2-ear="both">雙耳</button><button type="button" data-v2-ear="L">左耳</button>
@@ -408,6 +409,7 @@ select.catux-enhanced{display:none!important}
    <button type="button" id="v2ResetOrbit" hidden>回正</button>
   </div>
   <div class="v2-options" id="v55LinkControls" hidden><button type="button" id="v55Link" aria-pressed="true">同步旋轉</button><button type="button" id="v55Separate" aria-pressed="false">獨立旋轉</button><button type="button" id="v55ActiveL" hidden>操作左耳</button><button type="button" id="v55ActiveR" hidden>操作右耳</button></div><div class="v2-art" id="v2DialogArt"></div><div class="v55-pair-labels" id="v55PairLabels" hidden><span>左耳</span><span>右耳</span></div><div id="v55ColorRefs" class="v55-colorrefs" hidden></div><p class="v2-note" id="v55Size">貓頭約 10.34 × 10.13 mm（寬 × 高，CAT6 模型參考；非螢幕 1:1 比例）。</p>
+  <p class="v2-note" id="v55BaseNote" hidden>同步轉動兩隻空白貓，比較同一角度的底材顏色。這裡的比較不會套用到作品。</p>
   <p id="v2OrbitStatus" role="status"></p>
   <p class="v2-note">實際手工上色、材質與螢幕顏色可能略有差異。</p>
  </div>
@@ -896,6 +898,13 @@ function designArtwork(ear,compact=false){
  return svg;
 }
 function previewArtwork55(ear){return withState(previewEarState(ear),()=>({svg:paintCat('face',0,{texture:true}),color:colAt(0)}))}
+const blankBaseSamples55=[
+ {label:'實拍校準',color:'#DFCAB8'},
+ {label:'偏亮備選',color:'#E9D9C8'}
+];
+function blankBaseArtwork55({color}){
+ return {color,svg:`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><rect width="512" height="512" fill="${color}"/></svg>`};
+}
 function openProductPreview(initial){
  const dialog=$('v2Dialog');
  if(drawPointer!==null||dialog.open)return;
@@ -908,35 +917,54 @@ function openProductPreview(initial){
   if(ear==='both'){const wrap=document.createElement('div');wrap.className='v55-design-pair';for(const side of ['L','R']){const div=document.createElement('div');div.innerHTML=svgCopy42(designArtwork(side),'editorDesign'+side);wrap.append(div)}artwork.replaceChildren(wrap)}
   else artwork.innerHTML=svgCopy42(designArtwork(ear),'editorDesign');
  }
- function showUnavailable(){if(mode!=='3d'||!dialog.open)return;mode='design';show2D();updateSelection();status.textContent='目前無法開啟 3D，已切回設計圖。'}
+ function showUnavailable(){if(mode==='design'||!dialog.open)return;mode='design';show2D();updateSelection();status.textContent='目前無法開啟 3D，已切回設計圖。'}
  function updateSelection(){
   for(const button of dialog.querySelectorAll('[data-v2-view]'))button.setAttribute('aria-pressed',String(button.dataset.v2View===mode));
-  for(const button of dialog.querySelectorAll('[data-v2-ear]'))button.setAttribute('aria-pressed',String(button.dataset.v2Ear===ear));
-  dialog.classList.toggle('v55-pair-mode',ear==='both');
-  controls.hidden=mode!=='3d'||ear!=='both';labels.hidden=ear!=='both';
+  const compareBase=mode==='base',paired=compareBase||ear==='both';
+  for(const button of dialog.querySelectorAll('[data-v2-ear]')){
+   button.hidden=compareBase;
+   button.setAttribute('aria-pressed',String(button.dataset.v2Ear===ear));
+  }
+  dialog.classList.toggle('v55-pair-mode',paired);
+  controls.hidden=mode!=='3d'||!paired;labels.hidden=!paired;
+  const pairNames=compareBase?blankBaseSamples55.map(sample=>`${sample.label} ${sample.color}`):['左耳','右耳'];
+  [...labels.children].forEach((label,index)=>{label.textContent=pairNames[index]});
+  $('v55BaseNote').hidden=!compareBase;
   const refs=$('v55ColorRefs');refs.hidden=mode!=='3d';refs.replaceChildren();if(mode==='3d'){const label=document.createElement('span');label.textContent='2D 底色色票參考';refs.append(label);for(const side of ear==='both'?['L','R']:[ear]){const p=withState(previewEarState(side),()=>colorData(state.cols[0])),row=document.createElement('span'),chip=document.createElement('i');chip.style.background=p.hex;row.append(chip,document.createTextNode((side==='L'?'左耳':'右耳')+' · '+p.name));refs.append(row)}}
   link.setAttribute('aria-pressed',String(linked));separate.setAttribute('aria-pressed',String(!linked));
   $('v55ActiveL').hidden=$('v55ActiveR').hidden=linked;
  }
  async function show3D(){
-  const id=++request;
-  if(!canvas){canvas=document.createElement('canvas');canvas.tabIndex=0;canvas.setAttribute('aria-label','3D 耳環。方向鍵旋轉，加號或減號縮放，Home 回正。');artwork.replaceChildren(canvas)}
+  const id=++request,compareBase=mode==='base';
+  if(!canvas){canvas=document.createElement('canvas');canvas.tabIndex=0;artwork.replaceChildren(canvas)}
+  canvas.setAttribute('aria-label',compareBase?'空白底材比較。方向鍵同步旋轉，加號或減號縮放，Home 回正。':'3D 耳環。方向鍵旋轉，加號或減號縮放，Home 回正。');
   canvas.hidden=true;reset.hidden=true;status.textContent='載入 3D 預覽…';
   try{
    const {createPreview}=await import('./cat-preview-3d.js');if(id!==request||!dialog.open)return;
    preview??=createPreview(canvas,showUnavailable);
-   await preview.setArtworks((ear==='both'?['L','R']:[ear]).map(previewArtwork55));
+   const artworks=compareBase?blankBaseSamples55.map(blankBaseArtwork55):(ear==='both'?['L','R']:[ear]).map(previewArtwork55);
+   await preview.setArtworks(artworks);
    if(id!==request||!dialog.open)return;
-   preview.setLinked(linked);canvas.hidden=false;reset.hidden=false;
-   status.textContent=ear==='both'?(linked?'同步旋轉兩耳 · 雙指或滾輪縮放':'拖曳左／右側獨立旋轉；鍵盤可先選操作耳'):'拖曳旋轉 · 雙指或滾輪縮放';
+   preview.setLinked(compareBase||linked);canvas.hidden=false;reset.hidden=false;
+   status.textContent=compareBase?'拖曳任一隻空白貓即可同步旋轉。':ear==='both'?(linked?'同步旋轉兩耳 · 雙指或滾輪縮放':'拖曳左／右側獨立旋轉；鍵盤可先選操作耳'):'拖曳旋轉 · 雙指或滾輪縮放';
   }catch(_){if(id===request)showUnavailable()}
  }
- function setArt(){updateSelection();status.textContent='';if(mode==='3d')void show3D();else show2D()}
+ function setArt(){updateSelection();status.textContent='';if(mode==='design')show2D();else void show3D()}
  function setLinked(yes){linked=yes;preview?.setLinked(yes);updateSelection();status.textContent=yes?'同步旋轉兩耳 · 雙指或滾輪縮放':'拖曳左／右側獨立旋轉；鍵盤可先選操作耳'}
  reset.onclick=()=>preview?.reset();link.onclick=()=>setLinked(true);separate.onclick=()=>setLinked(false);
  $('v55ActiveL').onclick=()=>{preview?.setActive(0);canvas?.focus()};$('v55ActiveR').onclick=()=>{preview?.setActive(1);canvas?.focus()};
- dialog.onclick=event=>{const button=event.target.closest('button'),view=button?.dataset.v2View,side=button?.dataset.v2Ear;if(view&&view!==mode){mode=view;if(mode==='3d'&&ear!=='both')ear='both';setArt()}if(side&&side!==ear){ear=side;setArt()}};
- dialog.addEventListener('close',()=>{clear3D();artwork.replaceChildren();status.textContent='';controls.hidden=labels.hidden=$('v55ColorRefs').hidden=true},{once:true});
+ dialog.onclick=event=>{
+  const button=event.target.closest('button'),view=button?.dataset.v2View,side=button?.dataset.v2Ear;
+  if(view&&view!==mode){
+   const wasComparing=mode==='base';
+   if(wasComparing||view==='base')clear3D();
+   mode=view;
+   if(mode==='3d'&&!wasComparing)ear='both';
+   setArt();
+  }
+  if(mode!=='base'&&side&&side!==ear){ear=side;setArt()}
+ };
+ dialog.addEventListener('close',()=>{clear3D();artwork.replaceChildren();status.textContent='';controls.hidden=labels.hidden=$('v55ColorRefs').hidden=$('v55BaseNote').hidden=true},{once:true});
  dialog.showModal();setArt();
 }
 
