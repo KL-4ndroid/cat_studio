@@ -319,10 +319,36 @@ select.catux-enhanced{display:none!important}
 #creativePhotoCanvas{display:block;width:100%;max-width:420px;height:auto;max-height:320px;object-fit:contain;background:#eeeae1;border-radius:12px;cursor:crosshair;touch-action:pan-y}#creativePhotoTools[hidden],#curatedPresets[hidden]{display:none!important}.creative-match{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #e6e7e0}.creative-chip{width:23px;height:23px;border:1px solid #c9c9c1;border-radius:50%;flex:none}.creative-match button{min-height:38px}.creative-match span{font-size:12px}.creative-match strong{font-size:12px;flex:1;min-width:90px}.curated-preset svg{height:72px}.curated-swatch{display:inline-block;width:13px;height:13px;border:1px solid #ccc;border-radius:50%;margin:2px} 
 #v55ColorRefs[hidden],#v55LinkControls[hidden],#v55PairLabels[hidden],#v55ActiveL[hidden],#v55ActiveR[hidden]{display:none!important}.v55-pair-labels{display:flex;justify-content:space-around;font-size:12px;color:#52685c;margin:4px 0}.v55-design-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center}.v55-design-pair svg{width:100%;height:auto;max-height:240px}.v55-pair-mode canvas{height:min(43dvh,300px)!important}.v55-pair-mode .v55-design-pair{min-height:150px}#v55LinkControls{flex-wrap:wrap}.v55-colorrefs{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:11px;color:#52685c}.v55-colorrefs span{display:inline-flex;align-items:center;gap:5px}.v55-colorrefs i{width:15px;height:15px;border-radius:50%;border:1px solid #c6c6bd}
 .v55-finish-design{background:#f8f6ef;border-radius:13px;padding:clamp(16px,4vw,32px) clamp(12px,4vw,36px);text-align:center}.v55-finish-brand,.v55-finish-caption{font-family:Georgia,serif;letter-spacing:.18em;color:#829187;font-size:clamp(9px,1.5vw,13px)}.v55-finish-brand{display:flex;align-items:center;justify-content:center;gap:12px}.v55-finish-brand::before,.v55-finish-brand::after{content:"";width:clamp(18px,12vw,82px);height:1px;background:#d9d4c8}.v55-finish-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,4vw,32px);max-width:600px;margin:clamp(16px,4vw,32px) auto 22px}.v55-finish-pair figure{margin:0;min-width:0}.v55-finish-pair svg{width:100%;max-width:220px;height:auto;margin:0 auto}.v55-finish-pair figcaption{font-size:clamp(12px,2vw,15px);color:#61776a;margin-top:8px}.v55-finish-caption{letter-spacing:.12em;line-height:1.5}.v55-finish-caption::after{content:"";display:block;margin:8px auto 0;width:64px;height:1px;background:#d9d4c8}
+.cat-photo-nav{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:6px 11px;border:1px solid #d9ddd1;border-radius:12px;background:#fffdfa;color:#364a40;font-size:13px;font-weight:650;line-height:1.3;text-decoration:none;white-space:nowrap}
+.cat-photo-nav:hover{background:#eef3eb}
+.cat-photo-nav:focus-visible,#cat-color-photos:focus-visible,#v42Editor:focus-visible{outline:2px solid #5b7b67;outline-offset:3px}
+.cat-photo-gallery{max-width:1080px;margin:clamp(20px,5vw,54px) auto;padding:clamp(15px,4vw,34px);border:1px solid #e3e2d8;border-radius:22px;background:#fffdfa;color:#303d36;scroll-margin-top:14px}
+.cat-photo-gallery h2{margin:0 0 8px;font-size:clamp(23px,4vw,33px);line-height:1.24;letter-spacing:-.03em}
+.cat-photo-gallery h3{margin:26px 0 12px;font-size:17px}
+.cat-photo-gallery p{margin:0 0 16px;color:#536457;font-size:14px;line-height:1.6}
+.cat-photo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.cat-photo-card{min-width:0;margin:0;overflow:hidden;border:1px solid #e7e4dc;border-radius:13px;background:#f7f5ee;color:#36463d}
+.cat-photo-card img{display:block;width:100%;height:auto;background:#eeeae1}
+.cat-photo-card figcaption{padding:10px 12px;font-size:14px;line-height:1.45}
+.cat-photo-card dl{display:grid;gap:6px;margin:0}
+.cat-photo-card dl div{display:flex;align-items:baseline;justify-content:space-between;gap:4px 10px;flex-wrap:wrap}
+.cat-photo-card dt{font-weight:700}
+.cat-photo-card dd{margin:0;color:#536457;font-variant-numeric:tabular-nums}
+.cat-photo-gallery .cat-photo-note{margin:14px 0 8px;font-size:12px}
+.cat-photo-gallery .cat-photo-grid--finished{max-width:720px}
+.cat-photo-grid--finished figcaption{text-align:center}
+.lab46-focus .cat-photo-gallery{display:none}
+@media(max-width:760px){
+ .cat-photo-gallery{margin:20px 0;padding:15px}
+ .cat-photo-grid{grid-template-columns:minmax(0,1fr)}
+ .cat-photo-grid.cat-photo-grid--finished{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ .cat-photo-grid--finished figcaption{padding:8px 3px;font-size:12px}
+ .cat-photo-nav{font-size:12px}
+}
 </style>
 </head>
 <body>
-<header class="site-header"><div class="brand">MILU BANBAN<small>麋鹿斑斑 · CAT COLOR STUDIO</small></div><div class="header-right"><div class="header-note">小小一隻，配成你喜歡的樣子。</div><button id="adminToggle" hidden type="button" class="top-admin" aria-pressed="false"><span>⚙</span> 管理員編輯</button></div></header>
+<header class="site-header"><div class="brand">MILU BANBAN<small>麋鹿斑斑 · CAT COLOR STUDIO</small></div><div class="header-right"><a id="catPhotoLink" class="cat-photo-nav" href="#cat-color-photos" hidden>看成品色號</a><div class="header-note">小小一隻，配成你喜歡的樣子。</div><button id="adminToggle" hidden type="button" class="top-admin" aria-pressed="false"><span>⚙</span> 管理員編輯</button></div></header>
 <div class="mobile-mini" id="mobileMini" aria-label="隨時更新的迷你預覽">
  <svg id="miniSvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 320" role="img" aria-label="目前的配色"></svg>
  <div class="mobile-mini-text"><b>你的貓咪耳環</b><span id="miniTitle">即時預覽</span></div>
@@ -355,7 +381,33 @@ select.catux-enhanced{display:none!important}
    </div>
    <div class="template-card"><div class="template-title"><div><b>實體顏料色票管理</b><p>以實際冷琺瑯試色校正客人看到的名稱與顏色，並填入工作室顏料編號（例如 571、508）。編號不會出現在客人配色介面，只隨已使用的顏色及製作規格匯出。未填編號的色票仍是待校正示意色。</p></div></div><div id="paletteEditor"></div><div class="template-row"><button id="addPalette" class="quiet-btn" type="button">新增工作室色票</button><button id="savePalette" class="action primary" type="button">套用色票</button><button id="resetPalette" class="quiet-btn" type="button">恢復初始色票</button></div><p class="storage-warning">可停用未持有的顏料；客人只可選擇啟用的色票。色票目前僅存於此瀏覽器；正式公開版需由伺服器發布。</p></div>
   </section>
-<section id="v42Editor"><div class="v42-editor-head"><button id="v42Back" class="quiet-btn">我的收藏冊</button><h2>我的貓咪</h2><button id="v42DoneTop" class="action primary">完成作品</button></div><div class="v42-workspace"><div class="v42-canvas"><div class="v42-canvas-toolbar"><div id="v42Mode" class="v42-mode"><button type="button" data-focus="same">一起設計</button><button type="button" data-focus="left" data-ear-thumb="L"><span class="v42-ear-thumb" aria-hidden="true"></span>左耳</button><button type="button" data-focus="right" data-ear-thumb="R"><span class="v42-ear-thumb" aria-hidden="true"></span>右耳</button></div><button type="button" class="quiet-btn" id="v2PreviewDesktop" aria-haspopup="dialog">預覽</button></div><div id="v42CanvasMount"></div><div class="v42-canvas-note" id="v42Hint">選個顏色，直接在貓咪上畫。</div><div id="v42HistoryMount"></div><div id="v42MobileTools"></div></div><div class="v42-controls"><div id="v42DesktopTools"><div id="v42ToolGroup"><div id="v42ToolsMount"></div><div id="v42SizeMount"></div><label class="v42-sym"><input id="v42Sym" type="checkbox"> 對稱畫筆（同一隻貓的左右鏡像）</label><h3>選一個喜歡的顏色</h3><div id="v42PaletteMount"></div></div></div><div class="v42-quick"><button class="quiet-btn" id="v42Base">以此色換底色</button><button class="quiet-btn" id="v42Random">✧ 靈感轉盤</button><button class="quiet-btn" id="v42Blank">重新從純色開始</button></div><details id="v42Patterns"><summary>換一種貓咪花色</summary><div id="v42PresetsMount"></div></details><details><summary>更多花紋與細節</summary><div id="v42AdvancedMount"></div><div id="v42ExtraMount"></div></details><div class="v42-mobile-dock"><div class="v42-actionbar"><button class="quiet-btn" id="v42SaveQuick">收藏作品</button><button class="action primary" id="v42Done">完成我的貓咪</button></div><div class="v42-status" id="v42Status"></div></div></div></div></section>
+<section id="v42Editor" tabindex="-1"><div class="v42-editor-head"><button id="v42Back" class="quiet-btn">我的收藏冊</button><h2>我的貓咪</h2><button id="v42DoneTop" class="action primary">完成作品</button></div><div class="v42-workspace"><div class="v42-canvas"><div class="v42-canvas-toolbar"><div id="v42Mode" class="v42-mode"><button type="button" data-focus="same">一起設計</button><button type="button" data-focus="left" data-ear-thumb="L"><span class="v42-ear-thumb" aria-hidden="true"></span>左耳</button><button type="button" data-focus="right" data-ear-thumb="R"><span class="v42-ear-thumb" aria-hidden="true"></span>右耳</button></div><button type="button" class="quiet-btn" id="v2PreviewDesktop" aria-haspopup="dialog">預覽</button></div><div id="v42CanvasMount"></div><div class="v42-canvas-note" id="v42Hint">選個顏色，直接在貓咪上畫。</div><div id="v42HistoryMount"></div><div id="v42MobileTools"></div></div><div class="v42-controls"><div id="v42DesktopTools"><div id="v42ToolGroup"><div id="v42ToolsMount"></div><div id="v42SizeMount"></div><label class="v42-sym"><input id="v42Sym" type="checkbox"> 對稱畫筆（同一隻貓的左右鏡像）</label><h3>選一個喜歡的顏色</h3><div id="v42PaletteMount"></div></div></div><div class="v42-quick"><button class="quiet-btn" id="v42Base">以此色換底色</button><button class="quiet-btn" id="v42Random">✧ 靈感轉盤</button><button class="quiet-btn" id="v42Blank">重新從純色開始</button></div><details id="v42Patterns"><summary>換一種貓咪花色</summary><div id="v42PresetsMount"></div></details><details><summary>更多花紋與細節</summary><div id="v42AdvancedMount"></div><div id="v42ExtraMount"></div></details><div class="v42-mobile-dock"><div class="v42-actionbar"><button class="quiet-btn" id="v42SaveQuick">收藏作品</button><button class="action primary" id="v42Done">完成我的貓咪</button></div><div class="v42-status" id="v42Status"></div></div></div></div></section>
+<section id="cat-color-photos" class="cat-photo-gallery" aria-labelledby="cat-color-photos-title" tabindex="-1" hidden>
+ <h2 id="cat-color-photos-title">這些顏色，做成耳夾的樣子</h2>
+ <p>看看手寫色號指到哪一塊，再挑你想畫的花色。</p>
+ <div class="cat-photo-grid">
+   <figure class="cat-photo-card">
+    <img src="./assets/cat-colors-red-green-gray.webp" alt="手寫箭頭指向紅綠與藍灰耳夾上的花色" width="960" height="640" loading="lazy" decoding="async">
+    <figcaption><dl><div><dt>紅綠斑</dt><dd>563、546</dd></div><div><dt>藍灰斑</dt><dd>531、534</dd></div></dl></figcaption>
+   </figure>
+   <figure class="cat-photo-card">
+    <img src="./assets/cat-colors-yellow-lilac.webp" alt="手寫箭頭指向蜜黃與淡紫耳夾上的花色" width="960" height="640" loading="lazy" decoding="async">
+    <figcaption><dl><div><dt>蜜黃斑</dt><dd>552、510</dd></div><div><dt>淡紫斑</dt><dd>P01、506</dd></div></dl></figcaption>
+   </figure>
+   <figure class="cat-photo-card">
+    <img src="./assets/cat-colors-warm-brown.webp" alt="手寫箭頭指向暖棕貓咪耳夾上的三塊花色" width="960" height="640" loading="lazy" decoding="async">
+    <figcaption><dl><div><dt>暖棕三斑</dt><dd>519、520、522</dd></div></dl></figcaption>
+   </figure>
+ </div>
+ <h3>成品近照</h3>
+ <div class="cat-photo-grid cat-photo-grid--finished">
+   <figure class="cat-photo-card"><img src="./assets/cat-finished-calico.webp" alt="黑色與蜜黃色斑紋的三花貓耳夾實拍" width="560" height="560" loading="lazy" decoding="async"><figcaption>黑黃三花</figcaption></figure>
+   <figure class="cat-photo-card"><img src="./assets/cat-finished-beige.webp" alt="奶油底搭配淺米斑紋的貓咪耳夾實拍" width="560" height="560" loading="lazy" decoding="async"><figcaption>淺米斑貓</figcaption></figure>
+   <figure class="cat-photo-card"><img src="./assets/cat-finished-gray-tabby.webp" alt="額頭有三道深色條紋的藍灰貓耳夾實拍" width="560" height="560" loading="lazy" decoding="async"><figcaption>藍灰虎斑</figcaption></figure>
+ </div>
+ <p class="cat-photo-note">實拍顏色會隨光線與螢幕顯示略有差異。</p>
+ <a class="cat-photo-nav" href="#v42Editor">回畫布繼續畫</a>
+</section>
 <section id="v42Finish" class="v42-finish" hidden><div class="v42-kicker">DESIGNED BY YOU</div><h2>你的貓咪誕生了！</h2><div id="v42FinalArt" class="v42-final-art"></div><div class="v42-linkrow"><button type="button" class="quiet-btn" id="v55Finish3D">查看雙耳 3D 預覽</button></div><p class="v2-note">這是你的設計完成圖，想看看耳環的立體質感，可以開啟 3D 預覽。</p><label for="v42Name">給你的作品取個名字</label><p><input id="v42Name" maxlength="40" placeholder="例如：奶茶與小藍"></p><div class="v42-actionbar"><button class="action primary" id="v42Order">我要訂製這副耳環</button></div><div class="v42-actionbar"><button class="action" id="v42SaveFinal">收藏我的作品</button><button class="action" id="v42Share">分享／下載作品圖</button></div><div id="v42OrderPanel" hidden><p>請將下方兩份檔案傳給麋鹿斑斑，確認實際製作與訂購方式。</p><div class="v42-actionbar"><button class="action" id="v42OrderImage">下載作品圖</button><button class="action primary" id="v42OrderSpec">下載訂製資料</button></div><p>目前是本機試玩版，尚未送出訂單或付款。</p></div><div class="v42-linkrow"><button class="quiet-btn" id="v42EditAgain">繼續修改</button><button class="quiet-btn" id="v42FinishGallery">我的收藏冊</button></div><p class="small-hint">每副耳環皆為手工上色，花紋、邊緣與色彩可能與模擬圖略有不同。細小圖案及漸層須由工作室確認。</p></section>
 <section id="v42Gallery" class="v42-gallery" hidden><div class="v42-editor-head"><button class="quiet-btn" id="v42GalleryBack">‹ 返回</button><button class="quiet-btn" id="v42Import">載入作品檔</button></div><h2>我的貓咪收藏冊</h2><p>把喜歡的貓咪留在這裡，下次再繼續畫。作品儲存在這台裝置的瀏覽器。</p><div class="v42-linkrow" id="v43DraftRow" hidden><button class="quiet-btn" id="v43RestoreDraft">繼續上次未收藏的創作</button></div><div class="v42-gallery-grid" id="v42GalleryGrid"></div></section>
 <div class="layout v42-legacy" id="customerLayout">
@@ -972,7 +1024,7 @@ function openProductPreview(initial){
 
 function previewDesign42(d,prefix){const oldP=designPalette,oldG=designGeom;try{designPalette=d.palette;designGeom=d.geometry;const defs=$('earringSvg').querySelector('defs').outerHTML.replace(/stdDeviation="[\d.]+"(?=\/><\/filter>\s*<filter id="noseSoft")/,'stdDeviation="'+d.geometry.softness+'"');const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 45 520 190');svg.innerHTML=defs+`<rect x="0" y="45" width="520" height="190" fill="#f2efe6"/>`+withState(d.left,()=>paintCat('galleryL',65))+withState(d.same?d.left:d.right,()=>paintCat('galleryR',265));return svgCopy42(svg,prefix);}finally{designPalette=oldP;designGeom=oldG;}}
 function refresh42(){if(adminMode)return;active('v42Mode','data-focus',pair.same?'same':pair.active);$('v42Hint').textContent=drawTool==='shape'?'畫一圈，放開就會填滿顏色。':drawTool==='erase'?'擦掉剛剛畫的花紋，不會擦掉底色。':'選個顏色，直接在貓咪上畫。';$('v42Status').textContent=(state.drawing||[]).length>=MAX_OPS?'花紋已達上限，可復原或清除後再畫。':'';for(const button of $('v42Mode').querySelectorAll('[data-ear-thumb]')){const ear=button.dataset.earThumb;button.firstElementChild.innerHTML=svgCopy42(designArtwork(ear,true),'earThumb'+ear);}if(screen42==='finish')$('v42FinalArt').innerHTML=finalDesignArtwork();}
-function show42(which){screen42=which;for(const [key,id] of Object.entries({editor:'v42Editor',finish:'v42Finish',gallery:'v42Gallery'}))$(id).hidden=which!==key;if(which==='finish'){$('v42FinalArt').innerHTML=finalDesignArtwork();$('v42OrderPanel').hidden=true;}if(which==='gallery')renderGallery42();if(which==='editor')refresh42();window.scrollTo(0,0);}
+function show42(which){screen42=which;for(const [key,id] of Object.entries({editor:'v42Editor',finish:'v42Finish',gallery:'v42Gallery'}))$(id).hidden=which!==key;$('cat-color-photos').hidden=$('catPhotoLink').hidden=which!=='editor';if(which==='finish'){$('v42FinalArt').innerHTML=finalDesignArtwork();$('v42OrderPanel').hidden=true;}if(which==='gallery')renderGallery42();if(which==='editor')refresh42();window.scrollTo(0,0);}
 function replace42(st,all=false){if(all)resetDrawHistory();else pushDrawUndo();state=adaptState(st);if(all){pair.same=true;pair.active='left';pair.left=clone(state);pair.right=clone(state);}renderAll();}
 function blank42(all=false){const c=mapAvailable('cream');replace42({...clone(presets[0]),name:'我的自由手繪',mode:1,unpaintedBase:true,cols:[c,c,c],zones:Object.fromEntries(zoneKeys.map(k=>[k,0])),muzzle:0,stripe:0,drawing:[]},all);}
 function random42(all=false){const choices=availablePalette();const shuffled=choices.slice().sort(()=>Math.random()-.5);const preset=clone(presets[Math.floor(Math.random()*8)]);preset.cols=[0,1,2].map(i=>shuffled[i%shuffled.length].id);preset.name='靈感小貓';preset.drawing=[];replace42(preset,all);}
