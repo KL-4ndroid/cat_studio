@@ -25,8 +25,9 @@ function analyze(design, rules=DEFAULT_RULES) {
   const ears=['left','right'].map(ear=>{
     const st=ear==='right'&&!design.same?design.right:design.left;
     if(!st||!Array.isArray(st.cols))throw Error('設計資料不完整');
-    const ids=new Set([st.cols[0]]);
-    for(const [key,value] of Object.entries(st.zones||{})){
+    const unpaintedBase=st.unpaintedBase===true&&st.mode===1&&!st.muzzle&&!st.stripe;
+    const ids=new Set(unpaintedBase?[]:[st.cols[0]]);
+    for(const [key,value] of Object.entries(unpaintedBase?{}:st.zones||{})){
       if(key==='centerForehead'&&st.join!=='bridge'||key==='muzzle'&&!st.muzzle||key.endsWith('Cheek')&&st.finish==='soft')continue;
       ids.add(st.cols[Math.max(0,Math.min(Number(value)||0,st.mode-1))]);
     }
@@ -60,7 +61,7 @@ function analyze(design, rules=DEFAULT_RULES) {
     if(strokes>limits.strokes)flags.push('手繪步驟較多');
     if(gradient&&limits.gradientReview)flags.push('柔邊／漸層需確認');
     if(st.stripe&&limits.tabbyReview)flags.push('虎斑細節需確認');
-    return {ear,strokes,thin,small,erased,gradient,colors,flags};
+    return {ear,strokes,thin,small,erased,gradient,colors,flags,unpaintedBase};
   });
   const detail=ears.some(e=>e.thin||e.small||e.strokes>limits.detailStrokes||e.colors.length>limits.detailColors);
   const review=ears.some(e=>e.flags.length);
@@ -82,7 +83,7 @@ function measureVisible(rgba,mask,width,height,palette,mmPerPixel,rules=DEFAULT_
   }
   return {coverage:(total-unknown)/total,colors:colors.map((p,i)=>({hex:p.hex,names:p.names,fraction:counts[i]/total,pixels:counts[i]})).filter(p=>p.pixels>=minPixels).sort((a,b)=>b.pixels-a.pixels),regions,tinyRegions:tiny,boundaryMm:boundary*mmPerPixel,unknownFraction:unknown/total};
 }
-async function analyzeArtwork(svg,palette,rules=DEFAULT_RULES){
+async function analyzeArtwork(svg,palette,rules=DEFAULT_RULES,unpaintedBaseHex=null){
   const limits=validateRules(rules);
   // Sample the final composited artwork (including masks), not the brush history.
   const doc=new DOMParser().parseFromString(svg,'image/svg+xml'),head=doc.querySelector('clipPath#textureHead path')?.getAttribute('d');
@@ -91,7 +92,8 @@ async function analyzeArtwork(svg,palette,rules=DEFAULT_RULES){
   const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}));
   try{const img=new Image();await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src=url});ctx.drawImage(img,0,0,w,h);const rgba=ctx.getImageData(0,0,w,h).data;
     ctx.clearRect(0,0,w,h);ctx.setTransform(3,0,0,3,0,0);ctx.fillStyle='#fff';ctx.fill(new Path2D(head));const raw=ctx.getImageData(0,0,w,h).data,mask=new Uint8Array(w*h);for(let i=0;i<mask.length;i++)mask[i]=raw[i*4+3];
-    return measureVisible(rgba,mask,w,h,palette,limits.widthMm/(115.96-27.04)/3,limits);
+    const visiblePalette=unpaintedBaseHex?[{name:'未上色底材',hex:unpaintedBaseHex},...palette]:palette;
+    return measureVisible(rgba,mask,w,h,visiblePalette,limits.widthMm/(115.96-27.04)/3,limits);
   }finally{URL.revokeObjectURL(url)}
 }
 const api={DEFAULT_RULES,RULE_FIELDS,validateRules,fetchRules,analyze,measureVisible,analyzeArtwork};root.CatProductionCheck=api;if(typeof module!=='undefined')module.exports=api;

@@ -9,7 +9,9 @@ const ids=new Set(palette.map(p=>p.id)), zoneKeys=['leftEar','rightEar','leftFor
 for(const st of [design.left,design.same?design.left:design.right]){if(!st||![1,2,3].includes(st.mode)||!Array.isArray(st.cols)||st.cols.length!==3||!st.cols.every(x=>ids.has(x))||!zoneKeys.every(k=>[0,1,2].includes(st.zones?.[k]))||!['meet','bridge','gap'].includes(st.join)||!['solid','soft'].includes(st.finish)||![0,1,2].includes(st.muzzle)||![0,1,2].includes(st.stripe))throw Error('設計格式錯誤');const ops=st.drawing||[];if(!Array.isArray(ops)||ops.length>120||!ops.every(o=>o&&['brush','shape','erase'].includes(o.tool)&&ids.has(o.color)&&Number.isFinite(o.width)&&o.width>=2&&o.width<=24&&Array.isArray(o.points)&&o.points.length>0&&o.points.length<=8192&&o.points.every(p=>Array.isArray(p)&&p.length===2&&p.every(n=>Number.isFinite(n)&&n>=-100&&n<=240))))throw Error('筆畫格式錯誤')}
 let state=design.left;
 const gNow=()=>g,availablePalette=()=>palette.filter(p=>p.enabled!==false),colorData=id=>palette.find(p=>p.id===id)||palette[0];
-const colAt=i=>colorData(state.cols[Math.max(0,Math.min(i,state.mode-1))]).hex;
+const unpaintedBaseHex='#E9D9C8';
+const hasUnpaintedBase=st=>st.unpaintedBase===true&&st.mode===1&&!st.muzzle&&!st.stripe;
+const colAt=i=>hasUnpaintedBase(state)?unpaintedBaseHex:colorData(state.cols[Math.max(0,Math.min(i,state.mode-1))]).hex;
 const colorFor=k=>colAt(state.zones[k]);
 function nearestColor(src){const a=availablePalette();const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));const c=rgb(src);return a.slice().sort((x,y)=>{const d=p=>rgb(p.hex).reduce((t,v,i)=>t+(v-c[i])**2,0);return d(x)-d(y);})[0];}
 function seamPath(g,reverse=false,offset=0){

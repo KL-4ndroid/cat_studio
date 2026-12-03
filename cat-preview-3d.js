@@ -235,7 +235,7 @@ export function createPreview(canvas, onUnavailable, config={}) {
       canvas.height = height;
     }
     gl.viewport(0, 0, width, height);
-    gl.clearColor(243/255, 239/255, 229/255, 1);
+    gl.clearColor(189/255, 182/255, 173/255, 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.useProgram(program);
     gl.uniform1i(handles.artwork, 0);

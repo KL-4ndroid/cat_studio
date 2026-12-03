@@ -58,7 +58,9 @@ function cleanState(st,ids){
  if(!object(st)||![1,2,3].includes(st.mode)||!Array.isArray(st.cols)||st.cols.length!==3||!st.cols.every(x=>ids.has(x))||!object(st.zones)||!ZONES.every(k=>[0,1,2].includes(st.zones[k]))||!['meet','bridge','gap'].includes(st.join)||!['solid','soft'].includes(st.finish)||![0,1,2].includes(st.muzzle)||![0,1,2].includes(st.stripe))fail(400,'耳環配色資料不符');
  const ops=st.drawing??[];if(!Array.isArray(ops)||ops.length>120)fail(400,'筆畫數超出限制');
  const drawing=ops.map(o=>{if(!object(o)||!['brush','shape','erase'].includes(o.tool)||!ids.has(o.color)||!Number.isFinite(o.width)||o.width<2||o.width>24||!Array.isArray(o.points)||o.points.length<1||o.points.length>8192||!o.points.every(p=>Array.isArray(p)&&p.length===2&&p.every(n=>Number.isFinite(n)&&n>=-100&&n<=240)))fail(400,'筆畫格式不符');return {tool:o.tool,color:o.color,width:o.width,points:o.points}});
- return {name:str(st.name,80)?st.name:'我的自由手繪',mode:st.mode,cols:st.cols,zones:Object.fromEntries(ZONES.map(k=>[k,st.zones[k]])),join:st.join,finish:st.finish,muzzle:st.muzzle,stripe:st.stripe,drawing};
+ if(st.unpaintedBase!==undefined&&typeof st.unpaintedBase!=='boolean')fail(400,'底材資料不符');
+ const unpaintedBase=st.unpaintedBase===true&&st.mode===1&&!st.muzzle&&!st.stripe;
+ return {...(unpaintedBase?{unpaintedBase:true}:{}),name:str(st.name,80)?st.name:'我的自由手繪',mode:st.mode,cols:st.cols,zones:Object.fromEntries(ZONES.map(k=>[k,st.zones[k]])),join:st.join,finish:st.finish,muzzle:st.muzzle,stripe:st.stripe,drawing};
 }
 function cleanDesign(d,version){
  if(!object(d)||d.format!=='MILUBANBAN-CAT-DESIGN-V4'||d.version!==4||typeof d.same!=='boolean'||!Array.isArray(d.palette))fail(400,'作品格式不符');
