@@ -115,8 +115,8 @@ function paintCat(id,x,{texture=false}={}){
     <path d="M28 60 Q24 83 42 94" stroke="#fff" stroke-width="2.5" opacity=".16" fill="none"/>
    </g>
    <path d="${headPath}" fill="none" stroke="#c6bfae" stroke-width=".75" opacity=".6"/>
-   <circle transform="translate(.7 13)" cx="70" cy="67" r="5.5" fill="url(#gold)" stroke="#ae803e" stroke-width=".8"/>
-   <ellipse transform="translate(.7 13)" cx="68.5" cy="65.3" rx="2.1" ry="1.2" fill="#fff0ba" opacity=".95"/>
+   <path data-cat-nose="" transform="translate(70.7 80) scale(2.16 1.9) translate(-70 -67)" d="M65.6 65.7 Q65.6 63.8 70 63.8 Q74.4 63.8 74.4 65.7 C74.4 67.9 71.1 70.7 70 70.7 C68.9 70.7 65.6 67.9 65.6 65.7Z" fill="url(#gold)" stroke="#ae803e" stroke-width=".48"/>
+   <ellipse transform="translate(70.7 80) scale(2.16 1.9) translate(-70 -67)" cx="68.5" cy="65.3" rx="2.1" ry="1.2" fill="#fff0ba" opacity=".95"/>
   </g>
  </g>`;
 }
@@ -135,7 +135,7 @@ function render(ear,mode='normal',color='',limit=-1,prefix='studio50'){
  if(mode!=='normal'){
   cat.removeAttribute('transform');const face=cat.querySelector('g[filter="url(#shadow)"]');face.removeAttribute('filter');[...cat.children].filter(x=>x!==face&&x.localName!=='defs').forEach(x=>x.remove());const clipped=face.querySelector('g[clip-path]');
   [...clipped.children].filter(x=>x.localName==='path'&&['M35 48 Q43 31 54 33','M88 32 Q98 35 105 48','M35 87 Q60 106 91 91','M28 60 Q24 83 42 94'].includes(x.getAttribute('d'))).forEach(x=>x.remove());
-  face.querySelector('circle')?.setAttribute('fill','#c6b793');face.querySelector(':scope > ellipse')?.remove();
+  face.querySelector('[data-cat-nose]')?.setAttribute('fill','#c6b793');face.querySelector(':scope > ellipse')?.remove();
   if(mode==='color'){const selected=palette.find(p=>p.id===color)?.hex.toUpperCase();const hexes=new Set(palette.map(p=>p.hex.toUpperCase()));for(const n of [face.firstElementChild,...clipped.querySelectorAll('*'),...cat.querySelectorAll('radialGradient stop')]){if(n.closest('mask'))continue;for(const a of ['fill','stroke','stop-color']){const v=n.getAttribute(a);if(v&&hexes.has(v.toUpperCase()))n.setAttribute(a,v.toUpperCase()===selected?v:'#eeeeea')}}}
   if(mode==='grid'){const lines=document.createElementNS(ns,'g');lines.setAttribute('clip-path','url(#catclip)');lines.setAttribute('stroke','#596c63');lines.setAttribute('stroke-width','.35');lines.setAttribute('stroke-dasharray','1 1');lines.setAttribute('opacity','.65');for(let i=20;i<=120;i+=10){const p=document.createElementNS(ns,'path');p.setAttribute('d','M'+i+' 10V110 M20 '+i+'H120');lines.append(p)}face.append(lines)}
  }

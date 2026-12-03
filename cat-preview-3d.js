@@ -49,9 +49,12 @@ vec3(0.72155215,-0.69236009,-0.53974094),
 vec3(0.93191329,-0.36268116,0.02343695),
 vec3(0.99882081,-0.04854880,0.50135954));
 float noseCoverage(vec3 p){
- if(p.z<4.65||p.x<-.62||p.x>.44||p.y<-1.98||p.y>-1.22)return 0.;
+ // Scale the projected plating outline around its existing center on the CAT6 face.
+ const vec2 center=vec2(-.076,-1.60);
+ vec2 nosePoint=(p.xy-center)/vec2(2.23,1.86)+center;
+ if(p.z<4.65||nosePoint.x<-.62||nosePoint.x>.44||nosePoint.y<-1.98||nosePoint.y>-1.22)return 0.;
  float margin=1.;
- for(int i=0;i<noseEdgeCount;i++)margin=min(margin,dot(nosePlanes[i],vec3(p.xy,1.)));
+ for(int i=0;i<noseEdgeCount;i++)margin=min(margin,dot(nosePlanes[i],vec3(nosePoint,1.)));
  return smoothstep(-.008,.008,margin);
 }
 // Area-light reflections in reflection space make the clear coat read as a

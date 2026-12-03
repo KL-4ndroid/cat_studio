@@ -414,7 +414,7 @@ select.catux-enhanced{display:none!important}
   <p class="v2-note">實際手工上色、材質與螢幕顏色可能略有差異。</p>
  </div>
 </dialog>
-<script src="./render-v2-material.js"></script>
+<script src="./render-v2-material.js?v=nose-1"></script>
 <script src="./cat-production-check.js?v=substrate-1"></script>
 <script src="./cat-viewport.js"></script>
 <script src="./cat-creative.js"></script>
@@ -628,8 +628,8 @@ function paintCat(id,x,{texture=false,headOnly=false}={}){
     <path d="M28 60 Q24 83 42 94" stroke="#fff" stroke-width="2.5" opacity=".16" fill="none"/>
    </g>
    <path d="${headPath}" fill="none" stroke="#c6bfae" stroke-width=".75" opacity=".6"/>
-   ${headOnly?'<path transform="translate(.7 13)" d="M65.6 65.7 Q65.6 63.8 70 63.8 Q74.4 63.8 74.4 65.7 C74.4 67.9 71.1 70.7 70 70.7 C68.9 70.7 65.6 67.9 65.6 65.7Z" fill="url(#gold)" stroke="#ae803e" stroke-width=".48"/>':`<circle transform="translate(.7 13)" cx="70" cy="67" r="5.5" fill="url(#gold)" stroke="#ae803e" stroke-width=".8"/>
-   <ellipse transform="translate(.7 13)" cx="68.5" cy="65.3" rx="2.1" ry="1.2" fill="#fff0ba" opacity=".95"/>`}
+   <path data-cat-nose="" transform="translate(70.7 80) scale(2.16 1.9) translate(-70 -67)" d="M65.6 65.7 Q65.6 63.8 70 63.8 Q74.4 63.8 74.4 65.7 C74.4 67.9 71.1 70.7 70 70.7 C68.9 70.7 65.6 67.9 65.6 65.7Z" fill="url(#gold)" stroke="#ae803e" stroke-width=".48"/>
+   <ellipse transform="translate(70.7 80) scale(2.16 1.9) translate(-70 -67)" cx="68.5" cy="65.3" rx="2.1" ry="1.2" fill="#fff0ba" opacity=".95"/>
   </g>
  </g>`;
 }
@@ -942,7 +942,7 @@ function openProductPreview(initial){
   canvas.setAttribute('aria-label',compareBase?'空白底材比較。方向鍵同步旋轉，加號或減號縮放，Home 回正。':'3D 耳環。方向鍵旋轉，加號或減號縮放，Home 回正。');
   canvas.hidden=true;reset.hidden=true;status.textContent='載入 3D 預覽…';
   try{
-   const {createPreview}=await import('./cat-preview-3d.js?v=substrate-1');if(id!==request||!dialog.open)return;
+   const {createPreview}=await import('./cat-preview-3d.js?v=nose-1');if(id!==request||!dialog.open)return;
    preview??=createPreview(canvas,showUnavailable);
    const artworks=compareBase?blankBaseSamples55.map(blankBaseArtwork55):(ear==='both'?['L','R']:[ear]).map(previewArtwork55);
    await preview.setArtworks(artworks);
@@ -1065,7 +1065,7 @@ function studioManager44(){
     const clipped=face.querySelector('g[clip-path]');
     // Only original enamel highlights: do not touch erased paths or white pigments.
     [...clipped.children].filter(x=>x.localName==='path'&&['M35 48 Q43 31 54 33','M88 32 Q98 35 105 48','M35 87 Q60 106 91 91','M28 60 Q24 83 42 94'].includes(x.getAttribute('d'))).forEach(x=>x.remove());
-    const nose=face.querySelector('circle');nose?.setAttribute('fill','#c6b793');face.querySelector(':scope > ellipse')?.remove();
+    const nose=face.querySelector('[data-cat-nose]');nose?.setAttribute('fill','#c6b793');face.querySelector(':scope > ellipse')?.remove();
     if(mode==='color'){
       const selectedHex=String(color||'').toUpperCase();
       // Recolor actual paint layers, leaving mask black/white intact. Preserve opacity for gradient references.
@@ -1263,7 +1263,7 @@ function lab45(){
   try{
    let img;
    if(artMode==='3d'){
-    const {createPreview}=await import('./cat-preview-3d.js?v=substrate-1');if(revision!==cardRevision)throw Error('Cancelled');const surface=document.createElement('canvas');let p;
+    const {createPreview}=await import('./cat-preview-3d.js?v=nose-1');if(revision!==cardRevision)throw Error('Cancelled');const surface=document.createElement('canvas');let p;
     try{p=createPreview(surface,()=>{},{fixedSize:[1456,696]});await p.setArtworks(['L','R'].map(previewArtwork55));if(revision!==cardRevision)throw Error('Cancelled');p.setPose(.18,-.06,1);img=p.capture()}finally{p?.dispose()}
    }else{const svg=shareDesignArtwork();url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml;charset=utf-8'}));img=new Image();await new Promise((ok,fail)=>{img.onload=ok;img.onerror=fail;img.src=url})}
    const c=document.createElement('canvas');c.width=1080;c.height=format==='feed'?1350:1920;const h=c.height,story=format!=='feed',ctx=c.getContext('2d');if(!ctx)throw Error('無法建立作品卡');

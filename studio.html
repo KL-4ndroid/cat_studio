@@ -18,8 +18,8 @@
 <section id="publish" class="card" hidden><h2>發布工作室色票</h2><p>管理者專用。選擇 V4.7 工作室完整備份 JSON，僅發布色票及已發布版型，不會傳送備份中的製作單、照片或備註。所有啟用顏料均須填入實體編號。</p><label>選擇備份<input id="paletteFile" type="file" accept=".json,application/json"></label><p id="pubPreview"></p><button class="primary" id="publishBtn" disabled>發布新版色票</button></section>
 </section></main>
 <dialog id="confirmDlg"><h2 id="confirmTitle"></h2><p id="confirmText"></p><div class="actions"><button id="confirmNo">取消</button><button id="confirmYes" class="primary">確認</button></div></dialog>
-<script src="/studio-render.js?v=substrate-1"></script>
-<script src="/render-v2-material.js"></script>
+<script src="/studio-render.js?v=nose-1"></script>
+<script src="/render-v2-material.js?v=nose-1"></script>
 <script src="/cat-production-check.js?v=substrate-1"></script>
 <script src="/cat-creative.js"></script>
 <script>
@@ -59,7 +59,7 @@ async function showOrbit(ear){
  $('orbitStatus').textContent='載入 3D…';$('orbitReset').disabled=true;
  if(!orbitCanvas){orbitCanvas=document.createElement('canvas');orbitCanvas.tabIndex=0;orbitCanvas.setAttribute('aria-label','拖曳旋轉、雙指或滾輪縮放');$('orbitArt').replaceChildren(orbitCanvas)}
  const canvas=orbitCanvas;canvas.hidden=true;
- try{const {createPreview}=await import('/cat-preview-3d.js?v=substrate-1');if(rev!==orbitRevision||selected?.id!==orderId||!orbitDialog.open)return;
+ try{const {createPreview}=await import('/cat-preview-3d.js?v=nose-1');if(rev!==orbitRevision||selected?.id!==orderId||!orbitDialog.open)return;
   orbitPreview??=createPreview(canvas,()=>{if(orbitDialog.open)orbitFallback('3D 暫時無法使用，已切回成品模擬圖。')});
   const {svg,color}=renderer.texture(ear);await orbitPreview.setArtwork(svg,color);
   if(rev!==orbitRevision||selected?.id!==orderId||!orbitDialog.open)return;canvas.hidden=false;$('orbitReset').disabled=false;$('orbitStatus').textContent='拖曳旋轉 · 雙指或滾輪縮放';

@@ -80,7 +80,7 @@
       </g>
       <g pointer-events="none">
         <ellipse cx="70.55" cy="68.35" rx="5.2" ry="3.4" fill="#423127" opacity=".25"/>
-        <path d="M65.2 66.1 C65.4 63.1 74.6 63 74.8 66.1 C74.9 68.1 71.6 70.2 70 70.2 C68.4 70.2 65.1 68.1 65.2 66.1Z"
+        <path d="M65.6 65.7 Q65.6 63.8 70 63.8 Q74.4 63.8 74.4 65.7 C74.4 67.9 71.1 70.7 70 70.7 C68.9 70.7 65.6 67.9 65.6 65.7Z"
               fill="${ink('metal')}" stroke="#835b32" stroke-width=".42"/>
         <path d="M66.6 65.9 Q68.9 64.4 71.1 65" fill="none" stroke="#fff5cd" stroke-width=".85" stroke-linecap="round" opacity=".92"/>
       </g>
