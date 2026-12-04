@@ -4,6 +4,10 @@ const recipes=[
  ['蜜糖三花','yellow',null,null,'rust'],['焦糖奶茶','rust','beige'],['霧藍','blue',null],['奶茶粉杏','beige','pink'],['粉杏雙耳','pink','pink'],['黑蜜糖','dark','yellow'],['奶茶小斑','beige',null,null,'beige'],['蜜糖焦糖',null,'yellow','rust'],['霧藍奶茶','blue',null,null,'beige'],['雙色奶茶','beige','gray'],['藍灰虎斑','blue','blue',null,null,'dark'],['深色八字','dark','dark'],['蜜糖奶茶','beige','yellow','yellow'],['奶茶虎斑','beige','beige',null,null,'stripe'],['霧藍雙耳','blue','blue'],['霧藍小斑','blue',null,null,'blue'],['焦糖小斑','beige',null,null,'rust'],['淺奶茶雙耳','beige','gray'],['蜜糖虎斑','yellow','yellow',null,null,'stripe']
 ];
 export const inspirationCatalog=Object.freeze(recipes.map((r,i)=>Object.freeze({id:String(i+1).padStart(2,'0'),name:r[0],recipe:Object.freeze(r.slice(1)),photo:null})));
+// Only exact, same-origin filenames from the complete readiness manifest are allowed.
+export async function loadInspirationCatalog(){
+ try{const response=await fetch('./inspiration-assets/manifest.json',{cache:'no-store',signal:AbortSignal.timeout(8000)});if(!response.ok)return inspirationCatalog;const data=await response.json();if(data.version!==1||!Array.isArray(data.photos)||data.photos.length!==19||!inspirationCatalog.every((c,i)=>{const p=data.photos[i];return p?.id===c.id&&p.file==='cat-'+c.id+'.png'&&p.width===256&&p.height===280&&/^[0-9a-f]{64}$/.test(p.sha256)&&Number.isInteger(p.bytes)&&p.bytes>0}))return inspirationCatalog;return inspirationCatalog.map(c=>({...c,photo:'./inspiration-assets/cat-'+c.id+'.png'}));}catch(_){return inspirationCatalog}
+}
 const cap=[[15,0],[71,0],[71,34],[65,42],[60,49],[52,57],[44,62],[33,65],[15,65]];
 const mirror=points=>points.map(([x,y])=>[143-x,y]);
 const oval=(x,y,rx,ry)=>Array.from({length:24},(_,i)=>[+(x+rx*Math.cos(i*Math.PI/12)).toFixed(1),+(y+ry*Math.sin(i*Math.PI/12)).toFixed(1)]);
@@ -24,7 +28,7 @@ export function mountInspiration(host,{makeDesign,render,load,catalog=inspiratio
  if(host.dataset.mounted)return;host.dataset.mounted='true';
  const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
  const btn=(label,cls)=>{const b=el('button',cls,label);b.type='button';return b};
- const title=el('h3','cat14-title','從畫布到耳環'),intro=el('p','cat14-intro','每一隻貓咪，都可以有自己的花色。'),note=el('p','cat14-note','候選預覽：2D 花色為依實品參考重建的近似設計，非顏料精準校色；照片未接入的款式只展示設計圖。');
+ const title=el('h3','cat14-title','從畫布到耳環'),intro=el('p','cat14-intro','每一隻貓咪，都可以有自己的花色。'),note=el('p','cat14-note',catalog.some(c=>c.photo)?'實體與 2D 花色對照。2D 為近似設計，實際手工製作的顏色與花紋會有些微差異。':'候選預覽：照片尚未接入；目前只展示依實品參考重建的近似 2D 花色。');
  const grid=el('div','cat14-grid'),controls=el('div','cat14-controls'),more=btn('探索更多花色','cat14-more'),pause=btn('暫停翻牌','cat14-pause');pause.setAttribute('aria-pressed','false');pause.hidden=true;
  controls.append(more,pause);host.append(title,intro,note,grid,controls);
  const mobile=matchMedia('(max-width:760px)'),reduced=matchMedia('(prefers-reduced-motion:reduce)');
@@ -41,7 +45,7 @@ export function mountInspiration(host,{makeDesign,render,load,catalog=inspiratio
   front.setAttribute('aria-hidden','true');back.setAttribute('aria-hidden','true');art.append(front,back);toggle.append(art,label);node.append(toggle,name,use);
   const c={item,index,node,toggle,art,label,designFace:true,loaded:false,manual:false,inView:false,due:Infinity};cards.push(c);grid.append(node);observer.observe(node);
   toggle.disabled=true;flip(c,true);label.textContent='2D 花色草稿';
-  if(item.photo){const img=el('img');img.alt='';img.decoding='async';img.loading='lazy';img.addEventListener('load',()=>{if(!img.naturalWidth)return;c.loaded=true;toggle.disabled=false;flip(c,false);c.due=performance.now()+6000+index*900;pause.hidden=false;schedule()},{once:true});img.addEventListener('error',()=>{c.loaded=false;toggle.disabled=true;flip(c,true);label.textContent='2D 花色草稿';pause.hidden=!cards.some(card=>card.loaded);schedule()},{once:true});front.append(img);img.src=item.photo;}
+  if(item.photo){const img=el('img');img.alt='';img.decoding='async';img.loading='lazy';img.addEventListener('load',()=>{if(img.naturalWidth!==256||img.naturalHeight!==280){c.loaded=false;label.textContent='2D 花色草稿';return;}c.loaded=true;toggle.disabled=false;flip(c,false);c.due=performance.now()+6000+index*900;pause.hidden=false;schedule()},{once:true});img.addEventListener('error',()=>{c.loaded=false;toggle.disabled=true;flip(c,true);label.textContent='2D 花色草稿';pause.hidden=!cards.some(card=>card.loaded);schedule()},{once:true});front.append(img);img.src=item.photo;}
   toggle.addEventListener('click',()=>{if(!c.loaded)return;c.manual=true;flip(c,!c.designFace);schedule()});
   use.addEventListener('click',async()=>{if(use.disabled)return;use.disabled=true;try{await load(d)}finally{use.disabled=false}});
   for(const event of ['pointerenter','pointerleave','focusin','focusout'])node.addEventListener(event,()=>{if(c.loaded){c.due=performance.now()+6500;requestAnimationFrame(schedule)}});

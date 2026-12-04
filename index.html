@@ -1843,7 +1843,6 @@ function creative54(){
 }
 creative54();
 
-cloudCustomer50();
 // RC1 remains the normal route. UIUX-14 is explicitly opt-in and public 2D only.
 if(customer2DOnly&&document.documentElement.classList.contains('cat-ui-concept1')&&new URLSearchParams(location.search).get('inspiration')==='1'){
  const host=document.createElement('section');host.id='cat14Gallery';host.setAttribute('aria-label','從畫布到耳環');host.hidden=true;
@@ -1851,8 +1850,9 @@ if(customer2DOnly&&document.documentElement.classList.contains('cat-ui-concept1'
  const observe=new IntersectionObserver(async entries=>{
   if(!entries.some(e=>e.isIntersecting))return;observe.disconnect();
   try{
-   const {mountInspiration,makeInspirationState}=await import('./cat-inspiration-v1.mjs?v=14a');
-   const style=document.createElement('link');style.rel='stylesheet';style.href='./cat-inspiration-v1.css?v=14a';document.head.append(style);
+   const {mountInspiration,makeInspirationState,loadInspirationCatalog}=await import('./cat-inspiration-v1.mjs?v=14b');
+   const catalog=await loadInspirationCatalog();
+   const style=document.createElement('link');style.rel='stylesheet';style.href='./cat-inspiration-v1.css?v=14b';document.head.append(style);
    const ready=()=>!$('v42Editor').inert&&screen42==='editor'&&!adminMode;
    if(!ready())await new Promise(resolve=>{const mo=new MutationObserver(()=>{if(!$('v42Editor').inert){mo.disconnect();resolve()}});mo.observe($('v42Editor'),{attributes:true,attributeFilter:['inert']});if(!$('v42Editor').inert){mo.disconnect();resolve()}});
    const makeDesign=item=>{
@@ -1872,10 +1872,11 @@ if(customer2DOnly&&document.documentElement.classList.contains('cat-ui-concept1'
     if(!ready()||drawPointer!==null||draftStorageBlocked)return;
     restoreDesign(d);show42('editor');$('v42Editor').focus({preventScroll:true});
    };
-   mountInspiration(host,{makeDesign,render,load});host.hidden=false;
+   mountInspiration(host,{makeDesign,render,load,catalog});host.hidden=false;
   }catch(_){host.hidden=true;}
- },{rootMargin:'100px'});observe.observe(gallery);
+ }, {rootMargin:'100px'});observe.observe(gallery);
 }
+cloudCustomer50();
 })();
 </script>
 </body>

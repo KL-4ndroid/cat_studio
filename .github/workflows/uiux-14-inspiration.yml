@@ -1,0 +1,46 @@
+name: CAT LAB UIUX-14 inspiration gallery
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'cat-inspiration-v1.mjs'
+      - 'cat-inspiration-v1.css'
+      - 'inspiration-assets/**'
+      - 'tests/uiux-14-inspiration.mjs'
+      - '.github/workflows/uiux-14-inspiration.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  gallery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: npm install --prefix "$RUNNER_TEMP/cat-qa" --no-audit --no-fund --ignore-scripts playwright@1.51.1
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+      - name: Test actual browser; use synthetic photo fixtures only when original assets not uploaded
+        run: |
+          set -euo pipefail
+          mkdir -p uiux-14-results
+          node --check cat-inspiration-v1.mjs
+          node --check tests/uiux-14-inspiration.mjs
+          python3 -m http.server 8765 --bind 127.0.0.1 >uiux-14-results/server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8765/ >/dev/null; then break; fi
+            sleep 1
+          done
+          node tests/uiux-14-inspiration.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: cat-lab-uiux-14
+          path: uiux-14-results/
+          retention-days: 14
