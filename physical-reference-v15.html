@@ -1,0 +1,77 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CAT LAB V1.5｜獨立材質遮罩</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f7f4ee;color:#35463f;font:15px/1.6 system-ui,sans-serif}main{max-width:1120px;margin:auto;padding:clamp(14px,4vw,32px)}section{background:#fffdfa;border:1px solid #e4e0d8;border-radius:16px;padding:16px;margin:16px 0}h1{font-size:clamp(23px,5vw,34px)}h2{font-size:19px}a{color:#355d4f}button{font:inherit;min-height:44px;border:1px solid #cbd1c8;border-radius:9px;background:#fffdfa;color:inherit;padding:8px;margin:3px}button:disabled{opacity:.5}progress{width:100%;accent-color:#557966}output{display:block;white-space:pre-wrap;overflow-wrap:anywhere}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}figure{margin:0;min-width:0}canvas{width:100%;height:auto;border-radius:8px;background:#bdb6ad}figcaption{font-size:13px}.hint{font-size:13px;color:#59675d}.table{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:6px;border-bottom:1px solid #e4e0d8;text-align:left;white-space:nowrap}@media(max-width:720px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}</style></head><body><main><a href="./physical-reference-v13.html">← V1.3 批次驗收</a><h1>V1.5｜上色區域獨立量測</h1><p>同一 CAT6 幾何、同一色彩與視角。正式商品端不會被修改。僅比較完整配件與貓頭模式，貓頭模式會隱藏整個 hardware 網格，不是單獨刪除金屬環。</p>
+<section><h2>01｜50 組幾何遮罩及材質比對</h2><button id="start">執行測試</button><button id="stop" disabled>停止</button><button id="download" disabled>下載 JSON</button><button id="png" disabled>下載遮罩對照圖</button><progress id="progress" value="0" max="50"></progress><output id="status" role="status">尚未執行</output><div class="grid"><figure><canvas id="product" width="320" height="320"></canvas><figcaption>原版 A 完整商品</figcaption></figure><figure><canvas id="a" width="320" height="320"></canvas><figcaption>貓頭 A</figcaption></figure><figure><canvas id="b" width="320" height="320"></canvas><figcaption>貓頭 B</figcaption></figure><figure><canvas id="mask" width="320" height="320"></canvas><figcaption>幾何遮罩</figcaption></figure></div><p class="hint">綠：上色區；紅：鼻子；藍：金屬配件；紫：鼻緣過渡；黑：背景。只採完全綠色且 3×3 鄰域均為綠色的像素，排除抗鋸齒及鼻緣。上色區包含可見的底材與塗色區，並非實體照片遮罩。</p></section>
+<section><h2>02｜技術驗收</h2><output id="summary">尚無結果</output><div class="table"><table><thead><tr><th>樣本/視角</th><th>有效上色像素</th><th>鼻子像素</th><th>完整配件像素</th><th>貓頭配件像素</th><th>A P50</th><th>B P50</th><th>高亮 A/B</th><th>結果</th></tr></thead><tbody id="rows"></tbody></table></div><p class="hint">遮罩採幾何與鼻部著色器判定；另比對 QA 完整商品模式與原始 A/B，確保新增量測方式不改變正式渲染。門檻仍是技術守門，不是實品精準校色合格標準。未驗收的手機、照片色號及產品配件配置仍阻擋發布。</p></section></main>
+<script type="module">
+
+
+const HEAD="M38.08 15.71 Q38.67 15.62 39.33 15.67 Q40.00 15.71 41.58 16.71 Q43.17 17.71 47.23 21.81 Q51.29 25.92 54.44 29.56 Q57.58 33.21 59.12 33.62 Q60.67 34.04 67.21 33.79 Q73.75 33.54 77.00 34.12 Q80.25 34.71 81.92 34.75 Q83.58 34.79 84.33 34.50 Q85.08 34.21 88.38 31.29 Q91.67 28.38 95.75 25.75 Q99.83 23.12 102.17 22.29 Q104.50 21.46 105.42 21.42 Q106.33 21.38 107.35 21.81 Q108.38 22.25 109.08 23.46 Q109.79 24.67 110.12 27.96 Q110.46 31.25 110.54 36.00 Q110.62 40.75 110.21 46.21 Q109.79 51.67 109.92 52.75 Q110.04 53.83 112.67 61.04 Q115.29 68.25 115.62 71.50 Q115.96 74.75 115.83 77.00 Q115.71 79.25 115.29 81.29 Q114.88 83.33 113.42 86.33 Q111.96 89.33 110.02 91.77 Q108.08 94.21 105.67 95.96 Q103.25 97.71 101.54 98.54 Q99.83 99.38 97.88 99.96 Q95.92 100.54 89.54 101.54 Q83.17 102.54 73.88 102.67 Q64.58 102.79 62.50 102.71 Q60.42 102.62 55.33 101.92 Q50.25 101.21 47.12 100.42 Q44.00 99.62 41.12 98.21 Q38.25 96.79 36.02 94.90 Q33.79 93.00 32.08 90.79 Q30.38 88.58 29.38 86.33 Q28.38 84.08 27.75 81.04 Q27.12 78.00 27.08 75.83 Q27.04 73.67 27.33 71.17 Q27.62 68.67 28.29 66.33 Q28.96 64.00 30.79 59.88 Q32.62 55.75 33.29 53.54 Q33.96 51.33 34.08 49.71 Q34.21 48.08 33.71 40.29 Q33.21 32.50 33.79 27.25 Q34.38 22.00 35.33 19.50 Q36.29 17.00 36.90 16.40 Q37.50 15.79 38.08 15.71 Z";
+const fixtures=[["R01","2480","奶茶雙色","#C9B8B0","split","#B7A192","#AD9B90",null],["R02","2481","焦糖三花","#C6B5AD","cheek","#C8B4A6","#D6C5BB","#A87A66"],["R03","2482","經典黑白貓","#CDBCB3","split","#323A44","#313945",null],["R04","2483","海鹽藍雙色","#CAB8AF","split","#9EAFC3","#7E92AA",null],["R05","2484","柔霧奶茶","#C5B5AE","split","#CCB9AB","#B3A499",null],["R06","2485","奶茶橘三花","#CCBAAF","left-cheek","#BEAA9B","#E0A605","#CA9113"],["R07","2486","霧藍雙色斑","#C9BAB1","left-ear","#A6B1C3",null,"#72808E"],["R08","2487","藍灰虎斑","#C8B9B1","fade","#B8C0D2","#B5BDCE","#5C6D85"],["R09","2488","陽光橘虎斑","#CAB8B0","split-tabby","#E8B31F","#E7AE09","#AF8C42"],["R10","2489","奶茶虎斑","#C9B9AF","fade","#D5C1B4","#D2C1B8","#A3614F"]];
+function artwork(f,base,flat=false){
+ const [id,file,label,observed,kind,a,b,c]=f;
+ const left=`<path d="M0 0H70V40Q68 59 47 66Q29 72 0 64Z" fill="${a}"/>`;
+ const right=`<path d="M70 0H140V64Q111 72 93 66Q72 59 70 40Z" fill="${b||base}"/>`;
+ const stripes=c?`<g fill="${c}"><path d="M57 30L63 30Q64 41 60 45Q56 44 57 30Z"/><path d="M67 31L74 31Q75 46 70.5 49Q66 46 67 31Z"/><path d="M78 31L84 31Q85 43 81 46Q77 44 78 31Z"/></g>`:"";
+ let marks;
+ if(kind==="fade") marks=`<defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset=".58" stop-color="${a}"/><stop offset="1" stop-color="${base}"/></linearGradient></defs><rect width="140" height="83" fill="url(#fade)"/>${stripes}`;
+ else if(kind==="left-ear"||kind==="cheek")marks=left+(c?`<ellipse cx="106" cy="77" rx="12" ry="17" fill="${c}"/>`:"")+(kind==="cheek"?right:"");
+ else marks=left+right+(kind==="split-tabby"?stripes:kind==="left-cheek"?`<ellipse cx="34" cy="78" rx="13" ry="16" fill="${c}"/>`:"");
+ const nose=flat?'<path transform="translate(70.7 80) scale(2.16 1.9) translate(-70 -67)" d="M65.6 65.7 Q65.6 63.8 70 63.8 Q74.4 63.8 74.4 65.7 C74.4 67.9 71.1 70.7 70 70.7 C68.9 70.7 65.6 67.9 65.6 65.7Z" fill="#D4AC5F" stroke="#AE803E" stroke-width=".48"/>':"";
+ return `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="780" viewBox="0 0 140 130"><defs><clipPath id="head"><path d="${HEAD}"/></clipPath></defs>${flat?"":`<rect width="140" height="130" fill="${base}"/>`}<g clip-path="url(#head)"><rect width="140" height="130" fill="${base}"/>${marks}</g>${nose}</svg>`;
+}
+
+
+const poses=[["front",0,0],["left",-0.35,0],["right",0.35,0],["up",0,-0.22],["down",0,0.22]],size=320;
+function classify(data,w,h){
+ if(data.length!==w*h*4)throw Error("bad mask dimensions");
+ const labels=new Uint8Array(w*h),counts={enamel:0,nose:0,hardware:0,transition:0,background:0,mixed:0};
+ for(let i=0;i<labels.length;i++){const r=data[i*4],g=data[i*4+1],b=data[i*4+2],a=data[i*4+3];let k=0;if(a!==255)k=5;else if(r===0&&g===255&&b===0)k=1;else if(r===255&&g===0&&b===0)k=2;else if(r===0&&g===0&&b===255)k=3;else if(r===255&&g===0&&b===255)k=4;else if(r!==0||g!==0||b!==0)k=5;labels[i]=k;counts[["background","enamel","nose","hardware","transition","mixed"][k]]++}
+ const interior=new Uint8Array(labels.length);let safe=0;
+ for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const p=y*w+x;let ok=true;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)if(labels[p+j*w+i]!==1)ok=false;if(ok){interior[p]=1;safe++}}
+ return {labels,interior,counts,safe};
+}
+function compareMask(a,b){
+ if(a.length!==b.length)throw Error("mask size mismatch");let different=0;for(let i=0;i<a.length;i++)if(a[i]!==b[i])different++;return different;
+}
+function measure(a,b,mask){
+ if(a.length!==b.length||a.length!==mask.length*4)throw Error("bad metric dimensions");
+ const lin=v=>{const x=v/255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4},lum=(p,i)=>.2126*lin(p[i])+.7152*lin(p[i+1])+.0722*lin(p[i+2]);let aa=[],bb=[],brightA=0,brightB=0,clipA=0,clipB=0;
+ for(let i=0;i<mask.length;i++)if(mask[i]){const p=i*4,x=lum(a,p),y=lum(b,p);aa.push(x);bb.push(y);brightA+=+(x>=.85);brightB+=+(y>=.85);clipA+=+(Math.max(a[p],a[p+1],a[p+2])>=250);clipB+=+(Math.max(b[p],b[p+1],b[p+2])>=250)}
+ if(!aa.length)throw Error("no safe enamel");
+ const round=x=>Math.round(x*100000)/100000;
+ function summary(v,bright,clip){v.sort((a,b)=>a-b);const q=p=>{const z=(v.length-1)*p,k=Math.floor(z);return round(v[k]+(v[Math.min(k+1,v.length-1)]-v[k])*(z-k))};return {p10:q(.1),p50:q(.5),p90:q(.9),p99:q(.99),brightShare:round(bright/v.length),clippedChannelShare:round(clip/v.length)}}
+ const A=summary(aa,brightA,clipA),B=summary(bb,brightB,clipB);return {pixels:aa.length,a:A,b:B,deltaY50:round(B.p50-A.p50)};
+}
+function fidelity(a,b){if(a.length!==b.length)throw Error("bad fidelity dimensions");let max=0,changed=0;for(let i=0;i<a.length;i+=4){let d=0;for(let j=0;j<3;j++)d=Math.max(d,Math.abs(a[i+j]-b[i+j]));max=Math.max(max,d);if(d>1)changed++}return {maxChannelDelta:max,pixelsOverOne:changed,fractionOverOne:changed/(a.length/4)}}
+function evaluate(row,size){
+ const issues=[];const m=row.metrics;
+ if(!m||m.pixels<size*size*.035)issues.push("insufficient safe enamel");
+ if(row.maskDifference!==0)issues.push("material-dependent mask");
+ if(row.headMask.hardware!==0)issues.push("hardware in head-only mask");
+ if(row.productMask.hardware===0)issues.push("no visible hardware control");
+ if(row.pose==="front"&&row.headMask.nose===0)issues.push("missing front nose");
+ if(row.productFidelityA.maxChannelDelta>2||row.productFidelityB.maxChannelDelta>2||row.productFidelityA.fractionOverOne>.001||row.productFidelityB.fractionOverOne>.001)issues.push("QA renderer differs from original");
+ if(m&&(Math.abs(m.deltaY50)>.07||m.b.brightShare-m.a.brightShare>.02501||m.b.clippedChannelShare-m.a.clippedChannelShare>.02501||m.a.p10-m.b.p10>.02501))issues.push("enamel material threshold");
+ return issues;
+}
+const $=id=>document.getElementById(id),expected=fixtures.flatMap(f=>poses.map(p=>f[0]+":"+p[0]));
+let rows=[],running=false,stop=false,report=null,sheet=null;
+function pixels(c){return c.getContext('2d').getImageData(0,0,size,size).data}
+function draw(id,c){$(id).getContext('2d').drawImage(c,0,0,size,size)}
+function summary(){const passed=rows.filter(r=>r.status==='pass').length,failed=rows.filter(r=>r.status==='fail').length,errors=rows.filter(r=>r.status==='error').length,ids=new Set(rows.map(r=>r.id)),missing=expected.filter(id=>!ids.has(id)),technicalPass=passed===expected.length&&rows.length===expected.length&&ids.size===expected.length&&missing.length===0;$('summary').textContent=passed+'/50 通過；'+failed+' 未通過；'+errors+' 錯誤；'+missing.length+' 待執行。候選 B 不會自動發布。';$('progress').value=rows.length;return {expected:expected.length,recorded:rows.length,passed,failed,errors,missing,technicalPass,releaseEligible:false}}
+function show(row){const tr=document.createElement('tr');for(const v of [row.id,row.metrics?.pixels??'—',row.headMask?.nose??'—',row.productMask?.hardware??'—',row.headMask?.hardware??'—',row.metrics?.a?.p50??'—',row.metrics?.b?.p50??'—',row.metrics?row.metrics.a.brightShare+' / '+row.metrics.b.brightShare:'—',row.status+' '+(row.issues||[]).join('; ')]){const td=document.createElement('td');td.textContent=String(v);tr.append(td)}$('rows').append(tr)}
+function makeSheet(){const c=document.createElement('canvas');c.width=4*160;c.height=10*185+32;const x=c.getContext('2d');x.fillStyle='#f7f4ee';x.fillRect(0,0,c.width,c.height);x.font='12px system-ui';x.fillStyle='#35463f';['原版 A','貓頭 A','貓頭 B','Mask'].forEach((v,i)=>x.fillText(v,i*160+6,20));return c}
+function sheetRow(fi,images,id){const x=sheet.getContext('2d'),y=32+fi*185;images.forEach((c,i)=>x.drawImage(c,i*160,y,160,160));x.fillStyle='#35463f';x.font='12px system-ui';x.fillText(id,6,y+177)}
+async function run(){if(running)return;running=true;stop=false;rows=[];report=null;sheet=makeSheet();$('rows').replaceChildren();$('start').disabled=$('download').disabled=$('png').disabled=true;$('stop').disabled=false;let qa,origA,origB;const start=performance.now();delete document.documentElement.dataset.batchComplete;try{
+ const [q,a,b]=await Promise.all([import('./cat-preview-3d-reference-mask.js'),import('./cat-preview-3d.js'),import('./cat-preview-3d-reference-b.js')]);const create=m=>m.createPreview(document.createElement('canvas'),()=>{stop=true},{fixedSize:[size,size]});qa=create(q);origA=create(a);origB=create(b);
+ for(let fi=0;fi<fixtures.length&&!stop;fi++){const f=fixtures[fi],base='#E9D9C8',art=artwork(f,base);let setupError=null;try{await qa.setArtwork(art,base);await origA.setArtwork(art,base);await origB.setArtwork(art,base)}catch(e){setupError=String(e.message||e)}
+ for(const [pose,yaw,pitch] of poses){if(stop)break;const id=f[0]+":"+pose;let row={id,sample:f[0],pose,angles:[yaw,pitch,1]};try{if(setupError)throw Error(setupError);for(const r of [qa,origA,origB])r.setPose(yaw,pitch,1);
+ const oa=origA.capture(),ob=origB.capture();qa.setHeadOnly(false);qa.setMaterial('A');const pa=qa.capture(),pm=qa.captureMask();qa.setMaterial('B');const pb=qa.capture();
+ qa.setHeadOnly(true);qa.setMaterial('A');const ha=qa.capture(),ma=qa.captureMask();qa.setMaterial('B');const hb=qa.capture(),mb=qa.captureMask();
+ const product=classify(pixels(pm),size,size),headA=classify(pixels(ma),size,size),headB=classify(pixels(mb),size,size);row={...row,productMask:product.counts,headMask:headA.counts,maskDifference:compareMask(pixels(ma),pixels(mb)),productFidelityA:fidelity(pixels(oa),pixels(pa)),productFidelityB:fidelity(pixels(ob),pixels(pb)),metrics:measure(pixels(ha),pixels(hb),headA.interior)};
+ row.issues=evaluate(row,size);row.status=row.issues.length?'fail':'pass';draw('product',oa);draw('a',ha);draw('b',hb);draw('mask',ma);if(pose==='front')sheetRow(fi,[oa,ha,hb,ma],id+' '+row.status);
+ }catch(e){row={...row,status:'error',issues:[String(e.message||e)]}}rows.push(row);show(row);summary();$('status').textContent=rows.length+'/50 · '+id;await new Promise(r=>setTimeout(r,0));}}
+ }catch(e){$('status').textContent='啟動失敗：'+String(e.message||e)}finally{qa?.dispose();origA?.dispose();origB?.dispose();const result=summary();report={format:'CAT-LAB-PHYSICAL-REFERENCE-V1.5',baseline:'4126d8f6dd966696738d459338840c46feae05ae',candidate:'b14140df342b4685cadbf046fdae4c85094687ab',model:'fa2c99afebe11720c3a25e7f8f2677228d654df7',resolution:[size,size],maskDefinition:'exact green plus 3x3 erosion; red nose, blue hardware, magenta transition, black background; excludes mixed pixels',elapsedMs:Math.round(performance.now()-start),stopped:stop,summary:result,rows};window.__catReferenceReport=report;document.documentElement.dataset.batchComplete='true';running=false;$('start').disabled=false;$('stop').disabled=true;$('download').disabled=false;$('png').disabled=!rows.some(r=>r.metrics);$('status').textContent+=' · '+(result.technicalPass?'技術門檻通過':'未完整通過')}}
+function save(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)}
+$('start').onclick=()=>void run();$('stop').onclick=()=>{stop=true;$('stop').disabled=true};$('download').onclick=()=>{if(report)save(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}),'CAT-LAB-V1.5-mask.json')};$('png').onclick=()=>sheet?.toBlob(b=>{if(b)save(b,'CAT-LAB-V1.5-mask-sheet.png')},'image/png');if(new URLSearchParams(location.search).get('autorun')==='1')void run();
+</script></body></html>
