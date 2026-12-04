@@ -90,13 +90,18 @@ try{
     });
     await step('blank default',async()=>{const d=await payload(p);assert.equal(d.left.drawing.length,0);assert.equal(d.right.drawing.length,0);assert.equal(d.left.unpaintedBase,true)});
     await step('select palette',async()=>{
+     const originalSwatch=await p.locator('#drawPalette [data-draw-color]').nth(1).elementHandle();
      if(await p.locator('#lab46Colors').isVisible()){
       await p.locator('#lab46Colors').click();obs.measurements.push(await measure(p,'palette',['#lab46Close','#lab46Handle','#lab46Tabs button','#lab46Fullpalette button']));await shot(p,name+'-palette');await p.locator('#lab46Fullpalette [data-lab46-color]').nth(1).click();
      }else await p.locator('#drawPalette [data-draw-color]').nth(1).click();
+     assert.ok(await originalSwatch.evaluate(e=>e.isConnected&&e.getAttribute('aria-pressed')==='true'),'selection must reuse original palette node');await originalSwatch.dispose();
+     assert.equal(await p.locator('#drawPalette [aria-pressed="true"]').count(),1);
     });
     await step('draw undo redo',async()=>{
+     const swatches=await p.locator('#drawPalette [data-draw-color]').elementHandles();
      const before=await payload(p);await stroke(p,mobile,x.context);await p.waitForFunction(n=>window.__catQa.payload().left.drawing.length>n,before.left.drawing.length,{timeout:5000});
      const after=await payload(p);assert.ok(after.left.drawing.length>before.left.drawing.length);await p.locator('#drawUndo').click();assert.deepEqual((await payload(p)).left.drawing,before.left.drawing);await p.locator('#drawRedo').click();assert.deepEqual((await payload(p)).left.drawing,after.left.drawing);
+     for(const swatch of swatches){assert.ok(await swatch.evaluate(e=>e.isConnected),'drawing and undo/redo must not rebuild unchanged palette');await swatch.dispose();}
     });
     if(width===390)await step('palette search and session recent selections',async()=>{
      const before=await payload(p);

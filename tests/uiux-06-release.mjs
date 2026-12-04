@@ -70,6 +70,15 @@ try{
    try{
     await checkUI(p,true);const original=await readPayload(p);
     assert.equal(original.palette.find(c=>c.id===custom).hex,'#A1B2C3');
+    const swatch=p.locator('#drawPalette [data-draw-color="'+custom+'"]');
+    const first=await swatch.elementHandle();assert.equal(await swatch.evaluate(e=>e.style.backgroundColor),'rgb(161, 178, 195)');
+    const changed=structuredClone(previous);const pigment=changed.palette.find(c=>c.id===custom);pigment.name='QA changed pigment';pigment.hex='#D2B3A4';
+    changed.palette.push({id:'qa_disabled_pigment',name:'QA disabled',hex:'#123456',enabled:false,code:''});
+    const importFixture=async d=>p.locator('#importDesign').setInputFiles({name:'palette-cache-qa.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(d))});
+    await importFixture(changed);await p.waitForFunction(()=>document.querySelector('#drawPalette [data-draw-color="qa_historical_pigment"]')?.getAttribute('aria-label')==='QA changed pigment');
+    assert.equal(await swatch.evaluate(e=>e.style.backgroundColor),'rgb(210, 179, 164)');assert.equal(await p.locator('#drawPalette [data-draw-color="qa_disabled_pigment"]').count(),0);assert.equal(await first.evaluate(e=>e.isConnected),false);await first.dispose();
+    await importFixture(previous);await p.waitForFunction(()=>document.querySelector('#drawPalette [data-draw-color="qa_historical_pigment"]')?.getAttribute('aria-label')==='QA historical');
+    assert.deepEqual(await readPayload(p),original);assert.equal(await swatch.evaluate(e=>e.style.backgroundColor),'rgb(161, 178, 195)');
     await p.locator('#v42DoneTop').click();await p.locator('#v42SaveFinal').click();
     await p.waitForFunction(()=>document.getElementById('c1CollectionStatus').textContent==='已收藏於此裝置');
     const saved=await p.evaluate(()=>localStorage.getItem('mb-cat-v4-saved'));assert.ok(saved);

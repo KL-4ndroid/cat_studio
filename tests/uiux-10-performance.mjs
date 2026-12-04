@@ -52,6 +52,7 @@ async function sample(mobile,iteration){
    commitFrames.push(await p.evaluate(()=>window.__catPerf.commit));
   }
   const artwork=await storage(p),paletteMutations=await p.evaluate(()=>window.__catPerf.paletteMutations);
+  if(label==='head')assert.equal(paletteMutations,0,'unchanged palette rebuilt during fixed strokes');
   const previewBtn=mobile?'#lab46Preview':'#v2PreviewDesktop';
   const preview=[],rotation=[];
   for(let i=0;i<3;i++){

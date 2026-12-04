@@ -881,11 +881,21 @@ $('savePalette').addEventListener('click',()=>{commitPalette(paletteDraft.map(p=
 $('resetPalette').addEventListener('click',async()=>{if(await catUX.ask('恢復初始色票？','目前工作室色票將被示意色票取代，請先備份需要的設定。','恢復',true)){commitPalette(defaultPalette);$('paletteEditor').dispatchEvent(new Event('studio-palette-updated'));}});
 // Freehand layer: vector operations stored with each ear. No external services.
 let drawTool='brush',drawColor='',drawPending=null,drawPointer=null,drawUndo=[],drawRedo=[];
+let drawPaletteSignature=null;
 function resetDrawHistory(){drawUndo=[];drawRedo=[];drawPending=null;drawPointer=null;}
 function pushDrawUndo(){drawUndo.push(clone(state));if(drawUndo.length>20)drawUndo.shift();drawRedo=[];}
 function drawDefs(){const d=$('earringSvg').querySelector('defs')?.outerHTML||'';return d;}
 function renderDrawArt(){if(adminMode)return;const st=drawPending?{...state,drawing:[...(state.drawing||[]),...ops42(drawPending,false)]}:state;const svg=$('drawSvg');svg.innerHTML=(drawDefs()+`<rect x="15" y="62" width="165" height="170" fill="#f1efe8"/>`+withState(st,()=>paintCat('drawCat',0,{headOnly:true}))).replace(/id="(gold|shadow|softMark|noseSoft|back)"/g,(_,k)=>`id="draw-${k}"`).replace(/url\(#(gold|shadow|softMark|noseSoft|back)\)/g,(_,k)=>`url(#draw-${k})`);}
-function renderDraw(){if(adminMode)return;const a=availablePalette();if(!a.some(p=>p.id===drawColor))drawColor=a[0].id;active('drawTool','data-tool',drawTool);$('drawEarLabel').textContent=pair.same?'同步兩隻':pair.active==='left'?'左耳環':'右耳環';$('drawPalette').innerHTML=a.map(p=>`<button type="button" data-draw-color="${p.id}" style="background:${p.hex}" aria-label="${esc(p.name)}" title="${esc(p.name)}" aria-pressed="${p.id===drawColor}"></button>`).join('');$('drawColorName').textContent='目前顏色：'+colorData(drawColor).name;$('drawUndo').disabled=!drawUndo.length;$('drawRedo').disabled=!drawRedo.length;$('drawClear').disabled=!(state.drawing||[]).length;$('drawStatus').textContent=`已畫 ${(state.drawing||[]).length} 筆／最多 ${MAX_OPS} 筆`;renderDrawArt();}
+function renderDraw(){if(adminMode)return;const a=availablePalette();if(!a.some(p=>p.id===drawColor))drawColor=a[0].id;active('drawTool','data-tool',drawTool);$('drawEarLabel').textContent=pair.same?'同步兩隻':pair.active==='left'?'左耳環':'右耳環';// Concept 1 only: palette identity is the ordered public id/name/hex list, not the selected brush.
+ const host=$('drawPalette'),reuse=document.documentElement.classList.contains('cat-ui-concept1');
+ const signature=reuse?JSON.stringify(a.map(p=>[p.id,p.name,p.hex])):null;
+ if(reuse&&drawPaletteSignature===signature&&host.childElementCount===a.length){
+  for(const b of host.children){const pressed=String(b.dataset.drawColor===drawColor);if(b.getAttribute('aria-pressed')!==pressed)b.setAttribute('aria-pressed',pressed)}
+ }else{
+  host.innerHTML=a.map(p=>`<button type="button" data-draw-color="${p.id}" style="background:${p.hex}" aria-label="${esc(p.name)}" title="${esc(p.name)}" aria-pressed="${p.id===drawColor}"></button>`).join('');
+  drawPaletteSignature=signature;
+ }
+ $('drawColorName').textContent='目前顏色：'+colorData(drawColor).name;$('drawUndo').disabled=!drawUndo.length;$('drawRedo').disabled=!drawRedo.length;$('drawClear').disabled=!(state.drawing||[]).length;$('drawStatus').textContent=`已畫 ${(state.drawing||[]).length} 筆／最多 ${MAX_OPS} 筆`;renderDrawArt();}
 $('drawTool').addEventListener('click',e=>{const b=e.target.closest('[data-tool]');if(b){drawTool=b.dataset.tool;renderDraw();}});
 $('drawPalette').addEventListener('click',e=>{const b=e.target.closest('[data-draw-color]');if(b){drawColor=b.dataset.drawColor;renderDraw();}});
 $('drawSize').addEventListener('input',()=>{$('drawSizeText').textContent=$('drawSize').value;});
