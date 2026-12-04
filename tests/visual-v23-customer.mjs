@@ -11,7 +11,7 @@ const anchor='cloudCustomer50();\n})();';
 assert.equal(source.split(anchor).length,2,'QA injection anchor');
 // Only injected into the localhost CI response; no production test hook.
 const instrumented=source.replace(anchor,`cloudCustomer50();\nwindow.__catQa=Object.freeze({snapshot:()=>JSON.stringify({design:designPayload(),state,pair,storage:localStorage.getItem(pairKey),saved:localStorage.getItem(savedKey)}),matches:d=>pair.same===d.same&&JSON.stringify(pair.left.drawing)===JSON.stringify(d.left.drawing)&&JSON.stringify(pair.right.drawing)===JSON.stringify(d.right.drawing),payload:()=>designPayload(),makeFixture:()=>{const d=fullDesign(),ids=d.palette.filter(x=>x.enabled!==false).map(x=>x.id);d.same=false;d.left={...d.left,drawing:[{tool:'brush',color:ids[0],width:6,points:[[60,55],[65,58],[68,60]]}]};d.right={...d.right,drawing:[{tool:'shape',color:ids[1],width:8,points:[[84,55],[96,60],[88,70],[84,55]]}]};d.title='V4 QA fixture';if(!validDesign(d))throw Error('invalid V4 fixture');return d}});\n})();`);
-const report={format:'CAT-LAB-V2.3-CUSTOMER-QA',results:[],releaseEligible:false,limitations:'Chromium software GPU; mobile emulation; mocked unavailable API; no physical iOS/Safari or live orders.'};
+const report={format:'CAT-LAB-V2.3-CUSTOMER-QA',results:[],releaseEligible:false,scope:'Production default URL and explicit legacy rollback; not physical certification.',limitations:'Chromium software GPU; mobile emulation; mocked unavailable API; no physical iOS/Safari or live orders.'};
 await fs.mkdir(dir,{recursive:true});
 const run=async(name,fn)=>{try{await fn();report.results.push({name,status:'pass'})}catch(e){report.results.push({name,status:'fail',message:String(e.stack||e)})}};
 const snapshot=p=>p.evaluate(()=>window.__catQa.snapshot());
@@ -36,7 +36,7 @@ async function setup(mobile,mode,{failCandidate=false,old=null,cloud=null}={}){
  await page.route(/^http:\/\/127\.0\.0\.1:8765\/(?:\?.*)?$/,r=>r.fulfill({status:200,contentType:'text/html; charset=utf-8',body:instrumented}));
  await page.route('**/api/studio?**',r=>{const u=new URL(r.request().url());return cloud&&u.searchParams.get('action')==='palette'&&r.request().method()==='GET'?r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(cloud)}):r.fulfill({status:503,contentType:'application/json',body:'{"error":"isolated QA; no real backend"}'})});
  if(failCandidate)await page.route('**/cat-preview-3d-visual-v22.js*',r=>r.abort());
- await page.goto(root+(mode?'?preview=visual-v23':''),{waitUntil:'domcontentloaded'});
+ await page.goto(root+(mode?'':'?preview=legacy'),{waitUntil:'domcontentloaded'});
  try{await page.waitForFunction(()=>!!window.__catQa&&!document.getElementById('v42Editor').inert&&!!document.getElementById('cloud50Status'));}catch(e){await page.screenshot({path:dir+'/boot-failure.png',fullPage:true}).catch(()=>{});await context.close();throw Error(String(e)+'; page errors: '+errors.join('; '));}
  if(old){await page.locator('#importDesign').setInputFiles({name:'previous-v4.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(old))});await page.waitForFunction(d=>window.__catQa.matches(d),old);}
  return {context,page,errors,requests};
