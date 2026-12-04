@@ -1,0 +1,69 @@
+/* CAT LAB UIUX-02 / Concept 1 opt-in prototype. Customer-only presentation.
+   No pigment, artwork, SVG fill, WebGL, API or stored data changes. */
+html.cat-ui-concept1 body.lab45{
+ --c1-paper:#F7F3EC;--c1-panel:#FFFDF9;--c1-stage:#F1ECE4;--c1-line:#D9CFC2;
+ --c1-ink:#514638;--c1-muted:#716253;--c1-primary:#78614B;--c1-selected:#E8DED2;--c1-focus:#68513E;
+ --lab-cream:var(--c1-paper);--lab-mint:var(--c1-selected);--lab-yellow:#EDE4D7;--lab-pink:#EFE6DB;--lab-blue:#E0E9E6;--lab-ink:var(--c1-ink);--lab-line:var(--c1-line);
+ background:var(--c1-paper);color:var(--c1-ink);
+}
+.cat-ui-concept1 body.lab45 :is(#v42Editor,#v42Finish,#v42Gallery){--teal:var(--c1-primary);--teal-light:var(--c1-selected);--ink:var(--c1-ink);--muted:var(--c1-muted);--line:var(--c1-line)}
+.cat-ui-concept1 body.lab45 .site-header{padding-block:10px;min-height:48px;box-shadow:none}
+.cat-ui-concept1 body.lab45 .lab45-wordmark{font-family:Georgia,"Noto Serif TC",serif;font-weight:500;letter-spacing:.12em;font-size:clamp(21px,3vw,31px)}
+.cat-ui-concept1 body.lab45 .lab45-spark{background:none;color:var(--c1-primary);transform:none}
+.cat-ui-concept1 body.lab45 .lab45-tag{background:var(--c1-selected);color:var(--c1-ink);font-weight:500}
+.cat-ui-concept1 body.lab45 .brand small{color:var(--c1-muted)}
+.cat-ui-concept1 body.lab45 :is(.v42-home,#v42Finish,#v42Gallery,#v42Editor .v42-canvas,#v42Editor .v42-controls){background:var(--c1-panel);border-color:var(--c1-line);border-radius:16px;box-shadow:0 2px 12px #51463809}
+.cat-ui-concept1 body.lab45 :is(#v42Editor .v42-editor-head h2,#v42Finish h2,#v42Gallery h2){font-family:Georgia,"Noto Serif TC",serif;letter-spacing:.025em;font-weight:500}
+.cat-ui-concept1 body.lab45 #v42Editor .v42-mode{background:#F0EBE3;border:1px solid var(--c1-line);border-radius:12px}
+.cat-ui-concept1 body.lab45 #v42Editor .v42-mode button{color:var(--c1-ink);min-height:44px;border-radius:9px}
+.cat-ui-concept1 body.lab45 #v42Editor .v42-mode button.active{background:var(--c1-primary);color:white;box-shadow:none}
+.cat-ui-concept1 body.lab45 #v42Editor .draw-stage{background-color:var(--c1-stage);background-image:linear-gradient(#D9CFC250 1px,transparent 1px),linear-gradient(90deg,#D9CFC250 1px,transparent 1px);background-size:18px 18px;border-radius:12px}
+.cat-ui-concept1 body.lab45 #v42Editor .draw-stage::before,.cat-ui-concept1 body.lab45 #v42Editor .draw-stage::after{display:none}
+.cat-ui-concept1 body.lab45 #v42Editor :is(.draw-tools button,.lab46-iconbtn,.quiet-btn,.lab46-tabs button),.cat-ui-concept1 body.lab45 :is(#v42Finish,#v42Gallery) :is(.quiet-btn,.action),.cat-ui-concept1 body.lab45 .catux-dialog :is(.catux-close,.catux-action,.catux-choice),.cat-ui-concept1 body.lab45 #v2Dialog .v2-options button{background:var(--c1-panel);color:var(--c1-ink);border:1px solid var(--c1-line);border-radius:10px;min-width:44px;min-height:44px;box-shadow:none;font-weight:550}
+.cat-ui-concept1 body.lab45 #v42Editor :is(.draw-tools button.active,.lab46-iconbtn[aria-pressed=true],.lab46-tabs button[aria-selected=true]),.cat-ui-concept1 body.lab45 .catux-dialog .catux-choice[aria-pressed=true]{background:var(--c1-selected);color:var(--c1-ink);border-color:var(--c1-primary);box-shadow:none}
+.cat-ui-concept1 body.lab45 :is(#v42Editor,#v42Finish) .action.primary,.cat-ui-concept1 body.lab45 #v2Dialog .v2-options button[aria-pressed=true],.cat-ui-concept1 body.lab45 .catux-dialog .catux-action.primary{background:var(--c1-primary);color:white;border-color:var(--c1-primary);box-shadow:none;border-radius:10px;font-weight:600}
+.cat-ui-concept1 body.lab45 .catux-dialog[data-tone=destructive] .catux-action.primary{background:#934c55;border-color:#934c55}
+.cat-ui-concept1 body.lab45 #v42Editor :is(#v42Back,#v42SaveQuick,#v42Random,#v42Base,#v42Blank,#lab46More,#lab46Colors),.cat-ui-concept1 body.lab45 #v42Finish :is(#v42SaveFinal,#v42Share){background:var(--c1-panel);color:var(--c1-ink);border:1px solid var(--c1-line);box-shadow:none}
+.cat-ui-concept1 body.lab45 #v42Editor :is(.v42-canvas-note,.v42-status,.v42-sym,summary,#drawColorName,.lab46-palettehint,.lab46-sheetbar strong),.cat-ui-concept1 body.lab45 :is(#v42Finish,#v42Gallery) p,.cat-ui-concept1 body.lab45 .v2-note,.cat-ui-concept1 body.lab45 #v2OrbitStatus{color:var(--c1-muted)}
+.cat-ui-concept1 body.lab45 #v42Editor .draw-size,.cat-ui-concept1 body.lab45 #v42Editor #v42SizeMount.lab46-size-open{background:var(--c1-panel);border-color:var(--c1-line)}
+.cat-ui-concept1 body.lab45 #v42Editor :is(input[type=range],input[type=checkbox]){accent-color:var(--c1-primary)}
+.cat-ui-concept1 body.lab45 #v42Editor :is(#drawPalette,#lab46Fullpalette) button{min-width:44px;min-height:44px}
+.cat-ui-concept1 body.lab45 #v42Editor #drawPalette button[aria-pressed=true]{outline:2px solid var(--c1-focus);transform:none}
+.cat-ui-concept1 body.lab45 :is(#v42Editor,#v42Finish,#v42Gallery,.catux-dialog) :is(button,input,select,summary):focus-visible{outline:2px solid var(--c1-focus);outline-offset:2px}
+.cat-ui-concept1 body.lab45 :is(#v42Finish,#v42Gallery) .v42-kicker{background:none;color:var(--c1-muted);padding:0}
+.cat-ui-concept1 body.lab45 #v42Finish .v42-final-art{background:var(--c1-stage);padding:8px;border-radius:12px}
+.cat-ui-concept1 body.lab45 #v42Finish #v42Name{background:var(--c1-panel);border-color:var(--c1-line);min-height:44px}
+.cat-ui-concept1 body.lab45 .catux-dialog{background:var(--c1-panel);color:var(--c1-ink);border-radius:16px;box-shadow:0 12px 50px #51463830}
+.cat-ui-concept1 body.lab45 .catux-dialog p{color:var(--c1-muted)}
+.cat-ui-concept1 body.lab45 .catux-dialog::backdrop{background:#51463855;backdrop-filter:none}
+.cat-ui-concept1 body.lab45 #v2Dialog .v2-options{gap:5px;margin:6px 0}
+.cat-ui-concept1 body.lab45 #v2Dialog .v2-art{border-radius:12px}
+.cat-ui-concept1 body.lab45 #v42Editor .draw-palette{grid-template-columns:repeat(auto-fill,minmax(44px,1fr))}
+@media(min-width:761px){
+ .cat-ui-concept1 body.lab45 #v42Editor .v42-workspace{grid-template-columns:minmax(0,1.2fr) minmax(270px,.8fr);gap:12px}
+ .cat-ui-concept1 body.lab45 #v42Editor .draw-stage svg{height:clamp(230px,52dvh,470px)}
+}
+@media(max-width:760px){
+ .cat-ui-concept1 body.lab45.lab46-mobile .site-header{padding:4px 10px;min-height:0}
+ .cat-ui-concept1 body.lab45.lab46-mobile .lab45-wordmark{font-size:21px}
+ /* Scroll deliberately on short viewports instead of crushing the drawing surface. */
+ .cat-ui-concept1 body.lab45.lab46-mobile #v42Editor{height:auto;min-height:calc(var(--lab46-vh) - var(--lab46-header));gap:4px}
+ .cat-ui-concept1 body.lab45.lab46-mobile #v42Editor .v42-workspace,.cat-ui-concept1 body.lab45.lab46-mobile #v42Editor .v42-canvas{flex:none}
+ .cat-ui-concept1 body.lab45.lab46-mobile #v42Editor .v42-canvas{padding:6px;gap:2px}
+ .cat-ui-concept1 body.lab45.lab46-mobile #v42Editor #v42CanvasMount{flex:none}
+ .cat-ui-concept1 body.lab45.lab46-mobile #v42Editor .draw-stage{height:clamp(232px,calc(100vw - 34px),410px);flex:none;min-height:232px}
+ .cat-ui-concept1 body.lab45.lab46-mobile #v42Editor .v42-editor-head button{min-width:44px;min-height:44px}
+ .cat-ui-concept1 body.lab45.lab46-mobile #v42Editor #drawTool button{flex-direction:row;min-height:44px}
+ .cat-ui-concept1 body.lab45.lab46-mobile #v42Editor #drawPalette{display:flex}
+ .cat-ui-concept1 body.lab45.lab46-mobile #v42Editor .lab46-sheetbar{background:var(--c1-panel)}
+ .cat-ui-concept1 body.lab45.lab46-mobile #v42Editor .v42-controls{border-radius:16px 16px 0 0}
+ .cat-ui-concept1 body.lab45 #v2Dialog .catux-content{padding:12px 12px max(12px,env(safe-area-inset-bottom,0px))}
+ .cat-ui-concept1 body.lab45 .catux-dialog{border-radius:16px 16px 0 0}
+ .cat-ui-concept1 body.lab45 #v2Dialog .v2-options button{padding:6px 8px}
+ .cat-ui-concept1 body.lab45 #v42Finish{padding:14px 12px}
+ .cat-ui-concept1 body.lab45 #v42Finish .v55-finish-design{padding:12px}
+ .cat-ui-concept1 body.lab45 #v42Finish .v55-finish-pair{margin:12px auto}
+}
+@media(max-height:500px) and (min-width:761px){
+ .cat-ui-concept1 body.lab45 #v42Editor .v42-canvas{position:relative;top:auto}
+}

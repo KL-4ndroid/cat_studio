@@ -1,0 +1,113 @@
+import fs from 'node:fs/promises';
+import {createRequire} from 'node:module';
+import {execFileSync} from 'node:child_process';
+import assert from 'node:assert/strict';
+const require=createRequire(import.meta.url);
+const {chromium}=require(process.env.RUNNER_TEMP+'/cat-qa/node_modules/playwright');
+const browser=await chromium.launch({executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim(),headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const dir='uiux-02-results',root='http://127.0.0.1:8765/';
+const source=await fs.readFile('index.html','utf8');
+const anchor='cloudCustomer50();\n})();';
+assert.equal(source.split(anchor).length,2,'QA injection anchor');
+// Only injected into the localhost CI response; no production test hook.
+const instrumented=source.replace(anchor,`cloudCustomer50();\nwindow.__catQa=Object.freeze({snapshot:()=>JSON.stringify({design:designPayload(),state,pair,storage:localStorage.getItem(pairKey),saved:localStorage.getItem(savedKey)}),matches:d=>pair.same===d.same&&JSON.stringify(pair.left.drawing)===JSON.stringify(d.left.drawing)&&JSON.stringify(pair.right.drawing)===JSON.stringify(d.right.drawing),payload:()=>designPayload(),makeFixture:()=>{const d=fullDesign(),ids=d.palette.filter(x=>x.enabled!==false).map(x=>x.id);d.same=false;d.left={...d.left,drawing:[{tool:'brush',color:ids[0],width:6,points:[[60,55],[65,58],[68,60]]}]};d.right={...d.right,drawing:[{tool:'shape',color:ids[1],width:8,points:[[84,55],[96,60],[88,70],[84,55]]}]};d.title='V4 QA fixture';if(!validDesign(d))throw Error('invalid V4 fixture');return d}});\n})();`);
+const report={format:'CAT-LAB-UIUX-02-CANDIDATE',baseline:process.env.GITHUB_SHA||'local',results:[],observations:[],releaseEligible:false,limitations:'Chromium only; mobile viewport and touch emulation, mock unavailable API, no real order, no true Safari/Android/QDM embed.'};
+await fs.mkdir(dir,{recursive:true});
+const run=async(name,fn)=>{try{await fn();report.results.push({name,status:'pass'})}catch(e){report.results.push({name,status:'fail',message:String(e.stack||e)})}};
+const snapshot=p=>p.evaluate(()=>window.__catQa.snapshot());
+const waitCanvas=async(p,engine,head)=>{await p.waitForFunction(({engine,head})=>{const c=document.querySelector('#v2DialogArt canvas');return c&&!c.hidden&&c.width>0&&c.height>0&&c.dataset.previewEngine===engine&&c.dataset.previewHeadOnly===String(head)&&c.dataset.previewPearls===String(engine==='visual-v23'&&!head)},{engine,head},{timeout:25000});};
+// Exercise the visible enhanced select rather than the hidden native control.
+async function chooseVisible(p,id,value){
+ const select=p.locator('#'+id);
+ if(await select.inputValue()===value)return;
+ const index=await select.evaluate((el,v)=>[...el.options].findIndex(o=>o.value===v),value);
+ assert.ok(index>=0,'missing option '+value);
+ await p.locator('#'+id+' + .catux-select-trigger').click();
+ await p.locator('.catux-options .catux-choice').nth(index).click();
+ await p.waitForFunction(({id,value})=>document.getElementById(id).value===value,{id,value});
+}
+const close=async p=>{await p.locator('#v2Dialog .catux-close').click();await p.waitForFunction(()=>!document.getElementById('v2Dialog').open);};
+async function setup(mobile,mode,{failCandidate=false,old=null,cloud=null,viewport=null}={}){
+ const context=await browser.newContext({viewport:viewport||(mobile?{width:390,height:844}:{width:1280,height:900}),deviceScaleFactor:mobile?2:1,isMobile:mobile,hasTouch:mobile,acceptDownloads:true});
+ const page=await context.newPage(),errors=[],requests=[];
+ // Local CI only: count actual draws and explicit WebGL context releases, not merely visible canvas.
+ await page.addInitScript(()=>{const stats={created:0,released:0,draws:0},records=new WeakMap(),contexts=new WeakSet();const orig=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){const gl=orig.call(this,type,...args);if(type==='webgl2'&&gl&&!contexts.has(gl)){contexts.add(gl);stats.created++;const rec={draws:0,released:false};records.set(this,rec);this.addEventListener('webglcontextlost',()=>{if(!rec.released){rec.released=true;stats.released++}});const draw=gl.drawElements.bind(gl);gl.drawElements=(...a)=>{const result=draw(...a);rec.draws++;stats.draws++;return result}}return gl};window.__gpuQa={stats,record:c=>records.get(c)||null};});
+ page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>requests.push({url:r.url(),method:r.method()}));
+ await page.route(/^http:\/\/127\.0\.0\.1:8765\/(?:\?.*)?$/,r=>r.fulfill({status:200,contentType:'text/html; charset=utf-8',body:instrumented}));
+ await page.route('**/api/studio?**',r=>{const u=new URL(r.request().url());return cloud&&u.searchParams.get('action')==='palette'&&r.request().method()==='GET'?r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(cloud)}):r.fulfill({status:503,contentType:'application/json',body:'{"error":"isolated QA; no real backend"}'})});
+ if(failCandidate)await page.route('**/cat-preview-3d-visual-v22.js*',r=>r.abort());
+ await page.goto(root+(mode==='v23'?'?preview=visual-v23':mode?'?ui=concept1':'?preview=legacy'),{waitUntil:'domcontentloaded'});
+ try{await page.waitForFunction(()=>!!window.__catQa&&!document.getElementById('v42Editor').inert&&!!document.getElementById('cloud50Status'));}catch(e){await page.screenshot({path:dir+'/boot-failure.png',fullPage:true}).catch(()=>{});await context.close();throw Error(String(e)+'; page errors: '+errors.join('; '));}
+ if(old){await page.locator('#importDesign').setInputFiles({name:'previous-v4.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(old))});await page.waitForFunction(d=>window.__catQa.matches(d),old);}
+ return {context,page,errors,requests};
+}
+const sizes=[[320,568],[375,667],[390,844],[430,932],[760,900],[761,900],[768,1024],[1280,900],[844,390]];
+const core=['#v42Back','#v42DoneTop','#v2PreviewDesktop','#lab46Preview','#lab46Focus','#v42Mode button','#lab53ViewTools button','#drawTool button','#drawUndo','#drawRedo','#lab46Colors','#lab46More','#drawPalette [data-draw-color]'];
+const shot=(p,n)=>p.screenshot({path:dir+'/'+n+'.png',animations:'disabled'});
+async function measure(p,screen,selectors){
+ return p.evaluate(({screen,selectors})=>{
+  const box=e=>{const r=e.getBoundingClientRect();return {x:Math.round(r.x*10)/10,y:Math.round(r.y*10)/10,w:Math.round(r.width*10)/10,h:Math.round(r.height*10)/10}};
+  const visible=e=>e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden'&&getComputedStyle(e).display!=='none';
+  const controls=selectors.flatMap(s=>[...document.querySelectorAll(s)].filter(visible).map(e=>{const b=box(e);return {selector:s,id:e.id||null,label:(e.getAttribute('aria-label')||e.textContent||'').trim().slice(0,45),...b,firstScreen:b.x>=-1&&b.y>=-1&&b.x+b.w<=innerWidth+1&&b.y+b.h<=innerHeight+1,small:b.w<44||b.h<44}}));
+  const svg=document.getElementById('drawSvg'),stage=document.querySelector('.draw-stage'),art=document.getElementById('v2DialogArt');
+  let effectiveHead=null;
+  if(svg&&visible(svg)){const m=svg.getScreenCTM();if(m){const points=[[33,70],[164,203]].map(([x,y])=>new DOMPoint(x,y).matrixTransform(m));effectiveHead={w:Math.round(Math.abs(points[1].x-points[0].x)*10)/10,h:Math.round(Math.abs(points[1].y-points[0].y)*10)/10,method:'fixed CAT6 nominal artwork rectangle projected by SVG CTM, not measured silhouette'}}}
+  return {screen,viewport:{w:innerWidth,h:innerHeight},document:{w:document.documentElement.scrollWidth,h:document.documentElement.scrollHeight},overflowX:Math.max(0,document.documentElement.scrollWidth-innerWidth),mobileClass:document.body.classList.contains('lab46-mobile'),canvas:svg&&visible(svg)?box(svg):null,stage:stage&&visible(stage)?box(stage):null,art:art&&visible(art)?box(art):null,effectiveHead,controls,focus:document.activeElement?.id||null};
+ },{screen,selectors});
+}
+async function stroke(p,mobile,context,tool='brush'){
+ await p.locator('#drawTool [data-tool="'+tool+'"]').click();
+ await p.locator('#drawSvg').scrollIntoViewIfNeeded();
+ const coords=await p.locator('#drawSvg').evaluate(svg=>[[65,55],[68,58],[72,61],[77,62]].map(([x,y])=>{const pt=new DOMPoint(x*1.38,y*1.38+55).matrixTransform(svg.getScreenCTM());return {x:Math.round(pt.x),y:Math.round(pt.y)}}));
+ if(mobile){const cdp=await context.newCDPSession(p);try{await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[coords[0]]});for(const pt of coords.slice(1))await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[pt]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})}finally{await cdp.detach()}}
+ else{await p.mouse.move(coords[0].x,coords[0].y);await p.mouse.down();for(const pt of coords.slice(1))await p.mouse.move(pt.x,pt.y,{steps:4});await p.mouse.up()}
+}
+const payload=p=>p.evaluate(()=>window.__catQa.payload());
+try{
+ for(const [width,height] of sizes){
+  const name=width+'x'+height,mobile=width<=760||height<500;
+  await run(name+' concept1 journey',async()=>{
+   const x=await setup(mobile,true,{viewport:{width,height}}),p=x.page,obs={device:name,measurements:[],steps:[]};
+   report.observations.push(obs);
+   const step=async(n,fn)=>{try{await fn();obs.steps.push({name:n,status:'pass'})}catch(e){obs.steps.push({name:n,status:'fail',message:String(e.message||e)});await shot(p,name+'-failure').catch(()=>{});throw e}};
+   try{
+    await p.evaluate(()=>window.scrollTo(0,0));await p.waitForTimeout(150);
+    assert.ok(await p.evaluate(()=>document.documentElement.classList.contains('cat-ui-concept1')&&getComputedStyle(document.body).getPropertyValue('--c1-primary').trim()==='#78614B'));obs.measurements.push(await measure(p,'editor',core));await shot(p,name+'-editor');const m=obs.measurements[0];assert.equal(m.overflowX,0);if(width<=430)assert.ok(m.effectiveHead.h>=210,'short viewport still crushes artwork');
+    await step('blank default',async()=>{const d=await payload(p);assert.equal(d.left.drawing.length,0);assert.equal(d.right.drawing.length,0);assert.equal(d.left.unpaintedBase,true)});
+    await step('select palette',async()=>{
+     if(await p.locator('#lab46Colors').isVisible()){
+      await p.locator('#lab46Colors').click();obs.measurements.push(await measure(p,'palette',['#lab46Close','#lab46Handle','#lab46Tabs button','#lab46Fullpalette button']));await shot(p,name+'-palette');await p.locator('#lab46Fullpalette [data-lab46-color]').nth(1).click();
+     }else await p.locator('#drawPalette [data-draw-color]').nth(1).click();
+    });
+    await step('draw undo redo',async()=>{
+     const before=await payload(p);await stroke(p,mobile,x.context);await p.waitForFunction(n=>window.__catQa.payload().left.drawing.length>n,before.left.drawing.length,{timeout:5000});
+     const after=await payload(p);assert.ok(after.left.drawing.length>before.left.drawing.length);await p.locator('#drawUndo').click();assert.deepEqual((await payload(p)).left.drawing,before.left.drawing);await p.locator('#drawRedo').click();assert.deepEqual((await payload(p)).left.drawing,after.left.drawing);
+    });
+    await step('left and right ears',async()=>{
+     await p.locator('#v42Mode [data-focus="left"]').click();const d=await payload(p);assert.equal(d.same,false);await p.locator('#v42Mode [data-focus="right"]').click();assert.deepEqual((await payload(p)).left.drawing,d.left.drawing);await p.locator('#v42Mode [data-focus="left"]').click();
+    });
+    if(await p.locator('#lab53Zoom').isVisible())await step('zoom and reset',async()=>{
+     const oldView=await p.locator('#drawSvg').getAttribute('viewBox');await p.locator('#lab53Zoom').click();assert.notEqual(await p.locator('#drawSvg').getAttribute('viewBox'),oldView);await p.locator('#lab53Reset').click();assert.equal(await p.locator('#drawSvg').getAttribute('viewBox'),oldView);
+    });
+    await step('3D hardware and return',async()=>{
+     const before=await snapshot(p);await p.locator(await p.locator('#lab46Preview').isVisible()?'#lab46Preview':'#v2PreviewDesktop').click();await p.locator('#v2Dialog [data-v2-view="3d"]').click();await waitCanvas(p,'visual-v23',true);await p.locator('[data-v24-hardware="stud"]').click();await waitCanvas(p,'visual-v23',false);
+     await p.locator('#v24Side').click();await p.waitForTimeout(150);obs.measurements.push(await measure(p,'3d-stud',['#v2Dialog .catux-close','#v2Dialog .v2-options button']));await shot(p,name+'-3d-stud');
+     await p.locator('[data-v24-hardware="clip"]').click();await p.locator('#v2ResetOrbit').click();await p.waitForTimeout(150);await shot(p,name+'-3d-clip');await close(p);assert.equal(await snapshot(p),before);
+    });
+    await step('finish and share',async()=>{
+     const before=await payload(p);await p.locator('#v42DoneTop').click();await p.locator('#v42Name').fill('UIUX QA');await p.locator('#v42Name').blur();await p.evaluate(()=>window.scrollTo(0,0));obs.measurements.push(await measure(p,'finish',['#v55Finish3D','#v42Order','#v42SaveFinal','#v42Share','#v42EditAgain','#v42FinishGallery']));await shot(p,name+'-finish');
+     await p.locator('#v42SaveFinal').click();await p.locator('#v42Share').click();await p.waitForFunction(()=>document.getElementById('cardPreview')?.naturalWidth===1080&&!document.getElementById('cardDownload').disabled,{},{timeout:30000});await shot(p,name+'-share');await p.locator('#cardClose').click();
+     await p.locator('#v42Order').click();assert.ok(await p.locator('#v42OrderPanel').isVisible());await p.locator('#v42EditAgain').click();assert.deepEqual(await payload(p),before);
+    });
+    await step('layout overflow and minimum preview targets',async()=>{for(const m of obs.measurements)assert.equal(m.overflowX,0,m.screen);const art=obs.measurements.find(m=>m.screen==='3d-stud');assert.ok(art.controls.every(c=>!c.small),'preview control below 44px')});
+    await step('isolated no real order',async()=>{assert.deepEqual(x.errors,[]);assert.ok(!x.requests.some(r=>r.method==='POST'&&r.url.includes('/api/studio')))});
+   }finally{await x.context.close()}
+  });
+ }
+}finally{
+ report.passed=report.results.filter(r=>r.status==='pass').length;report.failed=report.results.length-report.passed;
+ await fs.writeFile(dir+'/report.json',JSON.stringify(report,null,2));
+ console.log(JSON.stringify({format:report.format,passed:report.passed,failed:report.failed,results:report.results,measurements:report.observations.map(o=>({device:o.device,screens:o.measurements.map(m=>({screen:m.screen,viewport:m.viewport,overflowX:m.overflowX,canvas:m.canvas,effectiveHead:m.effectiveHead,art:m.art,controlCount:m.controls.length,small:m.controls.filter(c=>c.small).map(c=>({label:c.label,w:c.w,h:c.h})),belowFold:m.controls.filter(c=>!c.firstScreen).map(c=>c.label)})),steps:o.steps}))}));
+ await browser.close();
+ if(report.failed||report.results.length!==sizes.length)process.exitCode=1;
+}
