@@ -1,0 +1,89 @@
+name: CAT LAB visual quality V2.2
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'visual-quality-v22.html'
+      - 'cat-preview-3d-reference-mask.js'
+      - 'cat-preview-3d.js'
+      - 'cat-preview-3d-reference-b.js'
+      - 'cat-preview-3d-visual-v22.js'
+      - 'assets/cat6-preview.glb'
+      - '.github/workflows/visual-quality-v22.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  visual-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install pinned browser driver
+        run: npm install --prefix "$RUNNER_TEMP/cat-qa" --no-audit --no-fund --ignore-scripts playwright@1.51.1
+      - name: Render on local checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p visual-v22-results
+          python3 -m http.server 8765 --bind 127.0.0.1 >visual-v22-results/server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8765/visual-quality-v22.html >/dev/null; then break; fi
+            sleep 1
+          done
+          node --input-type=module <<'JS'
+          import fs from 'node:fs/promises';
+          import {createRequire} from 'node:module';
+          import {execFileSync} from 'node:child_process';
+          const require=createRequire(import.meta.url);
+          const {chromium}=require(process.env.RUNNER_TEMP+'/cat-qa/node_modules/playwright');
+          const chrome=execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim();
+          const browser=await chromium.launch({executablePath:chrome,headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+          const logs=[];
+          try {
+            const page=await browser.newPage({viewport:{width:1280,height:900},acceptDownloads:true});
+            page.on('pageerror',e=>logs.push('pageerror: '+e.message));
+            page.on('console',m=>{if(m.type()==='error')logs.push('console: '+m.text())});
+            await page.goto('http://127.0.0.1:8765/visual-quality-v22.html?autorun=1',{waitUntil:'domcontentloaded'});
+            await page.waitForFunction(()=>document.documentElement.dataset.batchComplete==='true',{},{timeout:600000});
+            const report=await page.evaluate(()=>window.__catReferenceReport);
+            await fs.writeFile('visual-v22-results/batch.json',JSON.stringify(report,null,2));
+            await page.screenshot({path:'visual-v22-results/workbench.png',fullPage:true});
+            console.log(JSON.stringify(report.summary));
+            const rows=report.rows;
+            const mean=fn=>rows.length?rows.reduce((s,r)=>s+fn(r),0)/rows.length:null;
+            console.log(JSON.stringify({meanA:mean(r=>r.ad.a.p50),meanB:mean(r=>r.bd.a.p50),meanD:mean(r=>r.ad.b.p50),meanDeltaA:mean(r=>r.ad.deltaY50),meanDeltaB:mean(r=>r.bd.deltaY50),maxNoseDelta:rows.length?Math.max(...rows.map(r=>r.nose.maxChannelDelta)):null,issues:rows.filter(r=>r.status!=='pass').map(r=>({id:r.id,issues:r.issues})),fatal:report.fatal}));
+            for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
+              await page.setViewportSize(viewport);
+              await page.goto('http://127.0.0.1:8765/visual-quality-v22.html',{waitUntil:'domcontentloaded'});
+              await page.waitForFunction(()=>!document.querySelector('#save').disabled,{},{timeout:30000});
+              for(const sample of ['0','2','8','10','11','12','13','14']){
+                await page.locator('#sample').selectOption(sample);
+                await page.waitForFunction(()=>!document.querySelector('#save').disabled,{},{timeout:30000});
+                await page.locator('.grid').screenshot({path:'visual-v22-results/'+viewport.width+'-sample-'+sample+'.png'});
+              }
+              await page.locator('#left').selectOption('B');await page.waitForFunction(()=>!document.querySelector('#save').disabled);
+              await page.locator('#yaw').evaluate(e=>{e.value='.35';e.dispatchEvent(new Event('input',{bubbles:true}))});
+              await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('0.35'));
+              await page.locator('#bg').selectOption('linen');await page.waitForFunction(()=>!document.querySelector('#save').disabled);
+              await page.screenshot({path:'visual-v22-results/'+viewport.width+'-linen.png',fullPage:true});
+              if(!await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2))throw Error('viewport overflow');
+            }
+            if(report?.summary?.expected!==50||report?.summary?.recorded!==50||!report.summary.technicalPass||report.summary.releaseEligible!==false||logs.some(l=>l.startsWith('pageerror:')))throw Error('Technical regression gate failed or incomplete; see batch.json.');
+          } finally {
+            await fs.writeFile('visual-v22-results/browser.log',logs.join('\n'));
+            await browser.close();
+          }
+          JS
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: cat-lab-visual-v22
+          path: visual-v22-results/
+          if-no-files-found: warn
+          retention-days: 14
