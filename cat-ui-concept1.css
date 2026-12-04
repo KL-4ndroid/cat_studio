@@ -206,3 +206,66 @@ html.cat-ui-concept1 body.lab45{
  .cat-ui-concept1 body.lab45 #v2Dialog.c1-product-preview .c1-preview-actions .v2-options{margin:4px 0;gap:4px}
  .cat-ui-concept1 body.lab45 #v2Dialog.c1-product-preview .c1-preview-actions button{font-size:12px;padding-inline:4px}
 }
+
+/* UIUX-05a: completed work is the focus; commerce remains the existing flow. */
+.cat-ui-concept1 body.lab45 #v42Finish.c1-finish{max-width:850px;padding:22px}
+.cat-ui-concept1 body.lab45 .c1-finish-heading{text-align:center}
+.cat-ui-concept1 body.lab45 #v42Finish.c1-finish h2{font-size:clamp(22px,3.5vw,32px);line-height:1.3;margin:6px 0 14px;font-weight:500;letter-spacing:.03em}
+.cat-ui-concept1 body.lab45 #v42Finish.c1-finish .v42-kicker{font-weight:500;letter-spacing:.16em}
+.cat-ui-concept1 body.lab45 .c1-finish-layout{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:18px;align-items:start}
+.cat-ui-concept1 body.lab45 :is(.c1-finish-showcase,.c1-finish-info,.c1-finish-order){min-width:0}
+.cat-ui-concept1 body.lab45 #v42Finish.c1-finish .v42-final-art{padding:6px;background:#E7E2DB}
+.cat-ui-concept1 body.lab45 #v42Finish.c1-finish .v55-finish-design{padding:14px 10px;background:var(--c1-panel)}
+.cat-ui-concept1 body.lab45 #v42Finish.c1-finish .v55-finish-pair{gap:12px;margin:12px auto}
+.cat-ui-concept1 body.lab45 #v42Finish.c1-finish .v55-finish-pair svg{max-width:185px;max-height:190px}
+.cat-ui-concept1 body.lab45 #v42Finish.c1-finish .v55-finish-pair figcaption{color:var(--c1-muted);margin-top:4px}
+.cat-ui-concept1 body.lab45 #v42Finish.c1-finish .v42-linkrow{gap:6px;margin-top:8px}
+.cat-ui-concept1 body.lab45 #v42Finish.c1-finish #v55Finish3D{width:100%}
+.cat-ui-concept1 body.lab45 .c1-finish-showcase>.v2-note{font-size:11px;text-align:center;margin:4px 0}
+.cat-ui-concept1 body.lab45 .c1-finish-info label{font-size:13px;font-weight:600;color:var(--c1-ink)}
+.cat-ui-concept1 body.lab45 .c1-finish-info>p{margin:5px 0}
+.cat-ui-concept1 body.lab45 #v42Finish.c1-finish #v42Name{width:100%;font-size:16px;color:var(--c1-ink)}
+.cat-ui-concept1 body.lab45 #v42Finish.c1-finish .c1-finish-info .v42-actionbar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 0}
+.cat-ui-concept1 body.lab45 #v42Finish.c1-finish .c1-finish-info .v42-actionbar button{min-width:0;padding:8px 5px;font-size:13px}
+.cat-ui-concept1 body.lab45 #v42Finish.c1-finish #v42Share{background:var(--c1-primary);color:white;border:1px solid var(--c1-primary);font-weight:600}
+.cat-ui-concept1 body.lab45 #v42Finish.c1-finish .c1-collection-status{font-size:12px;color:var(--c1-muted);margin:6px 0 0;min-height:20px}
+.cat-ui-concept1 body.lab45 #v42Finish.c1-finish .lab45-caption{font-size:11px;margin:2px 0}
+.cat-ui-concept1 body.lab45 .c1-finish-order{border-top:1px solid var(--c1-line);margin-top:16px;padding-top:10px}
+.cat-ui-concept1 body.lab45 #v42Finish.c1-finish #v42OrderPanel{background:var(--c1-stage);border-color:var(--c1-line)}
+.cat-ui-concept1 body.lab45 #v42Finish.c1-finish .c1-finish-order details{margin:6px 0 10px!important}
+.cat-ui-concept1 body.lab45 #v42Gallery.c1-gallery .v42-gallery-grid{gap:12px}
+.cat-ui-concept1 body.lab45 #v42Gallery.c1-gallery .v42-gallery-card{border:1px solid var(--c1-line);background:var(--c1-panel);box-shadow:none;min-width:0}
+.cat-ui-concept1 body.lab45 #v42Gallery.c1-gallery .v42-gallery-card b{color:var(--c1-ink);overflow-wrap:anywhere}
+.cat-ui-concept1 body.lab45 #v42Gallery.c1-gallery .v42-gallery-card .danger{color:#934c55}
+.cat-ui-concept1 body.lab45 #v42Gallery.c1-gallery .c1-gallery-count{font-size:12px;color:var(--c1-muted);margin:10px 0}
+.cat-ui-concept1 body.lab45 #v42Gallery.c1-gallery .v42-gallery-empty{background:var(--c1-stage);border-radius:12px;color:var(--c1-muted);padding:24px 12px}
+.cat-ui-concept1 body.lab45 .c1-share-dialog{width:min(690px,calc(100% - 24px))!important;max-width:calc(100% - 24px);background:var(--c1-panel)!important;color:var(--c1-ink)!important;border:1px solid var(--c1-line)!important;border-radius:16px!important;padding:16px!important}
+.cat-ui-concept1 body.lab45 .c1-share-dialog::backdrop{background:#51463855}
+.cat-ui-concept1 body.lab45 .c1-share-dialog .c1-share-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:14px;margin-top:8px}
+.cat-ui-concept1 body.lab45 .c1-share-dialog :is(.c1-share-preview,.c1-share-controls){min-width:0}
+.cat-ui-concept1 body.lab45 .c1-share-dialog #cardPreview{max-height:55dvh!important;max-width:100%;object-fit:contain}
+.cat-ui-concept1 body.lab45 .c1-share-dialog #cardPreview:not([src]){display:none!important}
+.cat-ui-concept1 body.lab45 .c1-share-dialog label{font-size:13px;color:var(--c1-muted)}
+.cat-ui-concept1 body.lab45 .c1-share-dialog :is(button,.catux-select-trigger){min-width:44px;min-height:44px;border-radius:9px;color:var(--c1-ink);border:1px solid var(--c1-line);background:var(--c1-panel)}
+.cat-ui-concept1 body.lab45 .c1-share-dialog #cardDownload{background:var(--c1-primary);color:white;border-color:var(--c1-primary)}
+.cat-ui-concept1 body.lab45 .c1-share-dialog button:disabled{opacity:.5}
+.cat-ui-concept1 body.lab45 .c1-share-dialog #cardStatus{min-height:20px;color:var(--c1-muted)}
+.cat-ui-concept1 body.lab45 .c1-share-dialog .v42-actionbar{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+@media(max-width:760px){
+ .cat-ui-concept1 body.lab45 #v42Finish.c1-finish{padding:12px}
+ .cat-ui-concept1 body.lab45 .c1-finish-layout{grid-template-columns:1fr;gap:9px}
+ .cat-ui-concept1 body.lab45 #v42Finish.c1-finish .v55-finish-design{padding:10px 6px}
+ .cat-ui-concept1 body.lab45 #v42Finish.c1-finish .v55-finish-pair{margin:8px auto;gap:8px}
+ .cat-ui-concept1 body.lab45 #v42Finish.c1-finish .v55-finish-pair svg{max-width:160px;max-height:150px}
+ .cat-ui-concept1 body.lab45 #v42Finish.c1-finish .c1-finish-info .v42-linkrow{margin:6px 0 0}
+ .cat-ui-concept1 body.lab45 .c1-finish-order{margin-top:10px}
+ .cat-ui-concept1 body.lab45 .c1-share-dialog{width:calc(100% - 20px)!important;max-width:calc(100% - 20px);padding:12px!important}
+ .cat-ui-concept1 body.lab45 .c1-share-dialog .c1-share-layout{display:flex;flex-direction:column;gap:6px}
+ .cat-ui-concept1 body.lab45 .c1-share-dialog .c1-share-controls{width:100%}
+ .cat-ui-concept1 body.lab45 .c1-share-dialog .c1-share-preview{width:100%}
+ .cat-ui-concept1 body.lab45 .c1-share-dialog #cardPreview{max-height:36dvh!important;margin-bottom:0!important}
+}
+@media(max-width:430px) and (max-height:740px){
+ .cat-ui-concept1 body.lab45 #v42Finish.c1-finish .v55-finish-pair svg{max-height:118px}
+}
+@media(prefers-reduced-motion:reduce){.cat-ui-concept1 body.lab45 #v42Finish.lab45-reveal .v42-final-art{animation:none}}

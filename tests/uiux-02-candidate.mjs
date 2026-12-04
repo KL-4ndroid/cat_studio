@@ -164,7 +164,23 @@ try{
     });
     await step('finish and share',async()=>{
      const before=await payload(p);await p.locator('#v42DoneTop').click();await p.locator('#v42Name').fill('UIUX QA');await p.locator('#v42Name').blur();await p.evaluate(()=>window.scrollTo(0,0));obs.measurements.push(await measure(p,'finish',['#v55Finish3D','#v42Order','#v42SaveFinal','#v42Share','#v42EditAgain','#v42FinishGallery']));await shot(p,name+'-finish');
-     await p.locator('#v42SaveFinal').click();await p.locator('#v42Share').click();await p.waitForFunction(()=>document.getElementById('cardPreview')?.naturalWidth===1080&&!document.getElementById('cardDownload').disabled,{},{timeout:30000});await shot(p,name+'-share');await p.locator('#cardClose').click();
+     const finish=obs.measurements.at(-1);
+     assert.ok(finish.controls.every(c=>!c.small),'finish action target too small');
+     if(width>=390&&width<=430&&height>=844){assert.ok(finish.controls.filter(c=>['v42SaveFinal','v42Share'].includes(c.id)).every(c=>c.firstScreen),'save/share outside first screen');}
+     assert.ok(await p.locator('#c1CollectionStatus').textContent().then(t=>t.includes('尚未收藏')));
+     await p.locator('#v42SaveFinal').click();await p.waitForFunction(()=>document.getElementById('c1CollectionStatus').textContent==='已收藏於此裝置');
+     if(width===390){
+      await p.locator('#v42Name').fill('UIUX QA renamed');await p.waitForFunction(()=>document.getElementById('c1CollectionStatus').textContent.includes('名稱已修改'));
+      await p.locator('#v42SaveFinal').click();await p.waitForFunction(()=>document.getElementById('c1CollectionStatus').textContent==='已收藏於此裝置');
+      await p.locator('#v42FinishGallery').click();assert.ok(await p.locator('#c1GalleryCount').textContent().then(t=>t.includes('1 / 30')));
+      assert.equal(await p.locator('#v42GalleryGrid .v42-gallery-card').count(),1);assert.ok(await p.locator('#v42GalleryGrid').textContent().then(t=>t.includes('UIUX QA renamed')));await shot(p,name+'-gallery');
+      await p.locator('#v42GalleryBack').click();assert.ok(await p.locator('#v42Finish').isVisible());assert.deepEqual(await payload(p),before);
+     }await p.locator('#v42Share').click();await p.waitForFunction(()=>document.getElementById('cardPreview')?.naturalWidth===1080&&!document.getElementById('cardDownload').disabled,{},{timeout:30000});await shot(p,name+'-share');assert.ok(await p.locator('.c1-share-dialog').isVisible());
+     if(width===390||width===1280){
+      const download=async(format,artMode,height)=>{await chooseVisible(p,'cardFormat',format);await chooseVisible(p,'cardArtwork',artMode);await p.waitForFunction(h=>{const i=document.getElementById('cardPreview');return !document.getElementById('cardDownload').disabled&&i.complete&&i.naturalWidth===1080&&i.naturalHeight===h},height,{timeout:30000});const dl=p.waitForEvent('download');await p.locator('#cardDownload').click();const f=await dl;assert.ok(f.suggestedFilename().includes('_'+format+'_'+artMode));const bytes=await fs.readFile(await f.path());assert.equal(bytes.readUInt32BE(16),1080);assert.equal(bytes.readUInt32BE(20),height);await f.saveAs(dir+'/'+name+'-'+format+'-'+artMode+'.png');};
+      await download('feed','design',1350);await download('story','3d',1920);
+     }
+     await p.locator('#cardClose').click();
      await p.locator('#v42Order').click();assert.ok(await p.locator('#v42OrderPanel').isVisible());await p.locator('#v42EditAgain').click();assert.deepEqual(await payload(p),before);
     });
     await step('layout overflow and minimum preview targets',async()=>{for(const m of obs.measurements)assert.equal(m.overflowX,0,m.screen);const art=obs.measurements.find(m=>m.screen==='3d-stud');assert.ok(art.controls.every(c=>!c.small),'preview control below 44px');if(width<=760){assert.ok(await p.evaluate(()=>{const a=document.getElementById('v42MobileTools'),b=document.getElementById('lab53ViewTools');return !!(a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING)}));}});

@@ -347,7 +347,7 @@ select.catux-enhanced{display:none!important}
 }
 </style>
 <script>if(new URLSearchParams(location.search).get('ui')==='concept1')document.documentElement.classList.add('cat-ui-concept1');</script>
-<link rel="stylesheet" href="./cat-ui-concept1.css?v=uiux04-2" media="not all" id="concept1Style">
+<link rel="stylesheet" href="./cat-ui-concept1.css?v=uiux05-1" media="not all" id="concept1Style">
 <script>if(document.documentElement.classList.contains('cat-ui-concept1'))document.getElementById('concept1Style').media='all';</script>
 </head>
 <body>
@@ -1331,13 +1331,13 @@ function studioManager44(){
 $('adminToggle').hidden=true;
 if(new URLSearchParams(location.search).get('studio')==='1')location.replace('/studio.html');
 function lab45(){
- const body=document.body,brand=document.querySelector('.site-header .brand');
+ const body=document.body,brand=document.querySelector('.site-header .brand'),conceptFinish=document.documentElement.classList.contains('cat-ui-concept1');
  const originalBrand=brand.innerHTML;
  const newBrand='MILU BANBAN<span class="lab45-wordmark">CAT LAB<span class="lab45-spark" aria-hidden="true">✦</span></span><small>麋鹿斑斑 · 貓咪 DIY 實驗室</small>';
  const tag=document.createElement('span');tag.className='lab45-tag';tag.textContent='MAKE IT YOURS';document.querySelector('.header-right').prepend(tag);
  function theme(){body.classList.toggle('lab45',!adminMode);brand.innerHTML=adminMode?originalBrand:newBrand;tag.hidden=adminMode;}
  const oldEnter=enterAdmin;enterAdmin=function(yes){oldEnter(yes);theme()};
- const oldShow=show42;show42=function(which){oldShow(which);const finish=$('v42Finish');finish.classList.remove('lab45-reveal');if(which==='finish'){refreshProductionCheck();requestAnimationFrame(()=>{if(screen42==='finish')finish.classList.add('lab45-reveal')})}};
+ const oldShow=show42;show42=function(which){oldShow(which);const finish=$('v42Finish');finish.classList.remove('lab45-reveal');if(which==='finish'){if(conceptFinish)syncFinishCollection();refreshProductionCheck();requestAnimationFrame(()=>{if(screen42==='finish')finish.classList.add('lab45-reveal')})}};
  const checkBox=document.createElement('details');checkBox.style.cssText='margin:18px 0;padding:12px 15px;background:#f3f5ef;border-radius:14px;text-align:left;color:#303d36';const checkTitle=document.createElement('summary'),checkBody=document.createElement('div');checkBox.append(checkTitle,checkBody);$('v42Order').parentElement.before(checkBox);
  let productionReviewRevision=0;
  async function refreshProductionCheck(){
@@ -1378,6 +1378,41 @@ function lab45(){
  const shareDialog=document.createElement('dialog');shareDialog.setAttribute('aria-label','作品分享卡');shareDialog.style.cssText='border:1px solid #e6e2d8;border-radius:20px;padding:18px;width:min(440px,calc(100% - 28px));max-height:90dvh;color:#303d36;background:#fffdfa;overflow:auto';
  shareDialog.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><strong>我的作品卡</strong><button type="button" id="cardClose" class="quiet-btn">關閉</button></div><label style="display:block;margin:10px 0">圖片尺寸 <select id="cardFormat"><option value="story">IG 限時動態 · 9:16</option><option value="feed">IG 貼文 · 4:5</option></select></label><label style="display:block;margin:10px 0">商品畫面 <select id="cardArtwork"><option value="design">設計圖</option><option value="3d">3D</option></select></label><p id="cardStatus" role="status" style="font-size:13px"></p><img id="cardPreview" alt="作品卡預覽" style="display:block;max-width:100%;max-height:52dvh;margin:0 auto 12px;border-radius:10px"><div class="v42-actionbar"><button type="button" class="action primary" id="cardDownload" disabled>下載 PNG</button><button type="button" class="action" id="cardShare" disabled>分享圖片</button></div>';
  document.body.append(shareDialog);
+ // Concept 1: rearrange existing controls, never introduce a purchase or a new storage format.
+ function syncFinishCollection(){
+  if(!conceptFinish||screen42!=='finish')return;
+  const status=$('c1CollectionStatus'),saved=savedDesigns.find(d=>d.code===getDesignCode()),title=$('v42Name').value.trim();
+  if(!status)return;
+  const current=!!saved&&(saved.title||'')===title;
+  status.textContent=current?'已收藏於此裝置':saved?'名稱已修改，請再次收藏':'尚未收藏｜可先保存於此裝置';
+  $('v42SaveFinal').textContent=current?'更新收藏':'收藏作品';
+ }
+ if(conceptFinish){
+  const finish=$('v42Finish'),gallery=$('v42Gallery'),art=$('v42FinalArt'),name=$('v42Name'),order=$('v42Order'),save=$('v42SaveFinal');
+  const section=(cls)=>{const div=document.createElement('div');div.className=cls;return div};
+  const heading=section('c1-finish-heading'),layout=section('c1-finish-layout'),showcase=section('c1-finish-showcase'),info=section('c1-finish-info'),orderArea=section('c1-finish-order');
+  const subtitle=finish.querySelector(':scope > p.v2-note'),disclaimer=finish.querySelector(':scope > p.small-hint');
+  heading.append(finish.querySelector('.v42-kicker'),finish.querySelector('h2'));
+  showcase.append(art,$('v55Finish3D').parentElement,subtitle);
+  const savedStatus=document.createElement('p');savedStatus.id='c1CollectionStatus';savedStatus.className='c1-collection-status';savedStatus.setAttribute('role','status');
+  const nameLabel=finish.querySelector('label[for="v42Name"]');
+  info.append(nameLabel,name.parentElement,save.parentElement,savedStatus,caption,$('v42EditAgain').parentElement);
+  orderArea.append(checkBox,order.parentElement,$('v42OrderPanel'),disclaimer);
+  layout.append(showcase,info);finish.append(heading,layout,orderArea);
+  finish.classList.add('c1-finish');save.textContent='收藏作品';newShare.textContent='分享／下載';
+  subtitle.textContent='設計完成圖・可查看 3D 商品質感';
+  caption.textContent='作品卡可下載為限時動態或貼文尺寸。';
+  name.addEventListener('input',syncFinishCollection);save.addEventListener('click',syncFinishCollection);
+  const count=document.createElement('p');count.id='c1GalleryCount';count.className='c1-gallery-count';gallery.querySelector('#v42GalleryGrid').before(count);
+  gallery.classList.add('c1-gallery');
+  const oldRenderGallery=renderGallery42;renderGallery42=function(){oldRenderGallery();count.textContent='此裝置收藏 '+savedDesigns.length+' / 30 份作品'};
+  shareDialog.classList.add('c1-share-dialog');
+  const shareControls=section('c1-share-controls'),sharePreview=section('c1-share-preview'),shareLayout=section('c1-share-layout');
+  const cardLabels=[...shareDialog.querySelectorAll(':scope > label')],cardActions=$('cardDownload').parentElement;
+  shareControls.append(...cardLabels,$('cardStatus'),cardActions);
+  const retry=document.createElement('button');retry.id='c1CardRetry';retry.type='button';retry.className='quiet-btn';retry.textContent='重新產生作品卡';retry.hidden=true;retry.addEventListener('click',()=>void refreshCard());shareControls.append(retry);
+  sharePreview.append($('cardPreview'));shareLayout.append(sharePreview,shareControls);shareDialog.append(shareLayout);
+ }
  let cardBlob=null,cardURL='',cardName='',cardRevision=0;
  async function makeCard(format,artMode,revision){
   const title=$('v42Name').value.trim()||'我的貓咪';
@@ -1405,8 +1440,8 @@ function lab45(){
    return await new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('作品卡輸出失敗')),'image/png'));
   }finally{if(url)URL.revokeObjectURL(url)}
  }
- function clearCard(){cardRevision++;if(cardURL)URL.revokeObjectURL(cardURL);cardURL='';cardBlob=null;$('cardPreview').removeAttribute('src');$('cardDownload').disabled=$('cardShare').disabled=true;}
- async function refreshCard(){clearCard();const rev=cardRevision,format=$('cardFormat').value,artMode=$('cardArtwork').value;$('cardStatus').textContent='正在製作作品卡…';try{const name=getDesignCode()+'_CAT-LAB_'+format+'_'+artMode+(studTrial24&&artMode==='3d'?'_'+previewHardware24:'')+'.png',blob=await makeCard(format,artMode,rev);if(rev!==cardRevision||!shareDialog.open)return;cardBlob=blob;cardName=name;cardURL=URL.createObjectURL(blob);$('cardPreview').src=cardURL;$('cardDownload').disabled=$('cardShare').disabled=false;$('cardStatus').textContent='預覽完成，可下載或分享。'}catch(_){if(rev===cardRevision)$('cardStatus').textContent=artMode==='3d'?'3D 圖片暫時無法輸出，請改選設計圖。':'無法製作作品卡，請重新嘗試。'}}
+ function clearCard(){if(conceptFinish)$('c1CardRetry').hidden=true;cardRevision++;if(cardURL)URL.revokeObjectURL(cardURL);cardURL='';cardBlob=null;$('cardPreview').removeAttribute('src');$('cardDownload').disabled=$('cardShare').disabled=true;}
+ async function refreshCard(){clearCard();const rev=cardRevision,format=$('cardFormat').value,artMode=$('cardArtwork').value;$('cardStatus').textContent='正在製作作品卡…';try{const name=getDesignCode()+'_CAT-LAB_'+format+'_'+artMode+(studTrial24&&artMode==='3d'?'_'+previewHardware24:'')+'.png',blob=await makeCard(format,artMode,rev);if(rev!==cardRevision||!shareDialog.open)return;cardBlob=blob;cardName=name;cardURL=URL.createObjectURL(blob);$('cardPreview').src=cardURL;$('cardDownload').disabled=$('cardShare').disabled=false;$('cardStatus').textContent='預覽完成，可下載或分享。'}catch(_){if(rev===cardRevision){$('cardStatus').textContent=artMode==='3d'?'3D 圖片暫時無法輸出，請改選設計圖。':'無法製作作品卡，請重新嘗試。';if(conceptFinish)$('c1CardRetry').hidden=false}}}
  newShare.addEventListener('click',()=>{if(!shareDialog.open){shareDialog.showModal();void refreshCard()}});
  $('cardFormat').onchange=refreshCard;$('cardArtwork').onchange=refreshCard;$('cardClose').onclick=()=>shareDialog.close();shareDialog.addEventListener('close',clearCard);
  $('cardDownload').onclick=()=>{if(cardBlob)downloadBlob(cardBlob,cardName)};
