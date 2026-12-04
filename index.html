@@ -962,8 +962,8 @@ function blankBaseArtwork55({color}){
 }
 // Opt-in release candidate: URL-scoped only, no storage/design/schema change.
 const previewChoice=new URLSearchParams(location.search).get('preview');
-const physicalPreview19=previewChoice==='physical-v19',visualPreview23=previewChoice==='visual-v23';
-async function loadProductPreviewEngine(){return visualPreview23?import('./cat-preview-3d-visual-v22.js?v=v23-05'):physicalPreview19?import('./cat-preview-3d-physical-v19.js?v=1'):import('./cat-preview-3d.js?v=nose-1')}
+const physicalPreview19=previewChoice==='physical-v19',visualPreview23=previewChoice===null||previewChoice==='visual-v23';
+async function loadProductPreviewEngine(){return visualPreview23?import('./cat-preview-3d-visual-v22.js?v=v23-06'):physicalPreview19?import('./cat-preview-3d-physical-v19.js?v=1'):import('./cat-preview-3d.js?v=nose-1')}
 function previewOptions23(headOnly){return {headOnly,background:'linen',pearls:!headOnly}}
 function openProductPreview(initial){
  const dialog=$('v2Dialog');
@@ -1006,7 +1006,7 @@ function openProductPreview(initial){
    await preview.setArtworks(artworks);
    if(id!==request||!dialog.open)return;
    preview.setLinked(compareBase||linked);canvas.dataset.previewEngine=visualPreview23?'visual-v23':physicalPreview19?'physical-v19':'legacy';canvas.dataset.previewHeadOnly=String((visualPreview23||physicalPreview19)&&(compareBase||!fromFinish));canvas.dataset.previewPearls=String(visualPreview23&&!compareBase&&fromFinish);canvas.hidden=false;reset.hidden=false;
-   status.textContent=(visualPreview23?'V2.3 視覺試用 · '+(compareBase||!fromFinish?'純貓頭 · ':'三珍珠完整商品 · '):physicalPreview19?'材質試用版 · '+(compareBase||!fromFinish?'純貓頭 · ':'原商品配件 · '):'')+(compareBase?'拖曳任一隻空白貓即可同步旋轉。':ear==='both'?(linked?'同步旋轉兩耳 · 雙指或滾輪縮放':'拖曳左／右側獨立旋轉；鍵盤可先選操作耳'):'拖曳旋轉 · 雙指或滾輪縮放');
+   status.textContent=(visualPreview23?'V2.3 · '+(compareBase||!fromFinish?'純貓頭 · ':'三珍珠完整商品 · '):physicalPreview19?'材質試用版 · '+(compareBase||!fromFinish?'純貓頭 · ':'原商品配件 · '):'')+(compareBase?'拖曳任一隻空白貓即可同步旋轉。':ear==='both'?(linked?'同步旋轉兩耳 · 雙指或滾輪縮放':'拖曳左／右側獨立旋轉；鍵盤可先選操作耳'):'拖曳旋轉 · 雙指或滾輪縮放');
   }catch(_){if(id===request)showUnavailable()}
  }
  function setArt(){updateSelection();status.textContent='';if(mode==='design')show2D();else void show3D()}
