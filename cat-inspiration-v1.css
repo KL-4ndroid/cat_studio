@@ -1,0 +1,26 @@
+/* Opt-in CAT LAB inspiration gallery; no global styling or WebGL. */
+#cat14Gallery{margin:24px 0 32px;padding:18px 0;border-top:1px solid #D9CFC2;border-bottom:1px solid #D9CFC2;color:#514638}
+#cat14Gallery .cat14-title{font:500 clamp(21px,3vw,29px) Georgia,serif;margin:0 0 6px;color:#514638}
+#cat14Gallery .cat14-intro,#cat14Gallery .cat14-note{color:#716253;font-size:13px;line-height:1.6;margin:6px 0 12px}
+#cat14Gallery .cat14-note{font-size:12px}
+#cat14Gallery .cat14-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+#cat14Gallery .cat14-card{min-width:0;background:#FFFDF9;border:1px solid #D9CFC2;border-radius:12px;padding:8px;display:grid;gap:4px}
+#cat14Gallery [hidden]{display:none!important}
+#cat14Gallery button{color:#514638;font:inherit;min-height:44px;border:1px solid #D9CFC2;background:#FFFDF9;border-radius:9px;padding:6px;cursor:pointer}
+#cat14Gallery button:focus-visible{outline:2px solid #68513E;outline-offset:2px}
+#cat14Gallery .cat14-toggle{display:grid;border:0;background:transparent;padding:0;gap:4px;width:100%;opacity:1}
+#cat14Gallery .cat14-toggle:disabled{cursor:default}
+#cat14Gallery .cat14-art{display:block;position:relative;aspect-ratio:1/1.13;perspective:600px;overflow:hidden;background:#F7F3EC;border-radius:8px}
+#cat14Gallery .cat14-photo,#cat14Gallery .cat14-svg{position:absolute;inset:0;display:grid;place-items:center;transition:transform .72s cubic-bezier(.4,0,.2,1),opacity .56s ease;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+#cat14Gallery .cat14-photo{opacity:1;transform:rotateY(0deg)}
+#cat14Gallery .cat14-svg{opacity:0;transform:rotateY(-90deg)}
+#cat14Gallery .cat14-design-face .cat14-photo{opacity:0;transform:rotateY(90deg)}
+#cat14Gallery .cat14-design-face .cat14-svg{opacity:1;transform:rotateY(0deg)}
+#cat14Gallery .cat14-photo img,#cat14Gallery .cat14-svg svg{display:block;width:100%;height:100%;object-fit:contain}
+#cat14Gallery .cat14-label{font-size:11px;color:#716253;text-align:center}
+#cat14Gallery .cat14-name{font-size:13px;font-weight:600;text-align:center;margin:3px 0}
+#cat14Gallery .cat14-use{font-size:12px;border-color:#D9CFC2;background:#F7F3EC}
+#cat14Gallery .cat14-controls{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:12px}
+@media(max-width:760px){#cat14Gallery .cat14-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:761px) and (max-width:1050px){#cat14Gallery .cat14-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){#cat14Gallery .cat14-photo,#cat14Gallery .cat14-svg{transition:none}}

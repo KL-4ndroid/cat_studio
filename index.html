@@ -1844,6 +1844,38 @@ function creative54(){
 creative54();
 
 cloudCustomer50();
+// RC1 remains the normal route. UIUX-14 is explicitly opt-in and public 2D only.
+if(customer2DOnly&&document.documentElement.classList.contains('cat-ui-concept1')&&new URLSearchParams(location.search).get('inspiration')==='1'){
+ const host=document.createElement('section');host.id='cat14Gallery';host.setAttribute('aria-label','從畫布到耳環');host.hidden=true;
+ const gallery=$('cat-color-photos');gallery.querySelector('.c1-inspiration-head').after(host);
+ const observe=new IntersectionObserver(async entries=>{
+  if(!entries.some(e=>e.isIntersecting))return;observe.disconnect();
+  try{
+   const {mountInspiration,makeInspirationState}=await import('./cat-inspiration-v1.mjs?v=14a');
+   const style=document.createElement('link');style.rel='stylesheet';style.href='./cat-inspiration-v1.css?v=14a';document.head.append(style);
+   const ready=()=>!$('v42Editor').inert&&screen42==='editor'&&!adminMode;
+   if(!ready())await new Promise(resolve=>{const mo=new MutationObserver(()=>{if(!$('v42Editor').inert){mo.disconnect();resolve()}});mo.observe($('v42Editor'),{attributes:true,attributeFilter:['inert']});if(!$('v42Editor').inert){mo.disconnect();resolve()}});
+   const makeDesign=item=>{
+    const p=normalizedPalette(palette).map(c=>({...c,code:''})),geometry=clone(publishedGeom),left=makeInspirationState(item,p,presets[0]);
+    const d={format:'MILUBANBAN-CAT-DESIGN-V4',version:4,revision:'5.0.1',same:true,left,right:clone(left),geometry,palette:p,title:item.name};
+    if(!validDesign(d))throw Error('Invalid inspiration design');return d;
+   };
+   const render=(d,prefix)=>{
+    const oldP=designPalette,oldG=designGeom;try{designPalette=d.palette;designGeom=d.geometry;
+     const svg=document.createElementNS($('earringSvg').namespaceURI,'svg');svg.setAttribute('viewBox','29 67 136 143');
+     svg.innerHTML=drawDefs()+withState(d.left,()=>paintCat('inspirationCat',0,{headOnly:true,pearls:true}));return svgCopy42(svg,prefix);
+    }finally{designPalette=oldP;designGeom=oldG}
+   };
+   const load=async d=>{
+    if(!ready()||drawPointer!==null||draftStorageBlocked)return;
+    if(meaningfulPair43()&&!await catUX.ask('以此花色開始？','目前畫布會被這個花色草稿取代。若想保留原作品，請先收藏或下載設計檔。','使用花色',true,'保留目前作品'))return;
+    if(!ready()||drawPointer!==null||draftStorageBlocked)return;
+    restoreDesign(d);show42('editor');$('v42Editor').focus({preventScroll:true});
+   };
+   mountInspiration(host,{makeDesign,render,load});host.hidden=false;
+  }catch(_){host.hidden=true;}
+ },{rootMargin:'100px'});observe.observe(gallery);
+}
 })();
 </script>
 </body>
