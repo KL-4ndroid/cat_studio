@@ -16,6 +16,16 @@ await fs.mkdir(dir,{recursive:true});
 const run=async(name,fn)=>{try{await fn();report.results.push({name,status:'pass'})}catch(e){report.results.push({name,status:'fail',message:String(e.stack||e)})}};
 const snapshot=p=>p.evaluate(()=>window.__catQa.snapshot());
 const waitCanvas=async(p,engine,head)=>{await p.waitForFunction(({engine,head})=>{const c=document.querySelector('#v2DialogArt canvas');return c&&!c.hidden&&c.width>0&&c.height>0&&c.dataset.previewEngine===engine&&c.dataset.previewHeadOnly===String(head)&&c.dataset.previewPearls===String(engine==='visual-v23'&&!head)},{engine,head},{timeout:25000});};
+// Exercise the visible enhanced select rather than the hidden native control.
+async function chooseVisible(p,id,value){
+ const select=p.locator('#'+id);
+ if(await select.inputValue()===value)return;
+ const index=await select.evaluate((el,v)=>[...el.options].findIndex(o=>o.value===v),value);
+ assert.ok(index>=0,'missing option '+value);
+ await p.locator('#'+id+' + .catux-select-trigger').click();
+ await p.locator('.catux-options .catux-choice').nth(index).click();
+ await p.waitForFunction(({id,value})=>document.getElementById(id).value===value,{id,value});
+}
 const close=async p=>{await p.locator('#v2Dialog .catux-close').click();await p.waitForFunction(()=>!document.getElementById('v2Dialog').open);};
 async function setup(mobile,mode,{failCandidate=false,old=null,cloud=null}={}){
  const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1280,height:900},deviceScaleFactor:mobile?2:1,isMobile:mobile,hasTouch:mobile,acceptDownloads:true});
@@ -57,9 +67,9 @@ try{
     await p.screenshot({path:dir+'/'+name+'-finish.png',fullPage:true});await close(p);
     // Both export formats use the same candidate engine as the finish preview.
     await p.locator('#v42Share').click();
-    await p.locator('#cardArtwork').selectOption('3d');
+    await chooseVisible(p,'cardArtwork','3d');
     for(const [format,height] of [['story',1920],['feed',1350]]){
-     await p.locator('#cardFormat').selectOption(format);
+     await chooseVisible(p,'cardFormat',format);
      await p.waitForFunction(h=>{const img=document.querySelector('#cardPreview');return !document.querySelector('#cardDownload').disabled&&img.complete&&img.naturalWidth===1080&&img.naturalHeight===h},height,{timeout:30000});
      const download= p.waitForEvent('download');await p.locator('#cardDownload').click();const png=await download;
      await png.saveAs(dir+'/'+name+'-'+format+'.png');
