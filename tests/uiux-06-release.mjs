@@ -175,18 +175,20 @@ try{
     await p.locator(preview).click();
     assert.ok(await p.locator('#v2Pearls').isVisible());assert.equal(await p.locator('#v2Dialog [data-v2-view]:visible').count(),0);await fit('#v2DialogArt',6);
     assert.equal(await p.locator('#v2DialogArt canvas').count(),0);
-    const previewLayout=await measure('preview',['#v2Pearls','#v2Dialog [data-v2-ear]','#v2Dialog .catux-close']);assert.equal(previewLayout.controls.length,5);
+    const previewLayout=await measure('preview',['#v2Pearls','#v2Dialog [data-v2-ear]','#v2Dialog .catux-close']);assert.equal(previewLayout.controls.length,5);if(concept)assert.ok(previewLayout.controls.every(c=>c.firstScreen),'public preview controls outside first screen');
     await shot('preview-on');const position=await nose();
     await p.locator('#v2Pearls').click();assert.equal(await p.locator('#v2Pearls').getAttribute('aria-checked'),'false');await count('#v2DialogArt',0);assert.deepEqual(await nose(),position,'pearl toggle changed head positioning');await shot('preview-off');
     await p.locator('#v2Pearls').click();await fit('#v2DialogArt',6);
     for(const ear of ['L','R','both']){await p.locator('#v2Dialog [data-v2-ear="'+ear+'"]').click();await fit('#v2DialogArt',ear==='both'?6:3);}
     await close(p);await count('#drawSvg',3);
     await p.locator('#v42DoneTop').click();await fit('#v42FinalArt',6);assert.equal(await p.locator('#v55Finish3D').getAttribute('role'),'switch');
-    await p.evaluate(()=>scrollTo(0,0));await measure('finish',['#v55Finish3D','#v42SaveFinal','#v42Share']);await shot('finish-on');
+    await p.evaluate(()=>scrollTo(0,0));const finishLayout=await measure('finish',['#v55Finish3D','#v42SaveFinal','#v42Share']);if(concept)assert.ok(finishLayout.controls.every(c=>c.firstScreen),'public finish controls outside first screen');await shot('finish-on');
     await p.locator('#v55Finish3D').click();await count('#v42FinalArt',0);
     const shareBytes=async()=>{
      await p.locator('#v42Share').click();await p.waitForFunction(()=>document.getElementById('cardPreview').naturalWidth===1080&&document.getElementById('cardPreview').naturalHeight===1920&&!document.getElementById('cardDownload').disabled);
      assert.equal(await p.locator('#cardArtwork option[value="3d"]').count(),0);
+     const pixel=await p.locator('#cardPreview').evaluate(img=>{const c=document.createElement('canvas');c.width=1;c.height=1;const ctx=c.getContext('2d');ctx.drawImage(img,0,0,1,1,0,0,1,1);return Array.from(ctx.getImageData(0,0,1,1).data)});assert.deepEqual(pixel,concept?[247,243,236,255]:[247,243,234,255],'share card paper color');
+     await shot('share-dialog');
      const pending=p.waitForEvent('download');await p.locator('#cardDownload').click();const dl=await pending;const data=await fs.readFile(await dl.path());assert.equal(data.readUInt32BE(16),1080);assert.equal(data.readUInt32BE(20),1920);
      await p.locator('#cardClose').click();return data;
     };

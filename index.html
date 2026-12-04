@@ -359,7 +359,7 @@ select.catux-enhanced{display:none!important}
 }
 </style>
 <script>if(new URLSearchParams(location.search).get('ui')==='concept1')document.documentElement.classList.add('cat-ui-concept1');</script>
-<link rel="stylesheet" href="./cat-ui-concept1.css?v=uiux13-2" media="not all" id="concept1Style">
+<link rel="stylesheet" href="./cat-ui-concept1.css?v=uiux11-1" media="not all" id="concept1Style">
 <script>if(document.documentElement.classList.contains('cat-ui-concept1'))document.getElementById('concept1Style').media='all';</script>
 </head>
 <body>
@@ -647,11 +647,11 @@ function pearlMarkup2D(id){
 }
 function updatePearlSwitches2D(){
  for(const button of document.querySelectorAll('[data-pearl-toggle]')){
-  button.setAttribute('aria-checked',String(showPearls2D));button.textContent='珍珠：'+(showPearls2D?'開啟':'關閉');
+  button.setAttribute('aria-checked',String(showPearls2D));button.textContent=document.documentElement.classList.contains('cat-ui-concept1')?'珍珠 '+(showPearls2D?'開':'關'):'珍珠：'+(showPearls2D?'開啟':'關閉');
  }
 }
 function configurePearlSwitch2D(button){
- button.dataset.pearlToggle='';button.setAttribute('role','switch');button.setAttribute('aria-label','顯示珍珠配件');button.setAttribute('aria-checked',String(showPearls2D));button.textContent='珍珠：'+(showPearls2D?'開啟':'關閉');
+ button.dataset.pearlToggle='';button.setAttribute('role','switch');button.setAttribute('aria-label','顯示珍珠配件');button.setAttribute('aria-checked',String(showPearls2D));button.textContent=document.documentElement.classList.contains('cat-ui-concept1')?'珍珠 '+(showPearls2D?'開':'關'):'珍珠：'+(showPearls2D?'開啟':'關閉');
 }
 function togglePearls2D(){
  if(!customer2DOnly||adminMode||drawPointer!==null)return;
@@ -1527,18 +1527,19 @@ function lab45(){
     try{p=createPreview(surface,()=>{},{fixedSize:[1456,696],...(visualPreview23?previewOptions23(false):{})});await p.setArtworks(['L','R'].map(previewArtwork55));if(revision!==cardRevision)throw Error('Cancelled');p.setPose(.18,-.06,1);img=p.capture()}finally{p?.dispose()}
    }else{const svg=shareDesignArtwork();url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml;charset=utf-8'}));img=new Image();await new Promise((ok,fail)=>{img.onload=ok;img.onerror=fail;img.src=url})}
    const c=document.createElement('canvas');c.width=1080;c.height=format==='feed'?1350:1920;const h=c.height,story=format!=='feed',ctx=c.getContext('2d');if(!ctx)throw Error('無法建立作品卡');
-   ctx.fillStyle='#F7F3EA';ctx.fillRect(0,0,1080,h);
-   ctx.textAlign='center';ctx.fillStyle='#3C5149';ctx.font='600 31px system-ui,sans-serif';ctx.fillText('MILU BANBAN  /  CAT LAB',540,story?235:128);
-   ctx.strokeStyle='#A9B9AD';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(430,story?275:168);ctx.lineTo(650,story?275:168);ctx.stroke();
-   ctx.fillStyle='#303D36';ctx.font='600 50px system-ui,"Noto Sans TC",sans-serif';ctx.fillText('今天，畫了一隻貓。',540,story?428:280);
-   ctx.fillStyle='#758479';ctx.font='400 28px system-ui,sans-serif';ctx.fillText('A LITTLE CAT, DESIGNED BY ME',540,story?484:333);
-   const artY=story?640:410;ctx.fillStyle='#F5F1E8';round(ctx,64,artY-20,952,480,36);ctx.drawImage(img,84,artY,912,436);
-   ctx.fillStyle='#303D36';ctx.fillText(textFit(ctx,title,870,64,30,'650'),540,story?1300:1020);
-   ctx.fillStyle='#758479';ctx.font='400 28px system-ui,"Noto Sans TC",sans-serif';ctx.fillText('我的專屬貓咪耳環',540,story?1360:1072);
-   ctx.strokeStyle='#D9DCD1';ctx.beginPath();ctx.moveTo(160,story?1500:1140);ctx.lineTo(920,story?1500:1140);ctx.stroke();
-   ctx.fillStyle='#3C5149';ctx.font='500 31px system-ui,"Noto Sans TC",sans-serif';ctx.fillText('麋鹿斑斑 · 貓咪 DIY 實驗室',540,story?1570:1200);
+   const warmCard=conceptFinish&&customer2DOnly,theme=warmCard?{paper:'#F7F3EC',brand:'#514638',ink:'#514638',muted:'#716253',line:'#D9CFC2',accent:'#78614B',stage:'#F5F1E8'}:{paper:'#F7F3EA',brand:'#3C5149',ink:'#303D36',muted:'#758479',line:'#D9DCD1',accent:'#A9B9AD',stage:'#F5F1E8'};
+   ctx.fillStyle=theme.paper;ctx.fillRect(0,0,1080,h);
+   ctx.textAlign='center';ctx.fillStyle=theme.brand;ctx.font=warmCard?'500 34px Georgia,serif':'600 31px system-ui,sans-serif';ctx.fillText('MILU BANBAN  /  CAT LAB',540,story?235:128);
+   ctx.strokeStyle=theme.accent;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(430,story?275:168);ctx.lineTo(650,story?275:168);ctx.stroke();
+   ctx.fillStyle=theme.ink;ctx.font='600 50px system-ui,"Noto Sans TC",sans-serif';ctx.fillText('今天，畫了一隻貓。',540,story?428:280);
+   ctx.fillStyle=theme.muted;ctx.font='400 28px system-ui,sans-serif';ctx.fillText('A LITTLE CAT, DESIGNED BY ME',540,story?484:333);
+   const artY=story?640:410;ctx.fillStyle=theme.stage;round(ctx,64,artY-20,952,480,36);ctx.drawImage(img,84,artY,912,436);
+   ctx.fillStyle=theme.ink;ctx.fillText(textFit(ctx,title,870,64,30,'650'),540,story?1300:1020);
+   ctx.fillStyle=theme.muted;ctx.font='400 28px system-ui,"Noto Sans TC",sans-serif';ctx.fillText('我的專屬貓咪耳環',540,story?1360:1072);
+   ctx.strokeStyle=theme.line;ctx.beginPath();ctx.moveTo(160,story?1500:1140);ctx.lineTo(920,story?1500:1140);ctx.stroke();
+   ctx.fillStyle=theme.brand;ctx.font='500 31px system-ui,"Noto Sans TC",sans-serif';ctx.fillText(warmCard?'麋鹿斑斑 · 手作貓咪耳環':'麋鹿斑斑 · 貓咪 DIY 實驗室',540,story?1570:1200);
    ctx.font='400 24px system-ui,sans-serif';ctx.fillText('@milubanban',540,story?1615:1244);
-   ctx.fillStyle='#7C8178';ctx.font='400 21px system-ui,"Noto Sans TC",sans-serif';ctx.fillText((artMode==='3d'?'3D 預覽圖':'設計完成圖')+'｜手工成品可能略有差異',540,story?1660:1285);
+   ctx.fillStyle=warmCard?theme.muted:'#7C8178';ctx.font='400 21px system-ui,"Noto Sans TC",sans-serif';ctx.fillText((artMode==='3d'?'3D 預覽圖':'設計完成圖')+'｜手工成品可能略有差異',540,story?1660:1285);
    return await new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('作品卡輸出失敗')),'image/png'));
   }finally{if(url)URL.revokeObjectURL(url)}
  }

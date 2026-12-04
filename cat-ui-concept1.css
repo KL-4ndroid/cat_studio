@@ -368,3 +368,27 @@ html.cat-ui-concept1 body.lab45{
  .cat-ui-concept1 body.lab45 #v2Dialog.c1-product-preview.public-2d-preview .catux-content{padding:9px 12px max(10px,env(safe-area-inset-bottom,0px))}
  .cat-ui-concept1 body.lab45 #v2Dialog.c1-product-preview.public-2d-preview .v2-note{margin:4px 0;font-size:11px}
 }
+
+/* UIUX-11a/b: public 2D accessory switches are secondary controls, not primary CTAs.
+   Preserve a clear explicit state label plus a track; retain the established 44px targets. */
+.cat-ui-concept1 body.lab45 :is(#v42Finish,#v2Dialog) [data-pearl-toggle]{
+ display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;
+ min-height:44px;min-width:44px;padding-inline:4px;
+ border:1px solid var(--c1-line)!important;background:var(--c1-panel)!important;color:var(--c1-ink)!important;
+ font-weight:600;box-shadow:none;
+}
+.cat-ui-concept1 body.lab45 :is(#v42Finish,#v2Dialog) [data-pearl-toggle]::before{
+ content:"";width:25px;height:15px;flex:0 0 25px;border-radius:99px;
+ border:1px solid var(--c1-primary);box-sizing:border-box;
+ background:radial-gradient(circle at 7px 6.5px,#fff 0 4.5px,transparent 5px),var(--c1-muted);
+}
+.cat-ui-concept1 body.lab45 :is(#v42Finish,#v2Dialog) [data-pearl-toggle][aria-checked=true]{
+ border-color:var(--c1-primary)!important;background:var(--c1-selected)!important;
+}
+.cat-ui-concept1 body.lab45 :is(#v42Finish,#v2Dialog) [data-pearl-toggle][aria-checked=true]::before{
+ background:radial-gradient(circle at 16px 6.5px,#fff 0 4.5px,transparent 5px),var(--c1-primary);
+}
+.cat-ui-concept1 body.lab45 :is(#v42Finish,#v2Dialog) [data-pearl-toggle]:focus-visible{outline:2px solid var(--c1-focus);outline-offset:2px}
+.cat-ui-concept1 body.lab45 .c1-share-dialog #cardPreview{margin-inline:auto;background:var(--c1-paper);border:1px solid var(--c1-line)}
+.cat-ui-concept1 body.lab45 .c1-share-dialog :is(button,.catux-select-trigger):focus-visible{outline:2px solid var(--c1-focus);outline-offset:2px}
+.cat-ui-concept1 body.lab45 #v2Dialog.public-2d-preview .v55-pair-labels{font-size:12px;color:var(--c1-muted)}
