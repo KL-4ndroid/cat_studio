@@ -1,0 +1,59 @@
+name: CAT LAB UIUX-10 performance baseline
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tests/uiux-10-performance.mjs'
+      - 'index.html'
+      - 'cat-ui-concept1.css'
+      - '.github/workflows/uiux-10-performance.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Install pinned browser driver
+        run: npm install --prefix "$RUNNER_TEMP/cat-qa" --no-audit --no-fund --ignore-scripts playwright@1.51.1
+      - name: Install CJK fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+      - name: Benchmark pinned baseline and current candidate in same runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p uiux-10-results
+          node --check tests/uiux-10-performance.mjs
+          base=ce391f83c5f8543ba92cdc5804f7eedf24039c00
+          git worktree add --detach "$RUNNER_TEMP/cat-perf-base" "$base"
+          python3 -m http.server 8765 --bind 127.0.0.1 >uiux-10-results/head-server.log 2>&1 &
+          headpid=$!
+          python3 -m http.server 8766 --bind 127.0.0.1 --directory "$RUNNER_TEMP/cat-perf-base" >uiux-10-results/base-server.log 2>&1 &
+          basepid=$!
+          trap 'kill "$headpid" "$basepid" 2>/dev/null || true' EXIT
+          for port in 8765 8766; do
+            for i in $(seq 1 20); do
+              if curl -fsS "http://127.0.0.1:$port/" >/dev/null; then break; fi
+              sleep 1
+            done
+          done
+          CAT_PERF_LABEL=baseline CAT_PERF_SHA="$base" CAT_PERF_URL=http://127.0.0.1:8766/ node tests/uiux-10-performance.mjs
+          if git diff --quiet "$base" HEAD -- index.html cat-ui-concept1.css; then
+            echo "Runtime unchanged; baseline is current candidate"
+          else
+            CAT_PERF_LABEL=head CAT_PERF_SHA="$GITHUB_SHA" CAT_PERF_URL=http://127.0.0.1:8765/ node tests/uiux-10-performance.mjs
+          fi
+      - name: Upload benchmark evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: cat-lab-uiux-10-performance
+          path: uiux-10-results/
+          retention-days: 14
