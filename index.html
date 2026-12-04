@@ -959,6 +959,8 @@ const blankBaseSamples55=[
 function blankBaseArtwork55({color}){
  return {color,svg:`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><rect width="512" height="512" fill="${color}"/></svg>`};
 }
+// Opt-in release candidate: URL-scoped only, no storage/design/schema change.
+const physicalPreview19=new URLSearchParams(location.search).get('preview')==='physical-v19';
 function openProductPreview(initial){
  const dialog=$('v2Dialog');
  if(drawPointer!==null||dialog.open)return;
@@ -994,13 +996,13 @@ function openProductPreview(initial){
   canvas.setAttribute('aria-label',compareBase?'空白底材比較。方向鍵同步旋轉，加號或減號縮放，Home 回正。':'3D 耳環。方向鍵旋轉，加號或減號縮放，Home 回正。');
   canvas.hidden=true;reset.hidden=true;status.textContent='載入 3D 預覽…';
   try{
-   const {createPreview}=await import('./cat-preview-3d.js?v=nose-1');if(id!==request||!dialog.open)return;
-   preview??=createPreview(canvas,showUnavailable);
+   const {createPreview}=physicalPreview19?await import('./cat-preview-3d-physical-v19.js?v=1'):await import('./cat-preview-3d.js?v=nose-1');if(id!==request||!dialog.open)return;
+   preview??=createPreview(canvas,showUnavailable,physicalPreview19?{headOnly:compareBase||!fromFinish}:{});
    const artworks=compareBase?blankBaseSamples55.map(blankBaseArtwork55):(ear==='both'?['L','R']:[ear]).map(previewArtwork55);
    await preview.setArtworks(artworks);
    if(id!==request||!dialog.open)return;
-   preview.setLinked(compareBase||linked);canvas.hidden=false;reset.hidden=false;
-   status.textContent=compareBase?'拖曳任一隻空白貓即可同步旋轉。':ear==='both'?(linked?'同步旋轉兩耳 · 雙指或滾輪縮放':'拖曳左／右側獨立旋轉；鍵盤可先選操作耳'):'拖曳旋轉 · 雙指或滾輪縮放';
+   preview.setLinked(compareBase||linked);canvas.dataset.previewEngine=physicalPreview19?'physical-v19':'legacy';canvas.dataset.previewHeadOnly=String(physicalPreview19&&(compareBase||!fromFinish));canvas.hidden=false;reset.hidden=false;
+   status.textContent=(physicalPreview19?'材質試用版 · '+(compareBase||!fromFinish?'純貓頭 · ':'原商品配件 · '):'')+(compareBase?'拖曳任一隻空白貓即可同步旋轉。':ear==='both'?(linked?'同步旋轉兩耳 · 雙指或滾輪縮放':'拖曳左／右側獨立旋轉；鍵盤可先選操作耳'):'拖曳旋轉 · 雙指或滾輪縮放');
   }catch(_){if(id===request)showUnavailable()}
  }
  function setArt(){updateSelection();status.textContent='';if(mode==='design')show2D();else void show3D()}
