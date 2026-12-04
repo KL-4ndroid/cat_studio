@@ -347,7 +347,7 @@ select.catux-enhanced{display:none!important}
 }
 </style>
 <script>if(new URLSearchParams(location.search).get('ui')==='concept1')document.documentElement.classList.add('cat-ui-concept1');</script>
-<link rel="stylesheet" href="./cat-ui-concept1.css?v=uiux03-2" media="not all" id="concept1Style">
+<link rel="stylesheet" href="./cat-ui-concept1.css?v=uiux04-1" media="not all" id="concept1Style">
 <script>if(document.documentElement.classList.contains('cat-ui-concept1'))document.getElementById('concept1Style').media='all';</script>
 </head>
 <body>
@@ -973,6 +973,18 @@ function openProductPreview(initial){
  const dialog=$('v2Dialog');
  if(drawPointer!==null||dialog.open)return;
  const artwork=$('v2DialogArt'),status=$('v2OrbitStatus'),reset=$('v2ResetOrbit'),link=$('v55Link'),separate=$('v55Separate'),controls=$('v55LinkControls'),labels=$('v55PairLabels');
+ const conceptPreview=document.documentElement.classList.contains('cat-ui-concept1')&&document.body.classList.contains('lab45');
+ if(conceptPreview&&!dialog.querySelector('#c1ViewAngles')){
+  const modeRow=dialog.querySelector('[aria-label="預覽模式"]'),earRow=dialog.querySelector('[aria-label="預覽哪一耳"]'),hardware=$('v24Hardware'),side=$('v24Side');
+  const angles=document.createElement('div');angles.id='c1ViewAngles';angles.className='v2-options c1-view-angles';angles.setAttribute('role','group');angles.setAttribute('aria-label','快捷視角');angles.hidden=true;
+  const make=(id,label,pose)=>{const b=document.createElement('button');b.type='button';b.id=id;b.textContent=label;b.dataset.c1Pose=pose;return b};
+  const front=make('c1Front','正面','front'),back=make('c1Back','背面','back');
+  side.textContent='側面';side.dataset.c1Pose='side';
+  angles.append(front,side,back,reset);
+  modeRow.after(artwork,labels,status,hardware,earRow,angles,controls);
+  dialog.classList.add('c1-product-preview');
+ }
+ const angles=conceptPreview?$('c1ViewAngles'):null;
  const fromFinish=initial==='finish';let ear=fromFinish?'both':pair.active==='right'?'R':'L',mode=fromFinish?'3d':'design',linked=true,editorFull24=false;
  const isHead24=()=>mode==='base'||(!fromFinish&&!editorFull24);
  let preview=null,canvas=null,request=0;
@@ -994,7 +1006,8 @@ function openProductPreview(initial){
   controls.hidden=mode!=='3d'||!paired;labels.hidden=!paired;
   $('v24Hardware').hidden=!(studTrial24&&mode==='3d');
   $('v24Head').hidden=fromFinish;$('v24Head').setAttribute('aria-pressed',String(isHead24()));
-  $('v24Side').hidden=isHead24();
+  $('v24Side').hidden=conceptPreview?mode==='design':isHead24();
+  if(angles){angles.hidden=mode==='design';for(const b of angles.querySelectorAll('[data-c1-pose]'))b.disabled=!preview||!!canvas?.hidden;}
   for(const b of dialog.querySelectorAll('[data-v24-hardware]'))b.setAttribute('aria-pressed',String(!isHead24()&&b.dataset.v24Hardware===previewHardware24));
   const pairNames=compareBase?blankBaseSamples55.map(sample=>`${sample.label} ${sample.color}`):['左耳','右耳'];
   [...labels.children].forEach((label,index)=>{label.textContent=pairNames[index]});
@@ -1016,6 +1029,7 @@ function openProductPreview(initial){
    if(id!==request||!dialog.open)return;
    if(studTrial24&&!headOnly){preview.setHardware(previewHardware24);canvas.dataset.previewHardware=previewHardware24;}
    preview.setLinked(compareBase||linked);canvas.dataset.previewEngine=visualPreview23?'visual-v23':physicalPreview19?'physical-v19':'legacy';canvas.dataset.previewHeadOnly=String(visualPreview23?headOnly:physicalPreview19&&(compareBase||!fromFinish));canvas.dataset.previewPearls=String(visualPreview23&&!headOnly);canvas.hidden=false;reset.hidden=false;
+   if(angles)for(const b of angles.querySelectorAll('[data-c1-pose]'))b.disabled=false;
    status.textContent=(visualPreview23?(studTrial24?'V2.4 · ':'V2.3 · ')+(headOnly?'純貓頭 · ':'三珍珠完整商品 · '):physicalPreview19?'材質試用版 · '+(compareBase||!fromFinish?'純貓頭 · ':'原商品配件 · '):'')+(compareBase?'拖曳任一隻空白貓即可同步旋轉。':ear==='both'?(linked?'同步旋轉兩耳 · 雙指或滾輪縮放':'拖曳左／右側獨立旋轉；鍵盤可先選操作耳'):'拖曳旋轉 · 雙指或滾輪縮放');
   }catch(_){if(id===request)showUnavailable()}
  }
@@ -1026,6 +1040,10 @@ function openProductPreview(initial){
  dialog.onclick=event=>{
   const button=event.target.closest('button'),view=button?.dataset.v2View,side=button?.dataset.v2Ear;
   const hardware=button?.dataset.v24Hardware;
+  if(angles&&button?.dataset.c1Pose&&mode!=='design'&&preview&&!canvas?.hidden){
+   const yaw={front:0,side:Math.PI/2,back:Math.PI}[button.dataset.c1Pose];
+   if(Number.isFinite(yaw)){preview.setPose(yaw,0,button.dataset.c1Pose==='side'?.85:1);return;}
+  }
   if(studTrial24&&mode==='3d'&&['clip','stud'].includes(hardware)){
    previewHardware24=hardware;
    if(isHead24()){editorFull24=true;clear3D();setArt();return;}
@@ -1042,7 +1060,7 @@ function openProductPreview(initial){
   }
   if(mode!=='base'&&side&&side!==ear){ear=side;setArt()}
  };
- dialog.addEventListener('close',()=>{clear3D();artwork.replaceChildren();status.textContent='';controls.hidden=labels.hidden=$('v55ColorRefs').hidden=$('v55BaseNote').hidden=$('v24Hardware').hidden=true},{once:true});
+ dialog.addEventListener('close',()=>{clear3D();artwork.replaceChildren();status.textContent='';controls.hidden=labels.hidden=$('v55ColorRefs').hidden=$('v55BaseNote').hidden=$('v24Hardware').hidden=true;if(angles)angles.hidden=true},{once:true});
  dialog.showModal();setArt();
 }
 

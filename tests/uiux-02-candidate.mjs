@@ -143,7 +143,13 @@ try{
     });
     await step('3D hardware and return',async()=>{
      const before=await snapshot(p);await p.locator(await p.locator('#lab46Preview').isVisible()?'#lab46Preview':'#v2PreviewDesktop').click();await p.locator('#v2Dialog [data-v2-view="3d"]').click();await waitCanvas(p,'visual-v23',true);await p.locator('[data-v24-hardware="stud"]').click();await waitCanvas(p,'visual-v23',false);
-     await p.locator('#v24Side').click();await p.waitForTimeout(150);obs.measurements.push(await measure(p,'3d-stud',['#v2Dialog .catux-close','#v2Dialog .v2-options button']));await shot(p,name+'-3d-stud');
+     await p.locator('#v2Dialog').evaluate(e=>e.scrollTop=0);
+     const previewLayout=await p.evaluate(()=>{const d=document.getElementById('v2Dialog'),a=document.getElementById('v2DialogArt'),m=d.querySelector('[aria-label="預覽模式"]'),h=document.getElementById('v24Hardware'),v=document.getElementById('c1ViewAngles'),r=a.getBoundingClientRect();return {ordered:!!(m.compareDocumentPosition(a)&Node.DOCUMENT_POSITION_FOLLOWING)&&!!(a.compareDocumentPosition(h)&Node.DOCUMENT_POSITION_FOLLOWING)&&!!(h.compareDocumentPosition(v)&Node.DOCUMENT_POSITION_FOLLOWING),height:r.height,top:r.top,bottom:r.bottom,unique:d.querySelectorAll('#v24Side').length===1&&d.querySelectorAll('#v2ResetOrbit').length===1}});
+     assert.ok(previewLayout.ordered&&previewLayout.unique);if(width<=760&&height>=568){assert.ok(previewLayout.top<220&&previewLayout.bottom<=height+1,'product not visible near top');assert.ok(previewLayout.height>=210);}
+     obs.measurements.push(await measure(p,'3d-stud',['#v2Dialog .catux-close','#v2Dialog .v2-options button']));await shot(p,name+'-3d-stud');
+     await p.locator('#v24Side').click();await p.waitForTimeout(150);await shot(p,name+'-3d-side');
+     await p.locator('#c1Back').click();await p.waitForTimeout(120);await p.locator('#c1Front').click();await p.waitForTimeout(120);
+     if(width===390){await p.locator('#v55Separate').click();await p.locator('#v55ActiveR').click();await p.keyboard.press('ArrowRight');await p.locator('#v55Link').click();await p.locator('#v2Dialog [data-v2-view="base"]').click();await waitCanvas(p,'visual-v23',true);assert.ok(await p.locator('#v24Hardware').isHidden());await p.locator('#c1Back').click();await p.locator('#v2Dialog [data-v2-view="3d"]').click();await waitCanvas(p,'visual-v23',false);}
      await p.locator('[data-v24-hardware="clip"]').click();await p.locator('#v2ResetOrbit').click();await p.waitForTimeout(150);await shot(p,name+'-3d-clip');await close(p);assert.equal(await snapshot(p),before);
     });
     await step('finish and share',async()=>{

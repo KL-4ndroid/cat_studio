@@ -146,3 +146,37 @@ html.cat-ui-concept1 body.lab45{
  .cat-ui-concept1 body.lab45.lab46-mobile #v42Editor .v42-editor-head.concept1-compact-actions #v42Back{font-size:11px;padding-inline:5px}
  .cat-ui-concept1 body.lab45.lab46-mobile #v42Editor .v42-editor-head.concept1-compact-actions #v42DoneTop{font-size:11px;padding-inline:6px}
 }
+
+/* UIUX-04a: product-first modal; preserve actual artwork and WebGL shader.
+   The new pose shortcuts apply to both displayed ears; individual drag remains available. */
+.cat-ui-concept1 body.lab45 #v2Dialog.c1-product-preview{
+ width:min(680px,calc(100% - 28px));max-width:calc(100% - 28px);
+}
+.cat-ui-concept1 body.lab45 #v2Dialog.c1-product-preview .catux-content{padding:16px}
+.cat-ui-concept1 body.lab45 #v2Dialog.c1-product-preview .catux-head{align-items:center}
+.cat-ui-concept1 body.lab45 #v2Dialog.c1-product-preview #v2Title{font-family:Georgia,"Noto Serif TC",serif;font-weight:500;font-size:20px;color:var(--c1-ink);margin:0}
+.cat-ui-concept1 body.lab45 #v2Dialog.c1-product-preview .v2-options{gap:5px;margin:7px 0}
+.cat-ui-concept1 body.lab45 #v2Dialog.c1-product-preview .v2-options[aria-label="預覽模式"]{display:grid;grid-template-columns:1fr 1fr 1.4fr}
+.cat-ui-concept1 body.lab45 #v2Dialog.c1-product-preview .v2-options[aria-label="預覽哪一耳"]{justify-content:center}
+.cat-ui-concept1 body.lab45 #v2Dialog.c1-product-preview .v2-options button{flex:1;min-width:44px;min-height:44px;padding:6px 7px;font-size:13px}
+.cat-ui-concept1 body.lab45 #v2Dialog.c1-product-preview .v2-art{margin-top:7px;border-radius:12px}
+.cat-ui-concept1 body.lab45 #v2Dialog.c1-product-preview .v2-art :is(svg,canvas){height:clamp(230px,45dvh,400px)!important}
+.cat-ui-concept1 body.lab45 #v2Dialog.c1-product-preview .v55-design-pair{width:100%}
+.cat-ui-concept1 body.lab45 #v2Dialog.c1-product-preview .v55-design-pair svg{height:auto!important;max-height:clamp(190px,38dvh,340px)}
+.cat-ui-concept1 body.lab45 #v2Dialog.c1-product-preview #v2OrbitStatus{font-size:12px;line-height:1.45;margin:5px 0;color:var(--c1-muted)}
+.cat-ui-concept1 body.lab45 #v2Dialog.c1-product-preview #v24Hardware:not([hidden]){display:flex;flex-wrap:wrap}
+.cat-ui-concept1 body.lab45 #v2Dialog.c1-product-preview #v24Hardware .v2-note{font-size:11px;line-height:1.45}
+.cat-ui-concept1 body.lab45 #v2Dialog.c1-product-preview #c1ViewAngles[hidden]{display:none!important}
+.cat-ui-concept1 body.lab45 #v2Dialog.c1-product-preview #c1ViewAngles button:disabled{opacity:.55}
+.cat-ui-concept1 body.lab45 #v2Dialog.c1-product-preview #v55LinkControls button{flex-basis:44%}
+.cat-ui-concept1 body.lab45 #v2Dialog.c1-product-preview #v55Size{margin-top:7px}
+@media(max-width:760px){
+ .cat-ui-concept1 body.lab45 #v2Dialog.c1-product-preview{width:100%;max-width:100%;max-height:calc(100dvh - 8px)}
+ .cat-ui-concept1 body.lab45 #v2Dialog.c1-product-preview .catux-content{padding:10px 12px max(12px,env(safe-area-inset-bottom,0px))}
+ .cat-ui-concept1 body.lab45 #v2Dialog.c1-product-preview .catux-content:before{margin-bottom:5px}
+ .cat-ui-concept1 body.lab45 #v2Dialog.c1-product-preview .v2-art :is(svg,canvas){height:clamp(210px,40dvh,370px)!important}
+ .cat-ui-concept1 body.lab45 #v2Dialog.c1-product-preview .v2-options button{font-size:12px;padding:5px 4px}
+}
+@media(max-height:500px){
+ .cat-ui-concept1 body.lab45 #v2Dialog.c1-product-preview .v2-art :is(svg,canvas){height:clamp(150px,42dvh,210px)!important}
+}
