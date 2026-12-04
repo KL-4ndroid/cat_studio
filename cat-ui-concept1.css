@@ -302,3 +302,29 @@ html.cat-ui-concept1 body.lab45{
  .cat-ui-concept1 body.lab45 .c1-share-dialog #cardPreview{max-height:27dvh!important}
  .cat-ui-concept1 body.lab45 .c1-share-dialog label{margin:5px 0!important}
 }
+
+/* UIUX-07a/b: the editor is still the entry point. Existing real photo gallery is optional.
+   No hero above the canvas; no new photo requests or modified pigment values. */
+.cat-ui-concept1 body.lab45 .site-header .brand{color:var(--c1-ink);font-weight:500}
+.cat-ui-concept1 body.lab45 .site-header .lab45-wordmark{letter-spacing:.12em}
+.cat-ui-concept1 body.lab45 .site-header .header-note{color:var(--c1-muted)}
+.cat-ui-concept1 body.lab45 #catPhotoLink{min-height:44px;border-radius:9px}
+.cat-ui-concept1 body.lab45 #catPhotoLink:hover,.cat-ui-concept1 body.lab45 .c1-inspiration .cat-photo-nav:hover{background:var(--c1-selected)}
+.cat-ui-concept1 body.lab45 .c1-inspiration{background:var(--c1-panel);color:var(--c1-ink);border-color:var(--c1-line);border-radius:16px;padding:clamp(14px,3vw,28px)}
+.cat-ui-concept1 body.lab45 .c1-inspiration-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 12px;margin-bottom:8px}
+.cat-ui-concept1 body.lab45 .c1-inspiration .c1-inspiration-kicker{grid-column:1/-1;margin:0;font-size:10px;letter-spacing:.18em;color:var(--c1-muted)}
+.cat-ui-concept1 body.lab45 .c1-inspiration h2{font-family:Georgia,"Noto Serif TC",serif;font-size:clamp(19px,3.1vw,30px);font-weight:500;letter-spacing:.025em;line-height:1.4;margin:0}
+.cat-ui-concept1 body.lab45 .c1-inspiration h3{font-size:15px;font-weight:600;margin:18px 0 10px}
+.cat-ui-concept1 body.lab45 .c1-inspiration p,.cat-ui-concept1 body.lab45 .c1-inspiration dd{color:var(--c1-muted)}
+.cat-ui-concept1 body.lab45 .c1-inspiration .cat-photo-grid--finished{max-width:none}
+.cat-ui-concept1 body.lab45 .c1-inspiration .cat-photo-card{border-radius:10px;border-color:var(--c1-line);background:var(--c1-paper);color:var(--c1-ink)}
+.cat-ui-concept1 body.lab45 .c1-inspiration .cat-photo-card img{background:var(--c1-stage)}
+.cat-ui-concept1 body.lab45 .c1-inspiration .cat-photo-nav{min-width:44px;min-height:44px}
+.cat-ui-concept1 body.lab45 :is(.c1-inspiration,#catPhotoLink,.c1-inspiration a):focus-visible{outline:2px solid var(--c1-focus);outline-offset:2px}
+@media(max-width:760px){
+ .cat-ui-concept1 body.lab45.lab46-mobile .site-header .lab45-wordmark{font-size:20px;letter-spacing:.075em}
+ .cat-ui-concept1 body.lab45 .c1-inspiration .cat-photo-grid--finished{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .cat-ui-concept1 body.lab45 .c1-inspiration .cat-photo-grid--finished figcaption{font-size:11px;padding:7px 3px;overflow-wrap:anywhere}
+ .cat-ui-concept1 body.lab45 .c1-inspiration p{font-size:13px}
+ .cat-ui-concept1 body.lab45 .c1-inspiration #c1InspirationReturn{padding-inline:8px}
+}

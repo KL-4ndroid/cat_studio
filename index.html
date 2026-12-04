@@ -347,7 +347,7 @@ select.catux-enhanced{display:none!important}
 }
 </style>
 <script>if(new URLSearchParams(location.search).get('ui')==='concept1')document.documentElement.classList.add('cat-ui-concept1');</script>
-<link rel="stylesheet" href="./cat-ui-concept1.css?v=uiux05-2" media="not all" id="concept1Style">
+<link rel="stylesheet" href="./cat-ui-concept1.css?v=uiux07-1" media="not all" id="concept1Style">
 <script>if(document.documentElement.classList.contains('cat-ui-concept1'))document.getElementById('concept1Style').media='all';</script>
 </head>
 <body>
@@ -1333,9 +1333,29 @@ if(new URLSearchParams(location.search).get('studio')==='1')location.replace('/s
 function lab45(){
  const body=document.body,brand=document.querySelector('.site-header .brand'),conceptFinish=document.documentElement.classList.contains('cat-ui-concept1');
  const originalBrand=brand.innerHTML;
- const newBrand='MILU BANBAN<span class="lab45-wordmark">CAT LAB<span class="lab45-spark" aria-hidden="true">✦</span></span><small>麋鹿斑斑 · 貓咪 DIY 實驗室</small>';
+ const newBrand=conceptFinish?'MILU BANBAN<span class="lab45-wordmark">CAT LAB</span><small>麋鹿斑斑 · 手作貓咪耳環</small>':'MILU BANBAN<span class="lab45-wordmark">CAT LAB<span class="lab45-spark" aria-hidden="true">✦</span></span><small>麋鹿斑斑 · 貓咪 DIY 實驗室</small>';
  const tag=document.createElement('span');tag.className='lab45-tag';tag.textContent='MAKE IT YOURS';document.querySelector('.header-right').prepend(tag);
  function theme(){body.classList.toggle('lab45',!adminMode);brand.innerHTML=adminMode?originalBrand:newBrand;tag.hidden=adminMode;}
+ if(conceptFinish){
+  // The editor remains the landing screen. Reuse the published photo nodes and captions.
+  const gallery=$('cat-color-photos'),title=$('cat-color-photos-title'),link=$('catPhotoLink');
+  const originalIntro=gallery.querySelector(':scope > p'),colors=gallery.querySelector('.cat-photo-grid:not(.cat-photo-grid--finished)'),finished=gallery.querySelector('.cat-photo-grid--finished'),finishedTitle=gallery.querySelector(':scope > h3');
+  const header=document.createElement('div');header.className='c1-inspiration-head';
+  const kicker=document.createElement('p');kicker.className='c1-inspiration-kicker';kicker.textContent='MADE BY HAND';
+  const topReturn=document.createElement('a');topReturn.id='c1InspirationReturn';topReturn.className='cat-photo-nav';topReturn.href='#v42Editor';topReturn.textContent='回畫布';
+  title.textContent='看看貓咪做成耳環的樣子';
+  originalIntro.textContent='每一隻都是手工上色的實品。挑一點喜歡的花色，回到畫布慢慢畫。';
+  header.append(kicker,title,topReturn);gallery.prepend(header);
+  finishedTitle.textContent='成品近照';
+  const colorTitle=document.createElement('h3');colorTitle.textContent='對照實品色號';
+  originalIntro.after(finishedTitle,finished,colorTitle,colors);
+  gallery.classList.add('c1-inspiration');
+  link.textContent='成品靈感';link.setAttribute('aria-label','查看實拍成品與色號');
+  // Navigating to a photo reference is read-only: no new42, palette changes or preset application.
+  const go=(event,id)=>{event.preventDefault();const target=$(id);if(!target||target.hidden)return;target.focus({preventScroll:true});target.scrollIntoView({block:'start',behavior:'instant'});};
+  link.addEventListener('click',e=>go(e,'cat-color-photos'));
+  for(const a of gallery.querySelectorAll('a[href="#v42Editor"]'))a.addEventListener('click',e=>go(e,'v42Editor'));
+ }
  const oldEnter=enterAdmin;enterAdmin=function(yes){oldEnter(yes);theme()};
  const oldShow=show42;show42=function(which){oldShow(which);const finish=$('v42Finish');finish.classList.remove('lab45-reveal');if(which==='finish'){if(conceptFinish)syncFinishCollection();refreshProductionCheck();requestAnimationFrame(()=>{if(screen42==='finish')finish.classList.add('lab45-reveal')})}};
  const checkBox=document.createElement('details');checkBox.style.cssText='margin:18px 0;padding:12px 15px;background:#f3f5ef;border-radius:14px;text-align:left;color:#303d36';const checkTitle=document.createElement('summary'),checkBody=document.createElement('div');checkBox.append(checkTitle,checkBody);$('v42Order').parentElement.before(checkBox);

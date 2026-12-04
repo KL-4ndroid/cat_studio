@@ -98,6 +98,20 @@ try{
      const before=await payload(p);await stroke(p,mobile,x.context);await p.waitForFunction(n=>window.__catQa.payload().left.drawing.length>n,before.left.drawing.length,{timeout:5000});
      const after=await payload(p);assert.ok(after.left.drawing.length>before.left.drawing.length);await p.locator('#drawUndo').click();assert.deepEqual((await payload(p)).left.drawing,before.left.drawing);await p.locator('#drawRedo').click();assert.deepEqual((await payload(p)).left.drawing,after.left.drawing);
     });
+    await step('optional real product inspiration and return',async()=>{
+     const before=await snapshot(p);
+     assert.ok(await p.locator('#v42Editor').isVisible());assert.ok(await p.locator('#catPhotoLink').isVisible());
+     await p.locator('#catPhotoLink').click();
+     await p.waitForFunction(()=>document.activeElement.id==='cat-color-photos');
+     const gallery=p.locator('#cat-color-photos');
+     assert.ok(await gallery.evaluate(e=>{const a=e.querySelector('.cat-photo-grid--finished'),b=e.querySelector('.cat-photo-grid:not(.cat-photo-grid--finished)');return !!(a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING)&&e.querySelectorAll('img').length===6}));
+     assert.deepEqual(await gallery.locator('.cat-photo-grid--finished img').evaluateAll(es=>es.map(e=>e.getAttribute('src'))),['./assets/cat-finished-calico.webp','./assets/cat-finished-beige.webp','./assets/cat-finished-gray-tabby.webp']);
+     await p.waitForFunction(()=>[...document.querySelectorAll('#cat-color-photos .cat-photo-grid--finished img')].every(i=>i.complete&&i.naturalWidth>0),{},{timeout:15000});
+     const photo=await measure(p,'inspiration',['#c1InspirationReturn','#cat-color-photos>a']);obs.measurements.push(photo);assert.equal(photo.overflowX,0);assert.ok(photo.controls.every(c=>!c.small));
+     await shot(p,name+'-inspiration');
+     await p.locator('#c1InspirationReturn').click();assert.equal(await p.evaluate(()=>document.activeElement.id),'v42Editor');assert.equal(await snapshot(p),before);
+     await p.evaluate(()=>window.scrollTo(0,0));
+    });
     await step('left and right ears',async()=>{
      await p.locator('#v42Mode [data-focus="left"]').click();const d=await payload(p);assert.equal(d.same,false);await p.locator('#v42Mode [data-focus="right"]').click();assert.deepEqual((await payload(p)).left.drawing,d.left.drawing);await p.locator('#v42Mode [data-focus="left"]').click();
     });

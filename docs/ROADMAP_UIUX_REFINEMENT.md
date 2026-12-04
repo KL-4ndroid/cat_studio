@@ -1,8 +1,8 @@
 # CAT LAB｜UI/UX Refinement — 顧客端專項計畫
-Rev.13｜2026-12-04
+Rev.14｜2026-12-04
 基準 main：b30fbc872a1adbafdc802806af072aaf16168b07；最近功能基準 19123940cfd0f1af6f564e074ba5d4cbb79186dd（顧客端 14/14、視覺與舊版 CI 成功）。
 使用者決策：V25-01 與之後 V2.5–V2.9 暫緩，先完善前端使用者操作 UI/UX。此專項不改既有資料格式版本。
-狀態：使用者已正式選定 Concept 1（日系極簡）為未來 UI/UX 優化方向；不採 Concept 8 混合方案。UIUX-01 九尺寸核心流程 9/9 PASS（run 47296401563）；UIUX-02a 候選九尺寸 9/9 PASS（47301178025），既有兩套回歸 SUCCESS；UIUX-02b 九尺寸 9/9 PASS（47302123734），兩套既有回歸 SUCCESS，Vercel READY。UIUX-03a 九尺寸 9/9 PASS（47309449283），兩套既有回歸 SUCCESS、Vercel READY；UIUX-03b 九尺寸 9/9 PASS（47314664181），兩套既有回歸 SUCCESS；UIUX-04a 九尺寸 9/9 PASS（47319267020），兩套既有回歸 SUCCESS；UIUX-04b 九尺寸 9/9 PASS（47322140232），兩套既有回歸 SUCCESS；UIUX-05a 九尺寸 9/9 PASS（47324108919），兩套既有回歸 SUCCESS；UIUX-05b 已提交短屏主動作整理、收藏失敗與作品卡重試驗收，05b CI 47326340273 0/9 FAIL、06a CI 47326881960 0/8 FAIL（候選初始化共通阻塞），既有兩套回歸及完整視覺 47326881834 SUCCESS。UIUX-06c 已修正 detached DOM 參照並新增啟動檢查，等待重新驗收。使用者同意延伸 UIUX-07–12，詳見 [UI/UX 2.0 完成計畫](ROADMAP_UIUX_2_COMPLETION.md)。正式預設介面維持不變。
+狀態：使用者已正式選定 Concept 1（日系極簡）為未來 UI/UX 優化方向；不採 Concept 8 混合方案。UIUX-01 九尺寸核心流程 9/9 PASS（run 47296401563）；UIUX-02a 候選九尺寸 9/9 PASS（47301178025），既有兩套回歸 SUCCESS；UIUX-02b 九尺寸 9/9 PASS（47302123734），兩套既有回歸 SUCCESS，Vercel READY。UIUX-03a 九尺寸 9/9 PASS（47309449283），兩套既有回歸 SUCCESS、Vercel READY；UIUX-03b 九尺寸 9/9 PASS（47314664181），兩套既有回歸 SUCCESS；UIUX-04a 九尺寸 9/9 PASS（47319267020），兩套既有回歸 SUCCESS；UIUX-04b 九尺寸 9/9 PASS（47322140232），兩套既有回歸 SUCCESS；UIUX-05a 九尺寸 9/9 PASS（47324108919），兩套既有回歸 SUCCESS；UIUX-05b 已提交短屏主動作整理、收藏失敗與作品卡重試驗收，05b CI 47326340273 0/9 FAIL、06a CI 47326881960 0/8 FAIL（候選初始化共通阻塞），既有兩套回歸及完整視覺 47326881834 SUCCESS。UIUX-06c 九尺寸 9/9（47328680263）及發布 8/8（47328680229）PASS，兩套既有回歸 SUCCESS，凍結來源檢查通過。UIUX-07a/b 已整理品牌入口與實品靈感區，待 07c 回歸及實際截圖審閱。使用者同意延伸 UIUX-07–12，詳見 [UI/UX 2.0 完成計畫](ROADMAP_UIUX_2_COMPLETION.md)。正式預設介面維持不變。
 
 ## 目標與邊界
 - Mobile first；桌機與平板採對應工作區，不只是放大手機畫面。日系乾淨、低飽和、自然品牌語氣；畫布優先。

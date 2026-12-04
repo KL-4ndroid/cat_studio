@@ -9,3 +9,6 @@
 
 ## UIUX-06c 阻塞與修正（2026-12-04）
 05b 47326340273：0/9；06a 47326881960：0/8，均有候選初始化錯誤（Cannot set properties of null (setting 'textContent')）。不是九個/八個獨立產品缺陷。05b 將 v55Finish3D 的父列 append 至未掛載 mainActions 後，立即用 document.getElementById 再取該按鈕，必然得到 null。修正：搬移前保留 previewButton 參照，搬移後用同一 node 更新文字及 aria-label。兩套候選測試新增啟動時 connected/唯一/標籤/容器檢查及 pageerror stack，不放寬任何原門檻。既有 V1.9/V2.3 SUCCESS，visual 47326881834 SUCCESS；本次不改受保護 renderer 或 CSS。修正後需新 CI 證據，未通過不得開啟發布。UIUX-07–12 已列為獲准後續工作，最終正式發布仍需使用者確認。
+
+## UIUX-06c 驗收結案
+16c8a6a776b7138c080b3f4eb73c703d9f52f159：47328680263 9/9、47328680229 8/8 PASS，47328680102、47328680075 SUCCESS；凍結來源檢查通過。桌機及手機各三次 WebGL created/released 完全相符；指定token對比 5.31–9.05:1。前輪完整視覺 47326881834 SUCCESS，06c未改 renderer/assets/api/supabase。解除候選開發阻塞，不等同正式發布，07–12後重跑完整gate及真機確認。
