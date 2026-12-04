@@ -56,6 +56,7 @@ jobs:
             console.log(JSON.stringify(report.summary));
             console.log(JSON.stringify({stress:report.stress,stressIssues:report.stressRows?.filter(r=>r.status!=='pass').map(r=>({id:r.id,issues:r.issues})),lockedD:[...report.rows,...(report.stressRows||[])].map(r=>({id:r.id,delta:r.dd?.deltaY50,p10:r.dd?.b.p10-r.dd?.a.p10,clip:r.dd?.b.clippedChannelShare-r.dd?.a.clippedChannelShare,nose:r.referenceMetal?.maxChannelDelta}))}));
             const all=[...report.rows,...(report.stressRows||[])];
+            console.log(JSON.stringify({bottomRows:report.bottomRows}));
             console.log(JSON.stringify({presentation:{recorded:all.filter(r=>r.presentation).length,passed:all.filter(r=>r.presentation&&!r.presentation.issues.length).length,issues:all.filter(r=>r.presentation?.issues.length).map(r=>({id:r.id,...r.presentation})),front:all.filter(r=>r.id.endsWith(':front')).map(r=>({id:r.id,pearl:r.presentation?.pearl}))}}));
             const rows=report.rows;
             const mean=fn=>rows.length?rows.reduce((s,r)=>s+fn(r),0)/rows.length:null;
@@ -88,6 +89,10 @@ jobs:
                 await page.locator('.grid').screenshot({path:'visual-v22-results/'+viewport.width+'-pearls-'+label+'.png'});
               }
               await page.locator('#reset').click();
+              await page.locator('#bottom').click();
+              await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('0.00 / -1.57'));
+              await page.locator('.grid').screenshot({path:'visual-v22-results/'+viewport.width+'-pearls-bottom.png'});
+              await page.locator('#reset').click();
               await page.locator('#mode').selectOption('product');await page.waitForFunction(()=>!document.querySelector('#save').disabled);
               await page.locator('.grid').screenshot({path:'visual-v22-results/'+viewport.width+'-legacy-product.png'});
               await page.locator('#mode').selectOption('head');await page.waitForFunction(()=>!document.querySelector('#save').disabled);
@@ -98,7 +103,7 @@ jobs:
               await page.screenshot({path:'visual-v22-results/'+viewport.width+'-linen.png',fullPage:true});
               if(!await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2))throw Error('viewport overflow');
             }
-            if(report?.summary?.expected!==50||report?.summary?.recorded!==50||!report.summary.technicalPass||report.stress?.recorded!==25||report.stress?.passed!==25||all.length!==75||all.some(r=>!r.presentation||r.presentation.issues.length)||report.summary.releaseEligible!==false||logs.some(l=>l.startsWith('pageerror:')))throw Error('Technical regression gate failed or incomplete; see batch.json.');
+            if(report?.summary?.expected!==50||report?.summary?.recorded!==50||!report.summary.technicalPass||report.stress?.recorded!==25||report.stress?.passed!==25||report.bottomRows?.length!==15||report.bottomRows.some(r=>r.issues.length)||all.length!==75||all.some(r=>!r.presentation||r.presentation.issues.length)||report.summary.releaseEligible!==false||logs.some(l=>l.startsWith('pageerror:')))throw Error('Technical regression gate failed or incomplete; see batch.json.');
           } finally {
             await fs.writeFile('visual-v22-results/browser.log',logs.join('\n'));
             await browser.close();
