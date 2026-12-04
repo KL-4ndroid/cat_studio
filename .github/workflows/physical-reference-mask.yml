@@ -1,0 +1,76 @@
+name: CAT LAB enamel mask regression V1.5
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'physical-reference-v15.html'
+      - 'cat-preview-3d-reference-mask.js'
+      - 'cat-preview-3d.js'
+      - 'cat-preview-3d-reference-b.js'
+      - 'assets/cat6-preview.glb'
+      - '.github/workflows/physical-reference-mask.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  visual-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install pinned browser driver
+        run: npm install --prefix "$RUNNER_TEMP/cat-qa" --no-audit --no-fund --ignore-scripts playwright@1.51.1
+      - name: Render on local checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p physical-mask-results
+          python3 -m http.server 8765 --bind 127.0.0.1 >physical-mask-results/server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8765/physical-reference-v15.html >/dev/null; then break; fi
+            sleep 1
+          done
+          node --input-type=module <<'JS'
+          import fs from 'node:fs/promises';
+          import {createRequire} from 'node:module';
+          import {execFileSync} from 'node:child_process';
+          const require=createRequire(import.meta.url);
+          const {chromium}=require(process.env.RUNNER_TEMP+'/cat-qa/node_modules/playwright');
+          const chrome=execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim();
+          const browser=await chromium.launch({executablePath:chrome,headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+          const logs=[];
+          try {
+            const page=await browser.newPage({viewport:{width:1280,height:900},acceptDownloads:true});
+            page.on('pageerror',e=>logs.push('pageerror: '+e.message));
+            page.on('console',m=>{if(m.type()==='error')logs.push('console: '+m.text())});
+            await page.goto('http://127.0.0.1:8765/physical-reference-v15.html?autorun=1',{waitUntil:'domcontentloaded'});
+            await page.waitForFunction(()=>document.documentElement.dataset.batchComplete==='true',{},{timeout:600000});
+            const report=await page.evaluate(()=>window.__catReferenceReport);
+            await fs.writeFile('physical-mask-results/batch.json',JSON.stringify(report,null,2));
+            await page.screenshot({path:'physical-mask-results/workbench.png',fullPage:true});
+            if(await page.locator('#png').isEnabled()){
+              const [d]=await Promise.all([page.waitForEvent('download'),page.locator('#png').click()]);
+              await d.saveAs('physical-mask-results/contact-sheet.png');
+            }
+            if(report?.summary?.expected!==50||report?.summary?.recorded!==50||!report.summary.technicalPass||report.summary.releaseEligible!==false||logs.some(l=>l.startsWith('pageerror:')))throw Error('Technical regression gate failed or incomplete; see batch.json.');
+            console.log(JSON.stringify(report.summary));
+            const rows=report.rows.filter(r=>r.metrics);
+            const mean=fn=>rows.reduce((s,r)=>s+fn(r),0)/rows.length;
+            console.log(JSON.stringify({minEnamel:Math.min(...rows.map(r=>r.metrics.pixels)),maxMaskDifference:Math.max(...rows.map(r=>r.maskDifference)),maxHardwareHead:Math.max(...rows.map(r=>r.headMask.hardware)),minHardwareProduct:Math.min(...rows.map(r=>r.productMask.hardware)),maxFidelityA:Math.max(...rows.map(r=>r.productFidelityA.maxChannelDelta)),maxFidelityB:Math.max(...rows.map(r=>r.productFidelityB.maxChannelDelta)),meanP50A:mean(r=>r.metrics.a.p50),meanP50B:mean(r=>r.metrics.b.p50),meanP10A:mean(r=>r.metrics.a.p10),meanP10B:mean(r=>r.metrics.b.p10),meanP99A:mean(r=>r.metrics.a.p99),meanP99B:mean(r=>r.metrics.b.p99),brightA:mean(r=>r.metrics.a.brightShare),brightB:mean(r=>r.metrics.b.brightShare),clipA:mean(r=>r.metrics.a.clippedChannelShare),clipB:mean(r=>r.metrics.b.clippedChannelShare)}));
+          } finally {
+            await fs.writeFile('physical-mask-results/browser.log',logs.join('\n'));
+            await browser.close();
+          }
+          JS
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: cat-lab-physical-mask-v15
+          path: physical-mask-results/
+          if-no-files-found: warn
+          retention-days: 14
