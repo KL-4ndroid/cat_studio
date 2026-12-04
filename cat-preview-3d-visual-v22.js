@@ -1,6 +1,6 @@
 // V2.2 visual quality candidate D. Stronger neutral lighting and clearer coat; unverified physical match. No palette or mesh edits.
 // Physical Reference V1.9 release candidate: enamel B, nose A, optional head-only.
-// No experimental pearl meshes or changes to artwork. Original renderer remains rollback baseline.
+// V23-03/04: selected linen background and opt-in three-pearl product preview; no artwork edits.
 // CAT6 calibration A. The second UV set is registered to the 2D editor artwork.
 // The original CAT6 UV remains in the asset for other uses.
 const vertexShader = `#version 300 es
@@ -192,6 +192,25 @@ vec3 glazedEnamel(vec3 albedo,vec3 normal,vec3 ray){`)
   .replace('if(hardware||m>=1.){','if(qaMode==2){outColor=hardware?vec4(0.,0.,1.,1.):(m>=1.?vec4(1.,0.,0.,1.):(m<=0.?vec4(0.,1.,0.,1.):vec4(1.,0.,1.,1.)));return;}\n if(hardware||m>=1.){')
   .replace('vec3 rgb=glazedEnamel(srgb(paint),n,r);','vec3 rgb=qaMode==1?originalEnamel(srgb(paint),n,r):glazedEnamel(srgb(paint),n,r);');
 
+// User-selected original V1.7 pearl scale and fixed model depth. A small
+// +X offset moves the row toward the viewer's right in the frontal view.
+// This is a preview coordinate, not a measured physical attachment.
+export const productPresentation=Object.freeze({background:'#E7E2DB',radius:.628,spacing:1.284,offsetX:.32,y:-4.12,z:3.60});
+function pearlMeshes(){
+ const {radius:r,spacing,offsetX,y:cy,z:cz}=productPresentation;
+ return [-spacing,0,spacing].map(offset=>{
+  const cx=offset+offsetX,position=[],normal=[],uv=[],indices=[],rings=24,slices=32;
+  for(let j=0;j<=rings;j++){const theta=Math.PI*j/rings;for(let i=0;i<=slices;i++){const phi=2*Math.PI*i/slices,x=Math.sin(theta)*Math.cos(phi),y=Math.cos(theta),z=Math.sin(theta)*Math.sin(phi);position.push(cx+r*x,cy+r*y,cz+r*z);normal.push(x,y,z);uv.push(i/slices,j/rings)}}
+  for(let j=0;j<rings;j++)for(let i=0;i<slices;i++){const a=j*(slices+1)+i,b=a+slices+1;indices.push(a,a+1,b,a+1,b+1,b)}
+  return {position:new Float32Array(position),normal:new Float32Array(normal),uv:new Float32Array(uv),indices:new Uint16Array(indices)};
+ });
+}
+// Separate opt-in program leaves the verified head/legacy shaders untouched.
+function productShader(source){return source
+ .replace('uniform bool hardware;', 'uniform bool hardware;uniform bool pearl;uniform bool pearlMask;')
+ .replace('float m=hardware?1.:noseCoverage(orig);',`if(pearlMask){outColor=pearl?vec4(0.,1.,1.,1.):vec4(0.,0.,0.,1.);return;}
+ if(pearl){float key=max(dot(n,normalize(vec3(-.5,.8,1.))),0.);float panel=studioPanel(r,vec3(-.71,.62,1.),vec2(.24,.33),.08);float fill=studioPanel(r,vec3(.8,.2,1.),vec2(.14,.25),.07);float edge=pow(1.-abs(n.z),2.);vec3 color=srgb(vec3(.95,.94,.91))*(.54+.32*key)+vec3(.26*panel+.10*fill)+vec3(.025,.039,.06)*edge;outColor=vec4(pow(clamp(color,0.,1.),vec3(1./2.2)),1.);return;}
+ float m=hardware?1.:noseCoverage(orig);`);}
 function linkProgram(gl, sourceFragment=fragmentShader) {
   const program = gl.createProgram();
   try {
@@ -240,9 +259,11 @@ export function createPreview(canvas, onUnavailable, config={}) {
 
   const diagnostic=config.diagnostic===true;
   if(diagnostic&&!config.fixedSize){gl.getExtension('WEBGL_lose_context')?.loseContext();throw Error('Diagnostics require fixedSize')}
-  let qaMode=0;
-  let program;try{program=linkProgram(gl,diagnostic?diagnosticShader:(config.referenceD===true?referenceDShader:fragmentShader))}catch(error){gl.getExtension('WEBGL_lose_context')?.loseContext();throw error}
-  const handles = Object.fromEntries(['angle', 'aspect', 'zoom', 'base', 'hardware', 'artwork', 'qaMode']
+  let qaMode=0,pearlMask=false,pearls=config.pearls===true,background=config.background;
+  const product=config.product===true||pearls;
+  const source=diagnostic?diagnosticShader:(config.referenceD===true?referenceDShader:fragmentShader);
+  let program;try{program=linkProgram(gl,product?productShader(source):source)}catch(error){gl.getExtension('WEBGL_lose_context')?.loseContext();throw error}
+  const handles = Object.fromEntries(['angle', 'aspect', 'zoom', 'base', 'hardware', 'artwork', 'qaMode','pearl','pearlMask']
     .map(name => [name, gl.getUniformLocation(program, name)]));
   const createTexture=()=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
@@ -273,11 +294,12 @@ export function createPreview(canvas, onUnavailable, config={}) {
       canvas.height = height;
     }
     gl.viewport(0, 0, width, height);
-    const bg=config.background==='linen'?[231,226,219]:[189,182,173];gl.clearColor(qaMode===2?0:bg[0]/255,qaMode===2?0:bg[1]/255,qaMode===2?0:bg[2]/255,1);
+    const bg=background==='linen'?[231,226,219]:[189,182,173];const mask=qaMode===2||pearlMask;gl.clearColor(mask?0:bg[0]/255,mask?0:bg[1]/255,mask?0:bg[2]/255,1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.useProgram(program);
     gl.uniform1i(handles.artwork, 0);
     if(diagnostic)gl.uniform1i(handles.qaMode,qaMode);
+    if(product)gl.uniform1i(handles.pearlMask,pearlMask?1:0);
     for(const [index,rect] of previewRects(width,height,pair).entries()){
       const e=entries[index], [x,y,w,h]=rect;
       gl.viewport(x,y,w,h);
@@ -287,7 +309,9 @@ export function createPreview(canvas, onUnavailable, config={}) {
       gl.uniform3fv(handles.base,e.base);
       gl.bindTexture(gl.TEXTURE_2D,e.texture);
       for(const [part,mesh] of meshes.entries()){
-        if(config.headOnly===true&&part===1)continue;
+        if(config.headOnly===true&&part>=1)continue;
+        if(part>=2&&!pearls)continue;
+        if(product)gl.uniform1i(handles.pearl,part>=2?1:0);
         gl.uniform1i(handles.hardware,part===1?1:0);
         gl.bindVertexArray(mesh.vao);
         gl.drawElements(gl.TRIANGLES,mesh.count,gl.UNSIGNED_SHORT,0);
@@ -312,7 +336,7 @@ export function createPreview(canvas, onUnavailable, config={}) {
     const [parts, images] = await Promise.all([loadModel(), Promise.all(artworks.map(a=>decodeArtwork(a.svg)))]);
     if (disposed || revision !== artworkRevision) return;
     if (!meshes.length) {
-      meshes = parts.map(({position, normal, uv, indices}) => {
+      meshes = (product?[...parts,...pearlMeshes()]:parts).map(({position, normal, uv, indices}) => {
         const vao = gl.createVertexArray();
         gl.bindVertexArray(vao);
         for (const [location, array, width] of [[0, position, 3], [1, normal, 3], [2, uv, 2]]) {
@@ -397,6 +421,8 @@ export function createPreview(canvas, onUnavailable, config={}) {
 
   return {
     setArtwork,setArtworks,setLinked,setActive,setPose,capture,
+    setBackground(value){if(!['same','linen'].includes(value))throw Error('Unknown background');background=value;schedule()},
+    ...(product?{setPearls(value){pearls=Boolean(value);schedule()},capturePearlMask(){if(!config.fixedSize)throw Error('Mask requires fixedSize');pearlMask=true;try{return capture()}finally{pearlMask=false;draw()}}}:{}),
     ...(diagnostic?{captureDiagnostic(mode){if(![0,1,2].includes(mode))throw Error('Unknown diagnostic mode');qaMode=mode;try{return capture()}finally{qaMode=0;draw()}}}:{}),
     reset,
     dispose() {
