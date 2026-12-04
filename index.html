@@ -347,7 +347,7 @@ select.catux-enhanced{display:none!important}
 }
 </style>
 <script>if(new URLSearchParams(location.search).get('ui')==='concept1')document.documentElement.classList.add('cat-ui-concept1');</script>
-<link rel="stylesheet" href="./cat-ui-concept1.css?v=uiux04-1" media="not all" id="concept1Style">
+<link rel="stylesheet" href="./cat-ui-concept1.css?v=uiux04-2" media="not all" id="concept1Style">
 <script>if(document.documentElement.classList.contains('cat-ui-concept1'))document.getElementById('concept1Style').media='all';</script>
 </head>
 <body>
@@ -981,7 +981,14 @@ function openProductPreview(initial){
   const front=make('c1Front','正面','front'),back=make('c1Back','背面','back');
   side.textContent='側面';side.dataset.c1Pose='side';
   angles.append(front,side,back,reset);
-  modeRow.after(artwork,labels,status,hardware,earRow,angles,controls);
+  const stage=document.createElement('div');stage.className='c1-preview-stage';
+  const actions=document.createElement('div');actions.className='c1-preview-actions';
+  const note=hardware.querySelector('.v2-note');note.id='c1HardwareNote';note.textContent='僅供 3D 預覽，不變更訂單規格。耳針為無耳堵示意模型。';
+  const materialNote=dialog.querySelector('.catux-content > p.v2-note:last-child');
+  stage.append(artwork,labels,status);
+  actions.append(hardware,angles,earRow,controls,note,$('v55ColorRefs'),$('v55Size'),$('v55BaseNote'));
+  if(materialNote)actions.append(materialNote);
+  modeRow.after(stage,actions);
   dialog.classList.add('c1-product-preview');
  }
  const angles=conceptPreview?$('c1ViewAngles'):null;
@@ -1005,6 +1012,7 @@ function openProductPreview(initial){
   dialog.classList.toggle('v55-pair-mode',paired);
   controls.hidden=mode!=='3d'||!paired;labels.hidden=!paired;
   $('v24Hardware').hidden=!(studTrial24&&mode==='3d');
+  if(conceptPreview)$('c1HardwareNote').hidden=$('v24Hardware').hidden;
   $('v24Head').hidden=fromFinish;$('v24Head').setAttribute('aria-pressed',String(isHead24()));
   $('v24Side').hidden=conceptPreview?mode==='design':isHead24();
   if(angles){angles.hidden=mode==='design';for(const b of angles.querySelectorAll('[data-c1-pose]'))b.disabled=!preview||!!canvas?.hidden;}
@@ -1031,10 +1039,11 @@ function openProductPreview(initial){
    preview.setLinked(compareBase||linked);canvas.dataset.previewEngine=visualPreview23?'visual-v23':physicalPreview19?'physical-v19':'legacy';canvas.dataset.previewHeadOnly=String(visualPreview23?headOnly:physicalPreview19&&(compareBase||!fromFinish));canvas.dataset.previewPearls=String(visualPreview23&&!headOnly);canvas.hidden=false;reset.hidden=false;
    if(angles)for(const b of angles.querySelectorAll('[data-c1-pose]'))b.disabled=false;
    status.textContent=(visualPreview23?(studTrial24?'V2.4 · ':'V2.3 · ')+(headOnly?'純貓頭 · ':'三珍珠完整商品 · '):physicalPreview19?'材質試用版 · '+(compareBase||!fromFinish?'純貓頭 · ':'原商品配件 · '):'')+(compareBase?'拖曳任一隻空白貓即可同步旋轉。':ear==='both'?(linked?'同步旋轉兩耳 · 雙指或滾輪縮放':'拖曳左／右側獨立旋轉；鍵盤可先選操作耳'):'拖曳旋轉 · 雙指或滾輪縮放');
+   if(conceptPreview)status.textContent=compareBase?'拖曳比較底材・同步旋轉':ear==='both'&&!linked?'拖曳左右耳・各自旋轉':'拖曳旋轉・雙指或滾輪縮放';
   }catch(_){if(id===request)showUnavailable()}
  }
  function setArt(){updateSelection();status.textContent='';if(mode==='design')show2D();else void show3D()}
- function setLinked(yes){linked=yes;preview?.setLinked(yes);updateSelection();status.textContent=yes?'同步旋轉兩耳 · 雙指或滾輪縮放':'拖曳左／右側獨立旋轉；鍵盤可先選操作耳'}
+ function setLinked(yes){linked=yes;preview?.setLinked(yes);updateSelection();status.textContent=conceptPreview?(yes?'拖曳雙耳・同步旋轉':'拖曳左右耳・各自旋轉'):(yes?'同步旋轉兩耳 · 雙指或滾輪縮放':'拖曳左／右側獨立旋轉；鍵盤可先選操作耳')}
  reset.onclick=()=>preview?.reset();link.onclick=()=>setLinked(true);separate.onclick=()=>setLinked(false);
  $('v55ActiveL').onclick=()=>{preview?.setActive(0);canvas?.focus()};$('v55ActiveR').onclick=()=>{preview?.setActive(1);canvas?.focus()};
  dialog.onclick=event=>{

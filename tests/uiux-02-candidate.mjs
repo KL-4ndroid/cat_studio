@@ -146,9 +146,19 @@ try{
      await p.locator('#v2Dialog').evaluate(e=>e.scrollTop=0);
      const previewLayout=await p.evaluate(()=>{const d=document.getElementById('v2Dialog'),a=document.getElementById('v2DialogArt'),m=d.querySelector('[aria-label="預覽模式"]'),h=document.getElementById('v24Hardware'),v=document.getElementById('c1ViewAngles'),r=a.getBoundingClientRect();return {ordered:!!(m.compareDocumentPosition(a)&Node.DOCUMENT_POSITION_FOLLOWING)&&!!(a.compareDocumentPosition(h)&Node.DOCUMENT_POSITION_FOLLOWING)&&!!(h.compareDocumentPosition(v)&Node.DOCUMENT_POSITION_FOLLOWING),height:r.height,top:r.top,bottom:r.bottom,unique:d.querySelectorAll('#v24Side').length===1&&d.querySelectorAll('#v2ResetOrbit').length===1}});
      assert.ok(previewLayout.ordered&&previewLayout.unique);if(width<=760&&height>=568){assert.ok(previewLayout.top<220&&previewLayout.bottom<=height+1,'product not visible near top');assert.ok(previewLayout.height>=210);}
-     obs.measurements.push(await measure(p,'3d-stud',['#v2Dialog .catux-close','#v2Dialog .v2-options button']));await shot(p,name+'-3d-stud');
-     await p.locator('#v24Side').click();await p.waitForTimeout(150);await shot(p,name+'-3d-side');
-     await p.locator('#c1Back').click();await p.waitForTimeout(120);await p.locator('#c1Front').click();await p.waitForTimeout(120);
+     const product=await measure(p,'3d-stud',['#v2Dialog .catux-close','#v2Dialog .v2-options button']);obs.measurements.push(product);await shot(p,name+'-3d-stud');
+     const essential=product.controls.filter(c=>['c1Front','v24Side','c1Back','v2ResetOrbit'].includes(c.id)||['純貓頭','耳夾版','耳針版'].includes(c.label));
+     if((width<=430&&height>=568)||(width>=600&&height<=500)){
+      assert.equal(essential.length,7,'missing essential product actions');assert.ok(essential.every(c=>c.firstScreen&&!c.small),'product controls outside first screen');
+      assert.ok(await p.evaluate(()=>[...document.querySelectorAll('#v24Hardware button,#c1ViewAngles button')].filter(e=>!e.hidden).every(e=>{const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))})), 'product control obstructed');
+     }
+     if(width>=600&&height<=500){assert.ok(await p.evaluate(()=>{const a=document.querySelector('.c1-preview-stage').getBoundingClientRect(),b=document.querySelector('.c1-preview-actions').getBoundingClientRect();return a.right<=b.left&&Math.abs(a.top-b.top)<2}),'landscape columns overlap');}
+     const renderCanvas=p.locator('#v2DialogArt canvas');
+     await p.locator('#c1Front').click();await p.waitForTimeout(150);const front=await renderCanvas.screenshot();
+     await p.locator('#v24Side').click();await p.waitForTimeout(150);const side=await renderCanvas.screenshot();await shot(p,name+'-3d-side');
+     await p.locator('#c1Back').click();await p.waitForTimeout(150);const back=await renderCanvas.screenshot();
+     assert.notDeepEqual(front,side,'side shortcut did not change displayed pixels');assert.notDeepEqual(front,back,'back shortcut did not change displayed pixels');
+     await p.locator('#c1Front').click();await p.waitForTimeout(120);
      if(width===390){await p.locator('#v55Separate').click();await p.locator('#v55ActiveR').click();await p.keyboard.press('ArrowRight');await p.locator('#v55Link').click();await p.locator('#v2Dialog [data-v2-view="base"]').click();await waitCanvas(p,'visual-v23',true);assert.ok(await p.locator('#v24Hardware').isHidden());await p.locator('#c1Back').click();await p.locator('#v2Dialog [data-v2-view="3d"]').click();await waitCanvas(p,'visual-v23',false);}
      await p.locator('[data-v24-hardware="clip"]').click();await p.locator('#v2ResetOrbit').click();await p.waitForTimeout(150);await shot(p,name+'-3d-clip');await close(p);assert.equal(await snapshot(p),before);
     });
