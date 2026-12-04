@@ -36,7 +36,7 @@ async function setup(mobile,mode,{failCandidate=false,old=null,cloud=null}={}){
  await page.route(/^http:\/\/127\.0\.0\.1:8765\/(?:\?.*)?$/,r=>r.fulfill({status:200,contentType:'text/html; charset=utf-8',body:instrumented}));
  await page.route('**/api/studio?**',r=>{const u=new URL(r.request().url());return cloud&&u.searchParams.get('action')==='palette'&&r.request().method()==='GET'?r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(cloud)}):r.fulfill({status:503,contentType:'application/json',body:'{"error":"isolated QA; no real backend"}'})});
  if(failCandidate)await page.route('**/cat-preview-3d-visual-v22.js*',r=>r.abort());
- await page.goto(root+(mode==='stud'?'?preview=visual-v24':mode?'':'?preview=legacy'),{waitUntil:'domcontentloaded'});
+ await page.goto(root+(mode==='v23'?'?preview=visual-v23':mode?'':'?preview=legacy'),{waitUntil:'domcontentloaded'});
  try{await page.waitForFunction(()=>!!window.__catQa&&!document.getElementById('v42Editor').inert&&!!document.getElementById('cloud50Status'));}catch(e){await page.screenshot({path:dir+'/boot-failure.png',fullPage:true}).catch(()=>{});await context.close();throw Error(String(e)+'; page errors: '+errors.join('; '));}
  if(old){await page.locator('#importDesign').setInputFiles({name:'previous-v4.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(old))});await page.waitForFunction(d=>window.__catQa.matches(d),old);}
  return {context,page,errors,requests};
@@ -164,11 +164,21 @@ try{
     const dl=p.waitForEvent('download');await p.locator('#cardDownload').click();const png=await dl;assert.ok(png.suggestedFilename().endsWith('_3d_stud.png'));await png.saveAs(dir+'/'+device+'-stud-story.png');
     await p.locator('#cardClose').click();assert.equal(await snapshot(p),before);
     await p.locator('#v42EditAgain').click();
-    await p.locator(mobile?'#lab46Preview':'#v2PreviewDesktop').click();await p.locator('#v2Dialog [data-v2-view="3d"]').click();await waitCanvas(p,'visual-v23',true);assert.ok(!await p.locator('#v24Hardware').isVisible());await close(p);
+    await p.locator(mobile?'#lab46Preview':'#v2PreviewDesktop').click();await p.locator('#v2Dialog [data-v2-view="3d"]').click();await waitCanvas(p,'visual-v23',true);assert.ok(await p.locator('#v24Hardware').isVisible());assert.equal(await p.locator('#v24Head').getAttribute('aria-pressed'),'true');
+    await p.locator('[data-v24-hardware="stud"]').click();await waitCanvas(p,'visual-v23',false);assert.equal(await p.locator('#v2DialogArt canvas').getAttribute('data-preview-hardware'),'stud');
+    await p.locator('#v24Side').click();await p.screenshot({path:dir+'/'+device+'-editor-stud.png',fullPage:true});
+    await p.locator('[data-v24-hardware="clip"]').click();assert.equal(await p.locator('#v2DialogArt canvas').getAttribute('data-preview-hardware'),'clip');
+    await p.locator('#v24Head').click();await waitCanvas(p,'visual-v23',true);
+    await p.locator('#v2Dialog [data-v2-view="base"]').click();await waitCanvas(p,'visual-v23',true);assert.ok(!await p.locator('#v24Hardware').isVisible());
+    await close(p);assert.equal(await snapshot(p),before);
     assert.deepEqual(x.errors,[]);assert.ok(!x.requests.some(r=>r.method==='POST'&&r.url.includes('/api/studio')));
    }finally{await x.context.close()}
   });
  }
+ await run('V23 explicit compatibility URL keeps old preview without selector',async()=>{
+  const x=await setup(false,'v23',{old}),p=x.page;
+  try{await p.locator('#v42DoneTop').click();await p.locator('#v55Finish3D').click();await waitCanvas(p,'visual-v23',false);assert.ok(!await p.locator('#v24Hardware').isVisible());await close(p);assert.deepEqual(x.errors,[])}finally{await x.context.close()}
+ });
  await run('V24 actual CAT6 rear anchor, no backing and exact clip rollback',async()=>{
   const x=await setup(false,'stud',{old});
   try{
@@ -201,4 +211,4 @@ try{
  report.passed=report.results.filter(r=>r.status==='pass').length;report.failed=report.results.length-report.passed;
  await fs.writeFile(dir+'/customer-qa.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report));await browser.close();
 }
-if(report.results.length!==11||report.failed)process.exitCode=1;
+if(report.results.length!==12||report.failed)process.exitCode=1;
