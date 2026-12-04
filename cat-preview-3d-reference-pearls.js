@@ -309,7 +309,7 @@ export function createPreview(canvas, onUnavailable, config={}) {
       const makePearl=(cx,cy,cz,r)=>{
         const position=[],normal=[],uv=[],indices=[],rings=24,slices=32;
         for(let j=0;j<=rings;j++){const theta=Math.PI*j/rings;for(let i=0;i<=slices;i++){const phi=2*Math.PI*i/slices,x=Math.sin(theta)*Math.cos(phi),y=Math.cos(theta),z=Math.sin(theta)*Math.sin(phi);position.push(cx+r*x,cy+r*y,cz+r*z);normal.push(x,y,z);uv.push(i/slices,j/rings)}}
-        for(let j=0;j<rings;j++)for(let i=0;i<slices;i++){const a=j*(slices+1)+i,b=a+slices+1;indices.push(a,b,a+1,a+1,b,b+1)}
+        for(let j=0;j<rings;j++)for(let i=0;i<slices;i++){const a=j*(slices+1)+i,b=a+slices+1;indices.push(a,a+1,b,a+1,b+1,b)}
         return {position:new Float32Array(position),normal:new Float32Array(normal),uv:new Float32Array(uv),indices:new Uint16Array(indices)};
       };
       const pearlsMesh=[-1.284,0,1.284].map(x=>makePearl(x,-4.12,3.60,.628));
