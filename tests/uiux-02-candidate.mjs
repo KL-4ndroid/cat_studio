@@ -32,12 +32,16 @@ async function setup(mobile,mode,{failCandidate=false,old=null,cloud=null,viewpo
  const page=await context.newPage(),errors=[],requests=[];
  // Local CI only: count actual draws and explicit WebGL context releases, not merely visible canvas.
  await page.addInitScript(()=>{const stats={created:0,released:0,draws:0},records=new WeakMap(),contexts=new WeakSet();const orig=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){const gl=orig.call(this,type,...args);if(type==='webgl2'&&gl&&!contexts.has(gl)){contexts.add(gl);stats.created++;const rec={draws:0,released:false};records.set(this,rec);this.addEventListener('webglcontextlost',()=>{if(!rec.released){rec.released=true;stats.released++}});const draw=gl.drawElements.bind(gl);gl.drawElements=(...a)=>{const result=draw(...a);rec.draws++;stats.draws++;return result}}return gl};window.__gpuQa={stats,record:c=>records.get(c)||null};});
- page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>requests.push({url:r.url(),method:r.method()}));
+ page.on('pageerror',e=>errors.push(e.stack||e.message));page.on('request',r=>requests.push({url:r.url(),method:r.method()}));
  await page.route(/^http:\/\/127\.0\.0\.1:8765\/(?:\?.*)?$/,r=>r.fulfill({status:200,contentType:'text/html; charset=utf-8',body:instrumented}));
  await page.route('**/api/studio?**',r=>{const u=new URL(r.request().url());return cloud&&u.searchParams.get('action')==='palette'&&r.request().method()==='GET'?r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(cloud)}):r.fulfill({status:503,contentType:'application/json',body:'{"error":"isolated QA; no real backend"}'})});
  if(failCandidate)await page.route('**/cat-preview-3d-visual-v22.js*',r=>r.abort());
  await page.goto(root+(mode==='v23'?'?preview=visual-v23':mode?'?ui=concept1':'?preview=legacy'),{waitUntil:'domcontentloaded'});
  try{await page.waitForFunction(()=>!!window.__catQa&&!document.getElementById('v42Editor').inert&&!!document.getElementById('cloud50Status'));}catch(e){await page.screenshot({path:dir+'/boot-failure.png',fullPage:true}).catch(()=>{});await context.close();throw Error(String(e)+'; page errors: '+errors.join('; '));}
+ if(await page.evaluate(()=>document.documentElement.classList.contains('cat-ui-concept1'))){
+  try{assert.ok(await page.evaluate(()=>{const button=document.getElementById('v55Finish3D'),actions=document.querySelector('#v42Finish .c1-finish-main-actions');return button?.isConnected&&actions?.contains(button)&&document.querySelectorAll('#v55Finish3D').length===1&&button.getAttribute('aria-label')==='查看雙耳 3D 預覽'&&!!document.getElementById('cloud50Status')}),'Concept 1 startup: preview button must remain attached, unique and labelled')}
+  catch(e){await context.close();throw e}
+ }
  if(old){await page.locator('#importDesign').setInputFiles({name:'previous-v4.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(old))});await page.waitForFunction(d=>window.__catQa.matches(d),old);}
  return {context,page,errors,requests};
 }

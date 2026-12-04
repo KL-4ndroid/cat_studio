@@ -1393,12 +1393,13 @@ function lab45(){
   const heading=section('c1-finish-heading'),layout=section('c1-finish-layout'),showcase=section('c1-finish-showcase'),info=section('c1-finish-info'),orderArea=section('c1-finish-order');
   const subtitle=finish.querySelector(':scope > p.v2-note'),disclaimer=finish.querySelector(':scope > p.small-hint');
   heading.append(finish.querySelector('.v42-kicker'),finish.querySelector('h2'));
-  const previewRow=$('v55Finish3D').parentElement;
+  const previewButton=$('v55Finish3D'),previewRow=previewButton.parentElement;
   showcase.append(art,subtitle);
   const savedStatus=document.createElement('p');savedStatus.id='c1CollectionStatus';savedStatus.className='c1-collection-status';savedStatus.setAttribute('role','status');
   const nameLabel=finish.querySelector('label[for="v42Name"]');
   const mainActions=section('c1-finish-main-actions'),saveRow=save.parentElement;
-  mainActions.append(previewRow,saveRow);$('v55Finish3D').textContent='3D 預覽';$('v55Finish3D').setAttribute('aria-label','查看雙耳 3D 預覽');
+  // Keep the existing node reference: mainActions is detached until finish.append(layout).
+  mainActions.append(previewRow,saveRow);previewButton.textContent='3D 預覽';previewButton.setAttribute('aria-label','查看雙耳 3D 預覽');
   info.append(nameLabel,name.parentElement,mainActions,savedStatus,caption,$('v42EditAgain').parentElement);
   orderArea.append(checkBox,order.parentElement,$('v42OrderPanel'),disclaimer);
   layout.append(showcase,info);finish.append(heading,layout,orderArea);

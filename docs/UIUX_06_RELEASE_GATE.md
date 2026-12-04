@@ -6,3 +6,6 @@
 新增 8 個 release gate 案例：預設舊 UI 與旗標隔離、桌機/手機歷史色票收藏切換新舊UI及重新載入、桌機/手機載入3D失敗回設計圖、桌機/手機3輪WebGL資源釋放與作品快照、指定文字/背景 token 4.5:1 與鍵盤動作。所有案例採 localhost 隔離 API、假資料；無正式送件。對比度只驗指定 token，不代表完整無障礙認證。Chromium 模擬不代表 Safari 真機。
 發布條件（缺一不可）：05b九尺寸成功、既有14顧客案例及V1.9回歸、完整視覺75+75+15、新增8案例、Vercel對應SHA、實際新版截圖與使用者真機確認。實際QDM嵌入視適用性另測。待使用者明確同意才切換預設，保留 ?ui=legacy 回退（當前無參數仍舊UI）。V25+不自動恢復。
 建議真機驗收：使用 /?ui=concept1，空白開始→畫筆/色塊→復原→左右耳→雙指縮放→3D純貓頭/耳夾/耳針及正側背→完成命名→收藏→分享→繼續修改；小屏首屏及橫向；切回原版確認收藏正常。請不要送出真實訂製測試。
+
+## UIUX-06c 阻塞與修正（2026-12-04）
+05b 47326340273：0/9；06a 47326881960：0/8，均有候選初始化錯誤（Cannot set properties of null (setting 'textContent')）。不是九個/八個獨立產品缺陷。05b 將 v55Finish3D 的父列 append 至未掛載 mainActions 後，立即用 document.getElementById 再取該按鈕，必然得到 null。修正：搬移前保留 previewButton 參照，搬移後用同一 node 更新文字及 aria-label。兩套候選測試新增啟動時 connected/唯一/標籤/容器檢查及 pageerror stack，不放寬任何原門檻。既有 V1.9/V2.3 SUCCESS，visual 47326881834 SUCCESS；本次不改受保護 renderer 或 CSS。修正後需新 CI 證據，未通過不得開啟發布。UIUX-07–12 已列為獲准後續工作，最終正式發布仍需使用者確認。
