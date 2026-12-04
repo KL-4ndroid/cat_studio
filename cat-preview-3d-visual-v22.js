@@ -198,6 +198,30 @@ vec3 glazedEnamel(vec3 albedo,vec3 normal,vec3 ray){`)
 export const productPresentation=Object.freeze({background:'#E7E2DB',radius:.628,spacing:1.284,offsetX:.32,y:-4.12,z:2.60});
 // V23-04b: bottom-view feedback places the row about one model mm rearward.
  // The old depth is only available for fixed-size QA comparison, never customer rendering.
+// V24 preview concept only: straight bare post, no clutch, no claim of alloy or measured size.
+export const studSpec=Object.freeze({x:0,y:.5,diameter:.8,length:9,embed:.15});
+export function studGeometry(head){
+ const {x,y,diameter,length,embed}=studSpec,p=head.position,idx=head.indices;
+ // Intersect the actual CAT6 rear surface with a Z-directed line at the mounting point.
+ let rear=Infinity;
+ for(let i=0;i<idx.length;i+=3){
+  const a=idx[i]*3,b=idx[i+1]*3,c=idx[i+2]*3;
+  const ax=p[a],ay=p[a+1],bx=p[b],by=p[b+1],cx=p[c],cy=p[c+1];
+  const d=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);if(Math.abs(d)<1e-8)continue;
+  const u=((by-cy)*(x-cx)+(cx-bx)*(y-cy))/d,v=((cy-ay)*(x-cx)+(ax-cx)*(y-cy))/d,w=1-u-v;
+  if(Math.min(u,v,w)>=-1e-6)rear=Math.min(rear,u*p[a+2]+v*p[b+2]+w*p[c+2]);
+ }
+ if(!Number.isFinite(rear))throw Error('Stud mount is outside CAT6');
+ const position=[],normal=[],uv=[],indices=[],n=32,r=diameter/2,start=rear+embed,tip=rear-length;
+ // Closed cylinder, gently rounded end via a short bevel. No backing geometry.
+ const rings=[[start,r,0,1],[start,r,1,0],[tip+.16,r,1,0],[tip,r*.60,.65,-.76],[tip,0,0,-1]];
+ for(const [z,rad,nr,nz] of rings)for(let i=0;i<=n;i++){const t=2*Math.PI*i/n,c=Math.cos(t),s=Math.sin(t);position.push(x+rad*c,y+rad*s,z);normal.push(nr*c,nr*s,nz);uv.push(i/n,0)}
+ for(let j=0;j<rings.length-1;j++)for(let i=0;i<n;i++){const a=j*(n+1)+i,b=a+n+1;indices.push(a,b,a+1,a+1,b,b+1)}
+ // Close the embedded end independently, with a flat +Z normal.
+ const center=position.length/3;position.push(x,y,start);normal.push(0,0,1);uv.push(.5,.5);
+ for(let i=0;i<n;i++)indices.push(center,i,i+1);
+ return {position:new Float32Array(position),normal:new Float32Array(normal),uv:new Float32Array(uv),indices:new Uint16Array(indices),rear,tip};
+}
 function pearlMeshes(previousDepth=false){
  const {radius:r,spacing,offsetX,y:cy,z}=productPresentation,cz=previousDepth?3.60:z;
  return [-spacing,0,spacing].map(offset=>{
@@ -261,8 +285,10 @@ export function createPreview(canvas, onUnavailable, config={}) {
 
   const diagnostic=config.diagnostic===true;
   if(diagnostic&&!config.fixedSize){gl.getExtension('WEBGL_lose_context')?.loseContext();throw Error('Diagnostics require fixedSize')}
-  let qaMode=0,pearlMask=false,pearls=config.pearls===true,background=config.background;
-  const product=config.product===true||pearls;
+  let qaMode=0,pearlMask=false,pearls=config.pearls===true,background=config.background,hardware='clip',studTip=null;
+  const enableStud=config.enableStud===true&&!config.headOnly;
+  if(enableStud&&config.hardware==='stud')hardware='stud';
+  const product=config.product===true||pearls||enableStud;
   const source=diagnostic?diagnosticShader:(config.referenceD===true?referenceDShader:fragmentShader);
   let program;try{program=linkProgram(gl,product?productShader(source):source)}catch(error){gl.getExtension('WEBGL_lose_context')?.loseContext();throw error}
   const handles = Object.fromEntries(['angle', 'aspect', 'zoom', 'base', 'hardware', 'artwork', 'qaMode','pearl','pearlMask']
@@ -307,14 +333,22 @@ export function createPreview(canvas, onUnavailable, config={}) {
       gl.viewport(x,y,w,h);
       gl.uniform2f(handles.angle,e.yaw,e.pitch);
       gl.uniform2f(handles.aspect,Math.min(1,h/w),Math.min(1,w/h));
-      gl.uniform1f(handles.zoom,e.zoom);
+      let fitZoom=e.zoom;
+      if(enableStud&&hardware==='stud'&&studTip!==null){
+       const x=studSpec.x,y=studSpec.y,z=studTip,c=Math.cos(e.yaw),s=Math.sin(e.yaw),px=c*x+s*z,pz=-s*x+c*z,py=Math.cos(e.pitch)*y-Math.sin(e.pitch)*pz;
+       const extent=Math.max((Math.abs(px)+.4)*Math.min(1,h/w),(Math.abs(py)+.4)*Math.min(1,w/h));
+       if(extent>0)fitZoom=Math.min(fitZoom,7.5/extent);
+      }
+      gl.uniform1f(handles.zoom,fitZoom);
       gl.uniform3fv(handles.base,e.base);
       gl.bindTexture(gl.TEXTURE_2D,e.texture);
       for(const [part,mesh] of meshes.entries()){
         if(config.headOnly===true&&part>=1)continue;
-        if(part>=2&&!pearls)continue;
-        if(product)gl.uniform1i(handles.pearl,part>=2?1:0);
-        gl.uniform1i(handles.hardware,part===1?1:0);
+        const isStud=enableStud&&part===meshes.length-1;
+        if(part===1&&hardware==='stud'||isStud&&hardware!=='stud')continue;
+        if(part>=2&&!isStud&&!pearls)continue;
+        if(product)gl.uniform1i(handles.pearl,part>=2&&!isStud?1:0);
+        gl.uniform1i(handles.hardware,part===1||isStud?1:0);
         gl.bindVertexArray(mesh.vao);
         gl.drawElements(gl.TRIANGLES,mesh.count,gl.UNSIGNED_SHORT,0);
       }
@@ -338,7 +372,9 @@ export function createPreview(canvas, onUnavailable, config={}) {
     const [parts, images] = await Promise.all([loadModel(), Promise.all(artworks.map(a=>decodeArtwork(a.svg)))]);
     if (disposed || revision !== artworkRevision) return;
     if (!meshes.length) {
-      meshes = (product?[...parts,...pearlMeshes(config.fixedSize&&config.previousPearlDepth===true)]:parts).map(({position, normal, uv, indices}) => {
+      const geometry=product?[...parts,...pearlMeshes(config.fixedSize&&config.previousPearlDepth===true)]:[...parts];
+      if(enableStud){if(parts.length!==2)throw Error('Unexpected CAT6 mesh layout');const stud=studGeometry(parts[0]);studTip=stud.tip;geometry.push(stud)}
+      meshes = geometry.map(({position, normal, uv, indices}) => {
         const vao = gl.createVertexArray();
         gl.bindVertexArray(vao);
         for (const [location, array, width] of [[0, position, 3], [1, normal, 3], [2, uv, 2]]) {
@@ -423,6 +459,7 @@ export function createPreview(canvas, onUnavailable, config={}) {
 
   return {
     setArtwork,setArtworks,setLinked,setActive,setPose,capture,
+    ...(enableStud?{setHardware(value){if(!['clip','stud'].includes(value))throw Error('Unknown hardware');hardware=value;schedule()}}:{}),
     setBackground(value){if(!['same','linen'].includes(value))throw Error('Unknown background');background=value;schedule()},
     ...(product?{setPearls(value){pearls=Boolean(value);schedule()},capturePearlMask(){if(!config.fixedSize)throw Error('Mask requires fixedSize');pearlMask=true;try{return capture()}finally{pearlMask=false;draw()}}}:{}),
     ...(diagnostic?{captureDiagnostic(mode){if(![0,1,2].includes(mode))throw Error('Unknown diagnostic mode');qaMode=mode;try{return capture()}finally{qaMode=0;draw()}}}:{}),
