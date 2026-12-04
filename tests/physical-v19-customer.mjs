@@ -20,6 +20,8 @@ const close=async p=>{await p.locator('#v2Dialog .catux-close').click();await p.
 async function setup(mobile,mode,{failCandidate=false,old=null,cloud=null}={}){
  const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1280,height:900},deviceScaleFactor:mobile?2:1,isMobile:mobile,hasTouch:mobile,acceptDownloads:true});
  const page=await context.newPage(),errors=[],requests=[];
+ // Local CI only: count actual draws and explicit WebGL context releases, not merely visible canvas.
+ await page.addInitScript(()=>{const stats={created:0,released:0,draws:0},records=new WeakMap(),contexts=new WeakSet();const orig=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){const gl=orig.call(this,type,...args);if(type==='webgl2'&&gl&&!contexts.has(gl)){contexts.add(gl);stats.created++;const rec={draws:0,released:false};records.set(this,rec);this.addEventListener('webglcontextlost',()=>{if(!rec.released){rec.released=true;stats.released++}});const draw=gl.drawElements.bind(gl);gl.drawElements=(...a)=>{const result=draw(...a);rec.draws++;stats.draws++;return result}}return gl};window.__gpuQa={stats,record:c=>records.get(c)||null};});
  page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>requests.push({url:r.url(),method:r.method()}));
  await page.route(/^http:\/\/127\.0\.0\.1:8765\/(?:\?.*)?$/,r=>r.fulfill({status:200,contentType:'text/html; charset=utf-8',body:instrumented}));
  await page.route('**/api/studio?**',r=>{const u=new URL(r.request().url());return cloud&&u.searchParams.get('action')==='palette'&&r.request().method()==='GET'?r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(cloud)}):r.fulfill({status:503,contentType:'application/json',body:'{"error":"isolated QA; no real backend"}'})});
@@ -78,8 +80,44 @@ try{
    assert.deepEqual(x.errors,[]);assert.ok(!x.requests.some(r=>r.method==='POST'&&r.url.includes('/api/studio')));
   }finally{await x.context.close()}
  });
+ for(const mobile of [false,true]){
+  const device=mobile?'mobile-emulated':'desktop';
+  await run(device+' repeated WebGL lifecycle and comparative timing',async()=>{
+   assert.ok(old);const performanceRows=[];
+   for(const candidate of [false,true]){
+    const x=await setup(mobile,candidate,{old}),p=x.page,engine=candidate?'physical-v19':'legacy';
+    try{
+     const before=await snapshot(p),statsBefore=await p.evaluate(()=>({...window.__gpuQa.stats}));
+     for(let cycle=0;cycle<3;cycle++){
+      await p.locator(mobile?'#lab46Preview':'#v2PreviewDesktop').click();
+      const begin=Date.now();await p.locator('#v2Dialog [data-v2-view="3d"]').click();await waitCanvas(p,engine,candidate);
+      await p.waitForFunction(()=>{const c=document.querySelector('#v2DialogArt canvas');return c&&window.__gpuQa.record(c)?.draws>0});
+      const readyMs=Date.now()-begin;
+      const canvas=p.locator('#v2DialogArt canvas');await canvas.focus();
+      const drawsBefore=await canvas.evaluate(c=>window.__gpuQa.record(c).draws);
+      const rotateStart=Date.now();await p.keyboard.press('ArrowRight');
+      await p.waitForFunction(n=>window.__gpuQa.record(document.querySelector('#v2DialogArt canvas'))?.draws>n,drawsBefore);
+      const rotateMs=Date.now()-rotateStart;
+      const dimensions=await canvas.evaluate(c=>({width:c.width,height:c.height,cssWidth:c.clientWidth,cssHeight:c.clientHeight,dpr:devicePixelRatio,viewport:innerWidth}));
+      assert.ok(dimensions.cssWidth<=dimensions.viewport+2&&dimensions.cssWidth>0&&dimensions.cssHeight>0,'preview exceeds viewport or is empty');
+      assert.ok(Math.abs(dimensions.width-Math.round(dimensions.cssWidth*Math.min(dimensions.dpr,2)))<=2,'unexpected backing width');
+      await close(p);
+      await p.waitForFunction(n=>window.__gpuQa.stats.released>=n,statsBefore.released+cycle+1,{timeout:10000});
+      assert.equal(await snapshot(p),before,'preview changed artwork during repeated cycles');
+      performanceRows.push({engine,cycle:cycle+1,readyMs,rotateMs,dimensions});
+     }
+     const end=await p.evaluate(()=>({...window.__gpuQa.stats}));
+     assert.equal(end.created-statsBefore.created,3,'unexpected context allocation');
+     assert.equal(end.released-statsBefore.released,3,'context not released');
+     assert.deepEqual(x.errors,[]);
+     assert.ok(!x.requests.some(r=>r.method==='POST'&&r.url.includes('/api/studio')));
+    }finally{await x.context.close()}
+   }
+   report.performance??={};report.performance[device]=performanceRows;
+  });
+ }
 }finally{
  report.passed=report.results.filter(r=>r.status==='pass').length;report.failed=report.results.length-report.passed;
  await fs.writeFile(dir+'/customer-qa.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report));await browser.close();
 }
-if(report.results.length!==6||report.failed)process.exitCode=1;
+if(report.results.length!==8||report.failed)process.exitCode=1;
