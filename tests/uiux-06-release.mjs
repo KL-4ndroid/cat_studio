@@ -171,6 +171,21 @@ try{
     };
     const nose=()=>p.locator('#v2DialogArt [data-cat-nose]').evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(v=>Math.round(v*10)/10)}));
     await count('#drawSvg',3);await fit('#drawSvg',3);await shot('editor');
+    if(concept&&(width===320||width===390)){
+     // Inspect the actual public 2D auxiliary controls, not only the engineering preview route.
+     await p.locator('#lab46Colors').click();
+     const drawer=p.locator('#lab46Fullpalette'),search=p.locator('#c1PaletteSearch');
+     assert.ok(await search.isVisible());assert.equal(await p.locator('#lab46Handle').evaluate(e=>getComputedStyle(e,'::before').backgroundColor),'rgb(217, 207, 194)');
+     const swatches=await drawer.locator('[data-lab46-color]').evaluateAll(es=>es.map(e=>[e.dataset.lab46Color,e.style.background]));
+     assert.ok(swatches.length>1);
+     const colors=await drawer.locator('[data-lab46-color]').first().evaluate(e=>{const r=e.getBoundingClientRect(),b=e.closest('.v42-controls').getBoundingClientRect();return {w:r.width,h:r.height,firstVisible:r.bottom<=Math.min(b.bottom,innerHeight)+1&&r.top>=b.top-1}});
+     obs.screens.push({screen:'compact-palette',...colors});assert.ok(colors.w>=44&&colors.h>=44);
+     await shot('palette');await p.locator('#lab46Close').click();
+     await p.locator('#lab46Size').click();assert.ok(await p.locator('#drawSize').isVisible());assert.equal(await p.locator('#drawSize').evaluate(e=>getComputedStyle(e).accentColor),'rgb(120, 97, 75)');await shot('brush-size');await p.locator('#lab46Size').click();
+     await p.locator('#lab46More').click();await shot('more');await p.locator('#lab46Close').click();
+     assert.deepEqual(await readPayload(p),before);assert.deepEqual(await p.locator('#drawPalette [data-draw-color]').evaluateAll(es=>es.map(e=>[e.dataset.drawColor,e.style.background])),swatches);
+     await p.evaluate(()=>scrollTo(0,0));
+    }
     const preview=await p.locator('#lab46Preview').isVisible()?'#lab46Preview':'#v2PreviewDesktop';
     await p.locator(preview).click();
     assert.ok(await p.locator('#v2Pearls').isVisible());assert.equal(await p.locator('#v2Dialog [data-v2-view]:visible').count(),0);await fit('#v2DialogArt',6);

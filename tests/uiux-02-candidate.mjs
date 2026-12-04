@@ -222,7 +222,7 @@ try{
       await p.locator('#v42SaveFinal').click();await p.waitForFunction(()=>document.getElementById('c1CollectionStatus').textContent==='已收藏於此裝置');
       await p.locator('#v42FinishGallery').click();assert.ok(await p.locator('#c1GalleryCount').textContent().then(t=>t.includes('1 / 30')));
       assert.equal(await p.locator('#v42GalleryGrid .v42-gallery-card').count(),1);assert.ok(await p.locator('#v42GalleryGrid').textContent().then(t=>t.includes('UIUX QA renamed')));await shot(p,name+'-gallery');
-      await p.locator('[data-del42="0"]').click();await p.locator('#catuxDialog .catux-action').filter({hasText:'保留作品'}).click();assert.equal(await p.locator('#v42GalleryGrid .v42-gallery-card').count(),1);
+      await p.locator('[data-del42="0"]').click();await shot(p,name+'-delete-confirm');assert.equal(await p.locator('#catuxDialog .catux-mark').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(243, 224, 225)');await p.locator('#catuxDialog .catux-action').filter({hasText:'保留作品'}).click();assert.equal(await p.locator('#v42GalleryGrid .v42-gallery-card').count(),1);
       await p.locator('#v42GalleryBack').click();assert.ok(await p.locator('#v42Finish').isVisible());assert.deepEqual(await payload(p),before);
      }await p.locator('#v42Share').click();await p.waitForFunction(()=>document.getElementById('cardPreview')?.naturalWidth===1080&&!document.getElementById('cardDownload').disabled,{},{timeout:30000});await shot(p,name+'-share');assert.ok(await p.locator('.c1-share-dialog').isVisible());
      if(width===390||width===1280){
