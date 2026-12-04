@@ -1,6 +1,7 @@
 import {loadInspirationCatalog} from './cat-inspiration-v1.mjs';
 import {original,regions,preview,validRows,delta,nearest,sample,hexToHsl,hslToHex,transformPoints,setPoint,rowOp,newPattern,MAX_PATTERNS} from './cat-calibration-core.mjs';
 import {renderCalibration} from './cat-calibration-renderer.mjs';
+import {rasterBucket} from './cat-calibration-bucket.mjs';
 const $=id=>document.getElementById(id),key='cat-lab-calibration-v1';
 const priorStorageKey=()=>key+':'+encodeURIComponent(JSON.stringify(version))+':'+manifest.photos.map(p=>p.sha256).join('.');
 const storageKey=()=>priorStorageKey()+':v1.2b';
@@ -46,12 +47,23 @@ let stroke=null;
 const host=$('preview'),ns='http://www.w3.org/2000/svg';
 function localPoint(e){const svg=host.querySelector('svg'),ctm=svg?.getScreenCTM();if(!ctm)return null;const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(ctm.inverse());return [Math.max(-100,Math.min(240,Math.round(p.x/1.38*10)/10)),Math.max(-100,Math.min(240,Math.round((p.y-55)/1.38*10)/10))]}
 function inHead(pt){const path=host.querySelector('#calibrationCatclip path');return !!path?.isPointInFill(new DOMPoint(...pt))}
+function protectedHardware(e){if(e.target.closest?.('[data-cat-nose],[data-pearl2d]'))return true;const nose=host.querySelector('[data-cat-nose]'),m=nose?.getScreenCTM();return !!m&&nose.isPointInFill(new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse()))}
+function bucketAt(pt){
+ const rows=current().rows,source=rows[idx],pigment=palette.find(p=>p.id===source.pigmentId),st=original(active,palette),head=host.querySelector('#calibrationCatclip path')?.getAttribute('d');
+ if(!head||selectedOp()?.tool==='erase'){$('drawNote').textContent='請先選擇可用顏料的花紋，再使用油漆。';return}
+ const ops=rows.flatMap((r,i)=>i&&!r.deleted?[{row:i,op:rowOp(st,rows,i)}]:[]);
+ try{const result=rasterBucket(head,ops,pt);if(result.kind==='reject'){$('drawNote').textContent=({open:'區域未封閉或連到貓頭外緣，請先補齊輪廓。',complex:'區域有孔洞或過於複雜，請分區繪製。',tiny:'區域太小，請放大或調整輪廓。',outside:'請點選貓頭內的花紋。'})[result.reason]||'無法安全填色，作品未修改。';return}
+ if(result.kind==='recolor'){const target=rows[result.row];if(!target||target.deleted)return;if(target.pigmentId===pigment.id&&target.displayHex===source.displayHex){$('drawNote').textContent='此花紋已是選取的顏色。';return}target.pigmentId=pigment.id;target.displayHex=source.displayHex;idx=result.row;pointIndex=0;changed();$('drawNote').textContent='已替換所點選的整筆花紋顏色，可復原。';return}
+ if(rows.length>=MAX_PATTERNS+1){$('drawNote').textContent='花紋已達 120 筆上限。';return}
+ const row=newPattern('shape',result.points,2,pigment,'油漆填色 '+rows.length);row.displayHex=source.displayHex;rows.push(row);idx=rows.length-1;pointIndex=0;changed();$('drawNote').textContent='已填滿封閉區域，可復原或修改輪廓。';
+ }catch(e){$('drawNote').textContent='無法安全填色：'+e.message}
+}
 function cancelStroke(){if(!stroke)return;const id=stroke.id;stroke=null;host.querySelector('.cal-pending')?.remove();if(host.hasPointerCapture(id))host.releasePointerCapture(id)}
 function pendingArt(){if(!stroke)return;const svg=host.querySelector('svg');if(!svg)return;svg.querySelector('.cal-pending')?.remove();const g=document.createElementNS(ns,'g');g.setAttribute('class','cal-pending');g.setAttribute('transform','translate(0 55) scale(1.38)');g.setAttribute('clip-path','url(#calibrationCatclip)');g.setAttribute('pointer-events','none');const p=document.createElementNS(ns,'path'),s=stroke,close=s.tool==='shape'&&s.points.length>=3;
  p.setAttribute('d',s.points.map(([x,y],i)=>(i?'L':'M')+x+' '+y).join(' ')+(close?' Z':s.points.length===1?' l.01 0':''));p.setAttribute('fill',close?s.hex:'none');p.setAttribute('stroke',s.tool==='erase'?'#FFFFFF':s.hex);p.setAttribute('stroke-width',s.tool==='shape'?0.5:s.width);p.setAttribute('stroke-linecap','round');p.setAttribute('stroke-linejoin','round');if(s.tool==='erase'){p.setAttribute('stroke-dasharray','2 2');p.setAttribute('opacity','.8')}g.append(p);svg.append(g)}
 function appendPoint(e){const pt=localPoint(e);if(!pt||!stroke||stroke.points.length>=8192)return;const last=stroke.points.at(-1);if(!last||Math.hypot(pt[0]-last[0],pt[1]-last[1])>=.5)stroke.points.push(pt)}
 $('drawMode').onchange=()=>{cancelStroke();compareView();render()};$('drawWidth').oninput=()=>{$('drawWidthValue').textContent=$('drawWidth').value};
-host.addEventListener('pointerdown',e=>{const tool=$('drawMode').value;if(!active||stroke||e.button!==0||tool==='select'||$('compare').dataset.mode!=='side')return;const pt=localPoint(e);if(!pt||!inHead(pt))return;if(current().rows.length>=MAX_PATTERNS+1){$('drawNote').textContent='花紋已達 120 筆上限（包含已刪除原稿）';return}const r=current().rows[idx],pigment=palette.find(p=>p.id===r.pigmentId);e.preventDefault();stroke={id:e.pointerId,item:active.id,tool,points:[pt],width:Number($('drawWidth').value),pigment,hex:$('display').checked?r.displayHex:pigment.hex,displayHex:r.displayHex};host.setPointerCapture(e.pointerId);pendingArt()});
+host.addEventListener('pointerdown',e=>{const tool=$('drawMode').value;if(!active||stroke||e.button!==0||tool==='select'||$('compare').dataset.mode!=='side')return;const pt=localPoint(e);if(!pt||!inHead(pt))return;if(tool==='bucket'){e.preventDefault();if(protectedHardware(e)){$('drawNote').textContent='金鼻與珍珠不參與填色。';return}bucketAt(pt);return}if(current().rows.length>=MAX_PATTERNS+1){$('drawNote').textContent='花紋已達 120 筆上限（包含已刪除原稿）';return}const r=current().rows[idx],pigment=palette.find(p=>p.id===r.pigmentId);e.preventDefault();stroke={id:e.pointerId,item:active.id,tool,points:[pt],width:Number($('drawWidth').value),pigment,hex:$('display').checked?r.displayHex:pigment.hex,displayHex:r.displayHex};host.setPointerCapture(e.pointerId);pendingArt()});
 host.addEventListener('pointermove',e=>{if(!stroke||e.pointerId!==stroke.id)return;e.preventDefault();appendPoint(e);pendingArt()});
 host.addEventListener('pointerup',e=>{if(!stroke||e.pointerId!==stroke.id)return;appendPoint(e);const s=stroke;cancelStroke();if(!active||active.id!==s.item)return;try{const row=newPattern(s.tool,s.points,s.width,s.pigment,({brush:'自由筆畫',shape:'自訂色塊',erase:'橡皮擦'})[s.tool]+' '+current().rows.length);row.displayHex=s.displayHex;current().rows.push(row);idx=current().rows.length-1;pointIndex=0;changed();$('drawNote').textContent='已新增花紋，可復原或調整座標。'}catch(e){$('drawNote').textContent=e.message}});
 for(const type of ['pointercancel','lostpointercapture'])host.addEventListener(type,e=>{if(stroke?.id===e.pointerId)cancelStroke()});
