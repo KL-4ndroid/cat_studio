@@ -6,3 +6,6 @@ release gate 20→22：10種路由組合實際載入/模式控制及不提前載
 
 ## 12c 發布準備
 基準 33751b3757743b12a36dee20376b185b49d29217。Vercel production READY 且SHA一致；查核時V1.9 run 47357498087 SUCCESS，其餘候選/發布/效能/V2.3 run仍進行中，不提前判定12a/b完成。本批只新增發布清單與visual workflow觸發路徑、文件，runtime與自動化測試內容保持一致。新完整視覺驗收使用現有75/75/15門檻；待所有證據完成才結案。具體真機驗收與回退見 UIUX_12_RELEASE_CHECKLIST.md。
+
+## 12c 結案 / RC1
+33751b3757743b12a36dee20376b185b49d29217 五套CI SUCCESS：47357498336 22/22、47357498275 9/9、47357498087、47357498123、47357498286。2e375e128b5287bf19262df87288789f0ec3333d 僅文件/visual workflow觸發修改，完整visual 47358023775 SUCCESS，50/50實例、25/25 stress、75/75 presentation、15/15 bottom，maxNoseDelta=1（相對測試參照）。Vercel production READY 且對應2e375e128b5287bf19262df87288789f0ec3333d，deployment dpl_EHP2uWMfJquo1WjjzgtYqjnep5ch。RC1技術候選凍結，詳見 UIUX_12_RC1_FREEZE.md。非正式預設切換；真機、QDM適用性及使用者確認仍待。
