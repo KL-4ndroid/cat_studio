@@ -531,7 +531,8 @@ try{
 }catch(e){}
 const $=(id)=>document.getElementById(id);
 const pairKey='mb-cat-v4-pair';
-let priorPairStored=false; try{priorPairStored=!!localStorage.getItem(pairKey);}catch(_){}
+let priorPairStored=false,priorPairRaw=null; try{priorPairRaw=localStorage.getItem(pairKey);priorPairStored=!!priorPairRaw;}catch(_){}
+let draftStorageBlocked=false;
 const priorDraftKey='mb-cat-v43-previous-draft';
 let pair={same:true,left:structuredClone(state),right:structuredClone(state),active:'left'};
 try{const q=JSON.parse(localStorage.getItem(pairKey));if(q&&validSave(q.left)&&validSave(q.right)&&typeof q.same==='boolean'&&['left','right'].includes(q.active)){pair=q;if(pair.same)pair.active='left';}}catch(_){}
@@ -539,7 +540,7 @@ state=structuredClone(pair[pair.active]);
 let designGeom=null,designPalette=null;
 try{if(pair.designGeom)designGeom=pair.designGeom;if(validPalette(pair.designPalette))designPalette=normalizedPalette(pair.designPalette);}catch(_){}
 delete pair.designGeom;delete pair.designPalette;
-function syncPair(){pair[pair.active]=structuredClone(state);if(pair.same){pair.right=structuredClone(pair.left);}try{localStorage.setItem(pairKey,JSON.stringify({...pair,designGeom,designPalette}));}catch(_){}}
+function syncPair(){pair[pair.active]=structuredClone(state);if(pair.same){pair.right=structuredClone(pair.left);}if(draftStorageBlocked)return;try{localStorage.setItem(pairKey,JSON.stringify({...pair,designGeom:clone(designGeom||publishedGeom),designPalette:normalizedPalette(shownPalette()).map(p=>({...p,code:''})),draftTitle:document.getElementById('v42Name')?.value.trim().slice(0,40)||''}));}catch(_){}}
 function selectEar(ear){syncPair();resetDrawHistory();pair.active=ear;state=structuredClone(pair[ear]);renderAll();}
 function withState(st,fn){const old=state;state=st;try{return fn();}finally{state=old;}}
 function shownPalette(){return adminMode?palette:(designPalette||palette);}
@@ -1046,14 +1047,34 @@ $('drawTool').addEventListener('click',refresh42);
 btn42('v42Base',()=>{pushDrawUndo();delete state.unpaintedBase;state.cols[0]=drawColor;if(state.mode===1)state.cols=[drawColor,drawColor,drawColor];renderAll();});btn42('v42Random',async()=>{if(state.drawing?.length&&!await catUX.ask('試試新的靈感？','目前的手繪會被新花色取代，可透過復原找回。','給我靈感',true,'繼續畫'))return;random42();});btn42('v42Blank',async()=>{if(await catUX.ask('重新開始畫？','會改成純色底，清除目前這隻貓咪的花紋。你可以使用復原找回上一個狀態。','重新開始',true,'繼續畫'))blank42();});
 for(const id of ['v42Done','v42DoneTop'])btn42(id,()=>show42('finish'));btn42('v42EditAgain',()=>show42('editor'));btn42('v42SaveQuick',save42);btn42('v42SaveFinal',save42);btn42('v42Order',()=>{$('v42OrderPanel').hidden=false;});btn42('v42OrderImage',()=>$('downloadBtn').click());btn42('v42OrderSpec',()=>$('exportDesign').click());
 
-// Initial migration: preserve old snapshots, adapt unavailable colors to actual enabled palette.
-if(designGeom)designGeom=normalizedGeom(designGeom);pair.left=adaptState(pair.left);pair.right=adaptState(pair.right);state=adaptState(state);
-let previousDraft43=null;
-try{const old=JSON.parse(localStorage.getItem(priorDraftKey)||'null');if(validDesign(old))previousDraft43=old;}catch(_){}
-const meaningful43=st=>st.mode!==1||!!st.drawing?.length||(!hasUnpaintedBase(st)&&st.cols[0]!==mapAvailable('cream'));
-if(priorPairStored&&(!pair.same||meaningful43(pair.left)||meaningful43(pair.right))){try{const old=fullDesign();if(!savedDesigns.some(d=>d.code===old.code)){previousDraft43=old;localStorage.setItem(priorDraftKey,JSON.stringify(old));}}catch(_){}}
+// Preserve a recoverable draft before opening a fresh blank canvas.
+// Older drafts without their palette cannot be color-restored reliably; keep raw source separately.
+let previousDraft43=null,rawDraft43=null;
+try{const old=JSON.parse(localStorage.getItem(priorDraftKey)||'null');if(validDesign(old))previousDraft43=old;rawDraft43=localStorage.getItem('mb-cat-v20-raw-recovery');}catch(_){}
+const meaningful43=st=>st.mode!==1||!!st.drawing?.length||!hasUnpaintedBase(st);
+const meaningfulPair43=()=>!pair.same||meaningful43(pair.left)||meaningful43(pair.right)||meaningful43(state)||!!$('v42Name').value.trim();
+const knownDraftColors43=()=>[pair.left,pair.right,state].every(st=>[...st.cols,...(st.drawing||[]).map(o=>o.color)].every(id=>shownPalette().some(p=>p.id===id)));
+let keepCurrent43=false;
+if(priorPairStored){
+ try{const raw=JSON.parse(priorPairRaw);if(typeof raw?.draftTitle==='string')$('v42Name').value=raw.draftTitle.slice(0,40);}catch(_){}
+ if(meaningfulPair43()){
+  if(!knownDraftColors43()){
+   rawDraft43=priorPairRaw;
+   try{localStorage.setItem('mb-cat-v20-raw-recovery',rawDraft43);}catch(_){draftStorageBlocked=true;}
+  }else{
+   // Do not adapt historical colors to the current palette before snapshotting.
+   designGeom=clone(designGeom||publishedGeom);designPalette=normalizedPalette(shownPalette()).map(p=>({...p,code:''}));
+   try{const old=fullDesign();if(!validDesign(old))throw Error('invalid draft');if(!savedDesigns.some(d=>d.code===old.code)){localStorage.setItem(priorDraftKey,JSON.stringify(old));previousDraft43=old;}}
+   catch(_){keepCurrent43=true;}
+  }
+ }
+}
 btn42('v43RestoreDraft',()=>{if(previousDraft43){restoreDesign(previousDraft43);show42('editor');}});
-renderSaved();setDirty(JSON.stringify(draftGeom)!==JSON.stringify(publishedGeom));new42();show42('editor');checkMobilePreview();
+if(rawDraft43){const b=document.createElement('button');b.type='button';b.className='quiet-btn';b.textContent='下載舊草稿原始備份（色票待確認）';b.onclick=()=>downloadBlob(new Blob([rawDraft43],{type:'application/json'}),'CAT-LAB-raw-draft-recovery.json');$('v43DraftRow').after(b);}
+renderSaved();setDirty(JSON.stringify(draftGeom)!==JSON.stringify(publishedGeom));
+if(keepCurrent43){renderAll();toast('草稿備份未成功，已保留目前作品，請先匯出 JSON。');}else{new42();if(draftStorageBlocked)toast('舊草稿仍保留於本機；儲存空間不足，請下載原始備份。');}
+show42('editor');checkMobilePreview();
+$('v42Name').addEventListener('input',()=>syncPair());
 function studioManager44(){
  const key='mb-cat-v44-orders', rulesKey='mb-cat-v44-rules', metaKey='mb-cat-v44-pigment-meta';
  const statuses=['待確認','等待製作','製作中','品質檢查','已完成'];
@@ -1527,7 +1548,8 @@ function cloudCustomer50(){
  async function boot(){
   editor.inert=true;
   try{const res=await fetch('/api/studio?action=palette',{cache:'no-store',signal:AbortSignal.timeout(12000)});const data=await res.json();if(!res.ok)throw Error(data.error||'工作室色票尚未發布');if(!validPalette(data.palette)||!data.version||!data.geometry)throw Error('色票格式不符');
-   applyPalette(data.palette.map(p=>({...p,code:''})));publishedGeom=normalizedGeom(data.geometry);new42();version=data.version;bar.textContent='工作室色票已更新';bar.hidden=true;status.textContent='送出作品後會收到專屬收件編號。';submit.disabled=false;
+   const preserve=meaningfulPair43();if(preserve){designGeom=clone(designGeom||publishedGeom);designPalette=normalizedPalette(shownPalette()).map(p=>({...p,code:''}));}
+   applyPalette(data.palette.map(p=>({...p,code:''})));publishedGeom=normalizedGeom(data.geometry);if(preserve)renderAll();else new42();version=data.version;bar.textContent='工作室色票已更新';bar.hidden=true;status.textContent='送出作品後會收到專屬收件編號。';submit.disabled=false;
   }catch(_){disable('目前為試玩色票，工作室尚未開放線上送出。')}finally{editor.inert=false}
  }
  submit.addEventListener('click',async()=>{
