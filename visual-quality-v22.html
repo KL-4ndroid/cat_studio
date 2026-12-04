@@ -5,7 +5,7 @@
 <div class="sliders"><label>左右轉動 <input id="yaw" type="range" min="-1" max="1" step=".05" value="0"></label><label>上下轉動 <input id="pitch" type="range" min="-.5" max=".5" step=".05" value="0"></label><label>縮放 <input id="zoom" type="range" min=".65" max="1.35" step=".05" value="1"></label></div><div class="row"><button id="reset">回正</button><button id="save" disabled>下載左右比較圖</button></div>
 <div class="grid"><figure><canvas id="leftImage" width="480" height="480"></canvas><figcaption id="leftLabel">A｜原材質</figcaption></figure><figure><canvas id="rightImage" width="480" height="480"></canvas><figcaption>D｜明亮透潤候選</figcaption></figure></div><output id="status" role="status">載入模型…</output><p class="hint">純貓頭 A 使用已驗證的 V1.5 QA 引擎；完整商品 A 使用相同引擎及原配件。背景預設相同，避免背景明暗造成錯覺。所有花色仍是觀察色重建，而非已確認配方。</p></section>
 <section><h2>02｜實拍參考（可選）</h2><label for="photoFile">選擇同花色原始 PNG</label> <input id="photoFile" type="file" accept="image/png"><p class="hint" id="photoHint">請選擇與目前樣本相符的 IMG 檔案。照片只在本機顯示，不上傳。</p><figure class="photo" id="photoWrap" hidden><img id="photo" alt="本機實拍參考"><figcaption id="photoCaption"></figcaption></figure><p class="hint">三珍珠仍是獨立候選配置，D 未加入未驗證的配件深度。<a href="./physical-reference-v17.html">查看珍珠測試</a>。</p></section>
-<section><h2>03｜50 組技術驗收</h2><p>固定背景與純貓頭。十花色 × 五角度，使用幾何遮罩的上色區比較 A、B、D；檢查鼻部隔離、暗部、亮度提升及近飽和比例。門檻是暫定技術門檻，非實品色差標準。</p><button id="batch">執行批次驗收</button> <button id="download" disabled>下載 JSON</button><progress id="progress" max="50" value="0"></progress><output id="batchStatus" role="status">尚未執行</output></section></main><script type="module">
+<section><h2>03｜50 組技術驗收</h2><p>固定背景與純貓頭。十花色 × 五角度，使用幾何遮罩的上色區比較 A、B、D；檢查鼻部隔離、暗部、亮度提升及近飽和比例。V23-01 增加鼻部差異座標、3×3 / 5×5 內縮、純金屬遮罩及同一 GPU 程式 A/D 對照；原始零差異門檻維持不變。門檻是暫定技術門檻，非實品色差標準。</p><button id="batch">執行批次驗收</button> <button id="download" disabled>下載 JSON</button><progress id="progress" max="50" value="0"></progress><output id="batchStatus" role="status">尚未執行</output></section></main><script type="module">
 
 
 
@@ -48,6 +48,39 @@ function measure(a,b,mask){
 }
 function fidelity(a,b){if(a.length!==b.length)throw Error("bad fidelity dimensions");let max=0,changed=0;for(let i=0;i<a.length;i+=4){let d=0;for(let j=0;j<3;j++)d=Math.max(d,Math.abs(a[i+j]-b[i+j]));max=Math.max(max,d);if(d>1)changed++}return {maxChannelDelta:max,pixelsOverOne:changed,fractionOverOne:changed/(a.length/4)}}
 
+// V23-01: retain original zero-delta gate while locating each differing pixel.
+// Coordinates are top-left origin in the 320x320 captured RGBA raster.
+function noseRegion(labels,radius=0){
+ const out=new Uint8Array(labels.length);
+ for(let y=radius;y<size-radius;y++)for(let x=radius;x<size-radius;x++){
+  let ok=true;
+  for(let dy=-radius;dy<=radius&&ok;dy++)for(let dx=-radius;dx<=radius;dx++)if(labels[(y+dy)*size+x+dx]!==2){ok=false;break}
+  if(ok)out[y*size+x]=1;
+ }
+ return out;
+}
+function noseDiff(a,b,mask,coordinates=false){
+ let pixels=0,changed=0,maxChannelDelta=0,pixelsOverOne=0;const differences=[];
+ for(let p=0;p<mask.length;p++)if(mask[p]){
+  pixels++;const i=p*4,delta=[b[i]-a[i],b[i+1]-a[i+1],b[i+2]-a[i+2]],d=Math.max(...delta.map(Math.abs));
+  maxChannelDelta=Math.max(d,maxChannelDelta);if(d>1)pixelsOverOne++;
+  if(d){changed++;if(coordinates)differences.push({x:p%size,y:Math.floor(p/size),a:Array.from(a.slice(i,i+3)),b:Array.from(b.slice(i,i+3)),delta})}
+ }
+ return {pixels,changed,maxChannelDelta,pixelsOverOne,...(coordinates?{differences}:{})};
+}
+function noseEvidence(a,b,mask,diffs,strict){
+ let x0=size,y0=size,x1=0,y1=0;
+ for(let p=0;p<mask.length;p++)if(mask[p]){x0=Math.min(x0,p%size);x1=Math.max(x1,p%size);y0=Math.min(y0,Math.floor(p/size));y1=Math.max(y1,Math.floor(p/size))}
+ if(x0>x1)return null;
+ x0=Math.max(0,x0-4);y0=Math.max(0,y0-4);x1=Math.min(size-1,x1+4);y1=Math.min(size-1,y1+4);
+ const w=x1-x0+1,h=y1-y0+1,scale=3,c=document.createElement('canvas');c.width=3*w*scale;c.height=h*scale;
+ const ctx=c.getContext('2d');ctx.imageSmoothingEnabled=false;
+ for(const [j,pixels] of [a,b].entries()){const src=document.createElement('canvas');src.width=src.height=size;src.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(pixels),size,size),0,0);ctx.drawImage(src,x0,y0,w,h,j*w*scale,0,w*scale,h*scale)}
+ for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const p=y*size+x;ctx.fillStyle=strict[p]?'#343e46':mask[p]?'#ddab4b':'#20252a';ctx.fillRect((2*w+x-x0)*scale,(y-y0)*scale,scale,scale)}
+ for(const {x,y} of diffs){ctx.fillStyle='#ff4070';ctx.fillRect((2*w+x-x0)*scale,(y-y0)*scale,scale,scale)}
+ return {origin:[x0,y0],scale,legend:'A | D | mask (gray exact metal, yellow legacy-only, pink changed)',png:c.toDataURL('image/png')};
+}
+
 const $=id=>document.getElementById(id),S=480,base='#E9D9C8';
 const samples=[...fixtures,['blank','—','未上色底材',base,'solid',base,null,null],['black','—','墨黑（壓力測試）','#22201D','solid','#22201D',null,null],['white','—','珍珠白（壓力測試）','#F0F3EF','solid','#F0F3EF',null,null],['yellow','—','陽光黃（壓力測試）','#E7B838','solid','#E7B838',null,null],['blue','—','湛藍（壓力測試）','#005DFA','solid','#005DFA',null,null]];
 for(const [i,f] of samples.entries()){const o=document.createElement('option');o.value=String(i);o.textContent=f[0]+' · '+f[2];$('sample').append(o)}
@@ -66,10 +99,16 @@ $('reset').onclick=()=>{$('yaw').value=$('pitch').value='0';$('zoom').value='1';
 $('photoFile').onchange=()=>{const f=$('photoFile').files[0];if(photoURL)URL.revokeObjectURL(photoURL);photoURL=null;$('photoWrap').hidden=true;const name='IMG_'+selected()[1]+'.png';if(!f||f.name!==name||f.size>10*1024*1024){$('photoHint').textContent='請選擇 '+name+'（10 MB 以下）。';return}photoURL=URL.createObjectURL(f);$('photo').src=photoURL;$('photoCaption').textContent=name+' · 未校準照片';$('photoWrap').hidden=false;$('photoHint').textContent='照片留在本機。'};
 function download(b,name){const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),30000)}
 $('save').onclick=()=>{if(!ready)return;const c=document.createElement('canvas');c.width=2*S;c.height=S+40;const x=c.getContext('2d');x.fillStyle='#f7f4ee';x.fillRect(0,0,c.width,c.height);x.fillStyle='#35463f';x.font='16px sans-serif';x.fillText(selected()[0]+' '+$('left').value,12,25);x.fillText('D / '+$('bg').value,S+12,25);x.drawImage($('leftImage'),0,40);x.drawImage($('rightImage'),S,40);c.toBlob(b=>{if(b)download(b,'CAT-LAB-V2.2-'+selected()[0]+'.png')},'image/png')};
-async function batch(){if(busy||batching)return;batching=true;ready=false;destroy();for(const id of controls)$(id).disabled=true;$('batch').disabled=$('save').disabled=$('download').disabled=true;delete document.documentElement.dataset.batchComplete;let q,d,rows=[],fatal=null;try{
- const [qm,dm]=await Promise.all([import('./cat-preview-3d-reference-mask.js'),import('./cat-preview-3d-visual-v22.js')]);q=qm.createPreview(document.createElement('canvas'),()=>{},{fixedSize:[size,size]});d=dm.createPreview(document.createElement('canvas'),()=>{},{fixedSize:[size,size],headOnly:true});q.setHeadOnly(true);
- for(const f of fixtures){await q.setArtwork(tex(f),base);await d.setArtwork(tex(f),base);for(const [pose,yaw,pitch] of poses){const id=f[0]+':'+pose;q.setPose(yaw,pitch,1);d.setPose(yaw,pitch,1);q.setMaterial('A');const a=px(q.capture()),m=classify(px(q.captureMask()),size,size);q.setMaterial('B');const b=px(q.capture()),v=px(d.capture()),ad=measure(a,v,m.interior),bd=measure(b,v,m.interior);const noseMask=m.labels.map(x=>+(x===2));const nose=fidelity(a.filter((_,i)=>noseMask[Math.floor(i/4)]),v.filter((_,i)=>noseMask[Math.floor(i/4)]));const issues=[];if(ad.pixels<size*size*.035)issues.push('insufficient enamel');if(nose.maxChannelDelta!==0)issues.push('nose changed');if(ad.deltaY50<.015||ad.deltaY50>.18)issues.push('median change outside provisional range');if(ad.b.p10<ad.a.p10-.025)issues.push('dark-region loss');if(ad.b.clippedChannelShare-ad.a.clippedChannelShare>.035)issues.push('near-saturation increase');rows.push({id,status:issues.length?'fail':'pass',issues,ad,bd,nose});$('progress').value=rows.length;$('batchStatus').textContent=rows.length+'/50 '+id;await new Promise(r=>setTimeout(r,0))}}
- }catch(e){fatal=String(e.message||e)}finally{q?.dispose();d?.dispose();const passed=rows.filter(r=>r.status==='pass').length;report={format:'CAT-LAB-V2.2-VISUAL-QUALITY',summary:{expected:50,recorded:rows.length,passed,failed:rows.length-passed,technicalPass:rows.length===50&&passed===50,releaseEligible:false},fatal,rows,limits:'Provisional visible-change gates, not physical color validation.'};window.__catReferenceReport=report;document.documentElement.dataset.batchComplete='true';$('batchStatus').textContent=passed+'/50 技術通過'+(fatal?'；'+fatal:'')+'；候選未發布。';$('download').disabled=false;batching=false;for(const id of controls)$(id).disabled=false;$('batch').disabled=false;if(new URLSearchParams(location.search).get('autorun')!=='1')void load()}}
+async function batch(){if(busy||batching)return;batching=true;ready=false;destroy();for(const id of controls)$(id).disabled=true;$('batch').disabled=$('save').disabled=$('download').disabled=true;delete document.documentElement.dataset.batchComplete;let q,d,diag,rows=[],fatal=null;try{
+ const [qm,dm]=await Promise.all([import('./cat-preview-3d-reference-mask.js'),import('./cat-preview-3d-visual-v22.js')]);q=qm.createPreview(document.createElement('canvas'),()=>{},{fixedSize:[size,size]});d=dm.createPreview(document.createElement('canvas'),()=>{},{fixedSize:[size,size],headOnly:true});q.setHeadOnly(true);diag=dm.createPreview(document.createElement('canvas'),()=>{},{fixedSize:[size,size],headOnly:true,diagnostic:true});
+ for(const f of fixtures){await q.setArtwork(tex(f),base);await d.setArtwork(tex(f),base);await diag.setArtwork(tex(f),base);for(const [pose,yaw,pitch] of poses){const id=f[0]+':'+pose;q.setPose(yaw,pitch,1);d.setPose(yaw,pitch,1);diag.setPose(yaw,pitch,1);q.setMaterial('A');const a=px(q.capture()),m=classify(px(q.captureMask()),size,size);q.setMaterial('B');const b=px(q.capture()),v=px(d.capture()),ad=measure(a,v,m.interior),bd=measure(b,v,m.interior);const noseMask=m.labels.map(x=>+(x===2));const nose=fidelity(a.filter((_,i)=>noseMask[Math.floor(i/4)]),v.filter((_,i)=>noseMask[Math.floor(i/4)]));const exact=classify(px(diag.captureDiagnostic(2)),size,size);
+ const raw=noseRegion(m.labels),core3=noseRegion(m.labels,1),core5=noseRegion(m.labels,2);
+ const strict=noseRegion(exact.labels),strict3=noseRegion(exact.labels,1),strict5=noseRegion(exact.labels,2);
+ const qaA=px(diag.captureDiagnostic(1)),qaD=px(diag.captureDiagnostic(0));
+ const original=noseDiff(a,v,raw,true);
+ const diagnostic={original,core3:noseDiff(a,v,core3,true),core5:noseDiff(a,v,core5,true),exact:noseDiff(a,v,strict,true),exact3:noseDiff(a,v,strict3,true),exact5:noseDiff(a,v,strict5,true),sameProgram:{original:noseDiff(qaA,qaD,raw,true),exact:noseDiff(qaA,qaD,strict,true),exact3:noseDiff(qaA,qaD,strict3,true),exact5:noseDiff(qaA,qaD,strict5,true)},crossProgram:{a:noseDiff(a,qaA,strict,true),d:noseDiff(v,qaD,strict,true)},mask:{legacy:raw.reduce((a,b)=>a+b,0),exact:strict.reduce((a,b)=>a+b,0),exactOutsideLegacy:strict.reduce((n,b,i)=>n+(b&&!raw[i]?1:0),0)},evidence:original.changed||f[0]==='R01'?noseEvidence(a,v,raw,original.differences,strict):null};
+ const issues=[];if(ad.pixels<size*size*.035)issues.push('insufficient enamel');if(nose.maxChannelDelta!==0)issues.push('nose changed');if(!diagnostic.exact3.pixels||!diagnostic.exact5.pixels)issues.push('empty exact nose core');if(diagnostic.original.maxChannelDelta!==nose.maxChannelDelta)issues.push('diagnostic mismatch');if(ad.deltaY50<.015||ad.deltaY50>.18)issues.push('median change outside provisional range');if(ad.b.p10<ad.a.p10-.025)issues.push('dark-region loss');if(ad.b.clippedChannelShare-ad.a.clippedChannelShare>.035)issues.push('near-saturation increase');rows.push({id,status:issues.length?'fail':'pass',issues,ad,bd,nose,diagnostic});$('progress').value=rows.length;$('batchStatus').textContent=rows.length+'/50 '+id;await new Promise(r=>setTimeout(r,0))}}
+ }catch(e){fatal=String(e.message||e)}finally{q?.dispose();d?.dispose();diag?.dispose();const passed=rows.filter(r=>r.status==='pass').length;report={format:'CAT-LAB-V2.3-V23-01-NOSE-DIAGNOSTICS',summary:{expected:50,recorded:rows.length,passed,failed:rows.length-passed,technicalPass:rows.length===50&&passed===50,releaseEligible:false},fatal,rows,limits:'Original strict zero-delta gate retained; exact and eroded masks, same-program controls and pixel coordinates are diagnostic only. Not physical color validation.'};window.__catReferenceReport=report;document.documentElement.dataset.batchComplete='true';$('batchStatus').textContent=passed+'/50 技術通過'+(fatal?'；'+fatal:'')+'；候選未發布。';$('download').disabled=false;batching=false;for(const id of controls)$(id).disabled=false;$('batch').disabled=false;if(new URLSearchParams(location.search).get('autorun')!=='1')void load()}}
 $('batch').onclick=()=>void batch();$('download').onclick=()=>{if(report)download(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}),'CAT-LAB-V2.2-validation.json')};addEventListener('pagehide',()=>{destroy();if(photoURL)URL.revokeObjectURL(photoURL)});
 if(new URLSearchParams(location.search).get('autorun')==='1')void batch();else void load();
 </script></body></html>
