@@ -347,7 +347,7 @@ select.catux-enhanced{display:none!important}
 }
 </style>
 <script>if(new URLSearchParams(location.search).get('ui')==='concept1')document.documentElement.classList.add('cat-ui-concept1');</script>
-<link rel="stylesheet" href="./cat-ui-concept1.css?v=uiux02-2" media="not all" id="concept1Style">
+<link rel="stylesheet" href="./cat-ui-concept1.css?v=uiux03-1" media="not all" id="concept1Style">
 <script>if(document.documentElement.classList.contains('cat-ui-concept1'))document.getElementById('concept1Style').media='all';</script>
 </head>
 <body>
@@ -1399,6 +1399,15 @@ function mobileCanvas46(){
  const focusBtn=button('lab46Focus','專注創作',icon(iconPaths.expand));focusBtn.setAttribute('aria-pressed','false');
  const previewBtn=button('lab46Preview','預覽',icon(iconPaths.eye)+'<span>預覽</span>');previewBtn.setAttribute('aria-haspopup','dialog');
  $('v42DoneTop').before(previewBtn,focusBtn);
+ const concept1=document.documentElement.classList.contains('cat-ui-concept1');
+ const primaryDock=concept1?el('div','concept1Actions','concept1-actions'):null;
+ if(primaryDock){primaryDock.setAttribute('role','group');primaryDock.setAttribute('aria-label','作品預覽與完成');primaryDock.hidden=true;$('v42MobileTools').after(primaryDock)}
+ function placeConcept1Actions(yes){
+  if(!primaryDock)return;
+  const done=$('v42DoneTop'),head=editor.querySelector('.v42-editor-head');
+  if(yes){primaryDock.hidden=false;primaryDock.append(previewBtn,done);previewBtn.setAttribute('aria-label','預覽');}
+  else{head.append(previewBtn,focusBtn,done);primaryDock.hidden=true}
+ }
  const history=$('drawUndo').parentElement,symBtn=button('lab46Sym','對稱畫筆',icon(iconPaths.sym)+'<span>對稱</span>');symBtn.setAttribute('aria-pressed','false');history.append(symBtn);
  const sizeBtn=button('lab46Size','筆刷粗細',icon(iconPaths.size)+'<span>粗細</span>');sizeBtn.setAttribute('aria-expanded','false');$('drawTool').append(sizeBtn);
  const palettebar=el('div','lab46Palettebar','lab46-only lab46-palettebar');
@@ -1419,7 +1428,7 @@ function mobileCanvas46(){
  const viewTools=el('div','lab53ViewTools','lab46-only lab53-viewtools');
  const panBtn=button('lab53Pan','移動畫布','移動'),resetViewBtn=button('lab53Reset','畫布回正','回正'),zoomBtn=button('lab53Zoom','放大畫布','＋'),zoomOutBtn=button('lab53ZoomOut','縮小畫布','－');
  const zoomText=el('span','lab53ZoomText','lab53-zoomtext','100%');
- viewTools.append(panBtn,zoomOutBtn,zoomText,zoomBtn,resetViewBtn);if(document.documentElement.classList.contains('cat-ui-concept1'))$('v42MobileTools').after(viewTools);else $('v42CanvasMount').before(viewTools);panBtn.setAttribute('aria-pressed','false');
+ viewTools.append(panBtn,zoomOutBtn,zoomText,zoomBtn,resetViewBtn);if(document.documentElement.classList.contains('cat-ui-concept1'))primaryDock.after(viewTools);else $('v42CanvasMount').before(viewTools);panBtn.setAttribute('aria-pressed','false');
  function paintView(v){viewNow=CatViewport.constrain(v,viewBase);svg.setAttribute('viewBox',viewNow.join(' '));const zoom=viewBase[2]/viewNow[2];zoomText.textContent=Math.round(zoom*100)+'%';zoomOutBtn.disabled=zoom<=1.001;zoomBtn.disabled=zoom>=2.999;resetViewBtn.disabled=zoom<=1.001}
  function resetGesture(){touches.clear();gesture=null;blocked=false;panMode=false;panBtn.setAttribute('aria-pressed','false');panBtn.textContent='移動';panBtn.setAttribute('aria-label','移動畫布')}
  function applyView(){resetGesture();viewBase=CatViewport.parseView(mobile?(focused?'33 70 131 133':'28 65 142 144'):originalView);paintView(viewBase)}
@@ -1474,6 +1483,7 @@ function mobileCanvas46(){
   if(drawPointer!==null){const id=drawPointer;finishDraw({pointerId:id},true);try{if(svg.hasPointerCapture(id))svg.releasePointerCapture(id)}catch(_){}}
   mobile=next;
   document.body.classList.toggle('lab46-mobile',mobile);
+  placeConcept1Actions(mobile);
   if(mobile){applyView();refreshPalette()}
   else{closeSize();closeSheet(false);focused=false;document.body.classList.remove('lab46-focus');focusBtn.innerHTML=icon(iconPaths.expand);focusBtn.setAttribute('aria-label','專注創作');focusBtn.title='專注創作';focusBtn.setAttribute('aria-pressed','false');applyView()}
  }

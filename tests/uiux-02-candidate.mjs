@@ -73,6 +73,12 @@ try{
    try{
     await p.evaluate(()=>window.scrollTo(0,0));await p.waitForTimeout(150);
     assert.ok(await p.evaluate(()=>document.documentElement.classList.contains('cat-ui-concept1')&&getComputedStyle(document.body).getPropertyValue('--c1-primary').trim()==='#78614B'));obs.measurements.push(await measure(p,'editor',core));await shot(p,name+'-editor');const m=obs.measurements[0];assert.equal(m.overflowX,0);if(width<=430){assert.ok(m.effectiveHead.h>=210,'short viewport still crushes artwork');assert.ok(m.canvas.y<=215,'too much space before canvas');const mainTools=m.controls.filter(c=>c.selector==='#drawTool button');assert.ok(mainTools.length>=3&&mainTools.every(c=>c.firstScreen&&!c.small),'primary drawing tools not fully visible');if(width>=375)assert.ok(m.controls.some(c=>c.selector==='#drawPalette [data-draw-color]'&&c.firstScreen),'no first-screen swatch');}
+    await step('responsive action placement',async()=>{
+     const placement=await p.evaluate(()=>{const done=document.getElementById('v42DoneTop'),preview=document.getElementById('lab46Preview'),dock=document.getElementById('concept1Actions'),head=document.querySelector('#v42Editor .v42-editor-head');return {inDock:dock.contains(done)&&dock.contains(preview),inHead:head.contains(done)&&head.contains(preview),hidden:dock.hidden,afterTools:!!(document.getElementById('v42MobileTools').compareDocumentPosition(dock)&Node.DOCUMENT_POSITION_FOLLOWING),unique:document.querySelectorAll('#v42DoneTop').length===1&&document.querySelectorAll('#lab46Preview').length===1}});
+     assert.ok(placement.unique&&placement.afterTools);
+     if(width<=760){assert.ok(placement.inDock&&!placement.hidden);const a=await measure(p,'action-dock',['#concept1Actions button']);assert.equal(a.controls.length,2);assert.ok(a.controls.every(c=>!c.small));}
+     else assert.ok(placement.inHead&&placement.hidden);
+    });
     await step('blank default',async()=>{const d=await payload(p);assert.equal(d.left.drawing.length,0);assert.equal(d.right.drawing.length,0);assert.equal(d.left.unpaintedBase,true)});
     await step('select palette',async()=>{
      if(await p.locator('#lab46Colors').isVisible()){
@@ -88,6 +94,39 @@ try{
     });
     if(await p.locator('#lab53Zoom').isVisible())await step('zoom and reset',async()=>{
      const oldView=await p.locator('#drawSvg').getAttribute('viewBox');await p.locator('#lab53Zoom').click();assert.notEqual(await p.locator('#drawSvg').getAttribute('viewBox'),oldView);await p.locator('#lab53Reset').click();assert.equal(await p.locator('#drawSvg').getAttribute('viewBox'),oldView);
+    });
+    if(width===390)await step('touch pinch pan cancel and drawing modes',async()=>{
+     const p0=await payload(p);
+     const svg=p.locator('#drawSvg'),view=()=>svg.getAttribute('viewBox');
+     await p.locator('#drawTool [data-tool="brush"]').click();await svg.scrollIntoViewIfNeeded();
+     const originalView=await view();
+     const point=async(x,y)=>svg.evaluate((e,[x,y])=>{const r=e.getBoundingClientRect();return {x:Math.round(r.left+r.width*x),y:Math.round(r.top+r.height*y)}},[x,y]);
+     const cdp=await x.context.newCDPSession(p);
+     const send=(type,touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
+     try{
+      const a={...await point(.42,.49),id:0},b={...await point(.58,.49),id:1};
+      await send('touchStart',[a]);await send('touchStart',[a,b]);
+      await send('touchMove',[{...await point(.27,.49),id:0},{...await point(.73,.49),id:1}]);await send('touchEnd',[]);
+      assert.notEqual(await view(),originalView,'pinch did not zoom');
+      assert.deepEqual(await payload(p),p0,'second finger committed a paint stroke');
+      const zoomed=await view();await p.locator('#lab53Pan').click();await svg.scrollIntoViewIfNeeded();
+      await send('touchStart',[{...await point(.48,.48),id:0}]);await send('touchMove',[{...await point(.60,.55),id:0}]);await send('touchEnd',[]);
+      assert.notEqual(await view(),zoomed,'pan did not move viewport');assert.deepEqual(await payload(p),p0,'pan changed artwork');
+      await p.locator('#lab53Pan').click();await p.locator('#lab53Reset').click();assert.equal(await view(),originalView);
+      await svg.scrollIntoViewIfNeeded();await send('touchStart',[{...await point(.48,.48),id:0}]);await send('touchMove',[{...await point(.55,.55),id:0}]);await send('touchCancel',[]);
+      assert.deepEqual(await payload(p),p0,'cancelled stroke persisted');
+     }finally{await cdp.detach()}
+     for(const tool of ['shape','erase']){
+      await stroke(p,true,x.context,tool);
+      await p.waitForFunction(n=>window.__catQa.payload().left.drawing.length>n,p0.left.drawing.length,{timeout:5000});
+      assert.equal((await payload(p)).left.drawing.at(-1).tool,tool);
+      await p.locator('#drawUndo').click();assert.deepEqual((await payload(p)).left.drawing,p0.left.drawing);
+     }
+     await p.locator('#lab46Focus').click();assert.equal(await p.locator('#lab46Focus').getAttribute('aria-pressed'),'true');await p.locator('#lab46Focus').click();assert.equal(await p.locator('#lab46Focus').getAttribute('aria-pressed'),'false');
+     await p.locator('#lab46Colors').click();assert.equal(await p.locator('#v42Editor .v42-canvas').evaluate(e=>e.inert),true);await p.keyboard.press('Escape');assert.equal(await p.locator('#v42Editor .v42-canvas').evaluate(e=>e.inert),false);assert.equal(await p.evaluate(()=>document.activeElement.id),'lab46Colors');
+     await p.setViewportSize({width:800,height:900});await p.waitForFunction(()=>!document.body.classList.contains('lab46-mobile')&&document.getElementById('concept1Actions').hidden&&document.querySelector('.v42-editor-head').contains(document.getElementById('v42DoneTop')));
+     await p.setViewportSize({width:390,height:844});await p.waitForFunction(()=>document.body.classList.contains('lab46-mobile')&&document.getElementById('concept1Actions').contains(document.getElementById('v42DoneTop')));
+     assert.deepEqual((await payload(p)).left.drawing,p0.left.drawing);await p.evaluate(()=>window.scrollTo(0,0));await shot(p,name+'-workspace');
     });
     await step('3D hardware and return',async()=>{
      const before=await snapshot(p);await p.locator(await p.locator('#lab46Preview').isVisible()?'#lab46Preview':'#v2PreviewDesktop').click();await p.locator('#v2Dialog [data-v2-view="3d"]').click();await waitCanvas(p,'visual-v23',true);await p.locator('[data-v24-hardware="stud"]').click();await waitCanvas(p,'visual-v23',false);

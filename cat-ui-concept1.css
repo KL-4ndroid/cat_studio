@@ -91,3 +91,35 @@ html.cat-ui-concept1 body.lab45{
  .cat-ui-concept1 body.lab45.lab46-mobile #v42Editor .draw-stage{height:clamp(232px,calc(100dvh - 385px),calc(100vw - 18px))}
  .cat-ui-concept1 body.lab45.lab46-mobile #v42Editor .v42-canvas-note{font-size:11px}
 }
+
+/* UIUX-03a: keep original event-bearing controls, change their mobile placement.
+   No cloned actions, no duplicate IDs, no fixed overlay over drawing or safe area. */
+.cat-ui-concept1 body.lab45.lab46-mobile #v42Editor .v42-editor-head{
+ grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;gap:6px;
+}
+.cat-ui-concept1 body.lab45.lab46-mobile #v42Editor .v42-editor-head h2{
+ position:static;width:auto;height:auto;clip-path:none;overflow:hidden;text-overflow:ellipsis;
+ text-align:center;font-size:15px;font-weight:500;white-space:nowrap;
+}
+.cat-ui-concept1 body.lab45.lab46-mobile #v42Editor #v42Back{justify-self:start;max-width:100%;font-size:12px;padding:6px 8px}
+.cat-ui-concept1 body.lab45.lab46-mobile #v42Editor #lab46Focus{justify-self:end;width:44px}
+.cat-ui-concept1 body.lab45.lab46-mobile #v42Editor .concept1-actions:not([hidden]){
+ display:grid;grid-template-columns:minmax(96px,1fr) minmax(0,1.6fr);gap:8px;margin:6px 0 2px;
+}
+.cat-ui-concept1 body.lab45.lab46-mobile #v42Editor .concept1-actions button{
+ width:100%;min-height:44px;min-width:44px;white-space:nowrap;font-size:14px;padding:7px 10px;
+}
+.cat-ui-concept1 body.lab45.lab46-mobile #v42Editor .concept1-actions #lab46Preview{
+ background:var(--c1-panel);color:var(--c1-ink);border:1px solid var(--c1-line);border-radius:10px;
+}
+.cat-ui-concept1 body.lab45.lab46-mobile #v42Editor .concept1-actions #v42DoneTop{
+ background:var(--c1-primary);color:#fff;border-color:var(--c1-primary);border-radius:10px;
+}
+.cat-ui-concept1 body.lab45.lab46-mobile #v42Editor #v42Mode button.active .v42-ear-thumb{background:#FFFDF9}
+.cat-ui-concept1 body.lab45.lab46-mobile #v42Editor .lab46-palettebar button{flex:1;min-width:44px;min-height:44px}
+.cat-ui-concept1 body.lab45.lab46-mobile #v42Editor #drawTool button{font-weight:550}
+.cat-ui-concept1 body.lab45.lab46-mobile #v42Editor #drawTool button.active{font-weight:700}
+@media(max-width:360px){
+ .cat-ui-concept1 body.lab45.lab46-mobile #v42Editor .v42-editor-head h2{font-size:14px}
+ .cat-ui-concept1 body.lab45.lab46-mobile #v42Editor .concept1-actions button{font-size:13px}
+}
