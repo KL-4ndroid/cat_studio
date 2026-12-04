@@ -1,0 +1,48 @@
+name: CAT LAB V2.3 customer preview regression
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'cat-preview-3d-visual-v22.js'
+      - 'cat-preview-3d.js'
+      - 'cat-preview-3d-physical-v19.js'
+      - 'assets/cat6-preview.glb'
+      - 'tests/visual-v23-customer.mjs'
+      - '.github/workflows/visual-v23-customer.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  customer-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install pinned browser driver
+        run: npm install --prefix "$RUNNER_TEMP/cat-qa" --no-audit --no-fund --ignore-scripts playwright@1.51.1
+      - name: Syntax and isolated browser regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p visual-v23-results
+          node --check tests/visual-v23-customer.mjs
+          node --input-type=module --check < cat-preview-3d-visual-v22.js
+          python3 -m http.server 8765 --bind 127.0.0.1 >visual-v23-results/server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8765/ >/dev/null; then break; fi
+            sleep 1
+          done
+          node tests/visual-v23-customer.mjs
+      - name: Upload customer regression evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: cat-lab-v23-customer
+          path: visual-v23-results/
+          if-no-files-found: warn
+          retention-days: 14
