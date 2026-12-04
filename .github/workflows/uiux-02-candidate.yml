@@ -5,6 +5,7 @@ on:
     paths:
       - 'tests/uiux-02-candidate.mjs'
       - 'cat-ui-concept1.css'
+      - 'index.html'
       - '.github/workflows/uiux-02-candidate.yml'
   workflow_dispatch:
 permissions:
@@ -19,6 +20,11 @@ jobs:
           persist-credentials: false
       - name: Install pinned browser driver
         run: npm install --prefix "$RUNNER_TEMP/cat-qa" --no-audit --no-fund --ignore-scripts playwright@1.51.1
+      - name: Install CJK fonts for representative UI screenshots
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+          fc-match 'sans-serif:lang=zh-tw'
       - name: Syntax and isolated browser regression
         shell: bash
         run: |

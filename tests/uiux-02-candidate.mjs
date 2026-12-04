@@ -72,7 +72,7 @@ try{
    const step=async(n,fn)=>{try{await fn();obs.steps.push({name:n,status:'pass'})}catch(e){obs.steps.push({name:n,status:'fail',message:String(e.message||e)});await shot(p,name+'-failure').catch(()=>{});throw e}};
    try{
     await p.evaluate(()=>window.scrollTo(0,0));await p.waitForTimeout(150);
-    assert.ok(await p.evaluate(()=>document.documentElement.classList.contains('cat-ui-concept1')&&getComputedStyle(document.body).getPropertyValue('--c1-primary').trim()==='#78614B'));obs.measurements.push(await measure(p,'editor',core));await shot(p,name+'-editor');const m=obs.measurements[0];assert.equal(m.overflowX,0);if(width<=430)assert.ok(m.effectiveHead.h>=210,'short viewport still crushes artwork');
+    assert.ok(await p.evaluate(()=>document.documentElement.classList.contains('cat-ui-concept1')&&getComputedStyle(document.body).getPropertyValue('--c1-primary').trim()==='#78614B'));obs.measurements.push(await measure(p,'editor',core));await shot(p,name+'-editor');const m=obs.measurements[0];assert.equal(m.overflowX,0);if(width<=430){assert.ok(m.effectiveHead.h>=210,'short viewport still crushes artwork');assert.ok(m.canvas.y<=215,'too much space before canvas');const mainTools=m.controls.filter(c=>c.selector==='#drawTool button');assert.ok(mainTools.length>=3&&mainTools.every(c=>c.firstScreen&&!c.small),'primary drawing tools not fully visible');if(width>=375)assert.ok(m.controls.some(c=>c.selector==='#drawPalette [data-draw-color]'&&c.firstScreen),'no first-screen swatch');}
     await step('blank default',async()=>{const d=await payload(p);assert.equal(d.left.drawing.length,0);assert.equal(d.right.drawing.length,0);assert.equal(d.left.unpaintedBase,true)});
     await step('select palette',async()=>{
      if(await p.locator('#lab46Colors').isVisible()){
@@ -99,7 +99,7 @@ try{
      await p.locator('#v42SaveFinal').click();await p.locator('#v42Share').click();await p.waitForFunction(()=>document.getElementById('cardPreview')?.naturalWidth===1080&&!document.getElementById('cardDownload').disabled,{},{timeout:30000});await shot(p,name+'-share');await p.locator('#cardClose').click();
      await p.locator('#v42Order').click();assert.ok(await p.locator('#v42OrderPanel').isVisible());await p.locator('#v42EditAgain').click();assert.deepEqual(await payload(p),before);
     });
-    await step('layout overflow and minimum preview targets',async()=>{for(const m of obs.measurements)assert.equal(m.overflowX,0,m.screen);const art=obs.measurements.find(m=>m.screen==='3d-stud');assert.ok(art.controls.every(c=>!c.small),'preview control below 44px')});
+    await step('layout overflow and minimum preview targets',async()=>{for(const m of obs.measurements)assert.equal(m.overflowX,0,m.screen);const art=obs.measurements.find(m=>m.screen==='3d-stud');assert.ok(art.controls.every(c=>!c.small),'preview control below 44px');if(width<=760){assert.ok(await p.evaluate(()=>{const a=document.getElementById('v42MobileTools'),b=document.getElementById('lab53ViewTools');return !!(a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING)}));}});
     await step('isolated no real order',async()=>{assert.deepEqual(x.errors,[]);assert.ok(!x.requests.some(r=>r.method==='POST'&&r.url.includes('/api/studio')))});
    }finally{await x.context.close()}
   });
