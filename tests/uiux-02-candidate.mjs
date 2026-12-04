@@ -76,8 +76,13 @@ try{
     await step('responsive action placement',async()=>{
      const placement=await p.evaluate(()=>{const done=document.getElementById('v42DoneTop'),preview=document.getElementById('lab46Preview'),dock=document.getElementById('concept1Actions'),head=document.querySelector('#v42Editor .v42-editor-head');return {inDock:dock.contains(done)&&dock.contains(preview),inHead:head.contains(done)&&head.contains(preview),hidden:dock.hidden,afterTools:!!(document.getElementById('v42MobileTools').compareDocumentPosition(dock)&Node.DOCUMENT_POSITION_FOLLOWING),unique:document.querySelectorAll('#v42DoneTop').length===1&&document.querySelectorAll('#lab46Preview').length===1}});
      assert.ok(placement.unique&&placement.afterTools);
-     if(width<=760){assert.ok(placement.inDock&&!placement.hidden);const a=await measure(p,'action-dock',['#concept1Actions button']);assert.equal(a.controls.length,2);assert.ok(a.controls.every(c=>!c.small));}
-     else assert.ok(placement.inHead&&placement.hidden);
+     if(width<=760){
+      const compact=height<=820||(width>=400&&height<=880);
+      assert.ok(compact?placement.inHead&&placement.hidden:placement.inDock&&!placement.hidden,'wrong adaptive action location');
+      const a=await measure(p,'primary-actions',['#lab46Preview','#v42DoneTop']);obs.measurements.push(a);
+      assert.equal(a.controls.length,2);assert.ok(a.controls.every(c=>!c.small&&c.firstScreen),'primary actions not fully visible');
+      assert.ok(await p.evaluate(()=>['lab46Preview','v42DoneTop'].every(id=>{const e=document.getElementById(id),r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))})), 'action obstructed');
+     }else assert.ok(placement.inHead&&placement.hidden);
     });
     await step('blank default',async()=>{const d=await payload(p);assert.equal(d.left.drawing.length,0);assert.equal(d.right.drawing.length,0);assert.equal(d.left.unpaintedBase,true)});
     await step('select palette',async()=>{
@@ -124,6 +129,14 @@ try{
      }
      await p.locator('#lab46Focus').click();assert.equal(await p.locator('#lab46Focus').getAttribute('aria-pressed'),'true');await p.locator('#lab46Focus').click();assert.equal(await p.locator('#lab46Focus').getAttribute('aria-pressed'),'false');
      await p.locator('#lab46Colors').click();assert.equal(await p.locator('#v42Editor .v42-canvas').evaluate(e=>e.inert),true);await p.keyboard.press('Escape');assert.equal(await p.locator('#v42Editor .v42-canvas').evaluate(e=>e.inert),false);assert.equal(await p.evaluate(()=>document.activeElement.id),'lab46Colors');
+     // Height change must keep a single action node and artwork unchanged.
+     const beforeResize=await payload(p);
+     await p.setViewportSize({width:390,height:650});
+     await p.waitForFunction(()=>document.querySelector('.v42-editor-head.concept1-compact-actions')?.contains(document.getElementById('v42DoneTop'))&&document.getElementById('concept1Actions').hidden);
+     await p.evaluate(()=>window.scrollTo(0,0));const short=await measure(p,'short-resize',['#lab46Preview','#v42DoneTop']);assert.ok(short.controls.length===2&&short.controls.every(c=>c.firstScreen&&!c.small));
+     await p.setViewportSize({width:390,height:844});
+     await p.waitForFunction(()=>document.getElementById('concept1Actions').contains(document.getElementById('v42DoneTop'))&&!document.getElementById('concept1Actions').hidden);
+     assert.deepEqual(await payload(p),beforeResize);
      await p.setViewportSize({width:800,height:900});await p.waitForFunction(()=>!document.body.classList.contains('lab46-mobile')&&document.getElementById('concept1Actions').hidden&&document.querySelector('.v42-editor-head').contains(document.getElementById('v42DoneTop')));
      await p.setViewportSize({width:390,height:844});await p.waitForFunction(()=>document.body.classList.contains('lab46-mobile')&&document.getElementById('concept1Actions').contains(document.getElementById('v42DoneTop')));
      assert.deepEqual((await payload(p)).left.drawing,p0.left.drawing);await p.evaluate(()=>window.scrollTo(0,0));await shot(p,name+'-workspace');

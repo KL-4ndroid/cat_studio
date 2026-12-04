@@ -347,7 +347,7 @@ select.catux-enhanced{display:none!important}
 }
 </style>
 <script>if(new URLSearchParams(location.search).get('ui')==='concept1')document.documentElement.classList.add('cat-ui-concept1');</script>
-<link rel="stylesheet" href="./cat-ui-concept1.css?v=uiux03-1" media="not all" id="concept1Style">
+<link rel="stylesheet" href="./cat-ui-concept1.css?v=uiux03-2" media="not all" id="concept1Style">
 <script>if(document.documentElement.classList.contains('cat-ui-concept1'))document.getElementById('concept1Style').media='all';</script>
 </head>
 <body>
@@ -1401,12 +1401,22 @@ function mobileCanvas46(){
  $('v42DoneTop').before(previewBtn,focusBtn);
  const concept1=document.documentElement.classList.contains('cat-ui-concept1');
  const primaryDock=concept1?el('div','concept1Actions','concept1-actions'):null;
+ // Compact viewport exception: keep actions reachable without shrinking CAT6 or covering tools.
+ const compactActionMedia=matchMedia('(max-height:820px), (min-width:400px) and (max-height:880px)');
  if(primaryDock){primaryDock.setAttribute('role','group');primaryDock.setAttribute('aria-label','作品預覽與完成');primaryDock.hidden=true;$('v42MobileTools').after(primaryDock)}
  function placeConcept1Actions(yes){
   if(!primaryDock)return;
   const done=$('v42DoneTop'),head=editor.querySelector('.v42-editor-head');
-  if(yes){primaryDock.hidden=false;primaryDock.append(previewBtn,done);previewBtn.setAttribute('aria-label','預覽');}
-  else{head.append(previewBtn,focusBtn,done);primaryDock.hidden=true}
+  const compact=yes&&compactActionMedia.matches,useDock=yes&&!compact,active=document.activeElement;
+  head.classList.toggle('concept1-compact-actions',compact);
+  if(useDock){
+   primaryDock.hidden=false;
+   if(done.parentElement!==primaryDock||previewBtn.parentElement!==primaryDock)primaryDock.append(previewBtn,done);
+  }else{
+   if(done.parentElement!==head||previewBtn.parentElement!==head)head.append(previewBtn,focusBtn,done);
+   primaryDock.hidden=true;
+  }
+  if((active===done||active===previewBtn||active===focusBtn)&&active!==document.activeElement&&active.getClientRects().length)active.focus({preventScroll:true});
  }
  const history=$('drawUndo').parentElement,symBtn=button('lab46Sym','對稱畫筆',icon(iconPaths.sym)+'<span>對稱</span>');symBtn.setAttribute('aria-pressed','false');history.append(symBtn);
  const sizeBtn=button('lab46Size','筆刷粗細',icon(iconPaths.size)+'<span>粗細</span>');sizeBtn.setAttribute('aria-expanded','false');$('drawTool').append(sizeBtn);
@@ -1425,6 +1435,7 @@ function mobileCanvas46(){
  const closeSize=()=>{sizeOpen=false;$('v42SizeMount').classList.remove('lab46-size-open');sizeBtn.setAttribute('aria-expanded','false')};
  let viewBase=CatViewport.parseView(originalView),viewNow=viewBase.slice(),panMode=false,gesture=null,blocked=false;
  const touches=new Map();
+ function syncConcept1Actions(){if(concept1&&mobile&&drawPointer===null&&!touches.size)placeConcept1Actions(true)}
  const viewTools=el('div','lab53ViewTools','lab46-only lab53-viewtools');
  const panBtn=button('lab53Pan','移動畫布','移動'),resetViewBtn=button('lab53Reset','畫布回正','回正'),zoomBtn=button('lab53Zoom','放大畫布','＋'),zoomOutBtn=button('lab53ZoomOut','縮小畫布','－');
  const zoomText=el('span','lab53ZoomText','lab53-zoomtext','100%');
@@ -1507,6 +1518,10 @@ function mobileCanvas46(){
  document.addEventListener('keydown',e=>{if(!mobile||$('v2Dialog').open)return;if(e.key==='Escape'){if(sheet){e.preventDefault();closeSheet()}else if(sizeOpen){e.preventDefault();closeSize();sizeBtn.focus()}else if(focused){e.preventDefault();setFocus(false)}}if(sheet&&e.key==='Tab'){const all=[...controls.querySelectorAll('button,input,select,textarea,summary,[tabindex]')].filter(x=>!x.disabled&&x.tabIndex>=0&&x.getClientRects().length>0);if(!all.length)return;const first=all[0],last=all[all.length-1];if(e.shiftKey&&(document.activeElement===first||!controls.contains(document.activeElement))){e.preventDefault();last.focus()}else if(!e.shiftKey&&(document.activeElement===last||!controls.contains(document.activeElement))){e.preventDefault();first.focus()}}});
  svg.addEventListener('pointerdown',()=>{if(mobile)closeSize()},true);
  media.addEventListener('change',setMobile);
+ if(concept1){
+  compactActionMedia.addEventListener('change',syncConcept1Actions);
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])svg.addEventListener(type,()=>queueMicrotask(syncConcept1Actions),true);
+ }
  setMobile();
 }
 function catUX462(){

@@ -123,3 +123,26 @@ html.cat-ui-concept1 body.lab45{
  .cat-ui-concept1 body.lab45.lab46-mobile #v42Editor .v42-editor-head h2{font-size:14px}
  .cat-ui-concept1 body.lab45.lab46-mobile #v42Editor .concept1-actions button{font-size:13px}
 }
+
+/* UIUX-03b: adaptive primary actions, never overlay the drawing area.
+   Tighten spacing, keep 03a artwork size and 44px controls. */
+.cat-ui-concept1 body.lab45.lab46-mobile #v42Editor .v42-canvas{gap:1px}
+.cat-ui-concept1 body.lab45.lab46-mobile #v42Editor #drawPalette{padding-block:3px}
+.cat-ui-concept1 body.lab45.lab46-mobile #v42Editor .concept1-actions:not([hidden]){margin:3px 0 1px}
+.cat-ui-concept1 body.lab45.lab46-mobile #v42Editor .v42-editor-head.concept1-compact-actions{
+ grid-template-columns:minmax(0,1fr) auto 44px auto;gap:4px;
+}
+.cat-ui-concept1 body.lab45.lab46-mobile #v42Editor .v42-editor-head.concept1-compact-actions h2{
+ position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+}
+.cat-ui-concept1 body.lab45.lab46-mobile #v42Editor .v42-editor-head.concept1-compact-actions :is(#lab46Preview,#lab46Focus,#v42DoneTop){
+ min-width:44px;min-height:44px;white-space:nowrap;
+}
+.cat-ui-concept1 body.lab45.lab46-mobile #v42Editor .v42-editor-head.concept1-compact-actions #lab46Preview{
+ background:var(--c1-panel);border-color:var(--c1-line);color:var(--c1-ink);padding:5px 7px;
+}
+.cat-ui-concept1 body.lab45.lab46-mobile #v42Editor .v42-editor-head.concept1-compact-actions #v42DoneTop{font-size:12px;padding:6px 9px}
+@media(max-width:360px){
+ .cat-ui-concept1 body.lab45.lab46-mobile #v42Editor .v42-editor-head.concept1-compact-actions #v42Back{font-size:11px;padding-inline:5px}
+ .cat-ui-concept1 body.lab45.lab46-mobile #v42Editor .v42-editor-head.concept1-compact-actions #v42DoneTop{font-size:11px;padding-inline:6px}
+}
