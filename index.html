@@ -490,7 +490,10 @@ select.catux-enhanced{display:none!important}
 (()=>{
 'use strict';
 // Temporarily suspend public 3D. Explicit existing preview modes are retained for internal regression/calibration.
-const customer2DOnly=!['legacy','physical-v19','visual-v23','visual-v24'].includes(new URLSearchParams(location.search).get('preview'));
+const previewChoice=new URLSearchParams(location.search).get('preview');
+const explicitPreviewModes=Object.freeze(['legacy','physical-v19','visual-v23','visual-v24']);
+const customer2DOnly=!explicitPreviewModes.includes(previewChoice);
+const physicalPreview19=previewChoice==='physical-v19',studTrial24=previewChoice==='visual-v24',visualPreview23=previewChoice==='visual-v23'||studTrial24;
 let showPearls2D=true;
 const palette=[
  {id:'cream',name:'奶油白',hex:'#F6EFE0'},
@@ -645,13 +648,15 @@ function pearlMarkup2D(id){
  const cx=71.5,cy=105.3,r=5.4,spacing=11.03,grad=id+'pearl2d';
  return `<g data-pearl2d="" pointer-events="none" aria-hidden="true"><defs><radialGradient id="${grad}" cx="32%" cy="25%" r="75%"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".38" stop-color="#F8F5EC"/><stop offset=".75" stop-color="#DFD9CC"/><stop offset="1" stop-color="#BEB6A8"/></radialGradient></defs>${[-1,0,1].map(i=>`<circle cx="${(cx+i*spacing).toFixed(2)}" cy="${cy}" r="${r}" fill="url(#${grad})" stroke="#B8AFA1" stroke-width=".28"/>`).join('')}</g>`;
 }
+function syncPearlSwitch2D(button){
+ button.setAttribute('aria-checked',String(showPearls2D));
+ button.textContent=document.documentElement.classList.contains('cat-ui-concept1')?'珍珠 '+(showPearls2D?'開':'關'):'珍珠：'+(showPearls2D?'開啟':'關閉');
+}
 function updatePearlSwitches2D(){
- for(const button of document.querySelectorAll('[data-pearl-toggle]')){
-  button.setAttribute('aria-checked',String(showPearls2D));button.textContent=document.documentElement.classList.contains('cat-ui-concept1')?'珍珠 '+(showPearls2D?'開':'關'):'珍珠：'+(showPearls2D?'開啟':'關閉');
- }
+ for(const button of document.querySelectorAll('[data-pearl-toggle]'))syncPearlSwitch2D(button);
 }
 function configurePearlSwitch2D(button){
- button.dataset.pearlToggle='';button.setAttribute('role','switch');button.setAttribute('aria-label','顯示珍珠配件');button.setAttribute('aria-checked',String(showPearls2D));button.textContent=document.documentElement.classList.contains('cat-ui-concept1')?'珍珠 '+(showPearls2D?'開':'關'):'珍珠：'+(showPearls2D?'開啟':'關閉');
+ button.dataset.pearlToggle='';button.setAttribute('role','switch');button.setAttribute('aria-label','顯示珍珠配件');syncPearlSwitch2D(button);
 }
 function togglePearls2D(){
  if(!customer2DOnly||adminMode||drawPointer!==null)return;
@@ -1019,10 +1024,13 @@ function blankBaseArtwork55({color}){
  return {color,svg:`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><rect width="512" height="512" fill="${color}"/></svg>`};
 }
 // Opt-in release candidate: URL-scoped only, no storage/design/schema change.
-const previewChoice=new URLSearchParams(location.search).get('preview');
-const physicalPreview19=previewChoice==='physical-v19',studTrial24=previewChoice===null||previewChoice==='visual-v24',visualPreview23=previewChoice===null||previewChoice==='visual-v23'||studTrial24;
+// Preview flags are initialized once, above the customer and drawing code.
 let previewHardware24='clip'; // Session-only display preference; never serialized with designs/orders.
-async function loadProductPreviewEngine(){if(customer2DOnly)throw Error('Public 3D preview suspended');return visualPreview23?import('./cat-preview-3d-visual-v22.js?v=v24-04'):physicalPreview19?import('./cat-preview-3d-physical-v19.js?v=1'):import('./cat-preview-3d.js?v=nose-1')}
+async function loadProductPreviewEngine({forShare=false}={}){
+ if(customer2DOnly)throw Error('Public 3D preview suspended');
+ // Preserve the existing physical-v19 share fallback to the legacy renderer.
+ return visualPreview23?import('./cat-preview-3d-visual-v22.js?v=v24-04'):physicalPreview19&&!forShare?import('./cat-preview-3d-physical-v19.js?v=1'):import('./cat-preview-3d.js?v=nose-1');
+}
 function previewOptions23(headOnly){return {headOnly,background:'linen',pearls:!headOnly,enableStud:studTrial24&&!headOnly,hardware:previewHardware24}}
 function openProductPreview(initial){
  const dialog=$('v2Dialog');
@@ -1523,7 +1531,7 @@ function lab45(){
   try{
    let img;
    if(artMode==='3d'){
-    const {createPreview}=visualPreview23?await loadProductPreviewEngine():await import('./cat-preview-3d.js?v=nose-1');if(revision!==cardRevision)throw Error('Cancelled');const surface=document.createElement('canvas');let p;
+    const {createPreview}=await loadProductPreviewEngine({forShare:true});if(revision!==cardRevision)throw Error('Cancelled');const surface=document.createElement('canvas');let p;
     try{p=createPreview(surface,()=>{},{fixedSize:[1456,696],...(visualPreview23?previewOptions23(false):{})});await p.setArtworks(['L','R'].map(previewArtwork55));if(revision!==cardRevision)throw Error('Cancelled');p.setPose(.18,-.06,1);img=p.capture()}finally{p?.dispose()}
    }else{const svg=shareDesignArtwork();url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml;charset=utf-8'}));img=new Image();await new Promise((ok,fail)=>{img.onload=ok;img.onerror=fail;img.src=url})}
    const c=document.createElement('canvas');c.width=1080;c.height=format==='feed'?1350:1920;const h=c.height,story=format!=='feed',ctx=c.getContext('2d');if(!ctx)throw Error('無法建立作品卡');

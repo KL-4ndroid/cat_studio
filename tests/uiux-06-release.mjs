@@ -10,7 +10,7 @@ const source=await fs.readFile('index.html','utf8');
 const anchor='cloudCustomer50();\n})();';
 assert.equal(source.split(anchor).length,2,'QA injection anchor');
 // Only injected into the localhost CI response; no production test hook.
-const instrumented=source.replace(anchor,`cloudCustomer50();\nwindow.__catQa=Object.freeze({snapshot:()=>JSON.stringify({design:designPayload(),state,pair,storage:localStorage.getItem(pairKey),saved:localStorage.getItem(savedKey)}),matches:d=>pair.same===d.same&&JSON.stringify(pair.left.drawing)===JSON.stringify(d.left.drawing)&&JSON.stringify(pair.right.drawing)===JSON.stringify(d.right.drawing),payload:()=>designPayload(),makeFixture:()=>{const d=fullDesign(),ids=d.palette.filter(x=>x.enabled!==false).map(x=>x.id);d.same=false;d.left={...d.left,drawing:[{tool:'brush',color:ids[0],width:6,points:[[60,55],[65,58],[68,60]]}]};d.right={...d.right,drawing:[{tool:'shape',color:ids[1],width:8,points:[[84,55],[96,60],[88,70],[84,55]]}]};d.title='V4 QA fixture';if(!validDesign(d))throw Error('invalid V4 fixture');return d}});\n})();`);
+const instrumented=source.replace(anchor,`cloudCustomer50();\nwindow.__catQa=Object.freeze({snapshot:()=>JSON.stringify({design:designPayload(),state,pair,storage:localStorage.getItem(pairKey),saved:localStorage.getItem(savedKey)}),matches:d=>pair.same===d.same&&JSON.stringify(pair.left.drawing)===JSON.stringify(d.left.drawing)&&JSON.stringify(pair.right.drawing)===JSON.stringify(d.right.drawing),payload:()=>designPayload(),previewFlags:()=>({public2D:customer2DOnly,physical:physicalPreview19,visual:visualPreview23,stud:studTrial24}),makeFixture:()=>{const d=fullDesign(),ids=d.palette.filter(x=>x.enabled!==false).map(x=>x.id);d.same=false;d.left={...d.left,drawing:[{tool:'brush',color:ids[0],width:6,points:[[60,55],[65,58],[68,60]]}]};d.right={...d.right,drawing:[{tool:'shape',color:ids[1],width:8,points:[[84,55],[96,60],[88,70],[84,55]]}]};d.title='V4 QA fixture';if(!validDesign(d))throw Error('invalid V4 fixture');return d}});\n})();`);
 const report={format:'CAT-LAB-UIUX-06-RELEASE',baseline:process.env.GITHUB_SHA||'local',results:[],observations:[],releaseEligible:false,limitations:'Chromium only; mobile viewport and touch emulation, mock unavailable API, no real order, no true Safari/Android/QDM embed.'};
 await fs.mkdir(dir,{recursive:true});
 const run=async(name,fn)=>{try{await fn();report.results.push({name,status:'pass'})}catch(e){report.results.push({name,status:'fail',message:String(e.stack||e)})}};
@@ -227,6 +227,48 @@ try{
    }catch(e){await shot('failure').catch(()=>{});throw e}finally{await x.context.close()}
   });
  }
+ await run('preview policy is explicit and unknown modes stay public 2D',async()=>{
+  const x=await setup(false,'plain'),p=x.page;
+  try{
+   for(const [query,concept,public2D,physical,visual,stud] of [
+    ['',false,true,false,false,false],['?ui=legacy',false,true,false,false,false],['?ui=concept1',true,true,false,false,false],
+    ['?ui=concept1&preview=',true,true,false,false,false],['?ui=concept1&preview=unknown',true,true,false,false,false],
+    ['?ui=unknown&preview=visual-v24x',false,true,false,false,false],
+    ['?ui=concept1&preview=legacy',true,false,false,false,false],
+    ['?ui=concept1&preview=physical-v19',true,false,true,false,false],
+    ['?ui=concept1&preview=visual-v23',true,false,false,true,false],
+    ['?ui=concept1&preview=visual-v24',true,false,false,true,true]
+   ]){
+    await p.goto(root+query);await settle(p);await checkUI(p,concept);
+    assert.deepEqual(await p.evaluate(()=>window.__catQa.previewFlags()),{public2D,physical,visual,stud});
+    await p.locator('#v2PreviewDesktop').click();
+    assert.equal(await p.locator('#v2Dialog [data-v2-view]:visible').count(),public2D?0:3);
+    assert.equal(await p.locator('#v2Pearls').isVisible(),public2D);
+    assert.equal(await p.locator('#v2DialogArt canvas').count(),0);
+    assert.equal(await p.locator('#cardArtwork option[value="3d"]').count(),public2D?0:1);
+    await close(p);
+   }
+   assert.ok(!x.requests.some(r=>/cat-preview-3d.*\.js|cat6-preview\.glb/.test(r.url)),'design-only route loaded renderer');isolated(x);
+  }finally{await x.context.close()}
+ });
+ await run('public 2D repeated preview and finish cycles retain unique controls and exactly one switch action',async()=>{
+  const x=await setup(true,'2d'),p=x.page;
+  try{
+   const before=await snapshot(p);
+   for(let i=0;i<4;i++){
+    await p.locator('#lab46Preview').click();
+    const sw=p.locator('#v2Pearls'),finish=p.locator('#v55Finish3D');
+    assert.equal(await sw.count(),1);assert.equal(await finish.count(),1);
+    assert.equal(await p.locator('#c1ViewAngles').count(),1);
+    assert.equal(await sw.getAttribute('aria-checked'),'true');
+    await sw.click();assert.equal(await sw.getAttribute('aria-checked'),'false');assert.equal(await finish.getAttribute('aria-checked'),'false');assert.equal(await p.locator('#v2DialogArt [data-pearl2d]').count(),0);
+    await close(p);await p.locator('#v42DoneTop').click();assert.equal(await finish.getAttribute('aria-checked'),'false');
+    await finish.click();assert.equal(await finish.getAttribute('aria-checked'),'true');assert.equal(await p.locator('#v42FinalArt [data-pearl2d] circle').count(),6);
+    await p.locator('#v42EditAgain').click();assert.equal(await snapshot(p),before);
+   }
+   assert.equal(await p.evaluate(()=>window.__gpuQa.stats.created),0);isolated(x);
+  }finally{await x.context.close()}
+ });
  await run('Concept 1 design token contrast and keyboard focus',async()=>{
   const x=await setup(false,true),p=x.page;
   try{
@@ -245,5 +287,5 @@ try{
 }finally{
  report.passed=report.results.filter(r=>r.status==='pass').length;report.failed=report.results.length-report.passed;
  await fs.writeFile(dir+'/report.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report));await browser.close();
- if(report.failed||report.results.length!==20)process.exitCode=1;
+ if(report.failed||report.results.length!==22)process.exitCode=1;
 }
