@@ -961,7 +961,10 @@ function blankBaseArtwork55({color}){
  return {color,svg:`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><rect width="512" height="512" fill="${color}"/></svg>`};
 }
 // Opt-in release candidate: URL-scoped only, no storage/design/schema change.
-const physicalPreview19=new URLSearchParams(location.search).get('preview')==='physical-v19';
+const previewChoice=new URLSearchParams(location.search).get('preview');
+const physicalPreview19=previewChoice==='physical-v19',visualPreview23=previewChoice==='visual-v23';
+async function loadProductPreviewEngine(){return visualPreview23?import('./cat-preview-3d-visual-v22.js?v=v23-05'):physicalPreview19?import('./cat-preview-3d-physical-v19.js?v=1'):import('./cat-preview-3d.js?v=nose-1')}
+function previewOptions23(headOnly){return {headOnly,background:'linen',pearls:!headOnly}}
 function openProductPreview(initial){
  const dialog=$('v2Dialog');
  if(drawPointer!==null||dialog.open)return;
@@ -997,13 +1000,13 @@ function openProductPreview(initial){
   canvas.setAttribute('aria-label',compareBase?'空白底材比較。方向鍵同步旋轉，加號或減號縮放，Home 回正。':'3D 耳環。方向鍵旋轉，加號或減號縮放，Home 回正。');
   canvas.hidden=true;reset.hidden=true;status.textContent='載入 3D 預覽…';
   try{
-   const {createPreview}=physicalPreview19?await import('./cat-preview-3d-physical-v19.js?v=1'):await import('./cat-preview-3d.js?v=nose-1');if(id!==request||!dialog.open)return;
-   preview??=createPreview(canvas,showUnavailable,physicalPreview19?{headOnly:compareBase||!fromFinish}:{});
+   const {createPreview}=await loadProductPreviewEngine();if(id!==request||!dialog.open)return;
+   preview??=createPreview(canvas,showUnavailable,visualPreview23?previewOptions23(compareBase||!fromFinish):physicalPreview19?{headOnly:compareBase||!fromFinish}:{});
    const artworks=compareBase?blankBaseSamples55.map(blankBaseArtwork55):(ear==='both'?['L','R']:[ear]).map(previewArtwork55);
    await preview.setArtworks(artworks);
    if(id!==request||!dialog.open)return;
-   preview.setLinked(compareBase||linked);canvas.dataset.previewEngine=physicalPreview19?'physical-v19':'legacy';canvas.dataset.previewHeadOnly=String(physicalPreview19&&(compareBase||!fromFinish));canvas.hidden=false;reset.hidden=false;
-   status.textContent=(physicalPreview19?'材質試用版 · '+(compareBase||!fromFinish?'純貓頭 · ':'原商品配件 · '):'')+(compareBase?'拖曳任一隻空白貓即可同步旋轉。':ear==='both'?(linked?'同步旋轉兩耳 · 雙指或滾輪縮放':'拖曳左／右側獨立旋轉；鍵盤可先選操作耳'):'拖曳旋轉 · 雙指或滾輪縮放');
+   preview.setLinked(compareBase||linked);canvas.dataset.previewEngine=visualPreview23?'visual-v23':physicalPreview19?'physical-v19':'legacy';canvas.dataset.previewHeadOnly=String((visualPreview23||physicalPreview19)&&(compareBase||!fromFinish));canvas.dataset.previewPearls=String(visualPreview23&&!compareBase&&fromFinish);canvas.hidden=false;reset.hidden=false;
+   status.textContent=(visualPreview23?'V2.3 視覺試用 · '+(compareBase||!fromFinish?'純貓頭 · ':'三珍珠完整商品 · '):physicalPreview19?'材質試用版 · '+(compareBase||!fromFinish?'純貓頭 · ':'原商品配件 · '):'')+(compareBase?'拖曳任一隻空白貓即可同步旋轉。':ear==='both'?(linked?'同步旋轉兩耳 · 雙指或滾輪縮放':'拖曳左／右側獨立旋轉；鍵盤可先選操作耳'):'拖曳旋轉 · 雙指或滾輪縮放');
   }catch(_){if(id===request)showUnavailable()}
  }
  function setArt(){updateSelection();status.textContent='';if(mode==='design')show2D();else void show3D()}
@@ -1338,8 +1341,8 @@ function lab45(){
   try{
    let img;
    if(artMode==='3d'){
-    const {createPreview}=await import('./cat-preview-3d.js?v=nose-1');if(revision!==cardRevision)throw Error('Cancelled');const surface=document.createElement('canvas');let p;
-    try{p=createPreview(surface,()=>{},{fixedSize:[1456,696]});await p.setArtworks(['L','R'].map(previewArtwork55));if(revision!==cardRevision)throw Error('Cancelled');p.setPose(.18,-.06,1);img=p.capture()}finally{p?.dispose()}
+    const {createPreview}=visualPreview23?await loadProductPreviewEngine():await import('./cat-preview-3d.js?v=nose-1');if(revision!==cardRevision)throw Error('Cancelled');const surface=document.createElement('canvas');let p;
+    try{p=createPreview(surface,()=>{},{fixedSize:[1456,696],...(visualPreview23?previewOptions23(false):{})});await p.setArtworks(['L','R'].map(previewArtwork55));if(revision!==cardRevision)throw Error('Cancelled');p.setPose(.18,-.06,1);img=p.capture()}finally{p?.dispose()}
    }else{const svg=shareDesignArtwork();url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml;charset=utf-8'}));img=new Image();await new Promise((ok,fail)=>{img.onload=ok;img.onerror=fail;img.src=url})}
    const c=document.createElement('canvas');c.width=1080;c.height=format==='feed'?1350:1920;const h=c.height,story=format!=='feed',ctx=c.getContext('2d');if(!ctx)throw Error('無法建立作品卡');
    ctx.fillStyle='#F7F3EA';ctx.fillRect(0,0,1080,h);
