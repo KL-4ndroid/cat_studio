@@ -36,10 +36,10 @@ async function setup(mobile,mode,{failCandidate=false,old=null,cloud=null,viewpo
  await page.route(/^http:\/\/127\.0\.0\.1:8765\/(?:\?.*)?$/,r=>r.fulfill({status:200,contentType:'text/html; charset=utf-8',body:instrumented}));
  await page.route('**/api/studio?**',r=>{const u=new URL(r.request().url());return cloud&&u.searchParams.get('action')==='palette'&&r.request().method()==='GET'?r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(cloud)}):r.fulfill({status:503,contentType:'application/json',body:'{"error":"isolated QA; no real backend"}'})});
  if(failCandidate)await page.route('**/cat-preview-3d-visual-v22.js*',r=>r.abort());
- await page.goto(root+(mode==='plain'?'':mode==='v23'?'?preview=visual-v23':mode?'?ui=concept1':'?preview=legacy'),{waitUntil:'domcontentloaded'});
+ await page.goto(root+(mode==='plain'?'':mode==='2d'?'?ui=concept1':mode==='v23'?'?preview=visual-v23':mode?'?ui=concept1&preview=visual-v24':'?preview=legacy'),{waitUntil:'domcontentloaded'});
  try{await page.waitForFunction(()=>!!window.__catQa&&!document.getElementById('v42Editor').inert&&!!document.getElementById('cloud50Status'));}catch(e){await page.screenshot({path:dir+'/boot-failure.png',fullPage:true}).catch(()=>{});await context.close();throw Error(String(e)+'; page errors: '+errors.join('; '));}
  if(await page.evaluate(()=>document.documentElement.classList.contains('cat-ui-concept1'))){
-  try{assert.ok(await page.evaluate(()=>{const button=document.getElementById('v55Finish3D'),actions=document.querySelector('#v42Finish .c1-finish-main-actions');return button?.isConnected&&actions?.contains(button)&&document.querySelectorAll('#v55Finish3D').length===1&&button.getAttribute('aria-label')==='查看雙耳 3D 預覽'&&!!document.getElementById('cloud50Status')}),'Concept 1 startup: preview button must remain attached, unique and labelled')}
+  try{assert.ok(await page.evaluate(()=>{const button=document.getElementById('v55Finish3D'),actions=document.querySelector('#v42Finish .c1-finish-main-actions');return button?.isConnected&&actions?.contains(button)&&document.querySelectorAll('#v55Finish3D').length===1&&['查看雙耳 3D 預覽','顯示珍珠配件'].includes(button.getAttribute('aria-label'))&&!!document.getElementById('cloud50Status')}),'Concept 1 startup: preview button must remain attached, unique and labelled')}
   catch(e){await context.close();throw e}
  }
  if(old){await page.locator('#importDesign').setInputFiles({name:'previous-v4.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(old))});await page.waitForFunction(d=>window.__catQa.matches(d),old);}
@@ -82,7 +82,7 @@ try{
     await p.locator('#v42DoneTop').click();await p.locator('#v42SaveFinal').click();
     await p.waitForFunction(()=>document.getElementById('c1CollectionStatus').textContent==='已收藏於此裝置');
     const saved=await p.evaluate(()=>localStorage.getItem('mb-cat-v4-saved'));assert.ok(saved);
-    for(const [query,concept] of [['?ui=legacy',false],['?ui=concept1',true]]){
+    for(const [query,concept] of [['?ui=legacy&preview=visual-v24',false],['?ui=concept1&preview=visual-v24',true]]){
      await p.goto(root+query);await settle(p);await checkUI(p,concept);
      assert.equal(await p.evaluate(()=>localStorage.getItem('mb-cat-v4-saved')),saved);
      await p.locator('#v42Back').click();await p.locator('[data-open42="0"]').click();
@@ -147,6 +147,35 @@ try{
    }finally{await x.context.close()}
   });
  }
+ for(const mobile of [true,false]){
+  await run((mobile?'mobile':'desktop')+' public 2D-only preview and pearl toggle, unchanged payload',async()=>{
+   const x=await setup(mobile,mobile?'2d':'plain'),p=x.page;
+   try{
+    const before=await readPayload(p);
+    const count=async(selector,n)=>assert.equal(await p.locator(selector+' [data-pearl2d] circle').count(),n);
+    await count('#drawSvg',3);
+    await p.locator(mobile?'#lab46Preview':'#v2PreviewDesktop').click();
+    assert.ok(await p.locator('#v2Pearls').isVisible());assert.equal(await p.locator('#v2Dialog [data-v2-view]:visible').count(),0);await count('#v2DialogArt',6);
+    assert.equal(await p.locator('#v2DialogArt canvas').count(),0);
+    await p.locator('#v2Pearls').click();assert.equal(await p.locator('#v2Pearls').getAttribute('aria-checked'),'false');await count('#v2DialogArt',0);
+    await p.locator('#v2Pearls').click();await count('#v2DialogArt',6);
+    await p.screenshot({path:dir+'/'+(mobile?'mobile':'desktop')+'-2d-pearls.png'});
+    await close(p);await count('#drawSvg',3);
+    await p.locator('#v42DoneTop').click();await count('#v42FinalArt',6);assert.equal(await p.locator('#v55Finish3D').getAttribute('role'),'switch');
+    await p.locator('#v55Finish3D').click();await count('#v42FinalArt',0);
+    await p.locator('#v42Share').click();await p.waitForFunction(()=>document.getElementById('cardPreview').naturalWidth===1080&&!document.getElementById('cardDownload').disabled);
+    assert.equal(await p.locator('#cardArtwork option[value="3d"]').count(),0);
+    const without=await p.locator('#cardPreview').screenshot();await p.locator('#cardClose').click();
+    await p.locator('#v55Finish3D').click();await count('#v42FinalArt',6);await p.locator('#v42Share').click();
+    await p.waitForFunction(()=>document.getElementById('cardPreview').naturalWidth===1080&&!document.getElementById('cardDownload').disabled);
+    const withPearls=await p.locator('#cardPreview').screenshot();assert.notDeepEqual(without,withPearls,'share artwork should reflect pearl switch');
+    await p.locator('#cardClose').click();await p.locator('#v42EditAgain').click();await count('#drawSvg',3);
+    assert.deepEqual(await readPayload(p),before);assert.equal(await p.evaluate(()=>window.__gpuQa.stats.created),0);
+    assert.ok(!x.requests.some(r=>/cat-preview-3d.*\.js|cat6-preview\.glb/.test(r.url)),'public 2D path loaded 3D resources');
+    isolated(x);
+   }finally{await x.context.close()}
+  });
+ }
  await run('Concept 1 design token contrast and keyboard focus',async()=>{
   const x=await setup(false,true),p=x.page;
   try{
@@ -165,5 +194,5 @@ try{
 }finally{
  report.passed=report.results.filter(r=>r.status==='pass').length;report.failed=report.results.length-report.passed;
  await fs.writeFile(dir+'/report.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report));await browser.close();
- if(report.failed||report.results.length!==10)process.exitCode=1;
+ if(report.failed||report.results.length!==12)process.exitCode=1;
 }

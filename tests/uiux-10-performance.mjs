@@ -31,7 +31,7 @@ async function sample(mobile,iteration){
    observer.observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['inert']});
   });
   await p.route('**/api/studio?**',async r=>{const url=new URL(r.request().url());if(url.searchParams.get('action')==='palette')await new Promise(resolve=>setTimeout(resolve,150));await r.fulfill({status:503,contentType:'application/json',body:'{"error":"isolated performance QA"}'})});
-  const startup=await measure(async()=>{await p.goto(root+'?ui=concept1',{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>window.__catPerf?.ready!==null&&!document.getElementById('v42Editor').inert);await frames(p)});
+  const startup=await measure(async()=>{await p.goto(root+'?ui=concept1&preview=visual-v24',{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>window.__catPerf?.ready!==null&&!document.getElementById('v42Editor').inert);await frames(p)});
   const start=await p.evaluate(()=>{const nav=performance.getEntriesByType('navigation')[0],resources=performance.getEntriesByType('resource');return {readyMs:window.__catPerf.ready,domContentLoadedMs:nav.domContentLoadedEventEnd,documentBytes:nav.encodedBodySize,resources:resources.map(r=>({path:new URL(r.name).pathname,encodedBytes:r.encodedBodySize,transferBytes:r.transferSize,duration:r.duration})),longTasks:window.__catPerf.tasks.slice()}});
   const blank=await storage(p);assert.equal(blank.left.drawing.length,0);assert.equal(blank.left.unpaintedBase,true);
   assert.ok(!requests.some(r=>/cat-preview-3d-visual-v22\.js|cat6-preview\.glb/.test(r.url)),'3D resources loaded before explicit preview');

@@ -306,6 +306,9 @@ select.catux-enhanced{display:none!important}
 @media(max-width:760px){#v2PreviewDesktop{display:none}}
 #v2Dialog .v2-options{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
 #v2Dialog .v2-options button{min-height:44px;border:1px solid #c8d8ce;background:#f2f5ed;color:#355444;border-radius:10px;padding:6px 11px}
+#v2Dialog .v2-options button[hidden]{display:none!important}
+[data-pearl-toggle]{min-height:44px;min-width:44px}
+[data-pearl-toggle][aria-checked=true]{background:#78614B!important;color:#fff!important;border-color:#78614B!important}
 #v2Dialog .v2-options button[aria-pressed=true]{background:#303d36;border-color:#303d36;color:#fff}
 #v2Dialog .v2-art{display:grid;place-items:center;background:#f3efe5;border-radius:16px;overflow:hidden}
 #v2Dialog .v2-art :is(svg,canvas){display:block;width:100%;height:min(43vh,280px);height:min(43dvh,280px)}
@@ -347,7 +350,7 @@ select.catux-enhanced{display:none!important}
 }
 </style>
 <script>if(new URLSearchParams(location.search).get('ui')==='concept1')document.documentElement.classList.add('cat-ui-concept1');</script>
-<link rel="stylesheet" href="./cat-ui-concept1.css?v=uiux09-1" media="not all" id="concept1Style">
+<link rel="stylesheet" href="./cat-ui-concept1.css?v=uiux13-1" media="not all" id="concept1Style">
 <script>if(document.documentElement.classList.contains('cat-ui-concept1'))document.getElementById('concept1Style').media='all';</script>
 </head>
 <body>
@@ -457,6 +460,7 @@ select.catux-enhanced{display:none!important}
    <button type="button" data-v2-view="design">設計圖</button>
    <button type="button" data-v2-view="3d">3D 預覽</button>
    <button type="button" data-v2-view="base">比較空白底材</button>
+   <button type="button" id="v2Pearls" hidden>珍珠：開啟</button>
   </div>
   <div class="v2-options" role="group" aria-label="預覽哪一耳">
    <button type="button" data-v2-ear="both">雙耳</button><button type="button" data-v2-ear="L">左耳</button>
@@ -476,6 +480,9 @@ select.catux-enhanced{display:none!important}
 <script>
 (()=>{
 'use strict';
+// Temporarily suspend public 3D. Explicit existing preview modes are retained for internal regression/calibration.
+const customer2DOnly=!['legacy','physical-v19','visual-v23','visual-v24'].includes(new URLSearchParams(location.search).get('preview'));
+let showPearls2D=true;
 const palette=[
  {id:'cream',name:'奶油白',hex:'#F6EFE0'},
  {id:'white',name:'珍珠白',hex:'#FDF9F4'},
@@ -623,7 +630,25 @@ const headPath='M38.08 15.71 Q38.67 15.62 39.33 15.67 Q40.00 15.71 41.58 16.71 Q
 function hexMix(a,b,t){const parse=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));const A=parse(a),B=parse(b);return '#'+A.map((x,i)=>Math.round(x*(1-t)+B[i]*t).toString(16).padStart(2,'0')).join('');}
 function stripeColor(){const main=state.join==='bridge'?colorFor('centerForehead'):colorFor('leftForehead');return nearestColor(hexMix(main,'#2b211c',.65));}
 function drawingMarkup(id,ops){let art='',defs='';for(let i=0;i<(ops||[]).length;i++){const o=ops[i];const pts=o.points;const d=pts.map((p,j)=>`${j?'L':'M'}${p[0]} ${p[1]}`).join(' ')+(o.tool==='shape'&&pts.length>=3?' Z':pts.length===1?' l.01 0':'');const color=colorData(o.color).hex;const stroke=`<path d="${d}" fill="${o.tool==='shape'&&pts.length>=3?color:'none'}" stroke="${color}" stroke-width="${o.tool==='shape'?0.5:o.width}" stroke-linecap="round" stroke-linejoin="round"/>`;if(o.tool==='erase'){const mid=id+'erase'+i;defs+=`<mask id="${mid}" maskUnits="userSpaceOnUse" x="0" y="0" width="140" height="130"><rect width="140" height="130" fill="white"/><path d="${d}" fill="none" stroke="black" stroke-width="${o.width}" stroke-linecap="round" stroke-linejoin="round"/></mask>`;art=`<g mask="url(#${mid})">${art}</g>`;}else art+=stroke;}return `<defs>${defs}</defs>${art}`;}
-function paintCat(id,x,{texture=false,headOnly=false}={}){
+// SVG coordinates are illustrative: CAT6 width 88.8 units / 10.34mm; V24 radius .628mm, spacing 1.284mm.
+// Three pearls are centered under the chin and independent of the pigment/drawing clip.
+function pearlMarkup2D(id){
+ const cx=71.5,cy=105.3,r=5.4,spacing=11.03,grad=id+'pearl2d';
+ return `<g data-pearl2d="" pointer-events="none" aria-hidden="true"><defs><radialGradient id="${grad}" cx="32%" cy="25%" r="75%"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".38" stop-color="#F8F5EC"/><stop offset=".75" stop-color="#DFD9CC"/><stop offset="1" stop-color="#BEB6A8"/></radialGradient></defs>${[-1,0,1].map(i=>`<circle cx="${(cx+i*spacing).toFixed(2)}" cy="${cy}" r="${r}" fill="url(#${grad})" stroke="#B8AFA1" stroke-width=".28"/>`).join('')}</g>`;
+}
+function updatePearlSwitches2D(){
+ for(const button of document.querySelectorAll('[data-pearl-toggle]')){
+  button.setAttribute('aria-checked',String(showPearls2D));button.textContent='珍珠：'+(showPearls2D?'開啟':'關閉');
+ }
+}
+function configurePearlSwitch2D(button){
+ button.dataset.pearlToggle='';button.setAttribute('role','switch');button.setAttribute('aria-label','顯示珍珠配件');button.setAttribute('aria-checked',String(showPearls2D));button.textContent='珍珠：'+(showPearls2D?'開啟':'關閉');
+}
+function togglePearls2D(){
+ if(!customer2DOnly||adminMode||drawPointer!==null)return;
+ showPearls2D=!showPearls2D;updatePearlSwitches2D();renderPreview();renderDrawArt();refresh42();
+}
+function paintCat(id,x,{texture=false,headOnly=false,pearls=false}={}){
  let forehead='';
  const g=gNow();
  const [left,right]=foreheadShapes(g,state.join);
@@ -695,6 +720,7 @@ function paintCat(id,x,{texture=false,headOnly=false}={}){
    <path data-cat-nose="" transform="translate(70.7 80) scale(2.16 1.9) translate(-70 -67)" d="M65.6 65.7 Q65.6 63.8 70 63.8 Q74.4 63.8 74.4 65.7 C74.4 67.9 71.1 70.7 70 70.7 C68.9 70.7 65.6 67.9 65.6 65.7Z" fill="url(#gold)" stroke="#ae803e" stroke-width=".48"/>
    <ellipse transform="translate(70.7 80) scale(2.16 1.9) translate(-70 -67)" cx="68.5" cy="65.3" rx="2.1" ry="1.2" fill="#fff0ba" opacity=".95"/>
   </g>
+  ${pearls?pearlMarkup2D(id):''}
  </g>`;
 }
 function renderPreview(){
@@ -708,7 +734,7 @@ function renderPreview(){
  <rect width="520" height="320" fill="url(#back)"/>
  <path d="M20 22 H92 M428 22 H500" stroke="#ddd7cb" stroke-width="1"/>
  <text x="260" y="25" fill="#a7aa9d" font-size="10" font-family="Georgia,serif" text-anchor="middle" letter-spacing="3">MILU BANBAN</text>
-  ${withState(pair.active==='left'?state:pair.left,()=>paintCat('catL',65))}${withState(pair.same?(pair.active==='left'?state:pair.left):(pair.active==='right'?state:pair.right),()=>paintCat('catR',265))}
+  ${withState(pair.active==='left'?state:pair.left,()=>paintCat('catL',65,{headOnly:customer2DOnly&&!adminMode,pearls:customer2DOnly&&!adminMode&&showPearls2D}))}${withState(pair.same?(pair.active==='left'?state:pair.left):(pair.active==='right'?state:pair.right),()=>paintCat('catR',265,{headOnly:customer2DOnly&&!adminMode,pearls:customer2DOnly&&!adminMode&&showPearls2D}))}
   <text x="165" y="246" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#76857a">左耳環</text><text x="365" y="246" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#76857a">右耳環</text>
  <text x="260" y="280" fill="#a4aa9f" font-family="Georgia,serif" text-anchor="middle" font-size="11" letter-spacing="2">YOUR LITTLE CAT · YOUR COLORS</text>
  <path d="M215 289 H305" stroke="#ddd7cb" stroke-width="1"/>`;
@@ -885,7 +911,7 @@ let drawPaletteSignature=null;
 function resetDrawHistory(){drawUndo=[];drawRedo=[];drawPending=null;drawPointer=null;}
 function pushDrawUndo(){drawUndo.push(clone(state));if(drawUndo.length>20)drawUndo.shift();drawRedo=[];}
 function drawDefs(){const d=$('earringSvg').querySelector('defs')?.outerHTML||'';return d;}
-function renderDrawArt(){if(adminMode)return;const st=drawPending?{...state,drawing:[...(state.drawing||[]),...ops42(drawPending,false)]}:state;const svg=$('drawSvg');svg.innerHTML=(drawDefs()+`<rect x="15" y="62" width="165" height="170" fill="#f1efe8"/>`+withState(st,()=>paintCat('drawCat',0,{headOnly:true}))).replace(/id="(gold|shadow|softMark|noseSoft|back)"/g,(_,k)=>`id="draw-${k}"`).replace(/url\(#(gold|shadow|softMark|noseSoft|back)\)/g,(_,k)=>`url(#draw-${k})`);}
+function renderDrawArt(){if(adminMode)return;const st=drawPending?{...state,drawing:[...(state.drawing||[]),...ops42(drawPending,false)]}:state;const svg=$('drawSvg');svg.innerHTML=(drawDefs()+`<rect x="15" y="62" width="165" height="170" fill="#f1efe8"/>`+withState(st,()=>paintCat('drawCat',0,{headOnly:true,pearls:customer2DOnly&&showPearls2D}))).replace(/id="(gold|shadow|softMark|noseSoft|back)"/g,(_,k)=>`id="draw-${k}"`).replace(/url\(#(gold|shadow|softMark|noseSoft|back)\)/g,(_,k)=>`url(#draw-${k})`);}
 function renderDraw(){if(adminMode)return;const a=availablePalette();if(!a.some(p=>p.id===drawColor))drawColor=a[0].id;active('drawTool','data-tool',drawTool);$('drawEarLabel').textContent=pair.same?'同步兩隻':pair.active==='left'?'左耳環':'右耳環';// Concept 1 only: palette identity is the ordered public id/name/hex list, not the selected brush.
  const host=$('drawPalette'),reuse=document.documentElement.classList.contains('cat-ui-concept1');
  const signature=reuse?JSON.stringify(a.map(p=>[p.id,p.name,p.hex])):null;
@@ -938,6 +964,8 @@ const move42=()=>{
 function svgCopy42(svg,prefix){return svg.outerHTML.replace(/id="([^"]+)"/g,(_,k)=>`id="${prefix}-${k}"`).replace(/url\(#([^)]+)\)/g,(_,k)=>`url(#${prefix}-${k})`);}
 function productArtwork(){
  const svg=$('earringSvg').cloneNode(true);
+ // Public 2D export matches the displayed design and avoids reintroducing legacy hardware.
+ if(customer2DOnly&&!adminMode)return svg;
  for(const side of ['L','R']){
   const cat=svg.querySelector('#cat'+side+'clip').parentElement.parentElement;
   CatMaterialV2.apply(cat,'product-'+side);
@@ -967,10 +995,10 @@ function previewEarState(ear){
 }
 function designArtwork(ear,compact=false){
  const svg=document.createElementNS($('earringSvg').namespaceURI,'svg');
- svg.setAttribute('viewBox',compact?'33 73 131 128':'29 67 136 139');
+ svg.setAttribute('viewBox',customer2DOnly?(compact?'33 73 131 136':'29 67 136 143'):(compact?'33 73 131 128':'29 67 136 139'));
  svg.setAttribute('role','img');
  svg.setAttribute('aria-label',ear==='L'?'左耳設計圖':'右耳設計圖');
- svg.innerHTML=drawDefs()+withState(previewEarState(ear),()=>paintCat('designCat',0,{headOnly:true}));
+ svg.innerHTML=drawDefs()+withState(previewEarState(ear),()=>paintCat('designCat',0,{headOnly:true,pearls:customer2DOnly&&showPearls2D}));
  return svg;
 }
 function previewArtwork55(ear){return withState(previewEarState(ear),()=>({svg:paintCat('face',0,{texture:true}),color:colAt(0)}))}
@@ -985,7 +1013,7 @@ function blankBaseArtwork55({color}){
 const previewChoice=new URLSearchParams(location.search).get('preview');
 const physicalPreview19=previewChoice==='physical-v19',studTrial24=previewChoice===null||previewChoice==='visual-v24',visualPreview23=previewChoice===null||previewChoice==='visual-v23'||studTrial24;
 let previewHardware24='clip'; // Session-only display preference; never serialized with designs/orders.
-async function loadProductPreviewEngine(){return visualPreview23?import('./cat-preview-3d-visual-v22.js?v=v24-04'):physicalPreview19?import('./cat-preview-3d-physical-v19.js?v=1'):import('./cat-preview-3d.js?v=nose-1')}
+async function loadProductPreviewEngine(){if(customer2DOnly)throw Error('Public 3D preview suspended');return visualPreview23?import('./cat-preview-3d-visual-v22.js?v=v24-04'):physicalPreview19?import('./cat-preview-3d-physical-v19.js?v=1'):import('./cat-preview-3d.js?v=nose-1')}
 function previewOptions23(headOnly){return {headOnly,background:'linen',pearls:!headOnly,enableStud:studTrial24&&!headOnly,hardware:previewHardware24}}
 function openProductPreview(initial){
  const dialog=$('v2Dialog');
@@ -1010,7 +1038,7 @@ function openProductPreview(initial){
   dialog.classList.add('c1-product-preview');
  }
  const angles=conceptPreview?$('c1ViewAngles'):null;
- const fromFinish=initial==='finish';let ear=fromFinish?'both':pair.active==='right'?'R':'L',mode=fromFinish?'3d':'design',linked=true,editorFull24=false;
+ const fromFinish=initial==='finish';let ear=customer2DOnly||fromFinish?'both':pair.active==='right'?'R':'L',mode=!customer2DOnly&&fromFinish?'3d':'design',linked=true,editorFull24=false;
  const isHead24=()=>mode==='base'||(!fromFinish&&!editorFull24);
  let preview=null,canvas=null,request=0;
  function clear3D(){request++;preview?.dispose();preview=canvas=null;reset.hidden=true}
@@ -1021,7 +1049,8 @@ function openProductPreview(initial){
  }
  function showUnavailable(){if(mode==='design'||!dialog.open)return;mode='design';show2D();updateSelection();status.textContent='目前無法開啟 3D，已切回設計圖。'}
  function updateSelection(){
-  for(const button of dialog.querySelectorAll('[data-v2-view]'))button.setAttribute('aria-pressed',String(button.dataset.v2View===mode));
+  for(const button of dialog.querySelectorAll('[data-v2-view]')){button.hidden=customer2DOnly;button.setAttribute('aria-pressed',String(button.dataset.v2View===mode));}
+  const pearlSwitch=$('v2Pearls');pearlSwitch.hidden=!customer2DOnly;if(customer2DOnly)configurePearlSwitch2D(pearlSwitch);
   const compareBase=mode==='base',paired=compareBase||ear==='both';
   for(const button of dialog.querySelectorAll('[data-v2-ear]')){
    button.hidden=compareBase;
@@ -1067,6 +1096,8 @@ function openProductPreview(initial){
  dialog.onclick=event=>{
   const button=event.target.closest('button'),view=button?.dataset.v2View,side=button?.dataset.v2Ear;
   const hardware=button?.dataset.v24Hardware;
+  if(customer2DOnly&&button?.id==='v2Pearls'){togglePearls2D();setArt();return;}
+  if(customer2DOnly&&view&&view!=='design')return;
   if(angles&&button?.dataset.c1Pose&&mode!=='design'&&preview&&!canvas?.hidden){
    const yaw={front:0,side:Math.PI/2,back:Math.PI}[button.dataset.c1Pose];
    if(Number.isFinite(yaw)){preview.setPose(yaw,0,button.dataset.c1Pose==='side'?.85:1);return;}
@@ -1091,7 +1122,7 @@ function openProductPreview(initial){
  dialog.showModal();setArt();
 }
 
-function previewDesign42(d,prefix){const oldP=designPalette,oldG=designGeom;try{designPalette=d.palette;designGeom=d.geometry;const defs=$('earringSvg').querySelector('defs').outerHTML.replace(/stdDeviation="[\d.]+"(?=\/><\/filter>\s*<filter id="noseSoft")/,'stdDeviation="'+d.geometry.softness+'"');const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 45 520 190');svg.innerHTML=defs+`<rect x="0" y="45" width="520" height="190" fill="#f2efe6"/>`+withState(d.left,()=>paintCat('galleryL',65))+withState(d.same?d.left:d.right,()=>paintCat('galleryR',265));return svgCopy42(svg,prefix);}finally{designPalette=oldP;designGeom=oldG;}}
+function previewDesign42(d,prefix){const oldP=designPalette,oldG=designGeom;try{designPalette=d.palette;designGeom=d.geometry;const defs=$('earringSvg').querySelector('defs').outerHTML.replace(/stdDeviation="[\d.]+"(?=\/><\/filter>\s*<filter id="noseSoft")/,'stdDeviation="'+d.geometry.softness+'"');const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 45 520 190');svg.innerHTML=defs+`<rect x="0" y="45" width="520" height="190" fill="#f2efe6"/>`+withState(d.left,()=>paintCat('galleryL',65,{headOnly:customer2DOnly,pearls:customer2DOnly&&showPearls2D}))+withState(d.same?d.left:d.right,()=>paintCat('galleryR',265,{headOnly:customer2DOnly,pearls:customer2DOnly&&showPearls2D}));return svgCopy42(svg,prefix);}finally{designPalette=oldP;designGeom=oldG;}}
 function refresh42(){if(adminMode)return;active('v42Mode','data-focus',pair.same?'same':pair.active);$('v42Hint').textContent=drawTool==='shape'?'畫一圈，放開就會填滿顏色。':drawTool==='erase'?'擦掉剛剛畫的花紋，不會擦掉底色。':'選個顏色，直接在貓咪上畫。';$('v42Status').textContent=(state.drawing||[]).length>=MAX_OPS?'花紋已達上限，可復原或清除後再畫。':'';for(const button of $('v42Mode').querySelectorAll('[data-ear-thumb]')){const ear=button.dataset.earThumb;button.firstElementChild.innerHTML=svgCopy42(designArtwork(ear,true),'earThumb'+ear);}if(screen42==='finish')$('v42FinalArt').innerHTML=finalDesignArtwork();}
 function show42(which){screen42=which;for(const [key,id] of Object.entries({editor:'v42Editor',finish:'v42Finish',gallery:'v42Gallery'}))$(id).hidden=which!==key;$('cat-color-photos').hidden=$('catPhotoLink').hidden=which!=='editor';if(which==='finish'){$('v42FinalArt').innerHTML=finalDesignArtwork();$('v42OrderPanel').hidden=true;}if(which==='gallery')renderGallery42();if(which==='editor')refresh42();window.scrollTo(0,0);}
 function replace42(st,all=false){if(all)resetDrawHistory();else pushDrawUndo();state=adaptState(st);if(all){pair.same=true;pair.active='left';pair.left=clone(state);pair.right=clone(state);}renderAll();}
@@ -1105,7 +1136,7 @@ function new42(){designPalette=null;designGeom=null;pair.same=true;pair.active='
 move42();const mobile42=matchMedia('(max-width:760px)');function placeTools42(){(mobile42.matches?$('v42MobileTools'):$('v42DesktopTools')).append($('v42ToolGroup'));}placeTools42();mobile42.addEventListener('change',placeTools42);v42Ready=true;
 btn42('v42Back',gallery42);
 btn42('v2PreviewDesktop',openProductPreview);
-btn42('v55Finish3D',()=>openProductPreview('finish'));
+btn42('v55Finish3D',()=>customer2DOnly?togglePearls2D():openProductPreview('finish'));
 btn42('v42FinishGallery',gallery42);btn42('v42GalleryBack',()=>show42(galleryReturn42));btn42('v42Import',()=>$('importDesign').click());
 $('v42GalleryGrid').addEventListener('click',async e=>{const o=e.target.closest('[data-open42]'),d=e.target.closest('[data-del42]');if(o){restoreDesign(savedDesigns[+o.dataset.open42]);show42('editor');}if(d&&await catUX.ask('刪除這份收藏？','作品將從這台裝置的收藏冊移除。','刪除',true,'保留作品')){const old=clone(savedDesigns);savedDesigns.splice(+d.dataset.del42,1);if(!storeSaved())savedDesigns=old;renderSaved();renderGallery42();}});
 $('v42Mode').addEventListener('click',e=>{const b=e.target.closest('[data-focus]');if(!b)return;const v=b.dataset.focus;if(v==='same'){if(!pair.same)$('pairMode').querySelector('[data-pair=same]').click();}else{if(pair.same)$('pairMode').querySelector('[data-pair=different]').click();selectEar(v);}});
@@ -1422,6 +1453,10 @@ function lab45(){
  const shareDialog=document.createElement('dialog');shareDialog.setAttribute('aria-label','作品分享卡');shareDialog.style.cssText='border:1px solid #e6e2d8;border-radius:20px;padding:18px;width:min(440px,calc(100% - 28px));max-height:90dvh;color:#303d36;background:#fffdfa;overflow:auto';
  shareDialog.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><strong>我的作品卡</strong><button type="button" id="cardClose" class="quiet-btn">關閉</button></div><label style="display:block;margin:10px 0">圖片尺寸 <select id="cardFormat"><option value="story">IG 限時動態 · 9:16</option><option value="feed">IG 貼文 · 4:5</option></select></label><label style="display:block;margin:10px 0">商品畫面 <select id="cardArtwork"><option value="design">設計圖</option><option value="3d">3D</option></select></label><p id="cardStatus" role="status" style="font-size:13px"></p><img id="cardPreview" alt="作品卡預覽" style="display:block;max-width:100%;max-height:52dvh;margin:0 auto 12px;border-radius:10px"><div class="v42-actionbar"><button type="button" class="action primary" id="cardDownload" disabled>下載 PNG</button><button type="button" class="action" id="cardShare" disabled>分享圖片</button></div>';
  document.body.append(shareDialog);
+ if(customer2DOnly){
+  const artSelect=$('cardArtwork');artSelect.querySelector('option[value="3d"]').remove();artSelect.value='design';artSelect.closest('label').style.display='none';
+  configurePearlSwitch2D($('v55Finish3D'));$('v42Finish').querySelector(':scope > p.v2-note').textContent='珍珠開關僅供外觀預覽，實際配件由工作室確認。';
+ }
  // Concept 1: rearrange existing controls, never introduce a purchase or a new storage format.
  function syncFinishCollection(){
   if(!conceptFinish||screen42!=='finish')return;
@@ -1443,12 +1478,12 @@ function lab45(){
   const nameLabel=finish.querySelector('label[for="v42Name"]');
   const mainActions=section('c1-finish-main-actions'),saveRow=save.parentElement;
   // Keep the existing node reference: mainActions is detached until finish.append(layout).
-  mainActions.append(previewRow,saveRow);previewButton.textContent='3D 預覽';previewButton.setAttribute('aria-label','查看雙耳 3D 預覽');
+  mainActions.append(previewRow,saveRow);if(!customer2DOnly){previewButton.textContent='3D 預覽';previewButton.setAttribute('aria-label','查看雙耳 3D 預覽');}
   info.append(nameLabel,name.parentElement,mainActions,savedStatus,caption,$('v42EditAgain').parentElement);
   orderArea.append(checkBox,order.parentElement,$('v42OrderPanel'),disclaimer);
   layout.append(showcase,info);finish.append(heading,layout,orderArea);
   finish.classList.add('c1-finish');save.textContent='收藏作品';newShare.textContent='分享／下載';
-  subtitle.textContent='設計完成圖・可查看 3D 商品質感';
+  subtitle.textContent=customer2DOnly?'珍珠開關僅供外觀預覽，實際配件由工作室確認。':'設計完成圖・可查看 3D 商品質感';
   caption.textContent='作品卡可下載為限時動態或貼文尺寸。';
   name.addEventListener('input',syncFinishCollection);save.addEventListener('cat-collection-result',e=>{syncFinishCollection();if(!e.detail)savedStatus.textContent='本次未能收藏｜請確認收藏容量或瀏覽器儲存空間，可下載設計檔備份。';});
   const count=document.createElement('p');count.id='c1GalleryCount';count.className='c1-gallery-count';gallery.querySelector('#v42GalleryGrid').before(count);
@@ -1473,7 +1508,7 @@ function lab45(){
  let cardBlob=null,cardURL='',cardName='',cardRevision=0;
  async function makeCard(format,artMode,revision){
   const title=$('v42Name').value.trim()||'我的貓咪';
-  if(!['design','3d'].includes(artMode))throw Error('Invalid artwork mode');
+  if(!['design','3d'].includes(artMode)||(customer2DOnly&&artMode!=='design'))throw Error('Invalid artwork mode');
   let url='';
   try{
    let img;
@@ -1598,7 +1633,7 @@ function mobileCanvas46(){
  viewTools.append(panBtn,zoomOutBtn,zoomText,zoomBtn,resetViewBtn);if(document.documentElement.classList.contains('cat-ui-concept1'))primaryDock.after(viewTools);else $('v42CanvasMount').before(viewTools);panBtn.setAttribute('aria-pressed','false');
  function paintView(v){viewNow=CatViewport.constrain(v,viewBase);svg.setAttribute('viewBox',viewNow.join(' '));const zoom=viewBase[2]/viewNow[2];zoomText.textContent=Math.round(zoom*100)+'%';zoomOutBtn.disabled=zoom<=1.001;zoomBtn.disabled=zoom>=2.999;resetViewBtn.disabled=zoom<=1.001}
  function resetGesture(){touches.clear();gesture=null;blocked=false;panMode=false;panBtn.setAttribute('aria-pressed','false');panBtn.textContent='移動';panBtn.setAttribute('aria-label','移動畫布')}
- function applyView(){resetGesture();viewBase=CatViewport.parseView(mobile?(focused?'33 70 131 133':'28 65 142 144'):originalView);paintView(viewBase)}
+ function applyView(){resetGesture();viewBase=CatViewport.parseView(mobile?(focused?(customer2DOnly?'33 75 131 133':'33 70 131 133'):'28 65 142 144'):originalView);paintView(viewBase)}
  function viewChange(ratio){if(!mobile||drawPointer!==null||touches.size)return;paintView(CatViewport.transform(viewNow,viewBase,[.5,.5],[.5,.5],ratio))}
  zoomBtn.onclick=()=>viewChange(1.25);zoomOutBtn.onclick=()=>viewChange(.8);resetViewBtn.onclick=()=>{if(drawPointer===null&&!touches.size)paintView(viewBase)};
  panBtn.onclick=()=>{if(drawPointer!==null||touches.size)return;panMode=!panMode;panBtn.setAttribute('aria-pressed',String(panMode));panBtn.textContent=panMode?'繪畫':'移動';panBtn.setAttribute('aria-label',panMode?'返回繪畫':'移動畫布')};

@@ -352,3 +352,8 @@ html.cat-ui-concept1 body.lab45{
 .cat-ui-concept1 body.lab45 #v43DraftRow[hidden],.cat-ui-concept1 body.lab45 #c1PreviousDraftInfo[hidden]{display:none!important}
 .cat-ui-concept1 body.lab45.lab46-focus .c1-draft-panel{display:none}
 .cat-ui-concept1 body.lab45 #v42Editor.lab46-sheet-open .c1-draft-panel{display:none}
+
+/* UIUX-13: 2D product mode, independent display-only pearl switch. */
+.cat-ui-concept1 body.lab45 [data-pearl-toggle]{min-height:44px;min-width:44px}
+.cat-ui-concept1 body.lab45 [data-pearl-toggle][aria-checked=true]{background:var(--c1-primary)!important;color:white!important;border-color:var(--c1-primary)!important}
+.cat-ui-concept1 body.lab45 [data-pearl-toggle][aria-checked=false]{background:var(--c1-panel);color:var(--c1-ink);border-color:var(--c1-line)}
