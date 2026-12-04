@@ -200,9 +200,10 @@ try{
       rows.push({name,clip:diff(base,clip),restored:diff(base,restored),stud:diff(base,stud)});
      }
     }finally{a?.dispose();b?.dispose()}
-    return {rear:mesh.rear,tip:mesh.tip,radius,minZ,maxZ,rows,spec};
+    let headMinX=Infinity,headMaxX=-Infinity;for(let i=0;i<head.position.length;i+=3){headMinX=Math.min(headMinX,head.position[i]);headMaxX=Math.max(headMaxX,head.position[i])}
+    return {rear:mesh.rear,tip:mesh.tip,radius,minZ,maxZ,rows,spec,presentation:mod.productPresentation,headCenterX:(headMinX+headMaxX)/2};
    });
-   assert.ok(Number.isFinite(result.rear));assert.ok(Math.abs(result.rear-result.tip-9)<1e-5);assert.ok(result.radius<=.40001);assert.ok(Math.abs(result.maxZ-result.rear-.15)<1e-5);assert.ok(Math.abs(result.minZ-result.tip)<1e-5);
+   assert.equal(result.spec.x,0);assert.equal(result.spec.y,1.6);assert.equal(result.presentation.offsetX,0);assert.equal(result.presentation.y,-4.57);assert.equal(result.presentation.z,2.6);assert.equal(result.presentation.radius,.628);assert.equal(result.presentation.spacing,1.284);assert.ok(Math.abs(result.headCenterX)<=.15,'CAT6 head center mismatch');assert.ok(Number.isFinite(result.rear));assert.ok(Math.abs(result.rear-result.tip-9)<1e-5);assert.ok(result.radius<=.40001);assert.ok(Math.abs(result.maxZ-result.rear-.15)<1e-5);assert.ok(Math.abs(result.minZ-result.tip)<1e-5);
    assert.ok(result.rows.every(r=>r.clip===0&&r.restored===0));assert.ok(result.rows.filter(r=>r.name!=='front').every(r=>r.stud>20));
    report.studGeometry=result;assert.deepEqual(x.errors,[]);
   }finally{await x.context.close()}
@@ -216,7 +217,7 @@ try{
     await p.goto(root+'hardware-calibration.html');await p.waitForFunction(()=>document.documentElement.dataset.calibrationReady==='true');
     const canvas=p.locator('#model'),capture=()=>canvas.evaluate(c=>c.toDataURL());
     await p.locator('[data-pose="side"]').click();await p.waitForTimeout(200);const baseline=await capture();
-    await p.locator('#suggest').click();await p.waitForFunction(()=>JSON.parse(document.getElementById('params').value).stud.y===.85);
+    await p.locator('#suggest').click();await p.waitForFunction(()=>JSON.parse(document.getElementById('params').value).stud.y===.5);
     await p.waitForTimeout(200);const adjusted=await capture();assert.notEqual(adjusted,baseline);
     await p.locator('#reference').click();await p.waitForTimeout(200);assert.equal(await capture(),baseline);
     await p.locator('#reference').click();await p.waitForTimeout(200);assert.equal(await capture(),adjusted);
@@ -225,9 +226,9 @@ try{
     await p.locator('details summary').click();await p.locator('#pearlZNumber').fill('2.45');await p.locator('#pearlZNumber').blur();
     await p.waitForFunction(()=>JSON.parse(document.getElementById('params').value).pearls.z===2.45&&document.documentElement.dataset.calibrationReady==='true');
     const dl=p.waitForEvent('download');await p.locator('#download').click();const file=await dl;assert.equal(file.suggestedFilename(),'cat-lab-placement.json');
-    const data=JSON.parse(await fs.readFile(await file.path(),'utf8'));assert.equal(data.stud.y,.85);assert.equal(data.pearls.y,-4.38);assert.equal(data.pearls.z,2.45);
+    const data=JSON.parse(await fs.readFile(await file.path(),'utf8'));assert.equal(data.stud.y,.5);assert.equal(data.pearls.y,-4.12);assert.equal(data.pearls.offsetX,.32);assert.equal(data.pearls.z,2.45);
     await p.locator('[data-hardware="clip"]').click();await p.locator('[data-pose="bottom"]').click();await p.waitForTimeout(200);await p.screenshot({path:dir+'/'+name+'-calibration-bottom.png',fullPage:true});
-    await p.locator('#resetParams').click();await p.waitForFunction(()=>JSON.parse(document.getElementById('params').value).pearls.y===-4.12);assert.deepEqual(errors,[]);
+    await p.locator('#resetParams').click();await p.waitForFunction(()=>JSON.parse(document.getElementById('params').value).pearls.y===-4.57&&JSON.parse(document.getElementById('params').value).pearls.offsetX===0&&JSON.parse(document.getElementById('params').value).stud.y===1.6);assert.deepEqual(errors,[]);
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    }finally{await ctx.close()}
   });

@@ -964,7 +964,7 @@ function blankBaseArtwork55({color}){
 const previewChoice=new URLSearchParams(location.search).get('preview');
 const physicalPreview19=previewChoice==='physical-v19',studTrial24=previewChoice===null||previewChoice==='visual-v24',visualPreview23=previewChoice===null||previewChoice==='visual-v23'||studTrial24;
 let previewHardware24='clip'; // Session-only display preference; never serialized with designs/orders.
-async function loadProductPreviewEngine(){return visualPreview23?import('./cat-preview-3d-visual-v22.js?v=v24-02'):physicalPreview19?import('./cat-preview-3d-physical-v19.js?v=1'):import('./cat-preview-3d.js?v=nose-1')}
+async function loadProductPreviewEngine(){return visualPreview23?import('./cat-preview-3d-visual-v22.js?v=v24-04'):physicalPreview19?import('./cat-preview-3d-physical-v19.js?v=1'):import('./cat-preview-3d.js?v=nose-1')}
 function previewOptions23(headOnly){return {headOnly,background:'linen',pearls:!headOnly,enableStud:studTrial24&&!headOnly,hardware:previewHardware24}}
 function openProductPreview(initial){
  const dialog=$('v2Dialog');

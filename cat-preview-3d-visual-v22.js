@@ -192,14 +192,13 @@ vec3 glazedEnamel(vec3 albedo,vec3 normal,vec3 ray){`)
   .replace('if(hardware||m>=1.){','if(qaMode==2){outColor=hardware?vec4(0.,0.,1.,1.):(m>=1.?vec4(1.,0.,0.,1.):(m<=0.?vec4(0.,1.,0.,1.):vec4(1.,0.,1.,1.)));return;}\n if(hardware||m>=1.){')
   .replace('vec3 rgb=glazedEnamel(srgb(paint),n,r);','vec3 rgb=qaMode==1?originalEnamel(srgb(paint),n,r):glazedEnamel(srgb(paint),n,r);');
 
-// User-selected original V1.7 pearl scale and fixed model depth. A small
-// +X offset moves the row toward the viewer's right in the frontal view.
-// This is a preview coordinate, not a measured physical attachment.
-export const productPresentation=Object.freeze({background:'#E7E2DB',radius:.628,spacing:1.284,offsetX:.32,y:-4.12,z:2.60});
+// V24-04: user-calibrated pearl height, centered row on CAT6 X=0.
+// Retain V1.7 scale, spacing and V23-04b depth; preview coordinates, not measured attachments.
+export const productPresentation=Object.freeze({background:'#E7E2DB',radius:.628,spacing:1.284,offsetX:0,y:-4.57,z:2.60});
 // V23-04b: bottom-view feedback places the row about one model mm rearward.
  // The old depth is only available for fixed-size QA comparison, never customer rendering.
 // V24 preview concept only: straight bare post, no clutch, no claim of alloy or measured size.
-export const studSpec=Object.freeze({x:0,y:.5,diameter:.8,length:9,embed:.15});
+export const studSpec=Object.freeze({x:0,y:1.6,diameter:.8,length:9,embed:.15});
 export const placementLimits=Object.freeze({studX:[-1.5,1.5],studY:[-.5,2.5],pearlX:[-1.5,1.5],pearlY:[-5.8,-3.5],pearlZ:[1.4,3.8]});
 export function defaultPlacement(){return {studX:studSpec.x,studY:studSpec.y,pearlX:productPresentation.offsetX,pearlY:productPresentation.y,pearlZ:productPresentation.z}}
 export function studGeometry(head,spec=studSpec){
