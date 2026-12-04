@@ -79,7 +79,9 @@ vec3 glazedEnamel(vec3 albedo,vec3 normal,vec3 ray){
  float fill=max(dot(normal,normalize(vec3(.9,-.1,.4))),0.);
  // Calibrate enamel to the editor swatch under neutral light. The larger
  // ambient term keeps the painted face close to the selected color.
- float diffuse=.92+.23*key+.12*fill;
+ // V23-02: modestly redistribute diffuse light toward the key for depth.
+ // D's coat panels, Fresnel, shoulder, tint and metal remain unchanged.
+ float diffuse=.88+.29*key+.12*fill;
  // Clear dielectric coat over the pigmented layer. Keep the colored body opaque.
  float grazing=pow(1.-clamp(normal.z,0.,1.),5.);
  float reflection=.04+.96*grazing;
@@ -169,6 +171,8 @@ function loadModel() {
 }
 
 // V23-01 QA-only shader variant: same GPU program for A and D, plus exact metal mask.
+// Preserve the user-approved D exactly as a QA reference; not a new release candidate.
+const referenceDShader=fragmentShader.replace('float diffuse=.88+.29*key+.12*fill;','float diffuse=.92+.23*key+.12*fill;');
 const diagnosticShader=fragmentShader
   .replace('uniform bool hardware;', 'uniform bool hardware;uniform int qaMode;')
   .replace('vec3 glazedEnamel(vec3 albedo,vec3 normal,vec3 ray){', `vec3 originalEnamel(vec3 albedo,vec3 normal,vec3 ray){
@@ -236,7 +240,7 @@ export function createPreview(canvas, onUnavailable, config={}) {
   const diagnostic=config.diagnostic===true;
   if(diagnostic&&!config.fixedSize){gl.getExtension('WEBGL_lose_context')?.loseContext();throw Error('Diagnostics require fixedSize')}
   let qaMode=0;
-  let program;try{program=linkProgram(gl,diagnostic?diagnosticShader:fragmentShader)}catch(error){gl.getExtension('WEBGL_lose_context')?.loseContext();throw error}
+  let program;try{program=linkProgram(gl,diagnostic?diagnosticShader:(config.referenceD===true?referenceDShader:fragmentShader))}catch(error){gl.getExtension('WEBGL_lose_context')?.loseContext();throw error}
   const handles = Object.fromEntries(['angle', 'aspect', 'zoom', 'base', 'hardware', 'artwork', 'qaMode']
     .map(name => [name, gl.getUniformLocation(program, name)]));
   const createTexture=()=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
