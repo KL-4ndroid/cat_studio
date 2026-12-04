@@ -1,0 +1,157 @@
+{
+  "version": 1,
+  "photos": [
+    {
+      "id": "01",
+      "file": "cat-01.png",
+      "sha256": "364cb5a01089c2a35e553ccb859f096c55e3777ce93accf363e2905e187d9752",
+      "bytes": 60445,
+      "width": 256,
+      "height": 280
+    },
+    {
+      "id": "02",
+      "file": "cat-02.png",
+      "sha256": "e6578cc6ac02d4598b89c8b6671ead86bf59f1c9291c238c6ae899c29e3b2fc6",
+      "bytes": 63190,
+      "width": 256,
+      "height": 280
+    },
+    {
+      "id": "03",
+      "file": "cat-03.png",
+      "sha256": "82c962ae3607797ac21c85cd34ac97829bfa27a7f8bf2e900a586604399d7f69",
+      "bytes": 57038,
+      "width": 256,
+      "height": 280
+    },
+    {
+      "id": "04",
+      "file": "cat-04.png",
+      "sha256": "954007a7ac452da819a53a2ade73ee75f57a3a130272fcf0a272306a4b41cf27",
+      "bytes": 58728,
+      "width": 256,
+      "height": 280
+    },
+    {
+      "id": "05",
+      "file": "cat-05.png",
+      "sha256": "ec3c45ca66e0f5bc9a36a253e3d1228ae142d8006601f8f1aca3ab4ca284ad48",
+      "bytes": 59138,
+      "width": 256,
+      "height": 280
+    },
+    {
+      "id": "06",
+      "file": "cat-06.png",
+      "sha256": "6dd9a0958c31f1e40b8d87a55236a27b11a5016245530f7d756a3b4c7349fc8a",
+      "bytes": 63128,
+      "width": 256,
+      "height": 280
+    },
+    {
+      "id": "07",
+      "file": "cat-07.png",
+      "sha256": "96d5e1267fb07d670eb6b710cab2f1a2058504f8dfeaa0de72bd18270c53a8a8",
+      "bytes": 56413,
+      "width": 256,
+      "height": 280
+    },
+    {
+      "id": "08",
+      "file": "cat-08.png",
+      "sha256": "adf45da573db84c68e5aa8176390730f68cba4562276377307270101e523a41f",
+      "bytes": 57368,
+      "width": 256,
+      "height": 280
+    },
+    {
+      "id": "09",
+      "file": "cat-09.png",
+      "sha256": "abaf30852e9fa002858548f7cf0fc05d71838445737169e8b03ff10f6eba026b",
+      "bytes": 57969,
+      "width": 256,
+      "height": 280
+    },
+    {
+      "id": "10",
+      "file": "cat-10.png",
+      "sha256": "0a0ca03559d904f65e083a70edf74123e4987f7f5d322c61a1dcf460ab157a37",
+      "bytes": 58646,
+      "width": 256,
+      "height": 280
+    },
+    {
+      "id": "11",
+      "file": "cat-11.png",
+      "sha256": "b86cc883f8680e58076329ca35dc7555f97fde32ba41174fba58484dbf94720a",
+      "bytes": 60855,
+      "width": 256,
+      "height": 280
+    },
+    {
+      "id": "12",
+      "file": "cat-12.png",
+      "sha256": "069fcc2ac995b0d2ba96173cf0be1111b4056dd5b46ad1a2cd027ff4ff8a88fb",
+      "bytes": 68441,
+      "width": 256,
+      "height": 280
+    },
+    {
+      "id": "13",
+      "file": "cat-13.png",
+      "sha256": "1ed82cdf1b6fee63707d23889363dff6d43e7288c3754036e581df1c0fffd07c",
+      "bytes": 59522,
+      "width": 256,
+      "height": 280
+    },
+    {
+      "id": "14",
+      "file": "cat-14.png",
+      "sha256": "c615e85555ab35cc0afe104c7b041cc022b6aab7d07d0ceaedddda6626f1b0de",
+      "bytes": 60718,
+      "width": 256,
+      "height": 280
+    },
+    {
+      "id": "15",
+      "file": "cat-15.png",
+      "sha256": "11e35c3517bd47e350261cdd62cc6c9e6d7c863ef945bbdb7d2ca636c5f21359",
+      "bytes": 59812,
+      "width": 256,
+      "height": 280
+    },
+    {
+      "id": "16",
+      "file": "cat-16.png",
+      "sha256": "874744ff412e2c2b94c0f841619f72f5e4652781ae6f963b7597d36ab3be9b15",
+      "bytes": 68332,
+      "width": 256,
+      "height": 280
+    },
+    {
+      "id": "17",
+      "file": "cat-17.png",
+      "sha256": "ff71002812bee7cd83b9f94eb6b66b2c054c2011d2b4ccf685f881298069afed",
+      "bytes": 70889,
+      "width": 256,
+      "height": 280
+    },
+    {
+      "id": "18",
+      "file": "cat-18.png",
+      "sha256": "e627c5bc921c2fc08808e87fd94ea2aea6f27bec941cfaeef7eb39bca035cfc4",
+      "bytes": 70864,
+      "width": 256,
+      "height": 280
+    },
+    {
+      "id": "19",
+      "file": "cat-19.png",
+      "sha256": "90804778c27beb356f09ffcf165b31006a26c035274876501e6c0cc37fdca8fa",
+      "bytes": 74995,
+      "width": 256,
+      "height": 280
+    }
+  ]
+}
