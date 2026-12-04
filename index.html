@@ -347,7 +347,7 @@ select.catux-enhanced{display:none!important}
 }
 </style>
 <script>if(new URLSearchParams(location.search).get('ui')==='concept1')document.documentElement.classList.add('cat-ui-concept1');</script>
-<link rel="stylesheet" href="./cat-ui-concept1.css?v=uiux05-1" media="not all" id="concept1Style">
+<link rel="stylesheet" href="./cat-ui-concept1.css?v=uiux05-2" media="not all" id="concept1Style">
 <script>if(document.documentElement.classList.contains('cat-ui-concept1'))document.getElementById('concept1Style').media='all';</script>
 </head>
 <body>
@@ -1082,7 +1082,7 @@ function random42(all=false){const choices=availablePalette();const shuffled=cho
 function ops42(op,smooth){let a=clone(op);if(smooth&&a.points.length>3){const p=a.points;a.points=p.map((pt,i)=>i===0||i===p.length-1?pt:pt.map((v,j)=>Math.round((v*.6+p[i-1][j]*.2+p[i+1][j]*.2)*10)/10));}return $('v42Sym').checked?[a,{...clone(a),points:a.points.map(([x,y])=>[140-x,y])}]:[a];}
 function gallery42(){galleryReturn42=screen42;show42('gallery');}
 function renderGallery42(){$('v43DraftRow').hidden=!previousDraft43;const el=$('v42GalleryGrid');el.innerHTML=savedDesigns.length?savedDesigns.map((d,i)=>`<div class="v42-gallery-card">${previewDesign42(d,'gallery42-'+i)}<b>${esc(d.title||d.left.name||'我的貓咪')}</b><div class="v42-quick"><button class="quiet-btn" data-open42="${i}">繼續畫</button><button class="quiet-btn danger" data-del42="${i}">刪除</button></div></div>`).join(''):'<div class="v42-gallery-empty">還沒有收藏的貓咪。<br>畫出第一隻，再把它收藏起來吧！</div>';}
-function save42(){const d=fullDesign();const i=savedDesigns.findIndex(x=>x.code===d.code);if(i<0&&savedDesigns.length>=30){toast('收藏冊已滿，請先刪除不需要的作品');return;}const old=clone(savedDesigns);if(i>=0)savedDesigns[i]=d;else savedDesigns.unshift(d);if(!storeSaved()){savedDesigns=old;return;}renderSaved();toast('已收藏你的貓咪');}
+function save42(){const d=fullDesign();const i=savedDesigns.findIndex(x=>x.code===d.code);if(i<0&&savedDesigns.length>=30){toast('收藏冊已滿，請先刪除不需要的作品');return false;}const old=clone(savedDesigns);if(i>=0)savedDesigns[i]=d;else savedDesigns.unshift(d);if(!storeSaved()){savedDesigns=old;return false;}renderSaved();toast('已收藏你的貓咪');return true;}
 function new42(){designPalette=null;designGeom=null;pair.same=true;pair.active='left';drawTool='brush';drawColor=mapAvailable('cream');$('v42Sym').checked=false;$('v42Name').value='';blank42(true);const base=colAt(0);drawColor=availablePalette().find(p=>p.id==='caramel'&&p.hex!==base)?.id||availablePalette().find(p=>p.hex!==base)?.id||state.cols[0];renderDraw();refresh42();}
 move42();const mobile42=matchMedia('(max-width:760px)');function placeTools42(){(mobile42.matches?$('v42MobileTools'):$('v42DesktopTools')).append($('v42ToolGroup'));}placeTools42();mobile42.addEventListener('change',placeTools42);v42Ready=true;
 btn42('v42Back',gallery42);
@@ -1093,7 +1093,7 @@ $('v42GalleryGrid').addEventListener('click',async e=>{const o=e.target.closest(
 $('v42Mode').addEventListener('click',e=>{const b=e.target.closest('[data-focus]');if(!b)return;const v=b.dataset.focus;if(v==='same'){if(!pair.same)$('pairMode').querySelector('[data-pair=same]').click();}else{if(pair.same)$('pairMode').querySelector('[data-pair=different]').click();selectEar(v);}});
 $('drawTool').addEventListener('click',refresh42);
 btn42('v42Base',()=>{pushDrawUndo();delete state.unpaintedBase;state.cols[0]=drawColor;if(state.mode===1)state.cols=[drawColor,drawColor,drawColor];renderAll();});btn42('v42Random',async()=>{if(state.drawing?.length&&!await catUX.ask('試試新的靈感？','目前的手繪會被新花色取代，可透過復原找回。','給我靈感',true,'繼續畫'))return;random42();});btn42('v42Blank',async()=>{if(await catUX.ask('重新開始畫？','會改成純色底，清除目前這隻貓咪的花紋。你可以使用復原找回上一個狀態。','重新開始',true,'繼續畫'))blank42();});
-for(const id of ['v42Done','v42DoneTop'])btn42(id,()=>show42('finish'));btn42('v42EditAgain',()=>show42('editor'));btn42('v42SaveQuick',save42);btn42('v42SaveFinal',save42);btn42('v42Order',()=>{$('v42OrderPanel').hidden=false;});btn42('v42OrderImage',()=>$('downloadBtn').click());btn42('v42OrderSpec',()=>$('exportDesign').click());
+for(const id of ['v42Done','v42DoneTop'])btn42(id,()=>show42('finish'));btn42('v42EditAgain',()=>show42('editor'));btn42('v42SaveQuick',save42);btn42('v42SaveFinal',()=>{const ok=save42();if(document.getElementById('c1CollectionStatus'))$('v42SaveFinal').dispatchEvent(new CustomEvent('cat-collection-result',{detail:ok}));});btn42('v42Order',()=>{$('v42OrderPanel').hidden=false;});btn42('v42OrderImage',()=>$('downloadBtn').click());btn42('v42OrderSpec',()=>$('exportDesign').click());
 
 // Preserve a recoverable draft before opening a fresh blank canvas.
 // Older drafts without their palette cannot be color-restored reliably; keep raw source separately.
@@ -1393,16 +1393,19 @@ function lab45(){
   const heading=section('c1-finish-heading'),layout=section('c1-finish-layout'),showcase=section('c1-finish-showcase'),info=section('c1-finish-info'),orderArea=section('c1-finish-order');
   const subtitle=finish.querySelector(':scope > p.v2-note'),disclaimer=finish.querySelector(':scope > p.small-hint');
   heading.append(finish.querySelector('.v42-kicker'),finish.querySelector('h2'));
-  showcase.append(art,$('v55Finish3D').parentElement,subtitle);
+  const previewRow=$('v55Finish3D').parentElement;
+  showcase.append(art,subtitle);
   const savedStatus=document.createElement('p');savedStatus.id='c1CollectionStatus';savedStatus.className='c1-collection-status';savedStatus.setAttribute('role','status');
   const nameLabel=finish.querySelector('label[for="v42Name"]');
-  info.append(nameLabel,name.parentElement,save.parentElement,savedStatus,caption,$('v42EditAgain').parentElement);
+  const mainActions=section('c1-finish-main-actions'),saveRow=save.parentElement;
+  mainActions.append(previewRow,saveRow);$('v55Finish3D').textContent='3D 預覽';$('v55Finish3D').setAttribute('aria-label','查看雙耳 3D 預覽');
+  info.append(nameLabel,name.parentElement,mainActions,savedStatus,caption,$('v42EditAgain').parentElement);
   orderArea.append(checkBox,order.parentElement,$('v42OrderPanel'),disclaimer);
   layout.append(showcase,info);finish.append(heading,layout,orderArea);
   finish.classList.add('c1-finish');save.textContent='收藏作品';newShare.textContent='分享／下載';
   subtitle.textContent='設計完成圖・可查看 3D 商品質感';
   caption.textContent='作品卡可下載為限時動態或貼文尺寸。';
-  name.addEventListener('input',syncFinishCollection);save.addEventListener('click',syncFinishCollection);
+  name.addEventListener('input',syncFinishCollection);save.addEventListener('cat-collection-result',e=>{syncFinishCollection();if(!e.detail)savedStatus.textContent='本次未能收藏｜請確認收藏容量或瀏覽器儲存空間，可下載設計檔備份。';});
   const count=document.createElement('p');count.id='c1GalleryCount';count.className='c1-gallery-count';gallery.querySelector('#v42GalleryGrid').before(count);
   gallery.classList.add('c1-gallery');
   const oldRenderGallery=renderGallery42;renderGallery42=function(){oldRenderGallery();count.textContent='此裝置收藏 '+savedDesigns.length+' / 30 份作品'};

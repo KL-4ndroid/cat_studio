@@ -166,22 +166,32 @@ try{
      const before=await payload(p);await p.locator('#v42DoneTop').click();await p.locator('#v42Name').fill('UIUX QA');await p.locator('#v42Name').blur();await p.evaluate(()=>window.scrollTo(0,0));obs.measurements.push(await measure(p,'finish',['#v55Finish3D','#v42Order','#v42SaveFinal','#v42Share','#v42EditAgain','#v42FinishGallery']));await shot(p,name+'-finish');
      const finish=obs.measurements.at(-1);
      assert.ok(finish.controls.every(c=>!c.small),'finish action target too small');
-     if(width>=390&&width<=430&&height>=844){assert.ok(finish.controls.filter(c=>['v42SaveFinal','v42Share'].includes(c.id)).every(c=>c.firstScreen),'save/share outside first screen');}
+     if(width<=430||(width>=600&&height<=500)){const primary=finish.controls.filter(c=>['v55Finish3D','v42SaveFinal','v42Share'].includes(c.id));assert.equal(primary.length,3);assert.ok(primary.every(c=>c.firstScreen&&!c.small),'preview/save/share outside first screen');assert.ok(await p.evaluate(()=>['v55Finish3D','v42SaveFinal','v42Share'].every(id=>{const e=document.getElementById(id),r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))})),'finish action obstructed');}
      assert.ok(await p.locator('#c1CollectionStatus').textContent().then(t=>t.includes('尚未收藏')));
      await p.locator('#v42SaveFinal').click();await p.waitForFunction(()=>document.getElementById('c1CollectionStatus').textContent==='已收藏於此裝置');
      if(width===390){
       await p.locator('#v42Name').fill('UIUX QA renamed');await p.waitForFunction(()=>document.getElementById('c1CollectionStatus').textContent.includes('名稱已修改'));
+      // Fail only the collection key in this isolated browser, not real storage.
+      await p.evaluate(()=>{const orig=Storage.prototype.setItem;window.__restoreCollectionQA=()=>{Storage.prototype.setItem=orig;delete window.__restoreCollectionQA};Storage.prototype.setItem=function(key,value){if(key==='mb-cat-v4-saved')throw new DOMException('QA quota','QuotaExceededError');return orig.call(this,key,value)}});
+      try{await p.locator('#v42SaveFinal').click();await p.waitForFunction(()=>document.getElementById('c1CollectionStatus').textContent.includes('本次未能收藏'));assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('mb-cat-v4-saved'))[0].title),'UIUX QA');}finally{await p.evaluate(()=>window.__restoreCollectionQA())}
       await p.locator('#v42SaveFinal').click();await p.waitForFunction(()=>document.getElementById('c1CollectionStatus').textContent==='已收藏於此裝置');
       await p.locator('#v42FinishGallery').click();assert.ok(await p.locator('#c1GalleryCount').textContent().then(t=>t.includes('1 / 30')));
       assert.equal(await p.locator('#v42GalleryGrid .v42-gallery-card').count(),1);assert.ok(await p.locator('#v42GalleryGrid').textContent().then(t=>t.includes('UIUX QA renamed')));await shot(p,name+'-gallery');
+      await p.locator('[data-del42="0"]').click();await p.locator('#catuxDialog .catux-action').filter({hasText:'保留作品'}).click();assert.equal(await p.locator('#v42GalleryGrid .v42-gallery-card').count(),1);
       await p.locator('#v42GalleryBack').click();assert.ok(await p.locator('#v42Finish').isVisible());assert.deepEqual(await payload(p),before);
      }await p.locator('#v42Share').click();await p.waitForFunction(()=>document.getElementById('cardPreview')?.naturalWidth===1080&&!document.getElementById('cardDownload').disabled,{},{timeout:30000});await shot(p,name+'-share');assert.ok(await p.locator('.c1-share-dialog').isVisible());
      if(width===390||width===1280){
       const download=async(format,artMode,height)=>{await chooseVisible(p,'cardFormat',format);await chooseVisible(p,'cardArtwork',artMode);await p.waitForFunction(h=>{const i=document.getElementById('cardPreview');return !document.getElementById('cardDownload').disabled&&i.complete&&i.naturalWidth===1080&&i.naturalHeight===h},height,{timeout:30000});const dl=p.waitForEvent('download');await p.locator('#cardDownload').click();const f=await dl;assert.ok(f.suggestedFilename().includes('_'+format+'_'+artMode));const bytes=await fs.readFile(await f.path());assert.equal(bytes.readUInt32BE(16),1080);assert.equal(bytes.readUInt32BE(20),height);await f.saveAs(dir+'/'+name+'-'+format+'-'+artMode+'.png');};
       await download('feed','design',1350);await download('story','3d',1920);
      }
+     if(width===390){
+      await p.evaluate(()=>{const orig=HTMLCanvasElement.prototype.toBlob;window.__restoreCardQA=()=>{HTMLCanvasElement.prototype.toBlob=orig;delete window.__restoreCardQA};HTMLCanvasElement.prototype.toBlob=function(cb,...args){if(this.width===1080){queueMicrotask(()=>cb(null));return}return orig.call(this,cb,...args)}});
+      try{await chooseVisible(p,'cardArtwork','design');await p.waitForFunction(()=>!document.getElementById('c1CardRetry').hidden);assert.ok(await p.locator('#cardDownload').isDisabled());assert.ok(await p.locator('#cardShare').isDisabled());}finally{await p.evaluate(()=>window.__restoreCardQA())}
+      await p.locator('#c1CardRetry').click();await p.waitForFunction(()=>document.getElementById('cardPreview')?.naturalWidth===1080&&!document.getElementById('cardDownload').disabled&&document.getElementById('c1CardRetry').hidden);
+     }
      await p.locator('#cardClose').click();
      await p.locator('#v42Order').click();assert.ok(await p.locator('#v42OrderPanel').isVisible());await p.locator('#v42EditAgain').click();assert.deepEqual(await payload(p),before);
+     if(width===390){const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('mb-cat-v4-saved'))[0]);await p.locator('#v42Back').click();await p.locator('#importDesign').setInputFiles({name:'uiux-collection.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(saved))});await p.waitForFunction(d=>window.__catQa.matches(d),saved);assert.ok(await p.locator('#v42Editor').isVisible());assert.equal(await p.locator('#v42Name').inputValue(),'UIUX QA renamed');}
     });
     await step('layout overflow and minimum preview targets',async()=>{for(const m of obs.measurements)assert.equal(m.overflowX,0,m.screen);const art=obs.measurements.find(m=>m.screen==='3d-stud');assert.ok(art.controls.every(c=>!c.small),'preview control below 44px');if(width<=760){assert.ok(await p.evaluate(()=>{const a=document.getElementById('v42MobileTools'),b=document.getElementById('lab53ViewTools');return !!(a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING)}));}});
     await step('isolated no real order',async()=>{assert.deepEqual(x.errors,[]);assert.ok(!x.requests.some(r=>r.method==='POST'&&r.url.includes('/api/studio')))});

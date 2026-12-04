@@ -1,8 +1,8 @@
 # CAT LAB｜UI/UX Refinement — 顧客端專項計畫
-Rev.10｜2026-12-04
+Rev.11｜2026-12-04
 基準 main：b30fbc872a1adbafdc802806af072aaf16168b07；最近功能基準 19123940cfd0f1af6f564e074ba5d4cbb79186dd（顧客端 14/14、視覺與舊版 CI 成功）。
 使用者決策：V25-01 與之後 V2.5–V2.9 暫緩，先完善前端使用者操作 UI/UX。此專項不改既有資料格式版本。
-狀態：使用者已正式選定 Concept 1（日系極簡）為未來 UI/UX 優化方向；不採 Concept 8 混合方案。UIUX-01 九尺寸核心流程 9/9 PASS（run 47296401563）；UIUX-02a 候選九尺寸 9/9 PASS（47301178025），既有兩套回歸 SUCCESS；UIUX-02b 九尺寸 9/9 PASS（47302123734），兩套既有回歸 SUCCESS，Vercel READY。UIUX-03a 九尺寸 9/9 PASS（47309449283），兩套既有回歸 SUCCESS、Vercel READY；UIUX-03b 九尺寸 9/9 PASS（47314664181），兩套既有回歸 SUCCESS；UIUX-04a 九尺寸 9/9 PASS（47319267020），兩套既有回歸 SUCCESS；UIUX-04b 九尺寸 9/9 PASS（47322140232），兩套既有回歸 SUCCESS；UIUX-05a 已提交完成頁、收藏狀態及分享布局，待候選驗收。正式預設介面維持不變。
+狀態：使用者已正式選定 Concept 1（日系極簡）為未來 UI/UX 優化方向；不採 Concept 8 混合方案。UIUX-01 九尺寸核心流程 9/9 PASS（run 47296401563）；UIUX-02a 候選九尺寸 9/9 PASS（47301178025），既有兩套回歸 SUCCESS；UIUX-02b 九尺寸 9/9 PASS（47302123734），兩套既有回歸 SUCCESS，Vercel READY。UIUX-03a 九尺寸 9/9 PASS（47309449283），兩套既有回歸 SUCCESS、Vercel READY；UIUX-03b 九尺寸 9/9 PASS（47314664181），兩套既有回歸 SUCCESS；UIUX-04a 九尺寸 9/9 PASS（47319267020），兩套既有回歸 SUCCESS；UIUX-04b 九尺寸 9/9 PASS（47322140232），兩套既有回歸 SUCCESS；UIUX-05a 九尺寸 9/9 PASS（47324108919），兩套既有回歸 SUCCESS；UIUX-05b 已提交短屏主動作整理、收藏失敗與作品卡重試驗收，待新 CI。正式預設介面維持不變。
 
 ## 目標與邊界
 - Mobile first；桌機與平板採對應工作區，不只是放大手機畫面。日系乾淨、低飽和、自然品牌語氣；畫布優先。
