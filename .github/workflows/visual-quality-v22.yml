@@ -11,6 +11,8 @@ on:
       - 'assets/cat6-preview.glb'
       - '.github/workflows/visual-quality-v22.yml'
       - '.github/workflows/uiux-06-release.yml'
+      # Final release checklist is an explicit full visual revalidation trigger.
+      - 'docs/UIUX_12_RELEASE_CHECKLIST.md'
   workflow_dispatch:
 permissions:
   contents: read
