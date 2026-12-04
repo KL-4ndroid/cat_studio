@@ -347,7 +347,7 @@ select.catux-enhanced{display:none!important}
 }
 </style>
 <script>if(new URLSearchParams(location.search).get('ui')==='concept1')document.documentElement.classList.add('cat-ui-concept1');</script>
-<link rel="stylesheet" href="./cat-ui-concept1.css?v=uiux08-1" media="not all" id="concept1Style">
+<link rel="stylesheet" href="./cat-ui-concept1.css?v=uiux09-1" media="not all" id="concept1Style">
 <script>if(document.documentElement.classList.contains('cat-ui-concept1'))document.getElementById('concept1Style').media='all';</script>
 </head>
 <body>
@@ -535,7 +535,7 @@ try{
 const $=(id)=>document.getElementById(id);
 const pairKey='mb-cat-v4-pair';
 let priorPairStored=false,priorPairRaw=null; try{priorPairRaw=localStorage.getItem(pairKey);priorPairStored=!!priorPairRaw;}catch(_){}
-let draftStorageBlocked=false;
+let draftStorageBlocked=false,draftWriteState='unknown';
 const priorDraftKey='mb-cat-v43-previous-draft';
 let pair={same:true,left:structuredClone(state),right:structuredClone(state),active:'left'};
 try{const q=JSON.parse(localStorage.getItem(pairKey));if(q&&validSave(q.left)&&validSave(q.right)&&typeof q.same==='boolean'&&['left','right'].includes(q.active)){pair=q;if(pair.same)pair.active='left';}}catch(_){}
@@ -543,7 +543,15 @@ state=structuredClone(pair[pair.active]);
 let designGeom=null,designPalette=null;
 try{if(pair.designGeom)designGeom=pair.designGeom;if(validPalette(pair.designPalette))designPalette=normalizedPalette(pair.designPalette);}catch(_){}
 delete pair.designGeom;delete pair.designPalette;
-function syncPair(){pair[pair.active]=structuredClone(state);if(pair.same){pair.right=structuredClone(pair.left);}if(draftStorageBlocked)return;try{localStorage.setItem(pairKey,JSON.stringify({...pair,designGeom:clone(designGeom||publishedGeom),designPalette:normalizedPalette(shownPalette()).map(p=>({...p,code:''})),draftTitle:document.getElementById('v42Name')?.value.trim().slice(0,40)||''}));}catch(_){}}
+function reportDraftWrite(next){
+ const previous=draftWriteState;draftWriteState=next;
+ const status=$('c1DraftStatus');if(!status||adminMode)return;
+ const meaningful=meaningfulPair43(),message=next==='saved'?(meaningful?'草稿已保存於此瀏覽器':'空白畫布｜開始畫後會自動保存草稿'):next==='blocked'?'舊草稿備份受保護，目前無法自動保存；請下載設計檔。':'目前草稿未能保存，請下載設計檔備份。';
+ if(status.textContent!==message)status.textContent=message;
+ status.dataset.state=next;
+ if(next!=='saved'&&next!==previous&&meaningful)toast('草稿未能保存，請下載設計檔備份');
+}
+function syncPair(){pair[pair.active]=structuredClone(state);if(pair.same){pair.right=structuredClone(pair.left);}if(draftStorageBlocked){reportDraftWrite('blocked');return;}try{localStorage.setItem(pairKey,JSON.stringify({...pair,designGeom:clone(designGeom||publishedGeom),designPalette:normalizedPalette(shownPalette()).map(p=>({...p,code:''})),draftTitle:document.getElementById('v42Name')?.value.trim().slice(0,40)||''}));}catch(_){reportDraftWrite('failed');return;}reportDraftWrite('saved');}
 function selectEar(ear){syncPair();resetDrawHistory();pair.active=ear;state=structuredClone(pair[ear]);renderAll();}
 function withState(st,fn){const old=state;state=st;try{return fn();}finally{state=old;}}
 function shownPalette(){return adminMode?palette:(designPalette||palette);}
@@ -1117,7 +1125,13 @@ if(priorPairStored){
   }
  }
 }
-btn42('v43RestoreDraft',()=>{if(previousDraft43){restoreDesign(previousDraft43);show42('editor');}});
+btn42('v43RestoreDraft',async()=>{
+ const draft=previousDraft43;if(!draft)return;
+ if(document.documentElement.classList.contains('cat-ui-concept1')&&meaningfulPair43()&&(getDesignCode()!==draft.code||$('v42Name').value.trim()!==(draft.title||''))){
+  if(!await catUX.ask('恢復上次的創作？','目前畫布的作品會被上次草稿取代。若想保留目前作品，請先返回畫布收藏或下載設計檔。','恢復上次草稿',true,'保留目前作品'))return;
+ }
+ restoreDesign(draft);show42('editor');
+});
 if(rawDraft43){const b=document.createElement('button');b.type='button';b.className='quiet-btn';b.textContent='下載舊草稿原始備份（色票待確認）';b.onclick=()=>downloadBlob(new Blob([rawDraft43],{type:'application/json'}),'CAT-LAB-raw-draft-recovery.json');$('v43DraftRow').after(b);}
 renderSaved();setDirty(JSON.stringify(draftGeom)!==JSON.stringify(publishedGeom));
 if(keepCurrent43){renderAll();toast('草稿備份未成功，已保留目前作品，請先匯出 JSON。');}else{new42();if(draftStorageBlocked)toast('舊草稿仍保留於本機；儲存空間不足，請下載原始備份。');}
@@ -1429,7 +1443,16 @@ function lab45(){
   name.addEventListener('input',syncFinishCollection);save.addEventListener('cat-collection-result',e=>{syncFinishCollection();if(!e.detail)savedStatus.textContent='本次未能收藏｜請確認收藏容量或瀏覽器儲存空間，可下載設計檔備份。';});
   const count=document.createElement('p');count.id='c1GalleryCount';count.className='c1-gallery-count';gallery.querySelector('#v42GalleryGrid').before(count);
   gallery.classList.add('c1-gallery');
-  const oldRenderGallery=renderGallery42;renderGallery42=function(){oldRenderGallery();count.textContent='此裝置收藏 '+savedDesigns.length+' / 30 份作品'};
+  const draftRow=$('v43DraftRow'),draftInfo=document.createElement('p');draftInfo.id='c1PreviousDraftInfo';draftInfo.className='c1-draft-info';
+  const draftBackup=document.createElement('button');draftBackup.id='c1PreviousDraftBackup';draftBackup.type='button';draftBackup.className='quiet-btn';draftBackup.textContent='下載上次草稿';
+  draftBackup.addEventListener('click',()=>{if(previousDraft43&&validDesign(previousDraft43))downloadBlob(new Blob([JSON.stringify(previousDraft43)],{type:'application/json'}),'CAT-LAB-previous-draft.json')});
+  draftRow.before(draftInfo);draftRow.append(draftBackup);
+  const draftPanel=section('c1-draft-panel'),draftStatus=document.createElement('p'),draftExport=document.createElement('button');
+  draftStatus.id='c1DraftStatus';draftStatus.setAttribute('role','status');draftStatus.setAttribute('aria-live','polite');
+  draftExport.id='c1DraftExport';draftExport.type='button';draftExport.className='quiet-btn';draftExport.textContent='下載設計檔';draftExport.addEventListener('click',()=>$('exportDesign').click());
+  draftPanel.append(draftStatus,draftExport);$('v42Editor').append(draftPanel);
+  reportDraftWrite(draftStorageBlocked?'blocked':draftWriteState);
+  const oldRenderGallery=renderGallery42;renderGallery42=function(){oldRenderGallery();count.textContent='此裝置收藏 '+savedDesigns.length+' / 30 份作品';draftInfo.hidden=!previousDraft43;draftInfo.textContent=previousDraft43?'上次未收藏的創作｜'+(previousDraft43.title||'未命名作品')+'（與收藏作品分開保存）':'';};
   shareDialog.classList.add('c1-share-dialog');
   const shareControls=section('c1-share-controls'),sharePreview=section('c1-share-preview'),shareLayout=section('c1-share-layout');
   const cardLabels=[...shareDialog.querySelectorAll(':scope > label')],cardActions=$('cardDownload').parentElement;

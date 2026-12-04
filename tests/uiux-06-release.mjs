@@ -107,6 +107,37 @@ try{
    }finally{await x.context.close()}
   });
  }
+ for(const mobile of [true,false]){
+  const device=mobile?'mobile':'desktop';
+  await run(device+' unsaved draft reload, backup, recovery and storage failure',async()=>{
+   assert.ok(old);const previous=structuredClone(old);previous.title='Unsaved recovery QA';
+   const x=await setup(mobile,true,{old:previous}),p=x.page;
+   try{
+    const original=await readPayload(p);
+    assert.equal(await p.locator('#c1DraftStatus').getAttribute('data-state'),'saved');
+    assert.ok(await p.locator('#c1DraftStatus').textContent().then(t=>t.includes('草稿已保存')));
+    await p.reload({waitUntil:'domcontentloaded'});await settle(p);
+    const blank=await readPayload(p);assert.equal(blank.left.unpaintedBase,true);assert.equal(blank.left.drawing.length,0);
+    await p.locator('#v42Back').click();assert.ok(await p.locator('#c1PreviousDraftInfo').textContent().then(t=>t.includes(previous.title)));
+    const download=p.waitForEvent('download');await p.locator('#c1PreviousDraftBackup').click();const file=await download;const saved=JSON.parse(await fs.readFile(await file.path(),'utf8'));assert.equal(saved.title,previous.title);assert.deepEqual(saved.left,original.left);assert.deepEqual(saved.right,original.right);assert.deepEqual(saved.palette,original.palette);
+    await p.locator('#v43RestoreDraft').click();await p.waitForFunction(d=>window.__catQa.matches(d),previous);assert.deepEqual(await readPayload(p),original);assert.equal(await p.locator('#v42Name').inputValue(),previous.title);
+    const prior=await p.evaluate(()=>localStorage.getItem('mb-cat-v4-pair'));
+    await p.evaluate(()=>{const orig=Storage.prototype.setItem;window.__restoreDraftQA=()=>{Storage.prototype.setItem=orig;delete window.__restoreDraftQA};Storage.prototype.setItem=function(k,v){if(k==='mb-cat-v4-pair')throw new DOMException('QA quota','QuotaExceededError');return orig.call(this,k,v)}});
+    await p.locator('#v42DoneTop').click();
+    try{
+     await p.locator('#v42Name').fill('Unsaved rename QA');assert.equal(await p.locator('#c1DraftStatus').getAttribute('data-state'),'failed');
+     assert.equal(await p.evaluate(()=>localStorage.getItem('mb-cat-v4-pair')),prior);
+     await p.locator('#v42EditAgain').click();const dl=p.waitForEvent('download');await p.locator('#c1DraftExport').click();const out=await dl;assert.equal(JSON.parse(await fs.readFile(await out.path(),'utf8')).title,'Unsaved rename QA');
+    }finally{await p.evaluate(()=>window.__restoreDraftQA())}
+    await p.locator('#v42DoneTop').click();await p.locator('#v42Name').fill('Recovered write QA');assert.equal(await p.locator('#c1DraftStatus').getAttribute('data-state'),'saved');
+    assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('mb-cat-v4-pair')).draftTitle),'Recovered write QA');
+    await p.locator('#v42EditAgain').click();await p.locator('#v42Back').click();await p.locator('#v43RestoreDraft').click();
+    await p.locator('#catuxDialog .catux-action').filter({hasText:'保留目前作品'}).click();
+    assert.ok(await p.locator('#v42Gallery').isVisible());await p.locator('#v42GalleryBack').click();assert.equal(await p.locator('#v42Name').inputValue(),'Recovered write QA');assert.deepEqual(await readPayload(p),original);
+    await p.screenshot({path:dir+'/'+device+'-draft-recovered.png'});isolated(x);
+   }finally{await x.context.close()}
+  });
+ }
  await run('Concept 1 design token contrast and keyboard focus',async()=>{
   const x=await setup(false,true),p=x.page;
   try{
@@ -125,5 +156,5 @@ try{
 }finally{
  report.passed=report.results.filter(r=>r.status==='pass').length;report.failed=report.results.length-report.passed;
  await fs.writeFile(dir+'/report.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report));await browser.close();
- if(report.failed||report.results.length!==8)process.exitCode=1;
+ if(report.failed||report.results.length!==10)process.exitCode=1;
 }
