@@ -36,7 +36,7 @@ async function setup(mobile,mode,{failCandidate=false,old=null,cloud=null}={}){
  await page.route(/^http:\/\/127\.0\.0\.1:8765\/(?:\?.*)?$/,r=>r.fulfill({status:200,contentType:'text/html; charset=utf-8',body:instrumented}));
  await page.route('**/api/studio?**',r=>{const u=new URL(r.request().url());return cloud&&u.searchParams.get('action')==='palette'&&r.request().method()==='GET'?r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(cloud)}):r.fulfill({status:503,contentType:'application/json',body:'{"error":"isolated QA; no real backend"}'})});
  if(failCandidate)await page.route('**/cat-preview-3d-visual-v22.js*',r=>r.abort());
- await page.goto(root+(mode?'':'?preview=legacy'),{waitUntil:'domcontentloaded'});
+ await page.goto(root+(mode==='stud'?'?preview=visual-v24':mode?'':'?preview=legacy'),{waitUntil:'domcontentloaded'});
  try{await page.waitForFunction(()=>!!window.__catQa&&!document.getElementById('v42Editor').inert&&!!document.getElementById('cloud50Status'));}catch(e){await page.screenshot({path:dir+'/boot-failure.png',fullPage:true}).catch(()=>{});await context.close();throw Error(String(e)+'; page errors: '+errors.join('; '));}
  if(old){await page.locator('#importDesign').setInputFiles({name:'previous-v4.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(old))});await page.waitForFunction(d=>window.__catQa.matches(d),old);}
  return {context,page,errors,requests};
@@ -138,8 +138,67 @@ try{
    report.performance??={};report.performance[device]=performanceRows;
   });
  }
+ for(const mobile of [false,true]){
+  const device=mobile?'mobile-emulated':'desktop';
+  await run(device+' V24 hardware switching, side view and stud export',async()=>{
+   const x=await setup(mobile,'stud',{old}),p=x.page;
+   try{
+    const before=await snapshot(p);
+    await p.locator('#v42DoneTop').click();await p.locator('#v55Finish3D').click();await waitCanvas(p,'visual-v23',false);
+    const canvas=p.locator('#v2DialogArt canvas');
+    await p.locator('#v24Side').click();
+    await p.waitForFunction(()=>window.__gpuQa.record(document.querySelector('#v2DialogArt canvas'))?.draws>=10);
+    await p.screenshot({path:dir+'/'+device+'-clip-side.png',fullPage:true});
+    const draws=await canvas.evaluate(c=>window.__gpuQa.record(c).draws);
+    await p.locator('[data-v24-hardware="stud"]').click();
+    await p.waitForFunction(n=>{const c=document.querySelector('#v2DialogArt canvas');return c?.dataset.previewHardware==='stud'&&window.__gpuQa.record(c)?.draws>n},draws);
+    await p.screenshot({path:dir+'/'+device+'-stud-side.png',fullPage:true});
+    await p.locator('#v2ResetOrbit').click();await p.waitForTimeout(250);
+    await p.screenshot({path:dir+'/'+device+'-stud-front.png',fullPage:true});
+    await p.locator('[data-v24-hardware="clip"]').click();
+    assert.equal(await canvas.getAttribute('data-preview-hardware'),'clip');
+    await p.locator('[data-v24-hardware="stud"]').click();
+    await close(p);assert.equal(await snapshot(p),before);
+    await p.locator('#v42Share').click();await chooseVisible(p,'cardArtwork','3d');
+    await p.waitForFunction(()=>{const i=document.querySelector('#cardPreview');return !document.querySelector('#cardDownload').disabled&&i.complete&&i.naturalWidth===1080&&i.naturalHeight===1920});
+    const dl=p.waitForEvent('download');await p.locator('#cardDownload').click();const png=await dl;assert.ok(png.suggestedFilename().endsWith('_3d_stud.png'));await png.saveAs(dir+'/'+device+'-stud-story.png');
+    await p.locator('#cardClose').click();assert.equal(await snapshot(p),before);
+    await p.locator('#v42EditAgain').click();
+    await p.locator(mobile?'#lab46Preview':'#v2PreviewDesktop').click();await p.locator('#v2Dialog [data-v2-view="3d"]').click();await waitCanvas(p,'visual-v23',true);assert.ok(!await p.locator('#v24Hardware').isVisible());await close(p);
+    assert.deepEqual(x.errors,[]);assert.ok(!x.requests.some(r=>r.method==='POST'&&r.url.includes('/api/studio')));
+   }finally{await x.context.close()}
+  });
+ }
+ await run('V24 actual CAT6 rear anchor, no backing and exact clip rollback',async()=>{
+  const x=await setup(false,'stud',{old});
+  try{
+   const result=await x.page.evaluate(async()=>{
+    const mod=await import('/cat-preview-3d-visual-v22.js');
+    const bytes=await (await fetch('/assets/cat6-preview.glb')).arrayBuffer(),h=new DataView(bytes),n=h.getUint32(12,true),j=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,20,n))),start=28+n;
+    const read=(i,T,w)=>{const a=j.accessors[i],b=j.bufferViews[a.bufferView];return new T(bytes,start+(b.byteOffset||0)+(a.byteOffset||0),a.count*w)};
+    const pr=j.meshes[0].primitives[0],head={position:read(pr.attributes.POSITION,Float32Array,3).map(x=>x*1000),indices:read(pr.indices,Uint16Array,1)};
+    const mesh=mod.studGeometry(head),spec=mod.studSpec;let radius=0,minZ=Infinity,maxZ=-Infinity;
+    for(let i=0;i<mesh.position.length;i+=3){radius=Math.max(radius,Math.hypot(mesh.position[i]-spec.x,mesh.position[i+1]-spec.y));minZ=Math.min(minZ,mesh.position[i+2]);maxZ=Math.max(maxZ,mesh.position[i+2])}
+    const make=opts=>mod.createPreview(document.createElement('canvas'),()=>{},{fixedSize:[320,320],background:'linen',pearls:true,...opts});
+    let a,b;const rows=[];
+    try{a=make({});b=make({enableStud:true});const svg='<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><rect width="512" height="512" fill="#E9D9C8"/></svg>';await a.setArtwork(svg,'#E9D9C8');await b.setArtwork(svg,'#E9D9C8');
+     const px=r=>r.capture().getContext('2d').getImageData(0,0,320,320).data;
+     const diff=(a,b)=>{let n=0;for(let i=0;i<a.length;i+=4)if(a[i]!==b[i]||a[i+1]!==b[i+1]||a[i+2]!==b[i+2])n++;return n};
+     for(const [name,yaw,pitch,zoom] of [['front',0,0,1],['side',Math.PI/2,0,.65],['back',Math.PI,0,1],['bottom',0,-Math.PI/2,.65]]){
+      a.setPose(yaw,pitch,zoom);b.setPose(yaw,pitch,zoom);b.setHardware('clip');const base=px(a),clip=px(b);
+      b.setHardware('stud');const stud=px(b);b.setHardware('clip');const restored=px(b);
+      rows.push({name,clip:diff(base,clip),restored:diff(base,restored),stud:diff(base,stud)});
+     }
+    }finally{a?.dispose();b?.dispose()}
+    return {rear:mesh.rear,tip:mesh.tip,radius,minZ,maxZ,rows,spec};
+   });
+   assert.ok(Number.isFinite(result.rear));assert.ok(Math.abs(result.rear-result.tip-9)<1e-5);assert.ok(result.radius<=.40001);assert.ok(Math.abs(result.maxZ-result.rear-.15)<1e-5);assert.ok(Math.abs(result.minZ-result.tip)<1e-5);
+   assert.ok(result.rows.every(r=>r.clip===0&&r.restored===0));assert.ok(result.rows.filter(r=>r.name!=='front').every(r=>r.stud>20));
+   report.studGeometry=result;assert.deepEqual(x.errors,[]);
+  }finally{await x.context.close()}
+ });
 }finally{
  report.passed=report.results.filter(r=>r.status==='pass').length;report.failed=report.results.length-report.passed;
  await fs.writeFile(dir+'/customer-qa.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report));await browser.close();
 }
-if(report.results.length!==8||report.failed)process.exitCode=1;
+if(report.results.length!==11||report.failed)process.exitCode=1;
