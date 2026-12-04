@@ -33,8 +33,8 @@ export function validRows(rows,base,palette){return Array.isArray(rows)&&rows.le
 export function validPoints(points){return Array.isArray(points)&&points.length>=1&&points.length<=8192&&points.every(p=>Array.isArray(p)&&p.length===2&&p.every(v=>Number.isFinite(v)&&v>=-100&&v<=240))}
 export function transformPoints(points,{dx=0,dy=0,sx=1,sy=1,angle=0}={}){
  if(!validPoints(points)||![dx,dy,sx,sy,angle].every(Number.isFinite)||sx<=0||sy<=0)throw Error('invalid transform');
- const x=points.map(p=>p[0]),y=points.map(p=>p[1]),cx=(Math.min(...x)+Math.max(...x))/2,cy=(Math.min(...y)+Math.max(...y))/2,r=angle*Math.PI/180,c=Math.cos(r),s=Math.sin(r),round=n=>Math.round(n*10)/10;
+ const x=points.map(p=>p[0]),y=points.map(p=>p[1]),cx=(Math.min(...x)+Math.max(...x))/2,cy=(Math.min(...y)+Math.max(...y))/2,r=angle*Math.PI/180,c=Math.cos(r),s=Math.sin(r),round=n=>Math.round(n*10)/10||0;
  const out=points.map(([a,b])=>{const u=(a-cx)*sx,v=(b-cy)*sy;return [round(cx+u*c-v*s+dx),round(cy+u*s+v*c+dy)]});
  if(!validPoints(out))throw Error('花紋超出可保存範圍');return out;
 }
-export function setPoint(points,index,x,y){if(!validPoints(points)||!Number.isInteger(index)||index<0||index>=points.length||![x,y].every(Number.isFinite))throw Error('invalid control point');const out=structuredClone(points);out[index]=[Math.round(x*10)/10,Math.round(y*10)/10];if(!validPoints(out))throw Error('控制點超出可保存範圍');return out}
+export function setPoint(points,index,x,y){if(!validPoints(points)||!Number.isInteger(index)||index<0||index>=points.length||![x,y].every(Number.isFinite))throw Error('invalid control point');const out=structuredClone(points);out[index]=[Math.round(x*10)/10||0,Math.round(y*10)/10||0];if(!validPoints(out))throw Error('控制點超出可保存範圍');return out}
