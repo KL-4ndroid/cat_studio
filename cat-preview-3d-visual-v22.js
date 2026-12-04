@@ -195,9 +195,11 @@ vec3 glazedEnamel(vec3 albedo,vec3 normal,vec3 ray){`)
 // User-selected original V1.7 pearl scale and fixed model depth. A small
 // +X offset moves the row toward the viewer's right in the frontal view.
 // This is a preview coordinate, not a measured physical attachment.
-export const productPresentation=Object.freeze({background:'#E7E2DB',radius:.628,spacing:1.284,offsetX:.32,y:-4.12,z:3.60});
-function pearlMeshes(){
- const {radius:r,spacing,offsetX,y:cy,z:cz}=productPresentation;
+export const productPresentation=Object.freeze({background:'#E7E2DB',radius:.628,spacing:1.284,offsetX:.32,y:-4.12,z:2.60});
+// V23-04b: bottom-view feedback places the row about one model mm rearward.
+ // The old depth is only available for fixed-size QA comparison, never customer rendering.
+function pearlMeshes(previousDepth=false){
+ const {radius:r,spacing,offsetX,y:cy,z}=productPresentation,cz=previousDepth?3.60:z;
  return [-spacing,0,spacing].map(offset=>{
   const cx=offset+offsetX,position=[],normal=[],uv=[],indices=[],rings=24,slices=32;
   for(let j=0;j<=rings;j++){const theta=Math.PI*j/rings;for(let i=0;i<=slices;i++){const phi=2*Math.PI*i/slices,x=Math.sin(theta)*Math.cos(phi),y=Math.cos(theta),z=Math.sin(theta)*Math.sin(phi);position.push(cx+r*x,cy+r*y,cz+r*z);normal.push(x,y,z);uv.push(i/slices,j/rings)}}
@@ -336,7 +338,7 @@ export function createPreview(canvas, onUnavailable, config={}) {
     const [parts, images] = await Promise.all([loadModel(), Promise.all(artworks.map(a=>decodeArtwork(a.svg)))]);
     if (disposed || revision !== artworkRevision) return;
     if (!meshes.length) {
-      meshes = (product?[...parts,...pearlMeshes()]:parts).map(({position, normal, uv, indices}) => {
+      meshes = (product?[...parts,...pearlMeshes(config.fixedSize&&config.previousPearlDepth===true)]:parts).map(({position, normal, uv, indices}) => {
         const vao = gl.createVertexArray();
         gl.bindVertexArray(vao);
         for (const [location, array, width] of [[0, position, 3], [1, normal, 3], [2, uv, 2]]) {
