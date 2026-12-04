@@ -312,6 +312,15 @@ select.catux-enhanced{display:none!important}
 #v2Dialog .v2-options button[aria-pressed=true]{background:#303d36;border-color:#303d36;color:#fff}
 #v2Dialog .v2-art{display:grid;place-items:center;background:#f3efe5;border-radius:16px;overflow:hidden}
 #v2Dialog .v2-art :is(svg,canvas){display:block;width:100%;height:min(43vh,280px);height:min(43dvh,280px)}
+/* Public 2D preview fits the actual artwork aspect ratio, independently of the 3D canvas size. */
+#v2Dialog.public-2d-preview .v2-art{padding:6px;box-sizing:border-box}
+#v2Dialog.public-2d-preview .v55-design-pair{width:100%;max-width:540px;min-height:0;gap:6px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#v2Dialog.public-2d-preview .v55-design-pair>div{min-width:0}
+#v2Dialog.public-2d-preview .v2-art svg{display:block;width:min(100%,280px);height:auto!important;max-height:clamp(112px,36dvh,275px)!important;margin:0 auto}
+#v2Dialog.public-2d-preview .v55-design-pair svg{width:100%}
+#v2Dialog.public-2d-preview .v2-options[aria-label="預覽模式"]{display:flex!important;justify-content:flex-end;margin:5px 0}
+#v2Dialog.public-2d-preview #v2Pearls{flex:0 0 auto;min-width:112px;min-height:44px}
+#v2Dialog.public-2d-preview #v55Size{margin:5px 0;font-size:11px;line-height:1.45}
 #v2Dialog .v2-art canvas{touch-action:none;cursor:grab}
 #v2Dialog .v2-art canvas:active{cursor:grabbing}
 #v2Dialog .v2-art canvas[hidden],#v2Dialog #v2ResetOrbit[hidden]{display:none}
@@ -350,7 +359,7 @@ select.catux-enhanced{display:none!important}
 }
 </style>
 <script>if(new URLSearchParams(location.search).get('ui')==='concept1')document.documentElement.classList.add('cat-ui-concept1');</script>
-<link rel="stylesheet" href="./cat-ui-concept1.css?v=uiux13-1" media="not all" id="concept1Style">
+<link rel="stylesheet" href="./cat-ui-concept1.css?v=uiux13-2" media="not all" id="concept1Style">
 <script>if(document.documentElement.classList.contains('cat-ui-concept1'))document.getElementById('concept1Style').media='all';</script>
 </head>
 <body>
@@ -1018,6 +1027,7 @@ function previewOptions23(headOnly){return {headOnly,background:'linen',pearls:!
 function openProductPreview(initial){
  const dialog=$('v2Dialog');
  if(drawPointer!==null||dialog.open)return;
+ dialog.classList.toggle('public-2d-preview',customer2DOnly);
  const artwork=$('v2DialogArt'),status=$('v2OrbitStatus'),reset=$('v2ResetOrbit'),link=$('v55Link'),separate=$('v55Separate'),controls=$('v55LinkControls'),labels=$('v55PairLabels');
  const conceptPreview=document.documentElement.classList.contains('cat-ui-concept1')&&document.body.classList.contains('lab45');
  if(conceptPreview&&!dialog.querySelector('#c1ViewAngles')){

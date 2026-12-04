@@ -147,33 +147,67 @@ try{
    }finally{await x.context.close()}
   });
  }
- for(const mobile of [true,false]){
-  await run((mobile?'mobile':'desktop')+' public 2D-only preview and pearl toggle, unchanged payload',async()=>{
-   const x=await setup(mobile,mobile?'2d':'plain'),p=x.page;
+
+ // Public route must be verified at every supported viewport, in addition to the retained explicit 3D tests.
+ for(const [width,height,concept] of [[320,568,true],[375,667,true],[390,844,true],[430,932,true],[760,900,true],[761,900,true],[768,1024,true],[1280,900,true],[844,390,true],[1280,900,false]]){
+  const mobile=width<=760||height<500,name=width+'x'+height+(concept?'-concept1':'-default');
+  await run(name+' public 2D preview, pearl toggle and exports',async()=>{
+   const x=await setup(mobile,concept?'2d':'plain',{viewport:{width,height}}),p=x.page;
+   const obs={device:name,public2D:true,screens:[]};report.observations.push(obs);
+   const shot=label=>p.screenshot({path:dir+'/'+name+'-'+label+'.png',animations:'disabled'});
    try{
     const before=await readPayload(p);
     const count=async(selector,n)=>assert.equal(await p.locator(selector+' [data-pearl2d] circle').count(),n);
-    await count('#drawSvg',3);
-    await p.locator(mobile?'#lab46Preview':'#v2PreviewDesktop').click();
-    assert.ok(await p.locator('#v2Pearls').isVisible());assert.equal(await p.locator('#v2Dialog [data-v2-view]:visible').count(),0);await count('#v2DialogArt',6);
+    const fit=async(selector,n)=>{
+     const rows=await p.locator(selector+' [data-pearl2d] circle').evaluateAll(es=>es.map(e=>{
+      const r=e.getBoundingClientRect(),svg=e.ownerSVGElement,b=svg.getBoundingClientRect(),group=e.parentElement;
+      return {r:{x:r.x,y:r.y,w:r.width,h:r.height},within:r.left>=b.left-1&&r.top>=b.top-1&&r.right<=b.right+1&&r.bottom<=b.bottom+1,center:group.getAttribute('data-pearl2d')!==null};
+     }));assert.equal(rows.length,n);assert.ok(rows.every(r=>r.within&&r.r.w>0&&r.r.h>0&&r.center),selector+' pearl clipping or missing geometry');return rows;
+    };
+    const measure=async(screen,selectors)=>{
+     const row=await p.evaluate(({screen,selectors})=>({screen,overflowX:Math.max(0,document.documentElement.scrollWidth-innerWidth),controls:selectors.flatMap(sel=>[...document.querySelectorAll(sel)].filter(e=>e.getClientRects().length).map(e=>{const r=e.getBoundingClientRect();return {id:e.id,label:e.textContent.trim(),w:r.width,h:r.height,firstScreen:r.left>=-1&&r.top>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1}}))}),{screen,selectors});
+     obs.screens.push(row);assert.equal(row.overflowX,0);assert.ok(row.controls.every(c=>c.w>=43.9&&c.h>=43.9),screen+' small control');
+     return row;
+    };
+    const nose=()=>p.locator('#v2DialogArt [data-cat-nose]').evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(v=>Math.round(v*10)/10)}));
+    await count('#drawSvg',3);await fit('#drawSvg',3);await shot('editor');
+    const preview=await p.locator('#lab46Preview').isVisible()?'#lab46Preview':'#v2PreviewDesktop';
+    await p.locator(preview).click();
+    assert.ok(await p.locator('#v2Pearls').isVisible());assert.equal(await p.locator('#v2Dialog [data-v2-view]:visible').count(),0);await fit('#v2DialogArt',6);
     assert.equal(await p.locator('#v2DialogArt canvas').count(),0);
-    await p.locator('#v2Pearls').click();assert.equal(await p.locator('#v2Pearls').getAttribute('aria-checked'),'false');await count('#v2DialogArt',0);
-    await p.locator('#v2Pearls').click();await count('#v2DialogArt',6);
-    await p.screenshot({path:dir+'/'+(mobile?'mobile':'desktop')+'-2d-pearls.png'});
+    const previewLayout=await measure('preview',['#v2Pearls','#v2Dialog [data-v2-ear]','#v2Dialog .catux-close']);assert.equal(previewLayout.controls.length,5);
+    await shot('preview-on');const position=await nose();
+    await p.locator('#v2Pearls').click();assert.equal(await p.locator('#v2Pearls').getAttribute('aria-checked'),'false');await count('#v2DialogArt',0);assert.deepEqual(await nose(),position,'pearl toggle changed head positioning');await shot('preview-off');
+    await p.locator('#v2Pearls').click();await fit('#v2DialogArt',6);
+    for(const ear of ['L','R','both']){await p.locator('#v2Dialog [data-v2-ear="'+ear+'"]').click();await fit('#v2DialogArt',ear==='both'?6:3);}
     await close(p);await count('#drawSvg',3);
-    await p.locator('#v42DoneTop').click();await count('#v42FinalArt',6);assert.equal(await p.locator('#v55Finish3D').getAttribute('role'),'switch');
+    await p.locator('#v42DoneTop').click();await fit('#v42FinalArt',6);assert.equal(await p.locator('#v55Finish3D').getAttribute('role'),'switch');
+    await p.evaluate(()=>scrollTo(0,0));await measure('finish',['#v55Finish3D','#v42SaveFinal','#v42Share']);await shot('finish-on');
     await p.locator('#v55Finish3D').click();await count('#v42FinalArt',0);
-    await p.locator('#v42Share').click();await p.waitForFunction(()=>document.getElementById('cardPreview').naturalWidth===1080&&!document.getElementById('cardDownload').disabled);
-    assert.equal(await p.locator('#cardArtwork option[value="3d"]').count(),0);
-    const without=await p.locator('#cardPreview').screenshot();await p.locator('#cardClose').click();
-    await p.locator('#v55Finish3D').click();await count('#v42FinalArt',6);await p.locator('#v42Share').click();
-    await p.waitForFunction(()=>document.getElementById('cardPreview').naturalWidth===1080&&!document.getElementById('cardDownload').disabled);
-    const withPearls=await p.locator('#cardPreview').screenshot();assert.notDeepEqual(without,withPearls,'share artwork should reflect pearl switch');
-    await p.locator('#cardClose').click();await p.locator('#v42EditAgain').click();await count('#drawSvg',3);
+    const shareBytes=async()=>{
+     await p.locator('#v42Share').click();await p.waitForFunction(()=>document.getElementById('cardPreview').naturalWidth===1080&&document.getElementById('cardPreview').naturalHeight===1920&&!document.getElementById('cardDownload').disabled);
+     assert.equal(await p.locator('#cardArtwork option[value="3d"]').count(),0);
+     const pending=p.waitForEvent('download');await p.locator('#cardDownload').click();const dl=await pending;const data=await fs.readFile(await dl.path());assert.equal(data.readUInt32BE(16),1080);assert.equal(data.readUInt32BE(20),1920);
+     await p.locator('#cardClose').click();return data;
+    };
+    const orderBytes=async()=>{
+     if(!await p.locator('#v42OrderPanel').isVisible())await p.locator('#v42Order').click();
+     const pending=p.waitForEvent('download');await p.locator('#v42OrderImage').click();const dl=await pending;const data=await fs.readFile(await dl.path());assert.equal(data.readUInt32BE(16),1040);assert.equal(data.readUInt32BE(20),640);return data;
+    };
+    // Two real exports in both states at key mobile and desktop widths; other viewports still check UI and payload.
+    if(width===390||width===1280){
+     const without=await shareBytes(),orderWithout=await orderBytes();
+     await p.locator('#v55Finish3D').click();await fit('#v42FinalArt',6);
+     const withPearls=await shareBytes(),orderWith=await orderBytes();
+     assert.notDeepEqual(without,withPearls,'share PNG should reflect pearl switch');assert.notDeepEqual(orderWithout,orderWith,'order PNG should reflect pearl switch');
+     await fs.writeFile(dir+'/'+name+'-share-on.png',withPearls);await fs.writeFile(dir+'/'+name+'-share-off.png',without);await fs.writeFile(dir+'/'+name+'-order-on.png',orderWith);await fs.writeFile(dir+'/'+name+'-order-off.png',orderWithout);
+     await p.locator('#v42SaveFinal').click();await p.locator('#v42FinishGallery').click();await fit('#v42GalleryGrid',6);await p.locator('#v42GalleryBack').click();
+    }else{await p.locator('#v55Finish3D').click();await fit('#v42FinalArt',6);}
+    await p.locator('#v42EditAgain').click();await count('#drawSvg',3);
     assert.deepEqual(await readPayload(p),before);assert.equal(await p.evaluate(()=>window.__gpuQa.stats.created),0);
     assert.ok(!x.requests.some(r=>/cat-preview-3d.*\.js|cat6-preview\.glb/.test(r.url)),'public 2D path loaded 3D resources');
     isolated(x);
-   }finally{await x.context.close()}
+   }catch(e){await shot('failure').catch(()=>{});throw e}finally{await x.context.close()}
   });
  }
  await run('Concept 1 design token contrast and keyboard focus',async()=>{
@@ -194,5 +228,5 @@ try{
 }finally{
  report.passed=report.results.filter(r=>r.status==='pass').length;report.failed=report.results.length-report.passed;
  await fs.writeFile(dir+'/report.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report));await browser.close();
- if(report.failed||report.results.length!==12)process.exitCode=1;
+ if(report.failed||report.results.length!==20)process.exitCode=1;
 }
