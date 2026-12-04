@@ -10,6 +10,7 @@ on:
       - 'cat-preview-3d-visual-v22.js'
       - 'assets/cat6-preview.glb'
       - '.github/workflows/visual-quality-v22.yml'
+      - '.github/workflows/uiux-06-release.yml'
   workflow_dispatch:
 permissions:
   contents: read

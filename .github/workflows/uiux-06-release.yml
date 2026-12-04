@@ -1,0 +1,53 @@
+name: CAT LAB UIUX-06 release gate
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tests/uiux-06-release.mjs'
+      - 'cat-ui-concept1.css'
+      - 'index.html'
+      - '.github/workflows/uiux-06-release.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  customer-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify frozen product and backend sources
+        run: git diff --exit-code 19123940cfd0f1af6f564e074ba5d4cbb79186dd HEAD -- 'cat-preview-3d*.js' assets api supabase
+      - name: Install pinned browser driver
+        run: npm install --prefix "$RUNNER_TEMP/cat-qa" --no-audit --no-fund --ignore-scripts playwright@1.51.1
+      - name: Install CJK fonts for representative UI screenshots
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+          fc-match 'sans-serif:lang=zh-tw'
+      - name: Syntax and isolated browser regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p uiux-06-results
+          node --check tests/uiux-06-release.mjs
+          node --input-type=module --check < cat-preview-3d-visual-v22.js
+          python3 -m http.server 8765 --bind 127.0.0.1 >uiux-06-results/server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8765/ >/dev/null; then break; fi
+            sleep 1
+          done
+          node tests/uiux-06-release.mjs
+      - name: Upload customer regression evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: cat-lab-uiux-06-release
+          path: uiux-06-results/
+          if-no-files-found: warn
+          retention-days: 14
