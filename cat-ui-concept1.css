@@ -328,3 +328,15 @@ html.cat-ui-concept1 body.lab45{
  .cat-ui-concept1 body.lab45 .c1-inspiration p{font-size:13px}
  .cat-ui-concept1 body.lab45 .c1-inspiration #c1InspirationReturn{padding-inline:8px}
 }
+
+/* UIUX-08a/b: optional search and session recent colors inside the existing drawer.
+   No extra height in the drawing workspace, and never restyle the pigment itself. */
+.cat-ui-concept1 body.lab45 #c1PaletteAssist{display:none}
+.cat-ui-concept1 body.lab45.lab46-mobile #v42Editor.lab46-sheet-open .v42-controls[data-lab46-tab=colors] > #c1PaletteAssist{display:grid;gap:5px;padding:4px 2px 2px;min-width:0}
+.cat-ui-concept1 body.lab45 #c1PaletteAssist :is(.c1-palette-current,.c1-palette-label,.c1-palette-result){margin:0;font-size:12px;line-height:1.5;color:var(--c1-muted)}
+.cat-ui-concept1 body.lab45 #c1PaletteAssist .c1-palette-current{font-weight:600;color:var(--c1-ink);overflow-wrap:anywhere}
+.cat-ui-concept1 body.lab45 #c1PaletteSearch{width:100%;min-height:44px;font:inherit;font-size:16px;color:var(--c1-ink);background:var(--c1-panel);border:1px solid var(--c1-line);border-radius:9px;padding:7px 10px}
+.cat-ui-concept1 body.lab45 #c1RecentColors{display:flex;gap:8px;flex-wrap:wrap;padding:3px 4px}
+.cat-ui-concept1 body.lab45 #c1RecentColors .c1-recent-swatch{width:44px;height:44px;border:1px solid #51463855;border-radius:50%;position:relative}
+.cat-ui-concept1 body.lab45 #c1RecentColors .c1-recent-swatch[aria-pressed=true]{outline:2px solid var(--c1-focus);outline-offset:2px}
+.cat-ui-concept1 body.lab45 #v42Editor :is(#c1PaletteAssist [hidden],#lab46Fullpalette [hidden]){display:none!important}

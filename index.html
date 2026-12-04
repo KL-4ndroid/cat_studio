@@ -347,7 +347,7 @@ select.catux-enhanced{display:none!important}
 }
 </style>
 <script>if(new URLSearchParams(location.search).get('ui')==='concept1')document.documentElement.classList.add('cat-ui-concept1');</script>
-<link rel="stylesheet" href="./cat-ui-concept1.css?v=uiux07-1" media="not all" id="concept1Style">
+<link rel="stylesheet" href="./cat-ui-concept1.css?v=uiux08-1" media="not all" id="concept1Style">
 <script>if(document.documentElement.classList.contains('cat-ui-concept1'))document.getElementById('concept1Style').media='all';</script>
 </head>
 <body>
@@ -1517,6 +1517,43 @@ function mobileCanvas46(){
  const palettehint=el('p','lab46Palettehint','lab46-only lab46-palettehint','挑選顏色後會自動返回畫布。');
  const previewmount=el('div','lab46Previewmount','lab46-only lab46-previewmount');
  controls.prepend(handle,sheetbar,tabs,palettehint,fullpalette,previewmount);
+ // UIUX-08: session-only recent selections, using only the active public palette.
+ // Keep the original swatch buttons and click path; never change an artwork or pigment.
+ let c1Palette=null,c1Recent=[],c1RecentSignature='';
+ if(concept1){
+  c1Palette=el('div','c1PaletteAssist','lab46-only c1-palette-assist');
+  const current=el('p','c1PaletteCurrent','c1-palette-current'),label=el('label',null,'c1-palette-label','搜尋色票');
+  label.htmlFor='c1PaletteSearch';
+  const search=el('input','c1PaletteSearch','c1-palette-search');search.type='search';search.placeholder='顏色名稱或 HEX';search.autocomplete='off';search.maxLength=40;
+  const recentTitle=el('p','c1RecentTitle','c1-palette-label','最近選擇'),recent=el('div','c1RecentColors','c1-recent-colors');recent.setAttribute('role','group');recent.setAttribute('aria-labelledby','c1RecentTitle');
+  const result=el('p','c1PaletteResult','c1-palette-result');result.setAttribute('role','status');
+  c1Palette.append(current,label,search,recentTitle,recent,result);palettehint.after(c1Palette);
+  search.addEventListener('input',refreshConceptPalette);
+  // Capture the actual main palette action, including clicks forwarded by the drawer.
+  $('drawPalette').addEventListener('click',e=>{
+   const id=e.target.closest('[data-draw-color]')?.dataset.drawColor,p=availablePalette().find(c=>c.id===id);
+   if(p){const key=p.id+'|'+p.hex.toUpperCase();c1Recent=[key,...c1Recent.filter(k=>k!==key)].slice(0,6)}
+  },true);
+  recent.addEventListener('click',e=>{const b=e.target.closest('[data-c1-recent]');if(b)selectDrawerColor(b.dataset.c1Recent)});
+ }
+ function refreshConceptPalette(){
+  if(!c1Palette)return;
+  const palette=availablePalette(),current=palette.find(p=>p.id===drawColor),query=$('c1PaletteSearch').value.trim().toLocaleLowerCase();
+  $('c1PaletteCurrent').textContent=current?'目前顏色：'+current.name+' · '+current.hex:'目前尚未選色';
+  const matches=p=>!query||(p.name+' '+p.hex).toLocaleLowerCase().includes(query);
+  let count=0;
+  for(const b of fullpalette.querySelectorAll('[data-lab46-color]')){
+   const p=palette.find(x=>x.id===b.dataset.lab46Color);b.hidden=!p||!matches(p);if(!b.hidden)count++;
+  }
+  $('c1PaletteResult').textContent=count?'全部色票 · '+count+' 色':'沒有符合的顏色，請試試其他名稱。';
+  const items=c1Recent.map(key=>palette.find(p=>p.id+'|'+p.hex.toUpperCase()===key)).filter(Boolean).filter(matches);
+  $('c1RecentTitle').hidden=$('c1RecentColors').hidden=!items.length;
+  const sig=JSON.stringify(items.map(p=>[p.id,p.name,p.hex,p.id===drawColor]));
+  if(sig!==c1RecentSignature){c1RecentSignature=sig;$('c1RecentColors').replaceChildren(...items.map(p=>{
+   const b=el('button',null,'c1-recent-swatch');b.type='button';b.dataset.c1Recent=p.id;b.style.background=p.hex;b.title=p.name;b.setAttribute('aria-label',p.name+' '+p.hex);b.setAttribute('aria-pressed',String(p.id===drawColor));return b;
+  }))}
+ }
+
  function expandSheet(yes){controls.dataset.lab46Expanded=String(yes);handle.setAttribute('aria-expanded',String(yes));handle.textContent=yes?'縮小面板 ↓':'展開面板 ↑'}
  const closeSize=()=>{sizeOpen=false;$('v42SizeMount').classList.remove('lab46-size-open');sizeBtn.setAttribute('aria-expanded','false')};
  let viewBase=CatViewport.parseView(originalView),viewNow=viewBase.slice(),panMode=false,gesture=null,blocked=false;
@@ -1553,6 +1590,7 @@ function mobileCanvas46(){
   const buttons=[...$('drawPalette').querySelectorAll('[data-draw-color]')];
   const sig=JSON.stringify(buttons.map(b=>[b.dataset.drawColor,b.style.background,b.getAttribute('aria-label'),b.getAttribute('aria-pressed')]));
   if(sig!==paletteSignature){paletteSignature=sig;fullpalette.replaceChildren(...buttons.map(b=>{const c=b.cloneNode(true);c.removeAttribute('data-draw-color');c.dataset.lab46Color=b.dataset.drawColor;return c}))}
+  refreshConceptPalette();
   symBtn.setAttribute('aria-pressed',String($('v42Sym').checked));
  }
  function closeSheet(restore=true){
@@ -1561,6 +1599,7 @@ function mobileCanvas46(){
  }
  function openSheet(tab){
   if(!mobile||drawPointer!==null||touches.size)return;closeSize();if(!sheet)previousFocus=document.activeElement;
+  if(c1Palette&&tab==='colors'&&sheet!=='colors')$('c1PaletteSearch').value='';
   sheet=tab;editor.classList.add('lab46-sheet-open');controls.dataset.lab46Tab=tab;expandSheet(tab==='more');controls.setAttribute('role','dialog');controls.setAttribute('aria-modal','true');controls.setAttribute('aria-labelledby','lab46SheetTitle');
   for(const b of tabs.children)b.setAttribute('aria-selected',String(b.dataset.lab46Tab===tab));
   $('lab46SheetTitle').textContent=({colors:'挑個喜歡的顏色',more:'更多創作工具',preview:'我的雙耳環'})[tab];
@@ -1600,7 +1639,8 @@ function mobileCanvas46(){
  handle.addEventListener('pointercancel',()=>{handleStart=null;swiped=false});
  handle.addEventListener('click',()=>{if(swiped){swiped=false;return}expandSheet(controls.dataset.lab46Expanded!=='true')});
  tabs.addEventListener('click',e=>{const b=e.target.closest('[data-lab46-tab]');if(b)openSheet(b.dataset.lab46Tab)});
- fullpalette.addEventListener('click',e=>{const b=e.target.closest('[data-lab46-color]');if(!b)return;const real=[...$('drawPalette').querySelectorAll('[data-draw-color]')].find(x=>x.dataset.drawColor===b.dataset.lab46Color);closeSheet();if(real){real.click();const selected=[...$('drawPalette').querySelectorAll('[data-draw-color]')].find(x=>x.dataset.drawColor===b.dataset.lab46Color);if(selected){const row=$('drawPalette');row.scrollLeft=Math.max(0,selected.offsetLeft-row.offsetLeft-row.clientWidth/2+selected.clientWidth/2)}}});
+ function selectDrawerColor(id){const real=[...$('drawPalette').querySelectorAll('[data-draw-color]')].find(x=>x.dataset.drawColor===id);closeSheet();if(real){real.click();const selected=[...$('drawPalette').querySelectorAll('[data-draw-color]')].find(x=>x.dataset.drawColor===id);if(selected){const row=$('drawPalette');row.scrollLeft=Math.max(0,selected.offsetLeft-row.offsetLeft-row.clientWidth/2+selected.clientWidth/2)}}}
+ fullpalette.addEventListener('click',e=>{const b=e.target.closest('[data-lab46-color]');if(b&&!b.hidden)selectDrawerColor(b.dataset.lab46Color)});
  document.addEventListener('keydown',e=>{if(!mobile||$('v2Dialog').open)return;if(e.key==='Escape'){if(sheet){e.preventDefault();closeSheet()}else if(sizeOpen){e.preventDefault();closeSize();sizeBtn.focus()}else if(focused){e.preventDefault();setFocus(false)}}if(sheet&&e.key==='Tab'){const all=[...controls.querySelectorAll('button,input,select,textarea,summary,[tabindex]')].filter(x=>!x.disabled&&x.tabIndex>=0&&x.getClientRects().length>0);if(!all.length)return;const first=all[0],last=all[all.length-1];if(e.shiftKey&&(document.activeElement===first||!controls.contains(document.activeElement))){e.preventDefault();last.focus()}else if(!e.shiftKey&&(document.activeElement===last||!controls.contains(document.activeElement))){e.preventDefault();first.focus()}}});
  svg.addEventListener('pointerdown',()=>{if(mobile)closeSize()},true);
  media.addEventListener('change',setMobile);

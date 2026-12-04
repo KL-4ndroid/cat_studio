@@ -98,6 +98,28 @@ try{
      const before=await payload(p);await stroke(p,mobile,x.context);await p.waitForFunction(n=>window.__catQa.payload().left.drawing.length>n,before.left.drawing.length,{timeout:5000});
      const after=await payload(p);assert.ok(after.left.drawing.length>before.left.drawing.length);await p.locator('#drawUndo').click();assert.deepEqual((await payload(p)).left.drawing,before.left.drawing);await p.locator('#drawRedo').click();assert.deepEqual((await payload(p)).left.drawing,after.left.drawing);
     });
+    if(width===390)await step('palette search and session recent selections',async()=>{
+     const before=await payload(p);
+     await p.locator('#lab46Colors').click();
+     const drawer=p.locator('#lab46Fullpalette'),search=p.locator('#c1PaletteSearch'),recent=p.locator('#c1RecentColors');
+     const original=await drawer.locator('[data-lab46-color]').evaluateAll(es=>es.map(e=>({id:e.dataset.lab46Color,label:e.getAttribute('aria-label'),color:e.style.background})));
+     assert.ok(original.length>=2);
+     const picked=original[1];
+     assert.ok(await recent.locator('[data-c1-recent]').count()>=1);
+     await search.fill('___no_such_color___');assert.equal(await drawer.locator('[data-lab46-color]:visible').count(),0);
+     assert.ok((await p.locator('#c1PaletteResult').textContent()).includes('沒有符合'));
+     await search.fill(picked.label);assert.ok(await drawer.locator('[data-lab46-color]:visible').count()>=1);
+     assert.ok(await drawer.locator('[data-lab46-color]:visible').evaluateAll((es,q)=>es.every(e=>e.getAttribute('aria-label').toLocaleLowerCase().includes(q)),picked.label.toLocaleLowerCase()));
+     await search.fill('');assert.equal(await drawer.locator('[data-lab46-color]:visible').count(),original.length);
+     await shot(p,name+'-palette-assist');
+     await drawer.locator('[data-lab46-color]').nth(0).click();assert.equal(await p.evaluate(()=>document.activeElement.id),'lab46Colors');
+     await p.locator('#lab46Colors').click();
+     const recentIds=await recent.locator('[data-c1-recent]').evaluateAll(es=>es.map(e=>e.dataset.c1Recent));
+     assert.equal(recentIds[0],original[0].id);assert.ok(recentIds.includes(picked.id));assert.equal(new Set(recentIds).size,recentIds.length);
+     await recent.locator('[data-c1-recent]').nth(1).click();assert.equal(await p.locator('#drawPalette [aria-pressed="true"]').getAttribute('data-draw-color'),picked.id);
+     assert.deepEqual(await payload(p),before,'color selection must not edit artwork');
+     assert.deepEqual(await p.locator('#drawPalette [data-draw-color]').evaluateAll(es=>es.map(e=>({id:e.dataset.drawColor,label:e.getAttribute('aria-label'),color:e.style.background}))),original);
+    });
     await step('optional real product inspiration and return',async()=>{
      const before=await snapshot(p);
      assert.ok(await p.locator('#v42Editor').isVisible());assert.ok(await p.locator('#catPhotoLink').isVisible());
