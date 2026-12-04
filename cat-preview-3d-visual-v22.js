@@ -168,10 +168,29 @@ function loadModel() {
   return modelRequest;
 }
 
-function linkProgram(gl) {
+// V23-01 QA-only shader variant: same GPU program for A and D, plus exact metal mask.
+const diagnosticShader=fragmentShader
+  .replace('uniform bool hardware;', 'uniform bool hardware;uniform int qaMode;')
+  .replace('vec3 glazedEnamel(vec3 albedo,vec3 normal,vec3 ray){', `vec3 originalEnamel(vec3 albedo,vec3 normal,vec3 ray){
+ float key=max(dot(normal,normalize(vec3(-.5,.8,1.))),0.);
+ float fill=max(dot(normal,normalize(vec3(.9,-.1,.4))),0.);
+ float diffuse=.78+.18*key+.12*fill;
+ float grazing=pow(1.-clamp(normal.z,0.,1.),5.);
+ float reflection=.04+.96*grazing;
+ float mainPanel=studioPanel(ray,vec3(-.71,.62,1.),vec2(.165,.40),.085);
+ float fillPanel=studioPanel(ray,vec3(.90,.22,.76),vec2(.095,.34),.052);
+ float bounce=softbox(ray,vec3(-.3,.95,1.),4.);
+ float coatLight=.35*mainPanel+.15*fillPanel+.035*bounce;
+ return albedo*diffuse*(1.-.22*reflection)+vec3(coatLight*(1.+.35*grazing)+.065*grazing);
+}
+vec3 glazedEnamel(vec3 albedo,vec3 normal,vec3 ray){`)
+  .replace('if(hardware||m>=1.){','if(qaMode==2){outColor=hardware?vec4(0.,0.,1.,1.):(m>=1.?vec4(1.,0.,0.,1.):(m<=0.?vec4(0.,1.,0.,1.):vec4(1.,0.,1.,1.)));return;}\n if(hardware||m>=1.){')
+  .replace('vec3 rgb=glazedEnamel(srgb(paint),n,r);','vec3 rgb=qaMode==1?originalEnamel(srgb(paint),n,r):glazedEnamel(srgb(paint),n,r);');
+
+function linkProgram(gl, sourceFragment=fragmentShader) {
   const program = gl.createProgram();
   try {
-    for (const [type, source] of [[gl.VERTEX_SHADER, vertexShader], [gl.FRAGMENT_SHADER, fragmentShader]]) {
+    for (const [type, source] of [[gl.VERTEX_SHADER, vertexShader], [gl.FRAGMENT_SHADER, sourceFragment]]) {
       const shader = gl.createShader(type);
       gl.shaderSource(shader, source);
       gl.compileShader(shader);
@@ -214,8 +233,11 @@ export function createPreview(canvas, onUnavailable, config={}) {
   const gl = canvas.getContext('webgl2', {antialias: true, alpha: false, preserveDrawingBuffer: !!config.fixedSize});
   if (!gl) throw Error('WebGL 2 unavailable');
 
-  let program;try{program=linkProgram(gl)}catch(error){gl.getExtension('WEBGL_lose_context')?.loseContext();throw error}
-  const handles = Object.fromEntries(['angle', 'aspect', 'zoom', 'base', 'hardware', 'artwork']
+  const diagnostic=config.diagnostic===true;
+  if(diagnostic&&!config.fixedSize){gl.getExtension('WEBGL_lose_context')?.loseContext();throw Error('Diagnostics require fixedSize')}
+  let qaMode=0;
+  let program;try{program=linkProgram(gl,diagnostic?diagnosticShader:fragmentShader)}catch(error){gl.getExtension('WEBGL_lose_context')?.loseContext();throw error}
+  const handles = Object.fromEntries(['angle', 'aspect', 'zoom', 'base', 'hardware', 'artwork', 'qaMode']
     .map(name => [name, gl.getUniformLocation(program, name)]));
   const createTexture=()=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
@@ -246,10 +268,11 @@ export function createPreview(canvas, onUnavailable, config={}) {
       canvas.height = height;
     }
     gl.viewport(0, 0, width, height);
-    const bg=config.background==='linen'?[231,226,219]:[189,182,173];gl.clearColor(bg[0]/255,bg[1]/255,bg[2]/255,1);
+    const bg=config.background==='linen'?[231,226,219]:[189,182,173];gl.clearColor(qaMode===2?0:bg[0]/255,qaMode===2?0:bg[1]/255,qaMode===2?0:bg[2]/255,1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.useProgram(program);
     gl.uniform1i(handles.artwork, 0);
+    if(diagnostic)gl.uniform1i(handles.qaMode,qaMode);
     for(const [index,rect] of previewRects(width,height,pair).entries()){
       const e=entries[index], [x,y,w,h]=rect;
       gl.viewport(x,y,w,h);
@@ -369,6 +392,7 @@ export function createPreview(canvas, onUnavailable, config={}) {
 
   return {
     setArtwork,setArtworks,setLinked,setActive,setPose,capture,
+    ...(diagnostic?{captureDiagnostic(mode){if(![0,1,2].includes(mode))throw Error('Unknown diagnostic mode');qaMode=mode;try{return capture()}finally{qaMode=0;draw()}}}:{}),
     reset,
     dispose() {
       if(disposed)return;
