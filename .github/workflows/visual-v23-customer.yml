@@ -9,6 +9,7 @@ on:
       - 'cat-preview-3d-physical-v19.js'
       - 'assets/cat6-preview.glb'
       - 'tests/visual-v23-customer.mjs'
+      - 'hardware-calibration.html'
       - '.github/workflows/visual-v23-customer.yml'
   workflow_dispatch:
 permissions:

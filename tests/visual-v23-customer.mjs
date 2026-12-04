@@ -207,8 +207,33 @@ try{
    report.studGeometry=result;assert.deepEqual(x.errors,[]);
   }finally{await x.context.close()}
  });
+ for(const mobile of [false,true]){
+  const name=mobile?'mobile':'desktop';
+  await run(name+' V24 placement calibrator live geometry and export',async()=>{
+   const ctx=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1280,height:900},isMobile:mobile,hasTouch:mobile,acceptDownloads:true});
+   const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
+   try{
+    await p.goto(root+'hardware-calibration.html');await p.waitForFunction(()=>document.documentElement.dataset.calibrationReady==='true');
+    const canvas=p.locator('#model'),capture=()=>canvas.evaluate(c=>c.toDataURL());
+    await p.locator('[data-pose="side"]').click();await p.waitForTimeout(200);const baseline=await capture();
+    await p.locator('#suggest').click();await p.waitForFunction(()=>JSON.parse(document.getElementById('params').value).stud.y===.85);
+    await p.waitForTimeout(200);const adjusted=await capture();assert.notEqual(adjusted,baseline);
+    await p.locator('#reference').click();await p.waitForTimeout(200);assert.equal(await capture(),baseline);
+    await p.locator('#reference').click();await p.waitForTimeout(200);assert.equal(await capture(),adjusted);
+    await p.locator('[data-pose="front"]').click();await p.waitForTimeout(200);await p.screenshot({path:dir+'/'+name+'-calibration-front.png',fullPage:true});
+    await p.locator('[data-pose="side"]').click();await p.waitForTimeout(200);await p.screenshot({path:dir+'/'+name+'-calibration-side.png',fullPage:true});
+    await p.locator('details summary').click();await p.locator('#pearlZNumber').fill('2.45');await p.locator('#pearlZNumber').blur();
+    await p.waitForFunction(()=>JSON.parse(document.getElementById('params').value).pearls.z===2.45&&document.documentElement.dataset.calibrationReady==='true');
+    const dl=p.waitForEvent('download');await p.locator('#download').click();const file=await dl;assert.equal(file.suggestedFilename(),'cat-lab-placement.json');
+    const data=JSON.parse(await fs.readFile(await file.path(),'utf8'));assert.equal(data.stud.y,.85);assert.equal(data.pearls.y,-4.38);assert.equal(data.pearls.z,2.45);
+    await p.locator('[data-hardware="clip"]').click();await p.locator('[data-pose="bottom"]').click();await p.waitForTimeout(200);await p.screenshot({path:dir+'/'+name+'-calibration-bottom.png',fullPage:true});
+    await p.locator('#resetParams').click();await p.waitForFunction(()=>JSON.parse(document.getElementById('params').value).pearls.y===-4.12);assert.deepEqual(errors,[]);
+    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   }finally{await ctx.close()}
+  });
+ }
 }finally{
  report.passed=report.results.filter(r=>r.status==='pass').length;report.failed=report.results.length-report.passed;
  await fs.writeFile(dir+'/customer-qa.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report));await browser.close();
 }
-if(report.results.length!==12||report.failed)process.exitCode=1;
+if(report.results.length!==14||report.failed)process.exitCode=1;

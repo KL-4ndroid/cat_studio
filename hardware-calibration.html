@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><title>CAT LAB｜配件位置校正工作台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f5f0;color:#334b40;font:15px/1.5 system-ui,-apple-system,sans-serif}main{max-width:1100px;margin:auto;padding:18px 14px 40px}h1{font-size:23px;margin:6px 0}h2{font-size:16px;margin:0 0 9px}p{margin:5px 0 10px}.muted{color:#63756a;font-size:13px}.layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}.panel{background:#fffdfa;border:1px solid #e1e2d9;border-radius:16px;padding:14px}.viewer{position:sticky;top:8px}.stage{position:relative;background:#e7e2db;border-radius:12px;overflow:hidden;aspect-ratio:1;max-height:480px;display:flex;align-items:center;justify-content:center}canvas{display:block;width:100%;height:100%;object-fit:contain;touch-action:none;outline-offset:-3px}.row{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}button{min-height:42px;padding:7px 12px;border:1px solid #ccd7cd;background:#fffdfa;color:#345143;border-radius:9px;font:inherit;cursor:pointer;touch-action:manipulation}button[aria-pressed=true],button.primary{background:#476858;color:white;border-color:#476858}button:disabled{opacity:.5}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #477b65;outline-offset:2px}.fields{display:grid;gap:10px}.field label{display:flex;justify-content:space-between;font-weight:600}.field .line{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:10px;align-items:center}input[type=range]{width:100%;height:34px;accent-color:#476858;touch-action:pan-y}input[type=number]{min-width:0;width:100%;min-height:38px;padding:6px;border:1px solid #ced5cc;border-radius:8px;font:inherit;background:#fffdfa;color:inherit;font-variant-numeric:tabular-nums}textarea{width:100%;padding:10px;min-height:100px;font:13px/1.5 ui-monospace,monospace;border:1px solid #ccd7cd;border-radius:9px;color:#334b40;background:#fafbf7;resize:vertical}fieldset{border:0;padding:0;margin:0 0 12px;min-width:0}legend{font-weight:700;margin:0 0 8px}details{margin:10px 0}summary{cursor:pointer;font-weight:600}.status{min-height:22px;font-size:13px}.err{color:#a73434}#reference{margin:0;align-self:center}a{color:#476858}#copy{flex:1}@media(max-width:720px){main{padding:10px 10px 24px}.layout{display:flex;flex-direction:column;gap:10px}.layout>.panel{width:100%}.viewer{position:sticky;top:0;z-index:2;padding:9px;box-shadow:0 4px 12px #334b4010}.stage{height:min(32dvh,285px);aspect-ratio:auto}.viewer .row{margin:4px 0}.viewer button{min-height:36px;padding:5px 9px;font-size:13px}.viewer .muted{display:none}h1{font-size:20px}.panel{padding:12px}.field .line{grid-template-columns:minmax(0,1fr) 80px}}@media(max-height:480px){.viewer{position:static}}
+</style></head><body><main>
+<header><h1>CAT LAB｜配件位置校正</h1><p class="muted">V24-03 · 正式 CAT6 3D 模型、微調 D、暖灰米白背景。此頁只做校正，不儲存訂單或修改正式位置。</p></header>
+<div class="layout"><section class="panel viewer"><h2>即時 3D 預覽</h2><div class="stage"><canvas id="model" tabindex="0" aria-label="貓咪耳環三維預覽，可拖曳旋轉"></canvas></div>
+<div class="row" role="group" aria-label="配件"><button data-hardware="stud" aria-pressed="true">耳針版</button><button data-hardware="clip" aria-pressed="false">耳夾版</button><button id="reference" aria-pressed="false">對照正式位置</button></div>
+<div class="row" role="group" aria-label="視角"><button data-pose="front">正面</button><button data-pose="side">側面</button><button data-pose="back">背面</button><button data-pose="bottom">底視圖</button><button data-pose="angle">斜角</button></div>
+<div class="row"><button id="zoomOut" aria-label="縮小">−</button><button id="zoomIn" aria-label="放大">＋</button><button id="resetView">回正</button><span class="muted">拖曳旋轉、雙指或滾輪縮放</span></div><div id="status" class="status" role="status">載入正式模型…</div></section>
+<section class="panel"><h2>調整位置（模型 mm）</h2><p class="muted">Y 正值往上；X 正值為正面觀看往右；Z 越大越靠貓臉前方。耳針自動貼合背面，不用調 Z。三珍珠固定原直徑與間距，整組移動。</p>
+<fieldset id="controls" disabled><legend>高度微調</legend><div id="primaryFields" class="fields"></div><details><summary>進階：左右與前後位置</summary><div id="extraFields" class="fields"></div></details>
+<div class="row"><button id="suggest">套用建議微調</button><button id="resetParams">還原正式位置</button></div></fieldset>
+<h2>確認參數</h2><p class="muted">調整至珍珠上緣貼近貓咪下緣，確認正面與側面後，複製下方數值貼回 ChatGPT。</p>
+<textarea id="params" readonly aria-label="校正參數"></textarea><div class="row"><button id="copy" class="primary" disabled>複製參數</button><button id="download" disabled>下載 JSON</button></div><p id="copyStatus" role="status" class="muted"></p>
+<p class="muted">耳針為無耳堵示意模型；位置參數不是實物量測。此頁不會自動發布變更。</p></section></div></main>
+<script type="module">
+import {createPreview,defaultPlacement,placementLimits,studSpec,productPresentation} from './cat-preview-3d-visual-v22.js?v=v24-calibration-1';
+const $=id=>document.getElementById(id),baseline=defaultPlacement();
+let draft={...baseline},renderer=null,ready=false,reference=false,hardware='stud',pose=[0,0,1],pending=0;
+const defs=[['studY','耳針高度 Y',true],['pearlY','珍珠高度 Y',true],['studX','耳針左右 X',false],['pearlX','珍珠左右 X',false],['pearlZ','珍珠前後 Z',false]];
+const fields=new Map();
+for(const [key,label,primary] of defs){
+ const field=document.createElement('div');field.className='field';
+ const l=document.createElement('label');l.htmlFor=key;l.textContent=label;
+ const output=document.createElement('span');l.append(output);
+ const line=document.createElement('div');line.className='line';
+ const range=document.createElement('input'),number=document.createElement('input');
+ for(const el of [range,number]){el.min=placementLimits[key][0];el.max=placementLimits[key][1];el.step='.01';el.value=draft[key];el.setAttribute('aria-label',label)}
+ range.type='range';range.id=key;number.type='number';number.id=key+'Number';number.inputMode='decimal';
+ line.append(range,number);field.append(l,line);$(primary?'primaryFields':'extraFields').append(field);fields.set(key,{range,number,output});
+ const change=(el)=>{if(el.value.trim()===''||!Number.isFinite(Number(el.value)))return;draft[key]=Math.round(Math.max(Number(el.min),Math.min(Number(el.max),Number(el.value)))*100)/100;reference=false;sync(el);schedule()};
+ range.addEventListener('input',()=>change(range));number.addEventListener('input',()=>change(number));number.addEventListener('change',()=>sync());
+}
+function payload(){return {version:'CAT-LAB-V24-PLACEMENT-1',units:'model-mm',stud:{x:draft.studX,y:draft.studY,diameter:studSpec.diameter,length:studSpec.length,embed:studSpec.embed},pearls:{offsetX:draft.pearlX,y:draft.pearlY,z:draft.pearlZ,radius:productPresentation.radius,spacing:productPresentation.spacing}}}
+function sync(except){for(const [key,{range,number,output}] of fields){range.value=draft[key];if(number!==except)number.value=draft[key].toFixed(2);output.textContent=(draft[key]-baseline[key]>=0?'+':'')+(draft[key]-baseline[key]).toFixed(2)+' mm'}
+ $('params').value=JSON.stringify(payload(),null,2);$('reference').setAttribute('aria-pressed',String(reference));$('reference').textContent=reference?'返回我的調整':'對照正式位置';for(const b of document.querySelectorAll('[data-hardware]'))b.setAttribute('aria-pressed',String(b.dataset.hardware===hardware));}
+function apply(){pending=0;if(!ready)return;try{const p=renderer.setCalibration(reference?baseline:draft);renderer.setHardware(hardware);$('status').className='status';$('status').textContent=(reference?'正式位置（對照中）':'調整中')+' · '+(hardware==='stud'?'耳針版 · 背面貼合 Z '+p.rear.toFixed(2):'耳夾版');$('copy').disabled=$('download').disabled=false;document.documentElement.dataset.calibrationReady='true'}catch(e){$('status').className='status err';$('status').textContent='目前位置無法貼合模型：'+e.message;$('copy').disabled=$('download').disabled=true;document.documentElement.dataset.calibrationReady='false'}}
+function schedule(){if(!pending)pending=requestAnimationFrame(apply)}
+function view(y,p,z){pose=[y,p,z];renderer?.setPose(...pose)}
+const poses={front:[0,0,1],side:[Math.PI/2,0,.85],back:[Math.PI,0,1],bottom:[0,-Math.PI/2,.85],angle:[.62,-.12,1]};
+for(const b of document.querySelectorAll('[data-pose]'))b.onclick=()=>view(...poses[b.dataset.pose]);
+for(const b of document.querySelectorAll('[data-hardware]'))b.onclick=()=>{hardware=b.dataset.hardware;sync();schedule()};
+$('zoomOut').onclick=()=>view(pose[0],pose[1],Math.max(.65,pose[2]-.1));$('zoomIn').onclick=()=>view(pose[0],pose[1],Math.min(1.75,pose[2]+.1));$('resetView').onclick=()=>view(...poses.front);
+$('reference').onclick=()=>{reference=!reference;sync();schedule()};
+$('suggest').onclick=()=>{draft={...baseline,studY:.85,pearlY:-4.38};reference=false;sync();schedule()};
+$('resetParams').onclick=()=>{draft={...baseline};reference=false;sync();schedule()};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('params').value);$('copyStatus').textContent='已複製，請貼回對話。'}catch{ $('params').focus();$('params').select();$('copyStatus').textContent='已選取參數，請手動複製。'}};
+$('download').onclick=()=>{const url=URL.createObjectURL(new Blob([$('params').value],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='cat-lab-placement.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+sync();
+try{
+ renderer=createPreview($('model'),()=>{$('status').textContent='WebGL 已中斷，請重新整理。';$('controls').disabled=$('copy').disabled=$('download').disabled=true;ready=false},{fixedSize:[640,640],background:'linen',pearls:true,enableStud:true,hardware:'stud',calibration:true});
+ const color='#E9D9C8',svg='<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><rect width="512" height="512" fill="'+color+'"/></svg>';
+ await renderer.setArtwork(svg,color);ready=true;$('controls').disabled=false;apply();
+}catch(e){$('status').className='status err';$('status').textContent='無法載入 3D：'+e.message;renderer?.dispose()}
+window.addEventListener('pagehide',e=>{if(!e.persisted){cancelAnimationFrame(pending);renderer?.dispose()}});
+</script></body></html>
