@@ -103,3 +103,5 @@ V1.4b.4c 修正：CI 47491232684（job 145584204199）原有全部 browser/極�
 
 ## V1.4b.4d.1｜照片內容對應與動畫拒絕
 基準 3b0091fe4bf4573fae3be439542f7d3fd26a81b9，Vercel dpl_ENg7HLWNCns42SnhPsqEBoC72sB4 READY 同 SHA，4c CI 47491406563 SUCCESS。來源與標準圖各自 hash/size/完整解碼外，server 從 EXIF autoOrient + sRGB RGBA source 獨立等比置中重建 256×280；以 8×8 空間 block premultiplied RGBA 比對（active mean<=5、peak<=55，拒絕近全透明與過窄比例），不比較透明像素隱藏 RGB；為容差內容檢查而非逐像素或密碼學來源證明。客戶端及 server container walk 拒絕 APNG acTL/fcTL/fdAT、WebP VP8X animation bit/ANIM/ANMF；native pages=1 仍保留。verify/finalize 同一 gate，永久保存須 correspondenceVerified；既有已提交作品 retry 保留 byte checks，不重新覆寫/遷移。新增合成不相符、翻轉、全透明、動畫標記、API 不寫入、Chromium preparePhoto→sharp 19 固定素材及 PNG/JPEG EXIF/WebP；disposable stack assert 新契約。未執行 hosted 或 iOS/Android，容差與跨瀏覽器大圖仍需實機驗證，正式 DB/flags/顧客/原照不變。CI 待核對。
+
+4d.1 首輪 CI：decoder 47491867955 7/7 PASS，STUDIO 47491867897 browser/native 19 legacy + PNG/JPEG EXIF/WebP PASS，API 47491867868 34/35 PASS；唯一失敗為截斷 PNG 預期「結尾」而新 container scanner 提早回「容器格式」，非錯誤照片被接受。恢復既有 PNG 標頭／結尾、WebP 容器長度診斷順序，動畫 scanner 保留；客戶端 verify response 額外要求 correspondenceVerified，合成 crop 拒絕測試加強。重新跑 CI，未降低安全門檻。

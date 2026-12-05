@@ -16,7 +16,8 @@ test('valid independent hashes and dimensions cannot substitute a different phot
  const src=await sharp({create:{width:256,height:280,channels:4,background:'#b88d75'}}).composite([{input:Buffer.from('<svg width="80" height="120"><rect width="80" height="120" fill="#25374c"/></svg>'),top:15,left:20}]).png().toBuffer();
  const other=await sharp({create:{width:256,height:280,channels:4,background:'#809bad'}}).png().toBuffer(),flip=await sharp(src).flop().png().toBuffer(),blank=await sharp({create:{width:256,height:280,channels:4,background:{r:0,g:0,b:0,alpha:0}}}).png().toBuffer();
  assert.equal((await pair(src,'image/png',256,280,obj(src,'image/png'))).correspondenceVerified,true);
- for(const b of [other,flip,blank])await assert.rejects(pair(src,'image/png',256,280,obj(b,'image/png')),e=>e.status===422&&e.message.includes('內容不符'));
+ const crop=await sharp(src).extract({left:40,top:40,width:160,height:180}).resize(256,280).png().toBuffer();
+ for(const b of [other,flip,blank,crop])await assert.rejects(pair(src,'image/png',256,280,obj(b,'image/png')),e=>e.status===422&&e.message.includes('內容不符'));
  await assert.rejects(pair(blank,'image/png',256,280,obj(blank,'image/png')),e=>e.status===422);
 });
 test('APNG and WebP animation container flags rejected even if a decoder would read one frame',async()=>{
