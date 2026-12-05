@@ -630,7 +630,7 @@ function saveGeom(){try{localStorage.setItem(geomStorage,JSON.stringify({publish
 try{const q=JSON.parse(localStorage.getItem(pairKey));if(q?.designGeom)designGeom=normalizedGeom(q.designGeom);if(validPalette(q?.designPalette))designPalette=q.designPalette;}catch(_){}
 const gNow=()=>adminMode?draftGeom:(designGeom||publishedGeom);
 // NPR-01: display-only, deterministic low-frequency pigment variation.
-function naturalPigment2D(id,enabled){
+function naturalPigment2DSoft(id,enabled){
  const cache=new Map(),definitions=[];
  function fill(hex,size=40){
   if(!enabled||!/^#[0-9a-f]{6}$/i.test(hex)||!Number.isFinite(size)||size<4)return hex;
@@ -648,6 +648,36 @@ function naturalPigment2D(id,enabled){
  }
  return {fill,defs:()=>definitions.join('')};
 }
+// NPR-01B: irregular, overlapping soft pigment concentrations in fixed CAT6 coordinates.
+// Two shared radial paints, with bounded opacity and no pixel noise or per-stroke randomness.
+function naturalPigment2D(id,enabled){
+ const cache=new Map(),definitions=[];
+ function fill(hex,size=40){
+  if(!enabled||!/^#[0-9a-f]{6}$/i.test(hex)||!Number.isFinite(size)||size<3)return hex;
+  hex=hex.toUpperCase();const tier=size<6?1:size<10?2:3,key=hex.slice(1)+'-'+tier;
+  if(cache.has(key))return cache.get(key);
+  const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)),lum=(rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722)/255;
+  const factor=[0,.40,.78,1][tier];
+  // Keep near-white pigments cleaner; let darker pigments vary toward their lighter tone.
+  const dark=hexMix(hex,'#000000',(lum>.82?.086:.135)*factor);
+  const light=hexMix(hex,'#FFFFFF',(lum<.30?.135:.155)*factor);
+  let seed=2166136261;for(const c of hex)seed=Math.imul(seed^c.charCodeAt(0),16777619)>>>0;
+  const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+  const name=id+'pigment-'+key;
+  const gradient=(suffix,color)=>'<radialGradient id="'+name+suffix+'"><stop offset="0" stop-color="'+color+'"/><stop offset=".38" stop-color="'+color+'" stop-opacity=".76"/><stop offset=".72" stop-color="'+color+'" stop-opacity=".31"/><stop offset="1" stop-color="'+color+'" stop-opacity="0"/></radialGradient>';
+  const num=n=>n.toFixed(2);
+  let spots='';
+  for(let row=0;row<5;row++)for(let col=0;col<5;col++){
+   const cx=17+col*27+(rand()-.5)*14,cy=12+row*26+(rand()-.5)*14;
+   const rx=16+rand()*12,ry=15+rand()*13,angle=(rand()-.5)*75;
+   const suffix=(row+col)%2?'-l':'-d',opacity=.78+rand()*.22;
+   spots+='<ellipse cx="'+num(cx)+'" cy="'+num(cy)+'" rx="'+num(rx)+'" ry="'+num(ry)+'" transform="rotate('+num(angle)+' '+num(cx)+' '+num(cy)+')" fill="url(#'+name+suffix+')" opacity="'+num(opacity)+'"/>';
+  }
+  definitions.push(gradient('-d',dark)+gradient('-l',light)+'<pattern id="'+name+'" data-pigment-tone="'+key+'" data-pigment-profile="npr-01b" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse" width="140" height="130"><rect width="140" height="130" fill="'+hex+'"/>'+spots+'</pattern>');
+  const result='url(#'+name+')';cache.set(key,result);return result;
+ }
+ return {fill,defs:()=>definitions.join('')};
+}
 function pigmentShapeSize(pts){
  let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity,area=0;
  for(let i=0;i<pts.length;i++){const [x,y]=pts[i],q=pts[(i+1)%pts.length];minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);area+=x*q[1]-y*q[0];}
@@ -659,8 +689,9 @@ function paintCatDisplay(id,x,options={}){
  const svg=paintCat(id,x,options);
  if(options.texture||!customer2DOnly||adminMode)return svg;
  const query=new URLSearchParams(location.search);
- if(query.get('release')!=='mvp'||query.get('pigment')!=='natural')return svg;
- const pigment=naturalPigment2D(id,true);
+ const mode=query.get('pigment');
+ if(query.get('release')!=='mvp'||!['natural','natural-soft'].includes(mode))return svg;
+ const pigment=mode==='natural-soft'?naturalPigment2DSoft(id,true):naturalPigment2D(id,true);
  const marker='<g clip-path="url(#'+id+'clip)">',begin=svg.indexOf(marker)+marker.length;
  const end=svg.indexOf('<path d="M35 48 Q43 31 54 33"',begin);
  if(svg.indexOf(marker)<0||end<begin)return svg;

@@ -43,7 +43,7 @@ async function journey(width,height,mobile){
     const data=ctx.getImageData(30,20,85,80).data;let lo=255,hi=0;for(let i=0;i<data.length;i+=4){if(data[i+3]!==255)throw Error('unexpected alpha');const l=.2126*data[i]+.7152*data[i+1]+.0722*data[i+2];lo=Math.min(lo,l);hi=Math.max(hi,l);}
     return {range:hi-lo,tone:pattern.dataset.pigmentTone,nose:svg.querySelector('[data-cat-nose]').getAttribute('fill'),fineBrush:[...svg.querySelectorAll('path[stroke-width="2"]')].some(x=>/^#[0-9a-f]{6}$/i.test(x.getAttribute('stroke')||''))};
    });
-   assert(evidence.range>=1.5&&evidence.range<=28,JSON.stringify(evidence));assert(evidence.fineBrush);assert.equal(evidence.nose,'url(#draw-gold)');assert.deepEqual(await get(p),d);await shot('natural-pigment');
+   assert(evidence.range>=10&&evidence.range<=55,JSON.stringify(evidence));assert(evidence.fineBrush);assert.equal(evidence.nose,'url(#draw-gold)');assert.deepEqual(await get(p),d);await shot('natural-pigment');
    // Compare the actual composed drawing SVG, not just a standalone swatch.
    const raster=await p.locator('#drawSvg').evaluate(async svg=>{
     const natural=svg.cloneNode(true),flat=svg.cloneNode(true),colors=new Map();
@@ -68,7 +68,7 @@ async function journey(width,height,mobile){
     }
     return {changed,maxDelta,alphaChanged,outerChanged,natural:a.png,flat:b.png};
    });
-   assert(raster.changed>20&&raster.maxDelta<=30,JSON.stringify({changed:raster.changed,maxDelta:raster.maxDelta}));
+   assert(raster.changed>100&&raster.maxDelta>=12&&raster.maxDelta<=48,JSON.stringify({changed:raster.changed,maxDelta:raster.maxDelta}));
    assert.equal(raster.alphaChanged,0);assert.equal(raster.outerChanged,0);
    for(const key of ['natural','flat'])await fs.writeFile(dir+'/'+engine+'-'+width+'-composed-'+key+'.png',Buffer.from(raster[key].split(',')[1],'base64'));
    const stable=await p.locator('#drawSvg').innerHTML();
@@ -80,7 +80,20 @@ async function journey(width,height,mobile){
    assert.ok(await p.locator('#drawSvg mask[id^="drawCaterase"]').count()>0);
    assert.ok(await p.locator('#drawSvg pattern[data-pigment-tone]').count()>0);
    await p.locator('#drawUndo').click();assert.deepEqual(await get(p),d);assert.equal(await p.locator('#drawSvg').innerHTML(),stable);
+   // Default-width brush should show pigment before pointerup, with no design write.
+   await button('brush').click();
+   await p.locator('#drawSize').evaluate(el=>{el.value='9';el.dispatchEvent(new Event('input',{bubbles:true}))});
+   const [a,b]=await xy([[80,60],[97,70]]);
+   await p.mouse.move(...a);await p.mouse.down();await p.mouse.move(...b,{steps:8});
+   await p.locator('#drawSvg path[stroke-width="9"][stroke^="url(#drawCatpigment-"]').waitFor();
+   assert.deepEqual(await get(p),d);
+   await p.mouse.up();assert.equal((await get(p)).left.drawing.at(-1).width,9);
+   assert.ok(await p.locator('#drawSvg pattern[data-pigment-profile="npr-01b"]').count()>0);
+   await shot('natural-brush');
+   await p.locator('#drawUndo').click();assert.deepEqual(await get(p),d);
+   await p.locator('#drawSize').evaluate(el=>{el.value='2';el.dispatchEvent(new Event('input',{bubbles:true}))});
    await button('bucket').click();
+   console.log('PASS NPR-01B live normal brush, fixed region and protected fine stroke '+engine+' '+width+' swatchRange='+evidence.range);
    console.log('PASS NPR composed SVG, erase/undo, deterministic render '+engine+' '+width+' changed='+raster.changed+' maxDelta='+raster.maxDelta);
   }else assert.equal(await p.locator('#drawSvg pattern[data-pigment-tone]').count(),0);
   await p.locator('#v42Mode [data-focus=right]').click();const right=await pick(4);await tap(53,77);d=await get(p);assert.equal(d.same,false);assert.equal(d.right.drawing[2].color,right);assert.equal(d.left.drawing[2].color,color);
