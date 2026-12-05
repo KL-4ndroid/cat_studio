@@ -3,20 +3,20 @@
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,HEX=/^[a-f0-9]{64}$/i;
 window.CatStudioPhysicalV1={mount({getToken,getRole,onUnauthorized}){
  const $=id=>document.getElementById(id),el=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e};
- const physicalMode=new URLSearchParams(location.search).get('physical'),mvp=physicalMode==='mvp',enabled=physicalMode==='1'||mvp;
- if(mvp){document.body.classList.add('cal-quick');$('studioHeading').textContent='CAT LAB 校正';$('studioVersion').textContent='MILU BANBAN · CALIBRATION V1.4.0';$('physicalFullStudio').hidden=false;$('physicalHistoryDetails').open=false;}
+ const physicalMode=new URLSearchParams(location.search).get('physical'),mvp=physicalMode!=='1',enabled=true;
+ if(mvp){$('physicalHistoryDetails').open=false;}
  let epoch=0,detailSeq=0,photoSeq=0,revisionSeq=0,offset=0,next=null,works=[],chosen=null,photoURL=null,active=false,controller=null;
  const status=t=>$('physicalStatus').textContent=t;
  let pubById=new Map(),pubConfigured=false,pubSeq=0;
  let detailReady=false,snapshot=null,designURL=null,latest=0,reviewed=new Set(),photoReady=false,verifiedBlob=null,reviewBusy=false,viewMode='display';
  const intake=window.CatStudioPhysicalUploadV1.mount({getToken,onUnauthorized,onCreated:()=>void load(0)});
- const editor=window.CatStudioPhysicalEditorV1.mount({getToken,requestApi:(action,body)=>api(action,{},epoch,getToken(),body),onClose:()=>{showIntake();updateReview()},onSaved:async(w,n,info)=>{if(mvp){await quickSaved(w,n,info);return;}status('已儲存校正 v'+n+'，待人工審核。');const ticket=await detail(w);if(ticket&&alive(ticket.e,ticket.t)&&ticket.seq===detailSeq&&ticket.revisionSeq===revisionSeq&&chosen?.id===w.id){await version(w.id,n);if(mvp&&alive(ticket.e,ticket.t)&&ticket.seq===detailSeq&&chosen?.id===w.id)await photo()}}});
+ const editor=window.CatStudioPhysicalEditorV1.mount({quick:mvp,getToken,requestApi:(action,body)=>api(action,{},epoch,getToken(),body),onClose:()=>{showIntake();updateReview()},onSaved:async(w,n,info)=>{if(mvp){await quickSaved(w,n,info);return;}status('已儲存校正 v'+n+'，待人工審核。');const ticket=await detail(w);if(ticket&&alive(ticket.e,ticket.t)&&ticket.seq===detailSeq&&ticket.revisionSeq===revisionSeq&&chosen?.id===w.id){await version(w.id,n);if(mvp&&alive(ticket.e,ticket.t)&&ticket.seq===detailSeq&&chosen?.id===w.id)await photo()}}});
  function clearPhoto(){verifiedBlob=null;photoReady=false;updateReview();photoSeq++;if(photoURL)URL.revokeObjectURL(photoURL);photoURL=null;$('physicalPhoto').removeAttribute('src');$('physicalPhoto').hidden=true;$('physicalPhotoStatus').textContent=''}
  function clearSnapshot(){snapshot=null;if(designURL)URL.revokeObjectURL(designURL);designURL=null;$('physicalDesignImage').removeAttribute('src');$('physicalCompare').hidden=true;$('physicalReviewStatus').textContent='';updateReview()}
  function clearDetail(){$('physicalQuickDone').hidden=true;detailReady=false;editor.reset();detailSeq++;revisionSeq++;chosen=null;latest=0;reviewed=new Set();clearSnapshot();clearPhoto();$('physicalName').textContent='選擇作品';$('physicalMeta').textContent='';$('physicalHistory').replaceChildren();$('physicalRevision').replaceChildren();$('physicalPhotoLoad').hidden=true}
  function reset(){pubSeq++;pubById.clear();pubConfigured=false;$('physicalPublication').hidden=true;reviewBusy=false;intake.reset();epoch++;active=false;controller?.abort();controller=null;offset=0;next=null;works=[];clearDetail();$('physicalCenter').hidden=true;$('physicalBody').hidden=true;$('physicalClose').hidden=true;$('physicalOpen').disabled=false;$('physicalSearch').value='';$('physicalList').replaceChildren();$('physicalPage').textContent='';status('')}
  function showIntake(){if(!mvp)intake.show()}
- function start(){reset();$('physicalCenter').hidden=!enabled;if(mvp){$('physicalTitle').textContent='雲端校正 MVP｜19 款實體作品';$('physicalIntro').textContent='選擇貓咪 → 選色繪製 → 儲存並完成。也可僅儲存，稍後確認；不會自動發布。';$('physicalOpen').textContent='重新讀取作品';if(getRole()==='owner')void load(0);else{$('physicalOpen').disabled=true;status('校正 MVP 僅限管理者。')}}}
+ function start({open=true}={}){reset();if(!open)return;$('physicalCenter').hidden=!enabled;if(mvp){$('physicalTitle').textContent='貓咪雲端校正｜19 款實體作品';$('physicalIntro').textContent='選擇貓咪 → 選色繪製 → 儲存並完成。也可僅儲存，稍後確認；不會自動發布。';$('physicalOpen').textContent='重新讀取作品';if(getRole()==='owner')void load(0);else{$('physicalOpen').disabled=true;status('校正 MVP 僅限管理者。')}}}
  function alive(e,t){return active&&epoch===e&&getToken()===t&&!!t}
  async function api(action,params,e,t,body){
   const q=new URLSearchParams({action,...params}),r=await fetch('/api/studio?'+q,{method:body===undefined?'GET':'POST',headers:{Authorization:'Bearer '+t,...(body===undefined?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)}),cache:'no-store',signal:controller.signal,redirect:'error'});

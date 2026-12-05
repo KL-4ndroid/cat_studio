@@ -155,3 +155,6 @@ CAL-COLOR-02｜依使用者明確要求親自手動調色：V1.1正式色彩校�
 CAL-VISIBILITY follow-up：首輪校正customer 47552915984、inspiration gallery 47552916022、hosted smoke 47552915935/47552915933、API 47552915947 SUCCESS。STUDIO 47552915952 失敗定位為關聯按鈕controls未納入，修正UI顯示/disabled及提示，保留三尺寸操作斷言；fixture改為browser內本地檢查。正式DB尚未安裝v147。
 CAL-VISIBILITY disposable 47552915923 首輪因fixture重複const hidden宣告在執行前失敗；更名hiddenFeed並保留所有斷言，重跑正式安全閘門。
 CAL-VISIBILITY STUDIO重跑47553132441 SUCCESS：320/390/1280關聯06、12停用及owner上下架流程；舊release gate 47552915919 SUCCESS。cross-engine 47552915946 原fixture全部503且硬預期19款，調整為明確已知hiddenIds=['06','12']，兩引擎都驗17款及完全不存在停用卡；正式hosted smoke依實際feed動態驗上架數（含全部停用），不再硬要求19。待回歸；正式未自動更改花色。
+
+## STUDIO-UX integrated navigation 5.0.3
+將原 /studio.html?physical=mvp 專頁整合為原工作室同一DOM的製作、色票、校正三功能分頁。owner登入後顯示完整導航，staff僅製作。現行token維持同頁記憶體、無storage/cookie新增；舊?physical=mvp書籤仍登入一次後預設校正，之後可同頁回製作。候選?physical=1原流程保留。校正離開前沿用canLogout拒絕進行中操作及確認草稿；色票草稿同頁保留，返回同步引用狀態，版本衝突不覆寫；登出確認色票草稿。製作頁首次懶載入後保留狀態。關聯花色入口同頁切換。沒有API/DB/顧客端變動。新增實DOM正常URL登入一次、owner/staff權限、取消離開草稿、色票草稿跨分頁保留、同token與無新分頁驗證。待CI及部署確認。
