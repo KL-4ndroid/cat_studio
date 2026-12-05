@@ -8,6 +8,7 @@ on:
       - 'cat-physical-*.mjs'
       - 'cat-calibration-*.mjs'
       - 'supabase/studio_v*.sql'
+      - 'supabase/physical_postflight.sql'
       - 'package-lock.json'
   workflow_dispatch:
 permissions:
