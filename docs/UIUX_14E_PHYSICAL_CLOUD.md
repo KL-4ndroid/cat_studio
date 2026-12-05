@@ -73,3 +73,8 @@ V1.4b.3b.2b.1：main 979b63fe693f67ccaef3e2c85c28ac0442a42e4e；CI 47487711146 S
 
 ## V1.4b.3b.2b.2a｜觸控取消與儲存回應安全
 基準 979b63fe693f67ccaef3e2c85c28ac0442a42e4e。非 primary pointer 不起筆，第二指、pointercancel/lostpointercapture、失焦、工具/筆寬/區域/顏色變更取消進行中筆畫；油漆改為單指放開且未超過8 CSS px 位移才執行，避免第二指或拖曳時誤填。沿用原模型 CTM 與金鼻保護。儲存前核對實際 UTF-8 request JSON <=950000 bytes，完整校正 JSON 加上保守的 jsonb 分隔空白估計 <=1500000 bytes；超限保留草稿。回應重建後 canonical 比對全部 calibration 及送出 rows，任何不符保留原 UUID/body 重試。新增 Chromium CDP touchCancel/第二指/有效單指復原、結構合法但內容不符回應重試；仍非實機。CI 待實際驗收。下一批油漆封閉/開放/整筆換色、橡皮擦、控制點、undo 上限、縮放後繪圖/取樣及完整 calibration regression；本批未改 DB/旗標/API/顧客資料。
+
+V1.4b.3b.2b.2a：main 591becac3a5bc171900ca7514868a68875254743；STUDIO CI 47487965299 SUCCESS，job 145573910771，candidate/intake 390/1280、cloud draft 320/390/1280 PASS。Vercel dpl_GTPtiFS5qL4i9v3VoYko5Q7b6hFB READY 同 SHA。
+
+## V1.4b.3b.2b.2b｜並排縮放及工具專項
+基準 591becac3a5bc171900ca7514868a68875254743。並排模式共用視圖 zoom/pan/reset，固定裁切框內變換照片與 SVG，不改原像素、設計座標或 rows；視圖變更取消當前筆畫。手動照片對齊仍只在唯讀比較模式。新增三尺寸 zoom/pan 後 CTM 畫筆與原像素取樣、整筆換色、封閉填色、開放區域拒絕、金鼻、橡皮擦、控制點越界、旋轉/復原與 redo 清除回歸；CI 待結果。正式 DB/flags/原照與顧客資料未改。複雜/細小區域、20步上限、baseline tombstone、容量邊界及真實 iOS/Android/Hosted 仍需專項核對。
