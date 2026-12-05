@@ -25,6 +25,7 @@ async function call(c,path,{method='GET',token=c.service,apikey=c.service,body,m
   if(missingRules&&['PGRST205','42P01'].includes(data?.code))return null;
   if(missingWork&&data?.code==='PGRST202')return null;
   if(missingPresets&&['PGRST205','42P01'].includes(data?.code))return null;
+  if(m.includes('physical_upload_incomplete')||m.includes('physical_work_limit'))fail(409,'照片尚未完整保存或作品數量已達上限');
   if(m.includes('physical_upload_expired'))fail(409,'上傳預約已過期，請重新建立');
   if(m.includes('physical_upload_rate_limited'))fail(429,'今日照片上傳預約已達上限');
   if(m.includes('physical_version_conflict')||m.includes('physical_photo_conflict')||m.includes('physical_request_conflict'))fail(409,'實體作品版本或照片已有變更，請重新載入');

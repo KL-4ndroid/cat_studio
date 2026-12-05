@@ -151,4 +151,32 @@ begin
 end $$;
 revoke all on function public.studio_physical_reserve_upload(uuid,uuid,text,text,text,text,integer,integer,integer,integer) from public,anon,authenticated,service_role;
 grant execute on function public.studio_physical_reserve_upload(uuid,uuid,text,text,text,text,integer,integer,integer,integer) to service_role;
+-- Service-only final commit contract. Not called by the current API until complete decoding and immutable final-object verification are integrated.
+create function public.studio_physical_commit_upload(p_actor uuid,p_reservation uuid,p_source_sha text,p_normalized_sha text)
+returns jsonb language plpgsql security invoker set search_path='' as $$
+declare r public.studio_physical_uploads%rowtype; w public.studio_physical_works%rowtype; n integer;
+begin
+ if not exists(select 1 from public.studio_members where user_id=p_actor and active and role in ('owner','staff')) then raise exception 'forbidden';end if;
+ perform pg_catalog.pg_advisory_xact_lock(731289,51402);
+ select * into r from public.studio_physical_uploads where id=p_reservation;
+ if not found or r.actor is distinct from p_actor then raise exception 'forbidden';end if;
+ if r.source_sha is distinct from p_source_sha or r.normalized_sha is distinct from p_normalized_sha then raise exception 'physical_photo_conflict';end if;
+ select * into w from public.studio_physical_works where id=r.id;
+ if found then
+  if w.source_sha is distinct from r.source_sha or w.normalized_sha is distinct from r.normalized_sha or w.created_by is distinct from p_actor then raise exception 'physical_request_conflict';end if;
+  return to_jsonb(w);
+ end if;
+ if r.expires_at<=now() then raise exception 'physical_upload_expired';end if;
+ -- Never trust caller paths. Actual byte/decode and no-overwrite final storage write are server prerequisites.
+ if (select count(distinct name) from storage.objects where bucket_id='studio-physical-private' and name in (r.id::text||'/original',r.id::text||'/normalized.png'))<>2 then raise exception 'physical_upload_incomplete';end if;
+ if exists(select 1 from public.studio_physical_works where source_sha in (r.source_sha,r.normalized_sha) or normalized_sha in (r.source_sha,r.normalized_sha)) then raise exception 'physical_photo_conflict';end if;
+ if (select count(*) from public.studio_physical_works where legacy_id is null)>=481 then raise exception 'physical_work_limit';end if;
+ select greatest(19,coalesce(max(display_no),19))+1 into n from public.studio_physical_works;
+ if n>999999 then raise exception 'physical_work_limit';end if;
+ insert into public.studio_physical_works(id,display_no,name,source_sha,normalized_sha,source_mime,source_bytes,source_width,source_height,normalized_bytes,source_key,normalized_key,created_by)
+ values(r.id,n,r.name,r.source_sha,r.normalized_sha,r.source_mime,r.source_bytes,r.source_width,r.source_height,r.normalized_bytes,r.id::text||'/original',r.id::text||'/normalized.png',p_actor) returning * into w;
+ return to_jsonb(w);
+end $$;
+revoke all on function public.studio_physical_commit_upload(uuid,uuid,text,text) from public,anon,authenticated,service_role;
+grant execute on function public.studio_physical_commit_upload(uuid,uuid,text,text) to service_role;
 commit;

@@ -4,6 +4,8 @@ on:
     paths:
       - 'api/studio.js'
       - 'cat-physical-api.mjs'
+      - 'cat-physical-upload-verify.mjs'
+      - 'tests/physical-upload-verify.test.mjs'
       - 'cat-physical-catalog.mjs'
       - 'cat-calibration-core.mjs'
       - 'cat-calibration-renderer.mjs'
@@ -22,4 +24,4 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - run: node --check api/studio.js && node --check cat-physical-api.mjs && node --test tests/physical-cloud-api.test.mjs tests/physical-catalog.test.mjs
+      - run: node --check api/studio.js && node --check cat-physical-api.mjs && node --check cat-physical-upload-verify.mjs && node --test tests/physical-cloud-api.test.mjs tests/physical-catalog.test.mjs tests/physical-upload-verify.test.mjs

@@ -28,6 +28,17 @@ do $$begin
  begin perform public.studio_physical_reserve_upload('00000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000041','inactive',repeat('f',64),repeat('1',64),'image/png',500,100,200,300);raise exception 'inactive reserved';exception when raise_exception then if sqlerrm<>'forbidden' then raise;end if;end;
  begin perform public.studio_physical_reserve_upload('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000041','too big',repeat('f',64),repeat('1',64),'image/png',12582913,100,200,300);raise exception 'oversize reserved';exception when raise_exception then if sqlerrm<>'physical_invalid_upload' then raise;end if;end;
 end $$;
+-- Commit must never create a work without both immutable final keys. Fixture objects are not real image bytes.
+do $$declare rid uuid;begin
+ select id into rid from public.studio_physical_uploads where request_id='00000000-0000-0000-0000-000000000040';
+ begin perform public.studio_physical_commit_upload('00000000-0000-0000-0000-000000000002',rid,repeat('d',64),repeat('e',64));raise exception 'incomplete upload committed';exception when raise_exception then if sqlerrm<>'physical_upload_incomplete' then raise;end if;end;
+ insert into storage.objects(bucket_id,name) values('studio-physical-private',rid::text||'/original'),('studio-physical-private',rid::text||'/normalized.png');
+ begin perform public.studio_physical_commit_upload('00000000-0000-0000-0000-000000000001',rid,repeat('d',64),repeat('e',64));raise exception 'wrong actor committed';exception when raise_exception then if sqlerrm<>'forbidden' then raise;end if;end;
+ begin perform public.studio_physical_commit_upload('00000000-0000-0000-0000-000000000002',rid,repeat('f',64),repeat('e',64));raise exception 'wrong hash committed';exception when raise_exception then if sqlerrm<>'physical_photo_conflict' then raise;end if;end;
+ perform public.studio_physical_commit_upload('00000000-0000-0000-0000-000000000002',rid,repeat('d',64),repeat('e',64));
+ perform public.studio_physical_commit_upload('00000000-0000-0000-0000-000000000002',rid,repeat('d',64),repeat('e',64));
+ if (select count(*) from public.studio_physical_works)<>2 or not exists(select 1 from public.studio_physical_works where id=rid and display_no=20 and source_key=rid::text||'/original') then raise exception 'commit idempotency or numbering failed';end if;
+end $$;
 reset role;
 set role anon;
 do $$begin
@@ -43,10 +54,11 @@ select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003'
 do $$begin if (select count(*) from public.studio_physical_works)<>0 then raise exception 'inactive leak';end if;end $$;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
 do $$begin
- if (select count(*) from public.studio_physical_works)<>1 or (select count(*) from public.studio_physical_revisions)<>1 or (select count(*) from public.studio_physical_reviews)<>1 then raise exception 'staff missing';end if;
+ if (select count(*) from public.studio_physical_works)<>2 or (select count(*) from public.studio_physical_revisions)<>1 or (select count(*) from public.studio_physical_reviews)<>1 then raise exception 'staff missing';end if;
  if exists(select 1 from storage.objects where bucket_id='studio-physical-private') then raise exception 'staff direct storage leak';end if;
  begin perform count(*) from public.studio_physical_uploads;raise exception 'staff reservation leak';exception when insufficient_privilege then null;end;
  begin perform public.studio_physical_reserve_upload('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000041','spoof',repeat('f',64),repeat('1',64),'image/png',500,100,200,300);raise exception 'staff reservation rpc spoof';exception when insufficient_privilege then null;end;
+ begin perform public.studio_physical_commit_upload('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000040',repeat('d',64),repeat('e',64));raise exception 'staff commit rpc spoof';exception when insufficient_privilege then null;end;
  begin update public.studio_physical_works set name='bad';raise exception 'staff direct write';exception when insufficient_privilege then null;end;
  begin perform public.studio_physical_review('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000020',1);raise exception 'rpc spoof';exception when insufficient_privilege then null;end;
 end $$;

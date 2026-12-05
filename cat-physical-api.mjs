@@ -1,6 +1,7 @@
 // V1.4a.2a server-only candidate. Existing staff() authenticated the request; feature flag checked by api/studio.js.
 // Upload reservation only; no finalized work creation, delete, publication or customer data operations.
 import {createHash} from 'node:crypto';
+import {verifyReservationBytes} from './cat-physical-upload-verify.mjs';
 import {seedCatalog,registerWork,appendRevision} from './cat-physical-catalog.mjs';
 import {createRequire} from 'node:module';
 const manifest=createRequire(import.meta.url)('./inspiration-assets/manifest.json');
@@ -30,12 +31,22 @@ async function reserveUpload({c,a,req,call,fail,payload}){
  const [source,normalized]=await Promise.all([sign('original'),sign('normalized.png')]);
  return {reservationId:r.id,expiresAt:r.expires_at,source,normalized,uploadTokenLifetimeSeconds:7200,finalized:false};
 }
+async function verifyUpload({c,a,req,call,fail,payload}){
+ if(process.env.STUDIO_PHYSICAL_UPLOAD_ENABLED!=='1')fail(503,'照片上傳尚未啟用');
+ const b=payload(req);if(typeof b.reservationId!=='string'||!UUID.test(b.reservationId))fail(400,'上傳預約識別碼不符');
+ const rows=await call(c,'/rest/v1/studio_physical_uploads?id=eq.'+b.reservationId+'&actor=eq.'+a.id+'&select=id,actor,source_sha,normalized_sha,source_mime,source_bytes,source_width,source_height,normalized_bytes,expires_at');
+ const r=rows?.[0];if(!r||r.actor!==a.id||r.id!==b.reservationId)fail(404,'找不到上傳預約');
+ if(!Number.isFinite(Date.parse(r.expires_at))||Date.parse(r.expires_at)<=Date.now())fail(409,'上傳預約已過期');
+ const verified=await verifyReservationBytes(c,r);
+ return {reservationId:r.id,bytesVerified:true,source:{sha256:verified.source.sha256,bytes:verified.source.size,mime:verified.source.mime},normalized:{sha256:verified.normalized.sha256,bytes:verified.normalized.size,width:256,height:280},decoded:false,finalized:false};
+}
 const HISTORY_FIELDS='revision,parent_revision,palette_version,photo_sha,created_at';
 export async function physicalAction({c,a,user,req,action,call,fail,payload,versionById,pub,geometry,canonical}){
  const id=()=>{const v=req.query?.id;if(typeof v!=='string'||!UUID.test(v))fail(400,'作品識別碼不符');return v};
  const work=async id=>{const r=await call(c,'/rest/v1/studio_physical_works?id=eq.'+id+'&select='+WORK_FIELDS,user);if(!r?.length)fail(404,'找不到實體作品');return r[0]};
  const rev=()=>{const v=req.query?.revision;if(typeof v!=='string'||!/^([1-9]|[1-4][0-9]|50)$/.test(v))fail(400,'歷史版本不符');return Number(v)};
  if(req.method==='POST'&&action==='physical-reserve-upload')return reserveUpload({c,a,req,call,fail,payload});
+ if(req.method==='POST'&&action==='physical-verify-upload')return verifyUpload({c,a,req,call,fail,payload});
  if(req.method==='GET'&&action==='physical-list'){
   const raw=req.query?.offset??'0';if(typeof raw!=='string'||!/^\d{1,6}$/.test(raw)||Number(raw)>100000)fail(400,'分頁格式不符');const offset=Number(raw);
   const rows=await call(c,'/rest/v1/studio_physical_works?select='+WORK_FIELDS+'&order=display_no.asc,id.asc&limit=50&offset='+offset,user);
