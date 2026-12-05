@@ -126,7 +126,7 @@ async function main(){
  const history=await api('physical-work',{token:owner.token,query:{id:first.id}});assert.deepEqual(history.revisions.map(x=>x.revision),[3,2,1]);assert.equal(history.reviews.length,1);assert.equal(history.reviews[0].revision,1);
  ok('MVP independent real Auth sessions read saved versions and restore v1 as v3 without modifying history');
  // Publication candidate: installation must not publish existing reviewed works.
- execFileSync('psql',[state.DB_URL,'-X','-q','-v','ON_ERROR_STOP=1','-f','supabase/studio_v144_physical_publication.sql'],{stdio:['ignore','pipe','pipe']});
+ const rawFeed=await request('/rest/v1/rpc/studio_physical_public_feed',{method:'POST',body:{}});if(!rawFeed.ok){const e=await rawFeed.json();throw Error('publication RPC '+rawFeed.status+' '+String(e.code)+' '+String(e.message).slice(0,200))}assert.equal((await rawFeed.json()).items.length,0);
  assert.equal((await api('calibrated-inspiration')).items.length,0);assert.equal((await api('physical-publication-status',{token:owner.token})).configured,false);process.env.STUDIO_PHYSICAL_PUBLICATION_ENABLED='1';
  const feed=()=>api('calibrated-inspiration'),stat=()=>api('physical-publication-status',{token:owner.token}),publish=(items,mode='publish',status=200,token=owner.token)=>api('physical-publish',{method:'POST',token,body:{mode,items},status});
  assert.equal((await feed()).items.length,0);assert.equal((await stat()).works.length,19);await api('physical-publication-status',{token:staff.token,status:403});await api('physical-publication-status',{status:401});await publish([{workId:first.id,revision:3,expected:0}],'publish',400);await publish([{workId:first.id,revision:1,expected:0}],'publish',409);

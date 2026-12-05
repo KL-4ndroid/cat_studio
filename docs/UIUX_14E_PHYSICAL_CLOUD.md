@@ -133,3 +133,4 @@ MVP owner專用：主CTA明確「儲存並完成」，另有「僅儲存」；�
 
 ## CAL-PUB-01｜正式發布基礎
 基準 caaf9f2c，兩套CI SUCCESS。正式只讀統計19作品、6版本、4審核紀錄、3款最新已審核；六版本皆現行色票。新增 v144 append-only publication events，FK只指向審核版本，owner SQL再驗權限、batch全交易、global→work sorted locks、expected event CAS、最新審核才可發布，rollback僅曾發布版本或0原近似款；既有版本/照片永不改寫。獨立 STUDIO_PHYSICAL_PUBLICATION_ENABLED 預設off，公用API只投影19款已發布且色票仍相容的 state/displayHex，無內部ID/actor/sample/歷史；每款design JSONB≤100KB，超大保留校正、拒絕發布。色票版本變更時不自動重映射顏料，暫回原參考款，需重新校正/發布。新增真實disposable測試：無自動公開、拒絕staff、未審核/舊版/CAS、batch原子性、歷史不改、回退、直接REST/RPC ACL。正式未安裝、未啟用、未發布；UI及customer接入下一批。CLI不可本機執行，採既有migration命名及CI隔離；已查Supabase RLS文件。
+CAL-PUB-01 follow-up：首輪API 47534303029 唯一失敗為flag未開仍須維持舊404契約；disposable 47534303079 既有全流程成功，但後段新增RPC未讀取（502）。改於初始schema安裝v144、NOTIFY pgrst reload schema，新增raw RPC診斷與不影響原始底材false的public projection。正式仍未啟用、未安裝v144。

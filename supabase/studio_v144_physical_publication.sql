@@ -83,4 +83,5 @@ returns jsonb language sql stable security invoker set search_path='' as $$
 $$;
 revoke all on function public.studio_physical_publication_status(),public.studio_physical_publish(uuid,text,jsonb),public.studio_physical_public_feed() from public,anon,authenticated,service_role;
 grant execute on function public.studio_physical_publication_status(),public.studio_physical_publish(uuid,text,jsonb),public.studio_physical_public_feed() to service_role;
+notify pgrst, 'reload schema';
 commit;
