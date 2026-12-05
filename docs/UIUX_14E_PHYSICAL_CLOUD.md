@@ -149,3 +149,6 @@ CAL-COLOR-02｜依使用者明確要求親自手動調色：V1.1正式色彩校�
 
 ## CAL-PALETTE-01｜色票管理 V1.2
 正式核對25色啟用、12款公開；13色被公開state的cols/drawing引用。owner新增、停用、啟用、移除均先草稿再明確發布；保留名稱/實體編號及既有ID不可改，新增UUID，重複code拒絕、至少一色啟用。移除只改新版palette，歷史版本不刪。v146 service-only RPC在發布/色票lock內 CAS，驗證欄位及舊ID身份，前後public feed items必須全等，若影響公開花色整筆回滾；相容性改為檢查作品實際引用的色票ID/code/name/enable及geometry，未引用增刪不使全部公開款失效。UI標示使用中並禁止停用/移除；先換用其他顏料並重新發布或回退該作品。舊的整套備份替換仍為進階流程。正式未變更任何色票，待CI及migration驗收。
+
+## CAL-VISIBILITY-01｜獨立花色上下架
+正式基準38b59daf：25色、12公開、16校正版本。新增v147 append-only visibility events (service-only RLS/ACL)，未有事件預設上架；與發布指標獨立，停用後public feed排除、hiddenIds明確傳達，解除色票使用限制；原版本與照片不改。全批交易CAS，與palette/publish共鎖，重新啟用原版本需實際顏料相容；未發布原始款亦可停用。後台校正V1.4.0上下架19款獨立列表，停用作品仍可校正與更新發布版本而不會重新上架；色票V1.3關聯批次停用，需明確確認、保留未發布色票草稿。MVP客戶端確認hiddenIds才建立gallery，失敗時暫停花色展示但自由畫布不受影響；開發候選舊離線fallback保留。空或少於6款安全渲染。已有使用者開啟的舊頁需重整，不會刪除靜態照片/舊作品。新migration安裝前舊RPC仍可用，正式不自動停用任何花色。待CI/正式驗收。

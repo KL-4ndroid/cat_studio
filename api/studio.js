@@ -42,6 +42,7 @@ async function call(c,path,{method='GET',token=c.service,apikey=c.service,body,m
   if(m.includes('rules_version_conflict'))fail(409,'製作規則已有新版，請重新載入後再發布');
   if(m.includes('version_conflict'))fail(409,'製作單已由其他裝置更新，請重新載入');
   if(m.includes('request_conflict'))fail(409,'送出識別碼已使用，請重新整理後再送');
+  if(m.includes('visibility_palette_incompatible'))fail(409,'原發布版本使用已停用或刪除的顏料；請先重新啟用顏料或校正並更新發布版本');
   if(m.includes('palette_in_use'))fail(409,'色票仍被已發布花色使用；請先調整花色或取消該花色發布');
   if(m.includes('palette_adjust_invalid'))fail(400,'顏料色值不符');
   if(m.includes('palette_changed'))fail(409,'色票已有新版，請重新開始或下載作品與工作室聯絡');
@@ -124,11 +125,12 @@ async function handler(req,res){
    catch(e){console.error('CAL_RUNTIME_LOAD_FAILED',String(e?.code||e?.name||'Error').replace(/[^A-Za-z0-9_]/g,'').slice(0,64));return res.status(503).json({ready:false});}
   }
   if(req.method==='GET'&&action==='calibrated-inspiration'){
-   if(process.env.STUDIO_PHYSICAL_PUBLICATION_ENABLED!=='1')return res.status(200).json({paletteVersion:null,items:[]});
+   if(process.env.STUDIO_PHYSICAL_PUBLICATION_ENABLED!=='1')return res.status(200).json({paletteVersion:null,items:[],hiddenIds:[]});
    const data=await call(c,'/rest/v1/rpc/studio_physical_public_feed',{method:'POST',body:{}});const v=await versionById(c,data?.paletteVersion);const ids=new Set(pub(v.palette).map(p=>p.id));
    if(!Array.isArray(data.items)||data.items.length>19||new Set(data.items.map(x=>x.id)).size!==data.items.length)fail(502,'發布清單不符');
    const items=data.items.map(x=>{if(!/^(0[1-9]|1[0-9])$/.test(x.id)||!Number.isInteger(x.revision)||x.revision<1||x.revision>50)fail(502,'發布版本不符');const state=cleanState(x.state,ids);if(x.state.unpaintedBase===false)state.unpaintedBase=false;if(!Array.isArray(x.displayHex)||x.displayHex.length!==state.drawing.length+1||!x.displayHex.every(h=>/^#[a-f0-9]{6}$/i.test(h)))fail(502,'發布展示色不符');return {id:x.id,revision:x.revision,state,displayHex:x.displayHex};});
-   return res.status(200).json({paletteVersion:v.id,items});
+   const hiddenIds=data.hiddenIds??[];if(!Array.isArray(hiddenIds)||hiddenIds.length>19||new Set(hiddenIds).size!==hiddenIds.length||hiddenIds.some(id=>!(/^(0[1-9]|1[0-9])$/.test(id)))||items.some(x=>hiddenIds.includes(x.id)))fail(502,'花色上下架資料不符');
+   return res.status(200).json({paletteVersion:v.id,items,hiddenIds});
   }
   if(req.method==='GET'&&action==='presets')return res.status(200).json(await curatedPresets(c));
   if(req.method==='GET'&&action==='rules')return res.status(200).json(await productionRules(c));
@@ -149,10 +151,11 @@ async function handler(req,res){
    return res.status(200).json({accessToken:session.access_token,role:a.role,expiresIn:session.expires_in});
   }
   const a=await staff(c,req),user={apikey:c.anon,token:a.token};
-  if(['physical-publication-status','physical-publish'].includes(action)){
+  if(['physical-publication-status','physical-publish','physical-visibility'].includes(action)){
    if(a.role!=='owner')fail(403,'只有管理者可發布校正');
    if(process.env.STUDIO_PHYSICAL_PUBLICATION_ENABLED!=='1')return req.method==='GET'&&action==='physical-publication-status'?res.status(200).json({configured:false,works:[]}):res.status(404).json({error:'校正發布尚未啟用'});
    if(req.method==='GET'&&action==='physical-publication-status')return res.status(200).json({configured:true,works:await call(c,'/rest/v1/rpc/studio_physical_publication_status',{method:'POST',body:{}})});
+   if(req.method==='POST'&&action==='physical-visibility'){const b=payload(req);if(!Array.isArray(b.items)||b.items.length<1||b.items.length>19||b.items.some(x=>!object(x)||!UUID.test(x.workId||'')||!Number.isInteger(x.expected)||x.expected<0||x.expected>999999999||typeof x.enabled!=='boolean')||new Set(b.items.map(x=>x.workId.toLowerCase())).size!==b.items.length)fail(400,'上下架資料不符');const items=b.items.map(x=>({workId:x.workId.toLowerCase(),expected:x.expected,enabled:x.enabled}));return res.status(200).json({configured:true,works:await call(c,'/rest/v1/rpc/studio_inspiration_set_visibility',{method:'POST',body:{p_actor:a.id,p_items:items}})});}
    if(req.method==='POST'&&action==='physical-publish'){const b=payload(req);if(!['publish','rollback'].includes(b.mode)||!Array.isArray(b.items)||b.items.length<1||b.items.length>19||b.mode==='rollback'&&b.items.length!==1||b.items.some(x=>!object(x)||!UUID.test(x.workId||'')||!Number.isInteger(x.expected)||x.expected<0||x.expected>999999999||!Number.isInteger(x.revision)||x.revision<0||x.revision>50)||new Set(b.items.map(x=>x.workId.toLowerCase())).size!==b.items.length)fail(400,'發布資料不符');
     const items=b.items.map(x=>({workId:x.workId.toLowerCase(),expected:x.expected,revision:x.revision}));return res.status(200).json({configured:true,works:await call(c,'/rest/v1/rpc/studio_physical_publish',{method:'POST',body:{p_actor:a.id,p_mode:b.mode,p_items:items}})});
    }fail(404,'找不到發布功能');
@@ -234,7 +237,7 @@ async function handler(req,res){
   if(['palette-adjust-config','palette-adjust-publish','palette-manage-publish'].includes(action)){
    if(a.role!=='owner')fail(403,'只有管理者可調整正式色票');
    if(process.env.STUDIO_PALETTE_ADJUST_ENABLED!=='1')return res.status(503).json({error:'照片色票校正尚未啟用'});
-   if(req.method==='GET'&&action==='palette-adjust-config'){const v=await versionById(c,await activeVersion(c));const f=await call(c,'/rest/v1/rpc/studio_physical_public_feed',{method:'POST',body:{}});const used={};for(const item of f.items||[]){for(const id of new Set([...(item.state?.cols||[]),...(item.state?.drawing||[]).map(x=>x.color)])){(used[id]??=[]).push(item.id);}}return res.status(200).json({version:v.id,palette:v.palette,geometry:v.geometry,used});}
+   if(req.method==='GET'&&action==='palette-adjust-config'){const v=await versionById(c,await activeVersion(c));const f=await call(c,'/rest/v1/rpc/studio_physical_public_feed',{method:'POST',body:{}});const used={};for(const item of f.items||[]){for(const id of new Set([...(item.state?.cols||[]),...(item.state?.drawing||[]).map(x=>x.color)])){(used[id]??=[]).push(item.id);}}const works=await call(c,'/rest/v1/rpc/studio_physical_publication_status',{method:'POST',body:{}});return res.status(200).json({version:v.id,palette:v.palette,geometry:v.geometry,used,works});}
    if(req.method==='POST'&&action==='palette-adjust-publish'){const b=payload(req);if(!UUID.test(b.expected||'')||!object(b.changes)||Object.keys(b.changes).length<1||Object.keys(b.changes).length>100||Object.entries(b.changes).some(([id,h])=>!ID.test(id)||typeof h!=='string'||!/^#[0-9a-f]{6}$/i.test(h)))fail(400,'色票調整格式不符');
     const current=await versionById(c,await activeVersion(c));if(current.id!==b.expected)fail(409,'色票已有新版，請重新載入');
     const next=validatePalette(current.palette.map(p=>({...p,...(Object.hasOwn(b.changes,p.id)?{hex:b.changes[p.id]}:{})})));if(Object.keys(b.changes).some(id=>!next.some(p=>p.id===id&&p.enabled)))fail(400,'顏料編號或啟用狀態不符');

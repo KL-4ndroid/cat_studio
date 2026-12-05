@@ -55,6 +55,6 @@ export function mountInspiration(host,{makeDesign,render,load,catalog=inspiratio
  more.addEventListener('click',()=>{expanded=!expanded;layout();if(!expanded)more.scrollIntoView({block:'nearest'})});
  pause.addEventListener('click',()=>{paused=!paused;pause.setAttribute('aria-pressed',String(paused));pause.textContent=paused?'繼續翻牌':'暫停翻牌';if(!paused)for(const c of cards){c.manual=false;c.due=performance.now()+6000+c.index*900}schedule()});
  mobile.addEventListener('change',layout);reduced.addEventListener('change',schedule);document.addEventListener('visibilitychange',schedule);
- layout();
+ if(!catalog.length)note.textContent='目前沒有上架的實體花色，仍可自由繪製。';layout();
  return ()=>{disposed=true;stop();observer.disconnect();mobile.removeEventListener('change',layout);reduced.removeEventListener('change',schedule);document.removeEventListener('visibilitychange',schedule)};
 }
