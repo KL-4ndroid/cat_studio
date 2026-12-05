@@ -40,6 +40,17 @@ async function loadUpload({c,a,req,call,fail,payload}){
  const r=rows?.[0];if(!r||r.actor!==a.id||r.id!==b.reservationId)fail(404,'找不到上傳預約');
  return r;
 }
+// Recovery lookup is scoped to the authenticated actor, and never signs a URL or writes storage.
+async function uploadStatus({c,a,req,call,fail,payload}){
+ if(process.env.STUDIO_PHYSICAL_UPLOAD_ENABLED!=='1')fail(503,'照片上傳尚未啟用');
+ const b=payload(req);if(typeof b.requestId!=='string'||!UUID.test(b.requestId))fail(400,'上傳請求識別碼不符');
+ const rows=await call(c,'/rest/v1/studio_physical_uploads?request_id=eq.'+b.requestId+'&actor=eq.'+a.id+'&select=id,actor,request_id,name,source_sha,normalized_sha,source_mime,source_bytes,source_width,source_height,normalized_bytes,expires_at');
+ const r=rows?.[0];if(!r||r.actor!==a.id||r.request_id!==b.requestId)fail(404,'找不到此帳號的上傳預約');
+ if(!UUID.test(r.id)||!Number.isFinite(Date.parse(r.expires_at)))fail(502,'上傳預約資料不符');
+ const works=await call(c,'/rest/v1/studio_physical_works?id=eq.'+r.id+'&select=id,created_by,source_sha,normalized_sha,display_no');
+ const w=works?.[0];if(w&&(w.id!==r.id||w.created_by!==a.id||w.source_sha!==r.source_sha||w.normalized_sha!==r.normalized_sha||!Number.isInteger(w.display_no)||w.display_no<20))fail(409,'既有作品資料與預約不符');
+ return {reservationId:r.id,expiresAt:r.expires_at,canResign:Date.parse(r.expires_at)>Date.now()+7500000,committed:!!w,request:{requestId:r.request_id,name:r.name,sourceSha:r.source_sha,normalizedSha:r.normalized_sha,mime:r.source_mime,sourceBytes:r.source_bytes,width:r.source_width,height:r.source_height,normalizedBytes:r.normalized_bytes}};
+}
 function checkExpiry(r,fail){if(!Number.isFinite(Date.parse(r.expires_at))||Date.parse(r.expires_at)<=Date.now())fail(409,'上傳預約已過期')}
 async function decodeUpload(c,r,fail){
  // Do not treat envelope validation alone as full decoding. Missing native runtime fails closed.
@@ -115,6 +126,7 @@ export async function physicalAction({c,a,user,req,action,call,fail,payload,vers
  const id=()=>{const v=req.query?.id;if(typeof v!=='string'||!UUID.test(v))fail(400,'作品識別碼不符');return v};
  const work=async id=>{const r=await call(c,'/rest/v1/studio_physical_works?id=eq.'+id+'&select='+WORK_FIELDS,user);if(!r?.length)fail(404,'找不到實體作品');return r[0]};
  const rev=()=>{const v=req.query?.revision;if(typeof v!=='string'||!/^([1-9]|[1-4][0-9]|50)$/.test(v))fail(400,'歷史版本不符');return Number(v)};
+ if(req.method==='POST'&&action==='physical-upload-status')return uploadStatus({c,a,req,call,fail,payload});
  if(req.method==='POST'&&action==='physical-reserve-upload')return reserveUpload({c,a,req,call,fail,payload});
  if(req.method==='POST'&&action==='physical-verify-upload')return verifyUpload({c,a,req,call,fail,payload});
  if(req.method==='POST'&&action==='physical-finalize-upload')return finalizeUpload({c,a,req,call,fail,payload});

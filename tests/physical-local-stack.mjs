@@ -52,7 +52,7 @@ async function main(){
  const source=await sharp({create:{width:320,height:350,channels:3,background:'#b88d75'}}).jpeg().toBuffer(),normalized=await sharp(source).resize(256,280).png().toBuffer();
  const body={requestId:randomUUID(),name:'CI synthetic cat',sourceSha:hash(source),normalizedSha:hash(normalized),mime:'image/jpeg',sourceBytes:source.length,width:320,height:350,normalizedBytes:normalized.length};
  const reserve=await api('physical-reserve-upload',{method:'POST',token:staff.token,body});const id=uuid(reserve.reservationId);assert.equal(reserve.finalized,false);
- const retry=await api('physical-reserve-upload',{method:'POST',token:staff.token,body});assert.equal(retry.reservationId,id);
+ const retry=await api('physical-reserve-upload',{method:'POST',token:staff.token,body});assert.equal(retry.reservationId,id);const recovered=await api('physical-upload-status',{method:'POST',token:staff.token,body:{requestId:body.requestId}});assert.deepEqual(recovered.request,body);assert.equal(recovered.committed,false);await api('physical-upload-status',{method:'POST',token:owner.token,body:{requestId:body.requestId},status:404});
  const finalize=opts=>api('physical-finalize-upload',{method:'POST',token:staff.token,body:{reservationId:id},...opts});
  await finalize({status:409});ok('reservation replay and incomplete upload rejection');
  for(const [cap,bytes,mime] of [[reserve.source,source,'image/jpeg'],[reserve.normalized,normalized,'image/png']]){
@@ -62,7 +62,7 @@ async function main(){
  }
  const verified=await api('physical-verify-upload',{method:'POST',token:staff.token,body:{reservationId:id}});assert.equal(verified.decoded,true);assert.equal(verified.source.width,320);assert.equal(verified.normalized.width,256);ok('real signed upload and complete native decode');
  const completed=await finalize();assert.equal(completed.work.id,id);assert.equal(completed.work.display_no,20);assert.equal((await finalize()).work.id,id);
- assert.equal(sql('select count(*) from public.studio_physical_works'),'1');ok('permanent original bytes and idempotent SQL commit');
+ assert.equal(sql('select count(*) from public.studio_physical_works'),'1');assert.equal((await api('physical-upload-status',{method:'POST',token:staff.token,body:{requestId:body.requestId}})).committed,true);ok('permanent original bytes, actor-scoped recovery and idempotent SQL commit');
  const pub=palette.map(({code,...p})=>p),item={id:'20',name:body.name,recipe:[]},rows=regions(item,original(item,pub),pub);
  const draft={workId:id,requestId:randomUUID(),expected:0,paletteVersion:version,photoSha:body.normalizedSha,rows};
  const rev=await api('physical-append',{method:'POST',token:staff.token,body:draft});assert.equal(rev.revision,1);assert.equal((await api('physical-append',{method:'POST',token:staff.token,body:draft})).revision,1);
