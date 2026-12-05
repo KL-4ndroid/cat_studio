@@ -71,6 +71,45 @@ async function finalizeUpload(ctx){
  if(w?.id!==r.id||w.created_by!==a.id||!Number.isInteger(w.display_no)||w.display_no<20||w.source_sha!==r.source_sha||w.normalized_sha!==r.normalized_sha||w.source_key!==r.id+'/original'||w.normalized_key!==r.id+'/normalized.png')fail(502,'作品建立結果不符，請以同一預約重試');
  return {reservationId:r.id,finalized:true,work:{id:w.id,display_no:w.display_no,name:w.name,normalized_sha:w.normalized_sha,created_at:w.created_at}};
 }
+const PHOTO_TTL=60;
+async function signPhoto(c,w,kind,fail){
+ if(!['original','normalized'].includes(kind))fail(400,'照片類型不符');
+ if(w.legacy_id){
+  const p=manifest.photos.find(p=>p.id===w.legacy_id);
+  if(!p||p.sha256!==w.normalized_sha||p.bytes!==w.normalized_bytes||!/^cat-\d{2}\.png$/.test(p.file))fail(409,'原始照片版本不符');
+  // Historical files are already public website assets, not newly uploaded private originals.
+  return {workId:w.id,kind,publicLegacy:true,url:'/inspiration-assets/'+p.file,expiresIn:null};
+ }
+ if(!UUID.test(w.id||''))fail(502,'作品識別不符');
+ const key=w.id+'/'+(kind==='original'?'original':'normalized.png'),path='/object/sign/'+BUCKET+'/'+key;
+ let r,data;
+ try{r=await fetch(c.url+'/storage/v1'+path,{method:'POST',headers:{apikey:c.service,Authorization:'Bearer '+c.service,'Content-Type':'application/json'},body:JSON.stringify({expiresIn:PHOTO_TTL}),redirect:'error',signal:AbortSignal.timeout(12000)});data=await r.json()}catch{fail(502,'無法建立照片連結')}
+ if(!r.ok||typeof data?.signedURL!=='string')fail(502,'無法建立照片連結');
+ let url;try{url=new URL(c.url+'/storage/v1'+data.signedURL)}catch{fail(502,'照片連結格式不符')}
+ if(url.origin!==c.url||url.pathname!=='/storage/v1'+path||!url.searchParams.get('token')||Array.from(url.searchParams.keys()).length!==1||url.hash)fail(502,'照片連結格式不符');
+ return {workId:w.id,kind,publicLegacy:false,url:url.href,expiresIn:PHOTO_TTL};
+}
+async function cleanupUpload({c,a,req,call,fail,payload,action}){
+ if(a.role!=='owner')fail(403,'只有管理者可管理暫存清理');
+ const b=payload(req);if(typeof b.reservationId!=='string'||!UUID.test(b.reservationId))fail(400,'上傳預約識別碼不符');
+ const id=b.reservationId,staging=['staging/'+id+'/original','staging/'+id+'/normalized.png'],final=[id+'/original',id+'/normalized.png'];
+ async function plan(){
+  const p=await call(c,'/rest/v1/rpc/studio_physical_cleanup_plan',{method:'POST',body:{p_actor:a.id,p_reservation:id}});
+  if(p?.reservationId!==id||typeof p.committed!=='boolean'||!Number.isFinite(Date.parse(p.expiresAt))||Date.parse(p.expiresAt)+86400000>Date.now()||!Array.isArray(p.keys)||new Set(p.keys).size!==p.keys.length||p.keys.some(k=>!(p.committed?staging:[...staging,...final]).includes(k)))fail(502,'清理清單不符，未刪除任何照片');
+  return {reservationId:id,committed:p.committed,expiresAt:p.expiresAt,keys:p.keys.slice().sort()};
+ }
+ const p=await plan(),fingerprint=createHash('sha256').update(JSON.stringify(p)).digest('hex');
+ if(action==='physical-cleanup-plan')return {...p,fingerprint,deleted:false};
+ if(process.env.STUDIO_PHYSICAL_CLEANUP_ENABLED!=='1')fail(503,'照片清理尚未啟用');
+ if(b.confirm!==true||b.fingerprint!==fingerprint)fail(409,'清理清單已有變更，請重新確認');
+ if(!p.keys.length)return {...p,deleted:false,remaining:[]};
+ // No wildcard, no recursive removal, no SQL deletion. All candidate keys were reconstructed and validated.
+ let response;try{response=await fetch(c.url+'/storage/v1/object/'+BUCKET,{method:'DELETE',headers:{apikey:c.service,Authorization:'Bearer '+c.service,'Content-Type':'application/json'},body:JSON.stringify({prefixes:p.keys}),redirect:'error',signal:AbortSignal.timeout(20000)})}catch{}
+ try{await response?.body?.cancel()}catch{}
+ const after=await plan();
+ if(after.committed!==p.committed||after.keys.length)fail(409,'清理尚未完整確認，請重新檢查清單');
+ return {reservationId:id,committed:p.committed,deleted:true,remaining:[]};
+}
 const HISTORY_FIELDS='revision,parent_revision,palette_version,photo_sha,created_at';
 export async function physicalAction({c,a,user,req,action,call,fail,payload,versionById,pub,geometry,canonical}){
  const id=()=>{const v=req.query?.id;if(typeof v!=='string'||!UUID.test(v))fail(400,'作品識別碼不符');return v};
@@ -79,6 +118,11 @@ export async function physicalAction({c,a,user,req,action,call,fail,payload,vers
  if(req.method==='POST'&&action==='physical-reserve-upload')return reserveUpload({c,a,req,call,fail,payload});
  if(req.method==='POST'&&action==='physical-verify-upload')return verifyUpload({c,a,req,call,fail,payload});
  if(req.method==='POST'&&action==='physical-finalize-upload')return finalizeUpload({c,a,req,call,fail,payload});
+ if(req.method==='POST'&&['physical-cleanup-plan','physical-cleanup-confirm'].includes(action))return cleanupUpload({c,a,req,call,fail,payload,action});
+ if(req.method==='GET'&&action==='physical-photo'){
+  const kind=req.query?.kind;if(typeof kind!=='string'||!['original','normalized'].includes(kind))fail(400,'照片類型不符');
+  return signPhoto(c,await work(id()),kind,fail);
+ }
  if(req.method==='GET'&&action==='physical-list'){
   const raw=req.query?.offset??'0';if(typeof raw!=='string'||!/^\d{1,6}$/.test(raw)||Number(raw)>100000)fail(400,'分頁格式不符');const offset=Number(raw);
   const rows=await call(c,'/rest/v1/studio_physical_works?select='+WORK_FIELDS+'&order=display_no.asc,id.asc&limit=50&offset='+offset,user);

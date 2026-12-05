@@ -139,7 +139,7 @@ begin
  select * into r from public.studio_physical_uploads where request_id=p_request;
  if found then
   if r.actor is distinct from p_actor or r.name<>btrim(p_name) or r.source_sha<>p_source_sha or r.normalized_sha<>p_normalized_sha or r.source_mime<>p_mime or r.source_bytes<>p_source_bytes or r.source_width<>p_width or r.source_height<>p_height or r.normalized_bytes<>p_normalized_bytes then raise exception 'physical_request_conflict';end if;
-  if r.expires_at<=now()+interval '2 hours 5 minutes' then raise exception 'physical_upload_expired';end if;
+  if r.expires_at<=clock_timestamp()+interval '2 hours 5 minutes' then raise exception 'physical_upload_expired';end if;
   return to_jsonb(r);
  end if;
  if exists(select 1 from public.studio_physical_works where source_sha in (p_source_sha,p_normalized_sha) or normalized_sha in (p_source_sha,p_normalized_sha)) then raise exception 'physical_photo_conflict';end if;
@@ -166,7 +166,7 @@ begin
   if w.source_sha is distinct from r.source_sha or w.normalized_sha is distinct from r.normalized_sha or w.created_by is distinct from p_actor then raise exception 'physical_request_conflict';end if;
   return to_jsonb(w);
  end if;
- if r.expires_at<=now() then raise exception 'physical_upload_expired';end if;
+ if r.expires_at<=clock_timestamp() then raise exception 'physical_upload_expired';end if;
  -- Never trust caller paths. Actual byte/decode and no-overwrite final storage write are server prerequisites.
  if (select count(distinct name) from storage.objects where bucket_id='studio-physical-private' and name in (r.id::text||'/original',r.id::text||'/normalized.png'))<>2 then raise exception 'physical_upload_incomplete';end if;
  if exists(select 1 from public.studio_physical_works where source_sha in (r.source_sha,r.normalized_sha) or normalized_sha in (r.source_sha,r.normalized_sha)) then raise exception 'physical_photo_conflict';end if;
@@ -179,4 +179,27 @@ begin
 end $$;
 revoke all on function public.studio_physical_commit_upload(uuid,uuid,text,text) from public,anon,authenticated,service_role;
 grant execute on function public.studio_physical_commit_upload(uuid,uuid,text,text) to service_role;
+-- Cleanup plan reads metadata only. Do not delete storage.objects directly.
+-- The immutable expiry and 24h grace ensure no active signed upload or valid new commit can remain.
+create function public.studio_physical_cleanup_plan(p_actor uuid,p_reservation uuid)
+returns jsonb language plpgsql security invoker set search_path='' as $$
+declare r public.studio_physical_uploads%rowtype; committed boolean; keys jsonb;
+begin
+ if not exists(select 1 from public.studio_members where user_id=p_actor and active and role='owner') then raise exception 'forbidden';end if;
+ perform pg_catalog.pg_advisory_xact_lock(731289,51402);
+ select * into r from public.studio_physical_uploads where id=p_reservation;
+ if not found then raise exception 'physical_invalid_reservation';end if;
+ if r.expires_at+interval '24 hours'>clock_timestamp() then raise exception 'physical_cleanup_not_ready';end if;
+ select exists(select 1 from public.studio_physical_works where id=r.id) into committed;
+ select coalesce(jsonb_agg(name order by name),'[]'::jsonb) into keys from (
+  select distinct o.name from storage.objects o
+  where o.bucket_id='studio-physical-private'
+  and (o.name in ('staging/'||r.id::text||'/original','staging/'||r.id::text||'/normalized.png')
+   or (not committed and o.name in (r.id::text||'/original',r.id::text||'/normalized.png')
+    and not exists(select 1 from public.studio_physical_works w where w.source_key=o.name or w.normalized_key=o.name)))
+ ) candidates;
+ return jsonb_build_object('reservationId',r.id,'committed',committed,'keys',keys,'expiresAt',r.expires_at);
+end $$;
+revoke all on function public.studio_physical_cleanup_plan(uuid,uuid) from public,anon,authenticated,service_role;
+grant execute on function public.studio_physical_cleanup_plan(uuid,uuid) to service_role;
 commit;

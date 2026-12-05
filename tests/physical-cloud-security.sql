@@ -40,6 +40,25 @@ do $$declare rid uuid;begin
  if (select count(*) from public.studio_physical_works)<>2 or not exists(select 1 from public.studio_physical_works where id=rid and display_no=20 and source_key=rid::text||'/original') then raise exception 'commit idempotency or numbering failed';end if;
 end $$;
 reset role;
+-- Expired reservation fixture: committed work's final paths must never be listed.
+update public.studio_physical_uploads set expires_at=now()-interval '25 hours' where request_id='00000000-0000-0000-0000-000000000040';
+insert into storage.objects(bucket_id,name) select 'studio-physical-private','staging/'||id::text||'/original' from public.studio_physical_uploads where request_id='00000000-0000-0000-0000-000000000040';
+insert into public.studio_physical_uploads(id,request_id,actor,name,source_sha,normalized_sha,source_mime,source_bytes,source_width,source_height,normalized_bytes,expires_at)
+values ('00000000-0000-0000-0000-000000000050','00000000-0000-0000-0000-000000000051','00000000-0000-0000-0000-000000000002','expired',repeat('1',64),repeat('2',64),'image/png',500,100,200,300,now()-interval '25 hours'),
+('00000000-0000-0000-0000-000000000052','00000000-0000-0000-0000-000000000053','00000000-0000-0000-0000-000000000002','live',repeat('3',64),repeat('4',64),'image/png',500,100,200,300,now()+interval '2 hours');
+insert into storage.objects(bucket_id,name) values('studio-physical-private','00000000-0000-0000-0000-000000000050/original'),('studio-physical-private','staging/00000000-0000-0000-0000-000000000050/normalized.png'),('studio-physical-private','00000000-0000-0000-0000-000000000050/unrelated');
+set role service_role;
+do $$declare rid uuid;p jsonb;begin
+ select id into rid from public.studio_physical_uploads where request_id='00000000-0000-0000-0000-000000000040';
+ p:=public.studio_physical_cleanup_plan('00000000-0000-0000-0000-000000000001',rid);
+ if p->'committed'<>'true'::jsonb or p->'keys'<>jsonb_build_array('staging/'||rid::text||'/original') then raise exception 'committed paths not protected';end if;
+ p:=public.studio_physical_cleanup_plan('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000050');
+ if p->'committed'<>'false'::jsonb or jsonb_array_length(p->'keys')<>2 or (p->'keys') ? '00000000-0000-0000-0000-000000000050/unrelated' then raise exception 'orphan plan invalid';end if;
+ begin perform public.studio_physical_cleanup_plan('00000000-0000-0000-0000-000000000002',rid);raise exception 'staff cleanup allowed';exception when raise_exception then if sqlerrm<>'forbidden' then raise;end if;end;
+ begin perform public.studio_physical_cleanup_plan('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000052');raise exception 'live cleanup allowed';exception when raise_exception then if sqlerrm<>'physical_cleanup_not_ready' then raise;end if;end;
+ begin perform public.studio_physical_commit_upload('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000050',repeat('1',64),repeat('2',64));raise exception 'expired commit allowed';exception when raise_exception then if sqlerrm<>'physical_upload_expired' then raise;end if;end;
+end $$;
+reset role;
 set role anon;
 do $$begin
  begin perform count(*) from public.studio_physical_works;raise exception 'anon read';exception when insufficient_privilege then null;end;
@@ -59,6 +78,7 @@ do $$begin
  begin perform count(*) from public.studio_physical_uploads;raise exception 'staff reservation leak';exception when insufficient_privilege then null;end;
  begin perform public.studio_physical_reserve_upload('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000041','spoof',repeat('f',64),repeat('1',64),'image/png',500,100,200,300);raise exception 'staff reservation rpc spoof';exception when insufficient_privilege then null;end;
  begin perform public.studio_physical_commit_upload('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000040',repeat('d',64),repeat('e',64));raise exception 'staff commit rpc spoof';exception when insufficient_privilege then null;end;
+ begin perform public.studio_physical_cleanup_plan('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000050');raise exception 'direct cleanup rpc allowed';exception when insufficient_privilege then null;end;
  begin update public.studio_physical_works set name='bad';raise exception 'staff direct write';exception when insufficient_privilege then null;end;
  begin perform public.studio_physical_review('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000020',1);raise exception 'rpc spoof';exception when insufficient_privilege then null;end;
 end $$;
