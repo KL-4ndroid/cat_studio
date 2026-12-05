@@ -13,3 +13,6 @@
 ## MVP-05｜跨瀏覽器及作品取代保護
 MVP-04 f2600c4bc059dd8182cd8f4bdd52c231b1c15a46：7/7 CI SUCCESS；發布 47503018253 32/32（job 145621052961），Vercel dpl_8xA7f8F6mz9g8JQQt5Bg75BN9GMg READY。稽核發現匯入JSON、開啟收藏可直接取代當前作品，MVP專屬加入有效性先驗、明確取消/確認及匯入讀取序號，保持既有格式與legacy行為；不改舊作品。新增Chromium與WebKit (Playwright 1.51.1) 390/1280獨立隔離完整流程、油漆與左右耳、收藏、PNG 1040×640、1080×1920/1350、JSON、匯入與收藏取消/確認、legacy同源相容、19花色與無POST/3D；保留32 gate、既有回歸。WebKit Linux不是iOS Safari真機；Chromium觸控模擬非Android真機；QDM外部連結/嵌入未驗證。CI待實際結果。MVP-06先準備可回退發布，實機仍須使用者實際裝置；不將自動化視為真機。
 MVP-05 首輪 WebKit job 145624209677 安裝失敗：ubuntu-latest 已為 26.04，Playwright 1.51.1 無該平台 WebKit。將新專項 runner 固定 ubuntu-24.04（既有 Playwright 版本與驗收斷言不變）；重新執行，未把安裝失敗當成產品通過。
+
+## MVP-06｜發布準備與真實部署 smoke
+固定 production 公開 origin，讀取部署 index 並與當前 checkout SHA256 完全相等才進入真實網站 Chromium 390/1280；無密鑰、不攜帶正式登入、不模擬 API 回應，所有非 GET/HEAD/OPTIONS 請求中止並視為失敗，禁止第三方網路與3D載入；使用全新 browser context 和合成創作，只在本機保存，驗證實際色票狀態、畫筆、PNG、V4 JSON、19款花色。此為真實部署自動化 smoke，不是手機真機。使用者要求推進至MVP-06；既定 iOS Safari、Android Chrome 真機與人工視覺驗收仍未執行，QDM嵌入尚未要求。首發可使用同源專屬網址 https://catstudio-ivory.vercel.app/?release=mvp ，現有根入口及 ?ui=legacy 不變；沒有將真機未驗收的狀態標成正式預設切換完成。待發布 gate 確認後再以最小路由 commit 變更預設、保留legacy，不修改資料/DB、不回退整個main。實機必驗：空白、色票、畫筆/油漆、雙指、左右耳、19花色、珍珠、收藏/恢復、PNG/JSON實際存檔和開啟、匯入取消、橫向，保留既有資料；若嵌入QDM另驗下載與localStorage。首發採獨立頁連結而非iframe可避免未驗證的嵌入限制。CI待核對。
