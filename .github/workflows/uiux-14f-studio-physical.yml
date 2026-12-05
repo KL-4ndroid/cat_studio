@@ -6,6 +6,7 @@ on:
       - 'cat-studio-physical-v1.js'
       - 'cat-studio-physical-editor-v1.js'
       - 'tests/studio-physical-editor-browser.mjs'
+      - 'tests/studio-physical-quick-browser.mjs'
       - 'tests/studio-physical-editor-boundaries.mjs'
       - 'tests/studio-physical-session-browser.mjs'
       - 'cat-studio-physical-snapshot.mjs'
@@ -45,6 +46,7 @@ jobs:
           node tests/studio-physical-browser.mjs
           node tests/studio-physical-upload-browser.mjs
           node tests/studio-physical-editor-browser.mjs
+          node tests/studio-physical-quick-browser.mjs
           node tests/studio-physical-editor-boundaries.mjs
           node tests/studio-physical-session-browser.mjs
           node tests/physical-photo-correspondence-browser.mjs

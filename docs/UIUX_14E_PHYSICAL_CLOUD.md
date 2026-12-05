@@ -118,3 +118,6 @@ CAL-MVP-01 269ff2457f68576759173e75550b8928dc4c4afa：API 47505298179、校正 4
 
 ## CAL-MVP hotfix｜正式讀取 500（2026-12-05）
 使用者實機已登入但 physical-list 500。正式19 works仍在，前次SQL/REST隔離驗收通過；Vercel原handler catch吞掉意外例外，無詳細runtime logs，尚不能確認根因。優先處理 Vercel ESM/JSON tracing：改為靜態 JSON import attributes、顯式 includeFiles，保留身份/權限/資料契約。新增匿名無資料、無旗標資訊的 runtime readiness，只執行 import、固定19款manifest與catalog驗證，回ready布林值；既有未登入physical-list仍拒絕。例外日誌僅固定action及error code/name，不記帳密、token、訊息或stack。正式 hosted smoke須執行該模組後才PASS（舊匿名測試未經import）。CI與部署待核對；不改DB/flags/歷史，仍需使用者原帳號確認實際讀取。
+
+## CAL-MVP Quick UI 1.1
+依使用者需求讓雲端校正接近顧客創作UI。僅 ?physical=mvp：獨立校正頁視覺、隱藏非校正STUDIO面板與不必要查詢、保留完整後台連結；19款可橫向滑動照片選擇，點選自動讀取最新版本/核對照片後開草稿；歷史收合、細節調整收合、並排雙欄、工具直選、色票圓鈕、筆色獨立於已存在校正區域，照片取色僅選展示筆色、明確套用底色、既有顏料與座標控制保留、sticky儲存。沿用同一模型/renderer/append-only安全機制，不改API、DB、顧客端及舊候選頁。新增 320/390/1280 快速色票不改既有rows、畫筆/undo/redo/實際save fixture，保留既有測試。待CI及實際登入確認。
