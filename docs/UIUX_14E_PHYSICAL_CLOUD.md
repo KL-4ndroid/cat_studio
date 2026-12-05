@@ -68,3 +68,8 @@ V1.4b.2a first browser CI 47477994715 failed at existing 1280px logout assertion
 
 ## V1.4b.3b.2b.1｜照片比較與手動對齊
 基準 2b9a3ee8c577e8562649b36b4aa60904e6e88bbd；STUDIO CI 47485512263 SUCCESS，Vercel dpl_BtqFCaFVGwHyUbh5VxxVtuwwK7mW READY 同 SHA。標準照片 256×280、CAT6 viewBox 29 67 136 143，以等比例置中呈現，非幾何配準。新增唯讀疊圖、左右分割、2D 透明度、獨立照片等比例縮放/位移、同步視圖放大100–300%/平移與重設；並排保留原有取樣、繪圖 CTM。比較使用已驗證原 canvas 複製及獨立 shadow root，返回並排/清除時釋放預覽，不重新下載、不保存網址/照片、不修改 rows/palette/geometry/歷史或觸發寫入；比較禁止取樣/繪圖/儲存及資料修改。新增 320/390/1280 mock 瀏覽器回歸，核對照片像素、SVG/列不變、透明度/裁切/同步變換/重設、零寫入及清除。CI 待實際結果；本機容器無 GitHub DNS，不能宣稱本機完整回歸。正式資料庫、旗標、顧客端未修改。下一批 2b.2：觸控與繪圖邊界、復原、payload/回應一致性，實機/Hosted 尚待。
+
+V1.4b.3b.2b.1：main 979b63fe693f67ccaef3e2c85c28ac0442a42e4e；CI 47487711146 SUCCESS，job 145573100537 日誌 candidate 390/1280、intake 390/1280、cloud draft 320/390/1280 PASS；Vercel dpl_AhGRNo141A8HfE8XTMAWRjdB2V22 READY 同 SHA。
+
+## V1.4b.3b.2b.2a｜觸控取消與儲存回應安全
+基準 979b63fe693f67ccaef3e2c85c28ac0442a42e4e。非 primary pointer 不起筆，第二指、pointercancel/lostpointercapture、失焦、工具/筆寬/區域/顏色變更取消進行中筆畫；油漆改為單指放開且未超過8 CSS px 位移才執行，避免第二指或拖曳時誤填。沿用原模型 CTM 與金鼻保護。儲存前核對實際 UTF-8 request JSON <=950000 bytes，完整校正 JSON 加上保守的 jsonb 分隔空白估計 <=1500000 bytes；超限保留草稿。回應重建後 canonical 比對全部 calibration 及送出 rows，任何不符保留原 UUID/body 重試。新增 Chromium CDP touchCancel/第二指/有效單指復原、結構合法但內容不符回應重試；仍非實機。CI 待實際驗收。下一批油漆封閉/開放/整筆換色、橡皮擦、控制點、undo 上限、縮放後繪圖/取樣及完整 calibration regression；本批未改 DB/旗標/API/顧客資料。
