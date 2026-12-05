@@ -1,0 +1,16 @@
+// Read-only production checks. Never submit or log in; no keys, credentials or customer data.
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+const origin='https://catstudio-ivory.vercel.app',hash=b=>createHash('sha256').update(b).digest('hex');
+const get=path=>fetch(origin+path,{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(12000)});
+const expected=hash(await fs.readFile('studio.html'));let verified=false;
+for(let i=0;i<15;i++){try{const r=await get('/studio.html?physical=mvp');if(r.ok&&hash(Buffer.from(await r.arrayBuffer()))===expected){verified=true;break}}catch{}if(i<14)await new Promise(r=>setTimeout(r,6000))}
+assert(verified,'deployed studio source does not match checkout');
+const js=await get('/cat-studio-physical-v1.js');assert.equal(js.status,200);assert.equal(hash(Buffer.from(await js.arrayBuffer())),hash(await fs.readFile('cat-studio-physical-v1.js')));
+console.log('PASS deployed studio and calibration controller match checkout');
+const manifest=JSON.parse(await fs.readFile('inspiration-assets/manifest.json','utf8'));assert.equal(manifest.photos.length,19);
+await Promise.all(manifest.photos.map(async p=>{assert.match(p.file,/^cat-\d{2}\.png$/);const r=await get('/inspiration-assets/'+p.file);assert.equal(r.status,200);const b=Buffer.from(await r.arrayBuffer());assert.equal(b.length,p.bytes);assert.equal(hash(b),p.sha256)}));
+console.log('PASS all 19 actual deployed photo assets match immutable manifest');
+const denied=await get('/api/studio?action=physical-list');assert([401,403].includes(denied.status),'unauthenticated cloud catalog must be denied');const body=await denied.json();assert(!('works' in body));console.log('PASS unauthenticated calibration catalog rejected');
+const palette=await get('/api/studio?action=palette');assert.equal(palette.status,200);const p=await palette.json();assert(p.version&&Array.isArray(p.palette)&&p.palette.length>0);console.log('PASS published customer palette remains available');

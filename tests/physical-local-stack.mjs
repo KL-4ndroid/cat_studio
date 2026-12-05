@@ -111,5 +111,19 @@ async function main(){
  const first=legacy.works[0],{inspirationCatalog}=await import('../cat-inspiration-v1.mjs'),item01=inspirationCatalog[0];
  assert.equal(first.name,item01.name);const photo=await api('physical-photo',{token:owner.token,query:{id:first.id,kind:'normalized'}});assert.equal(photo.url,'/inspiration-assets/cat-01.png');assert.equal(photo.publicLegacy,true);
  const rows01=regions(item01,original(item01,pub),pub),v1=await api('physical-append',{method:'POST',token:owner.token,body:{workId:first.id,requestId:randomUUID(),expected:0,paletteVersion:version,photoSha:first.normalized_sha,rows:rows01}});assert.equal(v1.revision,1);await api('physical-review',{method:'POST',token:owner.token,body:{workId:first.id,revision:1}});const read=await api('physical-revision',{token:owner.token,query:{id:first.id,revision:'1'}});assert.deepEqual(read.calibration,v1.calibration);ok('MVP owner-only 19 immutable legacy works and real cloud calibration');
+ // Independent Auth session, not a reused token or local draft; all changes live only in the disposable DB.
+ const secondSession=await request('/auth/v1/token?grant_type=password',{method:'POST',token:state.ANON_KEY,key:state.ANON_KEY,body:{email:owner.email,password:owner.password}});
+ assert.equal(secondSession.status,200);const token2=(await secondSession.json()).access_token;assert(token2&&token2!==owner.token);
+ const elsewhere=await api('physical-revision',{token:token2,query:{id:first.id,revision:'1'}});assert.deepEqual(elsewhere.calibration,v1.calibration);
+ const changed=structuredClone(elsewhere.calibration.rows);assert(changed.length>0);changed[0].displayHex=changed[0].displayHex==='#A1B2C3'?'#B2C3D4':'#A1B2C3';
+ const base={workId:first.id,paletteVersion:version,photoSha:first.normalized_sha};
+ const v2=await api('physical-append',{method:'POST',token:token2,body:{...base,requestId:randomUUID(),expected:1,parent:1,rows:changed}});assert.equal(v2.revision,2);assert.equal(v2.calibration.rows[0].displayHex,changed[0].displayHex);
+ const fromFirstSession=await api('physical-revision',{token:owner.token,query:{id:first.id,revision:'2'}});assert.deepEqual(fromFirstSession.calibration,v2.calibration);
+ const restored=await api('physical-append',{method:'POST',token:token2,body:{...base,requestId:randomUUID(),expected:2,parent:1,rows:elsewhere.calibration.rows}});assert.equal(restored.revision,3);assert.equal(restored.parent_revision,1);assert.deepEqual(restored.calibration,v1.calibration);
+ const historic=await api('physical-revision',{token:owner.token,query:{id:first.id,revision:'1'}});assert.deepEqual(historic.calibration,v1.calibration);
+ const middle=await api('physical-revision',{token:owner.token,query:{id:first.id,revision:'2'}});assert.deepEqual(middle.calibration,v2.calibration);
+ const current=await api('physical-revision',{token:owner.token,query:{id:first.id,revision:'3'}});assert.deepEqual(current.calibration,v1.calibration);
+ const history=await api('physical-work',{token:owner.token,query:{id:first.id}});assert.deepEqual(history.revisions.map(x=>x.revision),[3,2,1]);assert.equal(history.reviews.length,1);assert.equal(history.reviews[0].revision,1);
+ ok('MVP independent real Auth sessions read saved versions and restore v1 as v3 without modifying history');
 }
 try{await main()}catch(e){console.error('Local integration failed:',e instanceof Error?e.message:'unknown error');process.exitCode=1}
