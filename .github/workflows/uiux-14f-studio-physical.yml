@@ -4,6 +4,8 @@ on:
     paths:
       - 'studio.html'
       - 'cat-studio-physical-v1.js'
+      - 'cat-studio-physical-editor-v1.js'
+      - 'tests/studio-physical-editor-browser.mjs'
       - 'cat-studio-physical-snapshot.mjs'
       - 'tests/studio-physical-snapshot.test.mjs'
       - 'cat-calibration-*.mjs'
@@ -24,7 +26,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - run: node --check cat-studio-physical-v1.js && node --check cat-studio-physical-upload-v1.js
+      - run: node --check cat-studio-physical-v1.js && node --check cat-studio-physical-upload-v1.js && node --check cat-studio-physical-editor-v1.js
       - run: node --test tests/studio-physical-snapshot.test.mjs
       - run: npm install --prefix "$RUNNER_TEMP/cat-qa" --no-audit --no-fund --ignore-scripts playwright@1.51.1
       - run: |
@@ -35,3 +37,4 @@ jobs:
           for i in $(seq 1 20); do if curl -fsS http://127.0.0.1:8765/ >/dev/null; then break; fi; sleep 1; done
           node tests/studio-physical-browser.mjs
           node tests/studio-physical-upload-browser.mjs
+          node tests/studio-physical-editor-browser.mjs

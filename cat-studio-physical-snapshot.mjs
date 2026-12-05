@@ -1,7 +1,7 @@
 // Rebuild only validated, immutable historical snapshots using the existing calibration model.
 import {appendRevision,FORMAT,VERSION} from './cat-physical-catalog.mjs';
 import {inspirationCatalog} from './cat-inspiration-v1.mjs';
-import {preview} from './cat-calibration-core.mjs';
+import {preview,original,regions} from './cat-calibration-core.mjs';
 import {renderCalibration} from './cat-calibration-renderer.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const canonical=v=>JSON.stringify(v,(_,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x);
@@ -15,5 +15,25 @@ export function rebuildSnapshot(work,revision){
  const rebuilt=appendRevision(model,id,{photoSha:work.normalized_sha,paletteVersion:revision.palette_version,palette:c.palette,geometry:c.geometry,rows:c.rows,sourceApproved:false},new Date().toISOString()).works[0].revisions[0];
  for(const key of ['rows','palette','geometry','originalDesign','productionDesign'])if(canonical(rebuilt[key])!==canonical(c[key]))throw Error('歷史版本內容與重建結果不符');
  const display=preview(rebuilt.originalDesign,rebuilt.palette,rebuilt.rows,true);
- return {rows:rebuilt.rows,palette:rebuilt.palette,geometry:rebuilt.geometry,displaySvg:renderCalibration(display.state,display.palette,rebuilt.geometry,false),productionSvg:renderCalibration(rebuilt.productionDesign,rebuilt.palette,rebuilt.geometry,false)};
+ return {rows:rebuilt.rows,palette:rebuilt.palette,geometry:rebuilt.geometry,originalDesign:rebuilt.originalDesign,paletteVersion:revision.palette_version,displaySvg:renderCalibration(display.state,display.palette,rebuilt.geometry,false),productionSvg:renderCalibration(rebuilt.productionDesign,rebuilt.palette,rebuilt.geometry,false)};
+}
+
+// Create a draft from a verified historical snapshot or an explicitly selected published palette.
+export function initialDraft(work,config){
+ if(!UUID.test(config?.version||'')||!Array.isArray(config.palette)||!config.geometry)throw Error('尚無有效的發布色票與版型');
+ const legacy=work.legacy_id?inspirationCatalog.find(x=>x.id===work.legacy_id):null;
+ if(work.legacy_id&&!legacy)throw Error('原始作品識別不符');
+ const item={id:legacy?.id??String(work.display_no),name:legacy?.name??work.name,recipe:legacy?.recipe??[]};
+ const palette=config.palette,st=original(item,palette);
+ return buildDraft(work,{paletteVersion:config.version,palette,geometry:config.geometry,rows:regions(item,st,palette)});
+}
+export function buildDraft(work,input){
+ if(!UUID.test(input.paletteVersion||''))throw Error('色票版本不符');
+ const legacy=work.legacy_id?inspirationCatalog.find(x=>x.id===work.legacy_id):null;
+ if(work.legacy_id&&!legacy)throw Error('原始作品識別不符');
+ const id=legacy?.id??String(work.display_no),name=legacy?.name??work.name;
+ const model={format:FORMAT,version:VERSION,works:[{id,name,originalName:name,recipe:legacy?.recipe??[],photo:{sha256:work.normalized_sha},revisions:[]}]};
+ const r=appendRevision(model,id,{photoSha:work.normalized_sha,paletteVersion:input.paletteVersion,palette:input.palette,geometry:input.geometry,rows:input.rows,sourceApproved:false},new Date().toISOString()).works[0].revisions[0];
+ const d=preview(r.originalDesign,r.palette,r.rows,true);
+ return {rows:r.rows,palette:r.palette,geometry:r.geometry,originalDesign:r.originalDesign,productionDesign:r.productionDesign,paletteVersion:input.paletteVersion,displaySvg:renderCalibration(d.state,d.palette,r.geometry,false),productionSvg:renderCalibration(r.productionDesign,r.palette,r.geometry,false)};
 }

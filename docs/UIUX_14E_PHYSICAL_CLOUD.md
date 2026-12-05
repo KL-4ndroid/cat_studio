@@ -59,3 +59,6 @@ V1.4b.2a first browser CI 47477994715 failed at existing 1280px logout assertion
 
 ## V1.4b.3a｜歷史校正圖對照與管理者審核
 基準 e7c6909b4b3b49de8925b3a5f4a5b4922f9b60dc；上一輪 API 47481377734、瀏覽器修正版 47481400627、local Supabase 47481377550、calibration 47481377531 SUCCESS。沿用原本校正 catalog/core/renderer，從 immutable photo_sha/palette_version/rows/palette/geometry 重建並 canonical compare 五欄，拒絕異常；不直接信任 server design SVG、不變更資料。兩種2D貓頭（展示色與實際顏料色），僅安全 blob img，切換/登出撤銷；原始照片 bytes/SHA/解碼尺寸確認才開放管理者審核最新未審版本。明確 confirm，使用既有 physical-review RPC，伺服器仍檢查 owner/latest，成功重新讀取審核歷史；不發布。staff 只讀。測試 snapshot tampering 及手機staff/桌機owner流程，CI待核對。此次未做雲端編輯/append/restore、未新增DB或旗標，照片只在記憶體，下一批串接校正編輯與版本新增。既有校正本機資料及顧客創作不改。
+
+## V1.4b.3b.1｜雲端校正草稿、顏色取樣與版本新增
+基準 ffbf99d6f45b4a252c23e0853176ebc2bf4c1e67，STUDIO CI 47483174607 SUCCESS。新增 in-memory 雲端草稿編輯器，沿用 catalog/core/renderer，初版從既有公開發布 palette/geometry 建立、既有版本從核對後 snapshot 複製；顏料與展示色獨立、照片經 SHA/尺寸驗證後 canvas 取樣、既有花紋四向微移、展示/顏料圖切換；不改本機校正工作台或客戶資料。所有修改透過 buildDraft/appendRevision 驗證。明確確認後 physical-append CAS expected/latest、parent 選定來源，固定 request UUID/body 重送（送出後鎖定編輯），409不自動覆寫，驗證回應與重建後才重新讀取；未儲存草稿離開/收合/登出確認、beforeunload，暫不持久存草稿。未提供自由畫筆、完整花紋控制、跨裝置草稿恢復或衝突合併；後續接入現有編輯能力。正式 flags/DB 不改。新增手機桌機 browser mock 斷線後同請求、v2保留v1、舊版parent與409；CI待核對。
