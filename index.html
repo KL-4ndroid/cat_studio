@@ -1826,6 +1826,7 @@ function catUX462(){
 }
 const catUX=catUX462();
 mobileCanvas46();
+let publishedInspirationPaletteVersion=null;
 function cloudCustomer50(){
  const panel=$('v42OrderPanel'), editor=$('v42Editor');let version=null,pending=null,busy=false,submittedSig=null,receipt50='';
  const status=document.createElement('p');status.id='cloud50Status';status.setAttribute('role','status');status.textContent='正在讀取工作室發布色票…';
@@ -1845,7 +1846,7 @@ function cloudCustomer50(){
   editor.inert=true;
   try{const res=await fetch('/api/studio?action=palette',{cache:'no-store',signal:AbortSignal.timeout(mvpRelease?4000:12000)});const data=await res.json();if(!res.ok)throw Error(data.error||'工作室色票尚未發布');if(!validPalette(data.palette)||!data.version||!data.geometry)throw Error('色票格式不符');
    const preserve=meaningfulPair43();if(preserve){designGeom=clone(designGeom||publishedGeom);designPalette=normalizedPalette(shownPalette()).map(p=>({...p,code:''}));}
-   applyPalette(data.palette.map(p=>({...p,code:''})));publishedGeom=normalizedGeom(data.geometry);if(preserve)renderAll();else new42();version=data.version;bar.textContent='工作室色票已更新';bar.hidden=true;if(!mvpRelease){status.textContent='送出作品後會收到專屬收件編號。';submit.disabled=false;}
+   applyPalette(data.palette.map(p=>({...p,code:''})));publishedGeom=normalizedGeom(data.geometry);if(preserve)renderAll();else new42();version=data.version;publishedInspirationPaletteVersion=data.version;bar.textContent='工作室色票已更新';bar.hidden=true;if(!mvpRelease){status.textContent='送出作品後會收到專屬收件編號。';submit.disabled=false;}
   }catch(_){disable(mvpRelease?'工作室色票暫時無法讀取，仍可使用內建參考色創作。':'目前為試玩色票，工作室尚未開放線上送出。')}finally{editor.inert=false}
  }
  if(!mvpRelease)submit.addEventListener('click',async()=>{
@@ -1891,17 +1892,19 @@ if(inspirationCandidate){
  const observe=new IntersectionObserver(async entries=>{
   if(!entries.some(e=>e.isIntersecting))return;observe.disconnect();
   try{
-   const {mountInspiration,makeInspirationState,loadInspirationCatalog}=await import('./cat-inspiration-v1.mjs?v=14b');
-   const catalog=await loadInspirationCatalog();
+   const {mountInspiration,makeInspirationState,loadInspirationCatalog}=await import('./cat-inspiration-v1.mjs?v=cal-pub-1');
+   let catalog=await loadInspirationCatalog();
    const style=document.createElement('link');style.rel='stylesheet';style.href='./cat-inspiration-v1.css?v=14b';document.head.append(style);
    const ready=()=>!$('v42Editor').inert&&screen42==='editor'&&!adminMode;
    if(!ready())await new Promise(resolve=>{const mo=new MutationObserver(()=>{if(!$('v42Editor').inert){mo.disconnect();resolve()}});mo.observe($('v42Editor'),{attributes:true,attributeFilter:['inert']});if(!$('v42Editor').inert){mo.disconnect();resolve()}});
+   if(mvpRelease&&publishedInspirationPaletteVersion){try{const res=await fetch('/api/studio?action=calibrated-inspiration',{cache:'no-store',signal:AbortSignal.timeout(3000)});if(res.ok){const feed=await res.json();if(feed.paletteVersion===publishedInspirationPaletteVersion&&Array.isArray(feed.items)&&feed.items.length<=19&&new Set(feed.items.map(x=>x.id)).size===feed.items.length){const p=normalizedPalette(palette).map(c=>({...c,code:''})),geo=clone(publishedGeom);catalog=catalog.map(item=>{const f=feed.items.find(x=>x?.id===item.id);if(!f||!Number.isInteger(f.revision)||f.revision<1||f.revision>50||!validSave(f.state)||!Array.isArray(f.displayHex)||f.displayHex.length!==(f.state.drawing||[]).length+1||!f.displayHex.every(h=>/^#[a-f0-9]{6}$/i.test(h)))return item;const candidate={format:'MILUBANBAN-CAT-DESIGN-V4',version:4,same:true,left:f.state,right:f.state,palette:p,geometry:geo};return validDesign(candidate)?{...item,calibrated:f}:item})}}}catch(_){}}
    const makeDesign=item=>{
-    const p=normalizedPalette(palette).map(c=>({...c,code:''})),geometry=clone(publishedGeom),left=makeInspirationState(item,p,presets[0]);
+    const p=normalizedPalette(palette).map(c=>({...c,code:''})),geometry=clone(publishedGeom),left=item.calibrated?clone(item.calibrated.state):makeInspirationState(item,p,presets[0]);
     const d={format:'MILUBANBAN-CAT-DESIGN-V4',version:4,revision:'5.0.1',same:true,left,right:clone(left),geometry,palette:p,title:item.name};
     if(!validDesign(d))throw Error('Invalid inspiration design');return d;
    };
-   const render=(d,prefix)=>{
+   const render=(d,prefix,item)=>{
+    if(item?.calibrated){d=clone(d);const ids=item.calibrated.displayHex.map((hex,j)=>{let id='pubdisplay_'+j;while(d.palette.some(p=>p.id===id))id='_'+id;d.palette.push({id,name:'展示色',hex,enabled:true});return id});d.left.cols=[ids[0],ids[0],ids[0]];d.left.drawing.forEach((op,j)=>op.color=ids[j+1]);}
     const oldP=designPalette,oldG=designGeom;try{designPalette=d.palette;designGeom=d.geometry;
      const svg=document.createElementNS($('earringSvg').namespaceURI,'svg');svg.setAttribute('viewBox','29 67 136 143');
      svg.innerHTML=drawDefs()+withState(d.left,()=>paintCat('inspirationCat',0,{headOnly:true,pearls:true}));return svgCopy42(svg,prefix);

@@ -30,7 +30,7 @@ export function mountInspiration(host,{makeDesign,render,load,catalog=inspiratio
  const btn=(label,cls)=>{const b=el('button',cls,label);b.type='button';return b};
  const title=el('h3','cat14-title','從畫布到耳環'),intro=el('p','cat14-intro','每一隻貓咪，都可以有自己的花色。'),note=el('p','cat14-note',catalog.some(c=>c.photo)?'實體與 2D 花色對照。2D 為近似設計，實際手工製作的顏色與花紋會有些微差異。':'候選預覽：照片尚未接入；目前只展示依實品參考重建的近似 2D 花色。');
  const grid=el('div','cat14-grid'),controls=el('div','cat14-controls'),more=btn('探索更多花色','cat14-more'),pause=btn('暫停翻牌','cat14-pause');pause.setAttribute('aria-pressed','false');pause.hidden=true;
- controls.append(more,pause);host.append(title,intro,note,grid,controls);
+ if(catalog.some(c=>c.calibrated))note.textContent='已校正款展示工作室確認的實品近似色；套用時使用對應的實際顏料色，仍可自由修改。其餘為原參考花色。';controls.append(more,pause);host.append(title,intro,note,grid,controls);
  const mobile=matchMedia('(max-width:760px)'),reduced=matchMedia('(prefers-reduced-motion:reduce)');
  let expanded=false,paused=false,timer=null,visible=false,disposed=false;const cards=[];
  const flip=(card,design)=>{card.designFace=design;card.art.classList.toggle('cat14-design-face',design);card.label.textContent=design?'2D 設計':'實體成品';card.toggle.setAttribute('aria-pressed',String(design));card.toggle.setAttribute('aria-label',card.item.name+'：切換為'+(design?'實體成品':'2D 設計'));};

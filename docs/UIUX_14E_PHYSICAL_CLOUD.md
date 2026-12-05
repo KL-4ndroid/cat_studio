@@ -134,3 +134,6 @@ MVP owner專用：主CTA明確「儲存並完成」，另有「僅儲存」；�
 ## CAL-PUB-01｜正式發布基礎
 基準 caaf9f2c，兩套CI SUCCESS。正式只讀統計19作品、6版本、4審核紀錄、3款最新已審核；六版本皆現行色票。新增 v144 append-only publication events，FK只指向審核版本，owner SQL再驗權限、batch全交易、global→work sorted locks、expected event CAS、最新審核才可發布，rollback僅曾發布版本或0原近似款；既有版本/照片永不改寫。獨立 STUDIO_PHYSICAL_PUBLICATION_ENABLED 預設off，公用API只投影19款已發布且色票仍相容的 state/displayHex，無內部ID/actor/sample/歷史；每款design JSONB≤100KB，超大保留校正、拒絕發布。色票版本變更時不自動重映射顏料，暫回原參考款，需重新校正/發布。新增真實disposable測試：無自動公開、拒絕staff、未審核/舊版/CAS、batch原子性、歷史不改、回退、直接REST/RPC ACL。正式未安裝、未啟用、未發布；UI及customer接入下一批。CLI不可本機執行，採既有migration命名及CI隔離；已查Supabase RLS文件。
 CAL-PUB-01 follow-up：首輪API 47534303029 唯一失敗為flag未開仍須維持舊404契約；disposable 47534303079 既有全流程成功，但後段新增RPC未讀取（502）。改於初始schema安裝v144、NOTIFY pgrst reload schema，新增raw RPC診斷與不影響原始底材false的public projection。正式仍未啟用、未安裝v144。
+
+## CAL-PUB-02/03｜單款、批次、回退及顧客花色
+owner quick UI V1.3.0：19款進度、卡片發布狀態、完成卡直接發布、批次發布已確認新版、回退曾發布版本/原始款；已確認作品選取優先完成卡，不重開草稿。CAS + 明確確認、不自動發布。顧客MVP讀取獨立 public feed；只採與已載入正式色票version一致且通過validDesign的資料，已發布才更新對應花色；渲染時以displayHex建立暫時展示色、只用於翻牌，不存顧客作品。套用使用實際顏料productionDesign，保留原V4格式及既有草稿保護，未發布/離線/色票不符維持原參考款。公開API、校正DB與flag仍待完整驗收才啟用。新增owner UI mock單款、回退、批次；發布gate保留原3D/assets凍結並對已列六個cloud變動重新建立backend基準。待CI與正式驗收。

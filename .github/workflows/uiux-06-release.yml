@@ -23,7 +23,11 @@ jobs:
         run: |
           set -euo pipefail
           git diff --exit-code 19123940cfd0f1af6f564e074ba5d4cbb79186dd HEAD -- 'cat-preview-3d*.js' assets
-          git diff --exit-code 5956bbb79e56c2c7fafe5cb850862d0fa8632512 HEAD -- api supabase 'cat-physical-*.mjs' package.json package-lock.json
+          git diff --exit-code 7399365d7c5ba0b8cd9a588cfac31a80b32c5477 HEAD -- api supabase 'cat-physical-*.mjs' package.json package-lock.json
+          # Audited physical/cloud and publication additions since the customer MVP baseline.
+          expected_cloud=$(printf '%s\n' api/studio.js cat-physical-api.mjs supabase/physical_postflight.sql supabase/studio_mvp_legacy_seed.sql supabase/studio_v143_physical_immutable_name.sql supabase/studio_v144_physical_publication.sql)
+          actual_cloud=$(git diff --name-only 5956bbb79e56c2c7fafe5cb850862d0fa8632512 7399365d7c5ba0b8cd9a588cfac31a80b32c5477 -- api supabase 'cat-physical-*.mjs' package.json package-lock.json)
+          test "$actual_cloud" = "$expected_cloud"
           expected=$(printf '%s\n' api/studio.js supabase/physical_postflight.sql supabase/physical_preflight.sql supabase/studio_v140_physical.sql supabase/studio_v141_physical_indexes.sql supabase/studio_v142_physical_request_lock.sql)
           actual=$(git diff --name-only 19123940cfd0f1af6f564e074ba5d4cbb79186dd 5956bbb79e56c2c7fafe5cb850862d0fa8632512 -- api supabase)
           test "$actual" = "$expected"
