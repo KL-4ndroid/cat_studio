@@ -158,3 +158,6 @@ CAL-VISIBILITY STUDIO重跑47553132441 SUCCESS：320/390/1280關聯06、12停用
 
 ## STUDIO-UX integrated navigation 5.0.3
 將原 /studio.html?physical=mvp 專頁整合為原工作室同一DOM的製作、色票、校正三功能分頁。owner登入後顯示完整導航，staff僅製作。現行token維持同頁記憶體、無storage/cookie新增；舊?physical=mvp書籤仍登入一次後預設校正，之後可同頁回製作。候選?physical=1原流程保留。校正離開前沿用canLogout拒絕進行中操作及確認草稿；色票草稿同頁保留，返回同步引用狀態，版本衝突不覆寫；登出確認色票草稿。製作頁首次懶載入後保留狀態。關聯花色入口同頁切換。沒有API/DB/顧客端變動。新增實DOM正常URL登入一次、owner/staff權限、取消離開草稿、色票草稿跨分頁保留、同token與無新分頁驗證。待CI及部署確認。
+
+## CAL-PHOTO-01｜獨立展示照片管理 STUDIO 5.0.4
+新增 append-only 256×280 PNG（最多400KB、每款20版，最大原始12MB/24M像素）的DB獨立版本、CAS發布指標、owner-only stage/status/preview/publish、public只讀已發布且上架照片。實體校正原始hash/manifest/照片及版本不改。以既有sharp重新解碼並重編碼、拒動畫、要求alpha透明留白；不自動移除金屬線/不改色，操作者預先去背，瀏覽器裁透明邊框置中。單款/19款批次檔名對應、預覽、逐張保存再原子批次發布、歷史回退含原圖；跨分頁草稿保留，登出確認。公共目錄只回傳id/revision/sha，個別PNG只服務現行可見版；停用花色仍保留展示版本。未開STUDIO_DISPLAY_PHOTOS_ENABLED時維持原展示圖。正式原始19款、16校正、12發布、6上下架事件，沒有替換任何照片。採既有migration命名、遠端隔離CI；待資料庫及UI驗收再啟用。

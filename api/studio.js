@@ -27,6 +27,7 @@ async function call(c,path,{method='GET',token=c.service,apikey=c.service,body,m
   if(missingRules&&['PGRST205','42P01'].includes(data?.code))return null;
   if(missingWork&&data?.code==='PGRST202')return null;
   if(missingPresets&&['PGRST205','42P01'].includes(data?.code))return null;
+  if(m.includes('display_photo_limit'))fail(409,'此款展示照片已達20個版本上限');
   if(m.includes('physical_upload_incomplete')||m.includes('physical_work_limit'))fail(409,'照片尚未完整保存或作品數量已達上限');
   if(m.includes('physical_cleanup_not_ready'))fail(409,'預約仍在保留期限內，禁止清理');
   if(m.includes('physical_upload_expired'))fail(409,'上傳預約已過期，請重新建立');
@@ -132,6 +133,18 @@ async function handler(req,res){
    const hiddenIds=data.hiddenIds??[];if(!Array.isArray(hiddenIds)||hiddenIds.length>19||new Set(hiddenIds).size!==hiddenIds.length||hiddenIds.some(id=>!(/^(0[1-9]|1[0-9])$/.test(id)))||items.some(x=>hiddenIds.includes(x.id)))fail(502,'花色上下架資料不符');
    return res.status(200).json({paletteVersion:v.id,items,hiddenIds});
   }
+  if(req.method==='GET'&&action==='display-photo-catalog'){
+   if(process.env.STUDIO_DISPLAY_PHOTOS_ENABLED!=='1')return res.status(200).json({items:[]});
+   return res.status(200).json({items:await call(c,'/rest/v1/rpc/studio_display_photo_catalog',{method:'POST',body:{}})});
+  }
+  if(req.method==='GET'&&action==='display-photo'){
+   if(process.env.STUDIO_DISPLAY_PHOTOS_ENABLED!=='1')fail(404,'展示照片尚未啟用');
+   const id=req.query.id,revision=Number(req.query.revision);if(typeof id!=='string'||!(/^(0[1-9]|1[0-9])$/).test(id)||!Number.isInteger(revision)||revision<1||revision>20)fail(400,'照片版本不符');
+   const data=await call(c,'/rest/v1/rpc/studio_display_photo_read',{method:'POST',body:{p_id:id,p_revision:revision,p_actor:null}});
+   if(!data)fail(404,'展示照片未發布');const png=Buffer.from(data.png||'','base64');
+   if(png.length<67||png.length>400000||createHash('sha256').update(png).digest('hex')!==data.sha256)fail(502,'展示照片驗證失敗');
+   res.setHeader('Content-Type','image/png');return res.status(200).send(png);
+  }
   if(req.method==='GET'&&action==='presets')return res.status(200).json(await curatedPresets(c));
   if(req.method==='GET'&&action==='rules')return res.status(200).json(await productionRules(c));
   if(req.method==='GET'&&action==='palette'){const v=await versionById(c,await activeVersion(c));return res.status(200).json({version:v.id,palette:pub(v.palette),geometry:v.geometry})}
@@ -151,6 +164,16 @@ async function handler(req,res){
    return res.status(200).json({accessToken:session.access_token,role:a.role,expiresIn:session.expires_in});
   }
   const a=await staff(c,req),user={apikey:c.anon,token:a.token};
+  if(['display-photo-status','display-photo-stage','display-photo-publish','display-photo-preview'].includes(action)){
+   if(a.role!=='owner')fail(403,'只有管理者可管理展示照片');
+   if(process.env.STUDIO_DISPLAY_PHOTOS_ENABLED!=='1')return req.method==='GET'&&action==='display-photo-status'?res.status(200).json({configured:false,works:[]}):res.status(503).json({error:'展示照片管理尚未啟用'});
+   const rpc=(name,body)=>call(c,'/rest/v1/rpc/studio_display_photo_'+name,{method:'POST',body:{p_actor:a.id,...body}});
+   if(req.method==='GET'&&action==='display-photo-status')return res.status(200).json({configured:true,works:await rpc('status',{})});
+   if(req.method==='GET'&&action==='display-photo-preview'){const id=req.query.id,revision=Number(req.query.revision);if(typeof id!=='string'||!(/^(0[1-9]|1[0-9])$/).test(id)||!Number.isInteger(revision)||revision<1||revision>20)fail(400,'照片版本不符');const data=await rpc('read',{p_id:id,p_revision:revision});if(!data)fail(404,'照片版本不存在');const png=Buffer.from(data.png||'','base64');if(png.length<67||png.length>400000||createHash('sha256').update(png).digest('hex')!==data.sha256)fail(502,'照片驗證失敗');return res.status(200).json(data);}
+   if(req.method==='POST'&&action==='display-photo-stage'){const b=payload(req);if(typeof b.id!=='string'||!(/^(0[1-9]|1[0-9])$/).test(b.id))fail(400,'作品編號不符');const {validateDisplayPNG}=await import('../cat-physical-display-photo.mjs');const data=await validateDisplayPNG(b.png);return res.status(200).json(await rpc('stage',{p_id:b.id,p_sha:data.sha256,p_png:data.png}));}
+   if(req.method==='POST'&&action==='display-photo-publish'){const b=payload(req);if(!Array.isArray(b.items)||b.items.length<1||b.items.length>19||b.items.some(x=>!object(x)||typeof x.id!=='string'||!(/^(0[1-9]|1[0-9])$/).test(x.id)||!Number.isInteger(x.revision)||x.revision<0||x.revision>20||!Number.isInteger(x.expected)||x.expected<0||x.expected>999999999)||new Set(b.items.map(x=>x.id)).size!==b.items.length)fail(400,'照片發布資料不符');return res.status(200).json({configured:true,works:await rpc('publish',{p_items:b.items.map(({id,revision,expected})=>({id,revision,expected}))})});}
+   fail(404,'找不到展示照片功能');
+  }
   if(['physical-publication-status','physical-publish','physical-visibility'].includes(action)){
    if(a.role!=='owner')fail(403,'只有管理者可發布校正');
    if(process.env.STUDIO_PHYSICAL_PUBLICATION_ENABLED!=='1')return req.method==='GET'&&action==='physical-publication-status'?res.status(200).json({configured:false,works:[]}):res.status(404).json({error:'校正發布尚未啟用'});
