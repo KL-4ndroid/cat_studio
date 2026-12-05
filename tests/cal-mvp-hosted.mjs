@@ -12,5 +12,6 @@ console.log('PASS deployed studio and calibration controller match checkout');
 const manifest=JSON.parse(await fs.readFile('inspiration-assets/manifest.json','utf8'));assert.equal(manifest.photos.length,19);
 await Promise.all(manifest.photos.map(async p=>{assert.match(p.file,/^cat-\d{2}\.png$/);const r=await get('/inspiration-assets/'+p.file);assert.equal(r.status,200);const b=Buffer.from(await r.arrayBuffer());assert.equal(b.length,p.bytes);assert.equal(hash(b),p.sha256)}));
 console.log('PASS all 19 actual deployed photo assets match immutable manifest');
+const runtime=await get('/api/studio?action=calibration-runtime');assert.equal(runtime.status,200,'deployed calibration import must actually execute');assert.deepEqual(await runtime.json(),{ready:true});console.log('PASS actual Vercel calibration module and manifest load');
 const denied=await get('/api/studio?action=physical-list');assert([401,403].includes(denied.status),'unauthenticated cloud catalog must be denied');const body=await denied.json();assert(!('works' in body));console.log('PASS unauthenticated calibration catalog rejected');
 const palette=await get('/api/studio?action=palette');assert.equal(palette.status,200);const p=await palette.json();assert(p.version&&Array.isArray(p.palette)&&p.palette.length>0);console.log('PASS published customer palette remains available');

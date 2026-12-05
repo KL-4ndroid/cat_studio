@@ -5,8 +5,8 @@ import {verifyReservationBytes} from './cat-physical-upload-verify.mjs';
 import {decodePhotoPair} from './cat-physical-decode.mjs';
 import {persistVerifiedPair,checkPermanentPair} from './cat-physical-upload-finalize.mjs';
 import {seedCatalog,registerWork,appendRevision} from './cat-physical-catalog.mjs';
-import {createRequire} from 'node:module';
-const manifest=createRequire(import.meta.url)('./inspiration-assets/manifest.json');
+import manifest from './inspiration-assets/manifest.json' with {type:'json'};
+export function runtimeReady(){return manifest?.version===1&&Array.isArray(manifest.photos)&&manifest.photos.length===19&&seedCatalog(manifest).works.length===19;}
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,HEX=/^[a-f0-9]{64}$/;
 const WORK_FIELDS='id,display_no,name,legacy_id,normalized_sha,normalized_bytes,created_at';
 const BUCKET='studio-physical-private',MAX_SOURCE=12*1024*1024,MAX_NORMALIZED=2000000;

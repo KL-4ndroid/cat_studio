@@ -8,6 +8,8 @@ const ZONES=['leftEar','rightEar','leftForehead','rightForehead','centerForehead
 const STATUSES=['待確認','等待製作','製作中','品質檢查','已完成'];
 const WORK_PHASES=['準備','調色','上色','封層','組裝','品檢','包裝','重做'];
 const fail=(status,message)=>{throw Object.assign(new Error(message),{status})};
+// Literal dynamic import and static manifest import are traced by the production bundler.
+const loadPhysical=()=>import('../cat-physical-api.mjs');
 const str=(v,max)=>typeof v==='string'&&v.length<=max;
 const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':object(v)?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
@@ -114,6 +116,11 @@ async function handler(req,res){
  res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');
  try{
   const c=config(),action=String(req.query?.action||'');
+  // Anonymous deployment smoke exercises only module loading, no DB reads or feature flag disclosure.
+  if(req.method==='GET'&&action==='calibration-runtime'){
+   try{const m=await loadPhysical();if(typeof m.physicalAction!=='function'||m.runtimeReady()!==true)throw Error('invalid runtime');return res.status(200).json({ready:true});}
+   catch(e){console.error('CAL_RUNTIME_LOAD_FAILED',String(e?.code||e?.name||'Error').replace(/[^A-Za-z0-9_]/g,'').slice(0,64));return res.status(503).json({ready:false});}
+  }
   if(req.method==='GET'&&action==='presets')return res.status(200).json(await curatedPresets(c));
   if(req.method==='GET'&&action==='rules')return res.status(200).json(await productionRules(c));
   if(req.method==='GET'&&action==='palette'){const v=await versionById(c,await activeVersion(c));return res.status(200).json({version:v.id,palette:pub(v.palette),geometry:v.geometry})}
@@ -137,7 +144,7 @@ async function handler(req,res){
    const legacyMvp=process.env.STUDIO_PHYSICAL_MVP_ENABLED==='1';
    if(legacyMvp){if(a.role!=='owner')fail(403,'校正 MVP 僅限管理者');if(!['physical-list','physical-work','physical-revision','physical-photo','physical-append','physical-review'].includes(action))fail(503,'MVP 僅開放既有19款校正');}
    else if(process.env.STUDIO_PHYSICAL_ENABLED!=='1')fail(503,'實體作品雲端管理尚未啟用');
-   const {physicalAction}=await import('../cat-physical-api.mjs');
+   const {physicalAction}=await loadPhysical();
    const result=await physicalAction({c,a,user,req,action,call,fail,payload,versionById,pub,geometry,canonical,legacyMvp});
    return res.status(200).json(result);
   }
@@ -214,6 +221,6 @@ async function handler(req,res){
   }
   if(req.method==='POST'&&action==='logout'){await call(c,'/auth/v1/logout',{...user,method:'POST'});return res.status(200).json({ok:true})}
   fail(404,'找不到功能');
- }catch(e){return res.status(e.status||500).json({error:e.status?e.message:'雲端操作未完成，請稍後再試'})}
+ }catch(e){if(!e.status){const action=String(req.query?.action||'');if(/^physical-[a-z-]{1,40}$/.test(action))console.error('CAL_RUNTIME_ERROR',action,String(e?.code||e?.name||'Error').replace(/[^A-Za-z0-9_]/g,'').slice(0,64));}return res.status(e.status||500).json({error:e.status?e.message:'雲端操作未完成，請稍後再試'})}
 }
 module.exports=handler;

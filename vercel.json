@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "api/studio.js": {
+      "includeFiles": "{cat-physical-*.mjs,cat-calibration-*.mjs,cat-inspiration-v1.mjs,inspiration-assets/manifest.json}"
+    }
+  }
+}
