@@ -10,7 +10,7 @@ const report={engine,physicalDevice:false,results:[]};
 async function journey(width,height,mobile){
  const ctx=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:mobile?2:1,acceptDownloads:true,reducedMotion:'reduce'}),p=await ctx.newPage(),errors=[],requests=[];
  p.on('pageerror',e=>errors.push(e.stack||e.message));p.on('request',r=>requests.push({url:r.url(),method:r.method()}));
- await p.route('**/api/studio?**',r=>r.fulfill({status:503,json:{error:'isolated MVP QA'}}));
+ await p.route('**/api/studio?**',r=>r.fulfill(new URL(r.request().url()).searchParams.get('action')==='calibrated-inspiration'?{json:{paletteVersion:null,items:[],hiddenIds:['06','12']}}:{status:503,json:{error:'isolated MVP QA'}}));
  const shot=n=>p.screenshot({path:dir+'/'+engine+'-'+width+'-'+n+'.png',animations:'disabled'});
  const boot=async q=>{await p.goto(root+q);await p.waitForFunction(()=>!document.getElementById('v42Editor').inert&&!!document.getElementById('cloud50Status'));};
  const button=t=>p.locator('#drawTool [data-tool='+t+']');
@@ -46,7 +46,7 @@ async function journey(width,height,mobile){
   // Same-origin fallback and reload must keep saved original intact.
   const saved=await p.evaluate(()=>localStorage.getItem('mb-cat-v4-saved'));await boot('?ui=legacy');assert.equal(await p.evaluate(()=>localStorage.getItem('mb-cat-v4-saved')),saved);await boot('?release=mvp');assert.equal(await p.evaluate(()=>localStorage.getItem('mb-cat-v4-saved')),saved);
   await p.locator('#v42Back').click();await p.locator('#v42GalleryGrid [data-open42]').first().click();await p.waitForFunction(()=>JSON.parse(localStorage.getItem('mb-cat-v4-pair')).left.drawing.length===3);assert.deepEqual((await get(p)).right,original.right);
-  await p.locator('#catPhotoLink').click();await p.locator('#cat14Gallery .cat14-card').first().waitFor({state:'visible'});await p.locator('.cat14-more').click();assert.equal(await p.locator('.cat14-card:visible').count(),19);await shot('inspiration');
+  await p.locator('#catPhotoLink').click();await p.locator('#cat14Gallery .cat14-card').first().waitFor({state:'visible'});await p.locator('.cat14-more').click();assert.equal(await p.locator('.cat14-card:visible').count(),17);for(const id of ['06','12'])assert.equal(await p.locator('[data-inspiration-id="'+id+'"]').count(),0);await shot('inspiration');
   await p.locator('.cat14-use').first().click();await decide('保留目前作品');assert.deepEqual((await get(p)).right,original.right);
   assert.deepEqual(errors,[]);assert(!requests.some(r=>r.method==='POST'&&r.url.includes('/api/studio')));assert(!requests.some(r=>/cat-preview-3d.*\.js|cat6-preview\.glb/.test(r.url)));assert.equal(await p.evaluate(()=>Math.max(0,document.documentElement.scrollWidth-innerWidth)),0);
  }catch(e){await shot('failure').catch(()=>{});throw e}finally{await ctx.close()}
