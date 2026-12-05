@@ -97,7 +97,7 @@ async function activeVersion(c){
  if(!rows?.length)fail(503,'工作室尚未發布實體色票');
  return rows[0].active_version;
 }
-async function versionById(c,id){if(!UUID.test(id||''))fail(400,'色票版本不符');const rows=await call(c,'/rest/v1/studio_palette_versions?id=eq.'+id+'&select=id,palette,geometry');if(!rows?.length)fail(409,'色票版本不存在');return rows[0]}
+async function versionById(c,id){if(!UUID.test(id||''))fail(400,'色票版本不符');const rows=await call(c,'/rest/v1/studio_palette_versions?id=eq.'+id+'&select=id,palette,geometry');if(Array.isArray(rows)&&rows.length===0)fail(409,'色票版本不存在');if(!Array.isArray(rows)||rows.length!==1||rows[0]?.id!==id)fail(502,'色票版本查詢回應不符');return rows[0]}
 async function staff(c,req){
  const token=(req.headers.authorization||'').match(/^Bearer ([A-Za-z0-9._-]+)$/)?.[1];if(!token)fail(401,'請先登入');
  const user=await call(c,'/auth/v1/user',{apikey:c.anon,token});

@@ -121,10 +121,11 @@ async function cleanupUpload({c,a,req,call,fail,payload,action}){
  if(after.committed!==p.committed||after.keys.length)fail(409,'清理尚未完整確認，請重新檢查清單');
  return {reservationId:id,committed:p.committed,deleted:true,remaining:[]};
 }
-const HISTORY_FIELDS='revision,parent_revision,palette_version,photo_sha,created_at';
+const HISTORY_FIELDS='work_id,revision,parent_revision,palette_version,photo_sha,created_at';
 export async function physicalAction({c,a,user,req,action,call,fail,payload,versionById,pub,geometry,canonical}){
  const id=()=>{const v=req.query?.id;if(typeof v!=='string'||!UUID.test(v))fail(400,'作品識別碼不符');return v};
- const work=async id=>{const r=await call(c,'/rest/v1/studio_physical_works?id=eq.'+id+'&select='+WORK_FIELDS,user);if(!r?.length)fail(404,'找不到實體作品');return r[0]};
+ const work=async id=>{const r=await call(c,'/rest/v1/studio_physical_works?id=eq.'+id+'&select='+WORK_FIELDS,user);if(Array.isArray(r)&&r.length===0)fail(404,'找不到實體作品');if(!Array.isArray(r)||r.length!==1||r[0]?.id!==id)fail(502,'作品查詢回應不符');const w=r[0];if(!Number.isInteger(w.display_no)||typeof w.name!=='string'||!w.name.trim()||w.name.length>60||!HEX.test(w.normalized_sha||'')||!Number.isInteger(w.normalized_bytes)||w.normalized_bytes<1||w.normalized_bytes>MAX_NORMALIZED)fail(502,'作品資料不符');if(w.legacy_id===null){if(w.display_no<20)fail(502,'作品編號不符')}else{const p=manifest.photos.find(p=>p.id===w.legacy_id);if(!p||w.display_no!==Number(w.legacy_id)||w.normalized_sha!==p.sha256||w.normalized_bytes!==p.bytes)fail(409,'原始實體照片版本不符')}return w};
+ const validRevision=(r,w)=>r?.work_id===w.id&&Number.isInteger(r.revision)&&r.revision>=1&&r.revision<=50&&UUID.test(r.palette_version||'')&&r.photo_sha===w.normalized_sha;
  const rev=()=>{const v=req.query?.revision;if(typeof v!=='string'||!/^([1-9]|[1-4][0-9]|50)$/.test(v))fail(400,'歷史版本不符');return Number(v)};
  if(req.method==='POST'&&action==='physical-upload-status')return uploadStatus({c,a,req,call,fail,payload});
  if(req.method==='POST'&&action==='physical-reserve-upload')return reserveUpload({c,a,req,call,fail,payload});
@@ -143,11 +144,12 @@ export async function physicalAction({c,a,user,req,action,call,fail,payload,vers
  if(req.method==='GET'&&action==='physical-work'){
   const w=await work(id());const revisions=await call(c,'/rest/v1/studio_physical_revisions?work_id=eq.'+w.id+'&select='+HISTORY_FIELDS+'&order=revision.desc&limit=50',user);
   const reviews=await call(c,'/rest/v1/studio_physical_reviews?work_id=eq.'+w.id+'&select=revision,reviewed_at&order=revision.desc&limit=50',user);
+  if(!Array.isArray(revisions)||revisions.length>50||!revisions.every(r=>validRevision(r,w))||new Set(revisions.map(r=>r.revision)).size!==revisions.length||!Array.isArray(reviews)||reviews.length>50||!reviews.every(r=>revisions.some(v=>v.revision===r?.revision))||new Set(reviews.map(r=>r.revision)).size!==reviews.length)fail(502,'歷史清單回應不符');
   return {work:w,revisions,reviews};
  }
  if(req.method==='GET'&&action==='physical-revision'){
   const w=await work(id()),n=rev();const rows=await call(c,'/rest/v1/studio_physical_revisions?work_id=eq.'+w.id+'&revision=eq.'+n+'&select='+HISTORY_FIELDS+',calibration',user);
-  if(!rows?.length)fail(404,'找不到歷史版本');return rows[0];
+  if(Array.isArray(rows)&&rows.length===0)fail(404,'找不到歷史版本');if(!Array.isArray(rows)||rows.length!==1||!validRevision(rows[0],w)||rows[0].revision!==n)fail(502,'歷史版本查詢回應不符');return rows[0];
  }
  if(req.method==='POST'&&action==='physical-append'){
   const b=payload(req);

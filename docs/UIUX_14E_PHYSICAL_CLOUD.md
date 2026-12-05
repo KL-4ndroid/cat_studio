@@ -89,3 +89,6 @@ V1.4b.3b.2b.2b：main 849894977439ecf0688658d208c335e4256497f8；CI 47488209273 
 
 ## V1.4b.4a｜候選前端離開與作品識別
 基準 e12f224c362340e9299c5e2bbf1cfba19ec5f695（文件補登版，Vercel 同 SHA READY）；功能基準 c093e899、CI 47488937687/47488937738 SUCCESS。原本專注製作 CSS 隱藏 physicalCenter 而未檢查草稿；新增 pending 時阻止切換不同製作單或進入 focus，保留內容並顯示原因，不自動放棄。確認登出後立即 reset/abort UI，防止等待 logout 時再次操作；既有 beforeunload 與退出確認維持。上傳草稿存在時禁止開始校正；busy intake 禁止切換 detail/version。作品列表拒絕重複 ID/編號，legacy 編號對應、詳情核對 immutable 欄位、版本/審核列表基本契約；歷史回應與 snapshot 強制 work_id 一致；錯誤詳情清除選擇，成功儲存/審核後刷新以 epoch/detailSeq/revisionSeq ticket 避免覆蓋後續選擇。新增錯誤作品名、跨作品 revision、取消收合/重新讀取/切換/登出草稿保持之回歸，既有 snapshot fixtures 補 work_id。CI 待核對。focus/切換製作單實際操作及延遲回應專項待下一小批；服務端 work/versionById/歷史契約、照片語意對應、SQL request lock、name grant 等 P0 獨立處理。正式 DB/旗標未改。
+
+## V1.4b.4b｜後端作品／版本識別契約
+基準 292da15a1155fe5d4dcea3a4b6b075122a2615b0。前端新增 work_id 驗證後稽核實際 API projection，發現 HISTORY_FIELDS 遺漏 work_id；立即補上，避免正常歷史被拒絕。work 查詢必須單筆且 exact id、編號、名稱、照片 hash/bytes；legacy 01..19 核對 manifest 原始 SHA/bytes；revision 查詢單筆 exact work_id/revision/photo_sha/palette UUID，歷史清單去重、審核必須引用有效版本；versionById exact id/單筆。錯誤回 502 或 legacy hash conflict 409，不執行寫入。沿用 RLS、現有查詢過濾與 feature flags，未改 DB/SQL 或 API 權限。新增 mock 錯誤回應及正常 projection 測試。Supabase changelog.md 仍無法取得；本輪僅既有 PostgREST select 欄位與回應驗證，無新增 Supabase 功能。STUDIO、API、disposable CI 需按實際觸發結果驗收。focus/延遲切換專項尚待。
