@@ -7,7 +7,7 @@ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const canonical=v=>JSON.stringify(v,(_,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x);
 export function rebuildSnapshot(work,revision){
  const c=revision?.calibration;
- if(!work||!UUID.test(work.id)||!UUID.test(revision?.palette_version||'')||revision.photo_sha!==work.normalized_sha||!Number.isInteger(revision.revision)||revision.revision<1||revision.revision>50||c?.schema!==1||!c.geometry||!Array.isArray(c.rows)||c.rows.length>121||!Array.isArray(c.palette)||c.palette.length>100)throw Error('校正版本識別或結構不符');
+ if(!work||!UUID.test(work.id)||revision?.work_id!==work.id||!UUID.test(revision?.palette_version||'')||revision.photo_sha!==work.normalized_sha||!Number.isInteger(revision.revision)||revision.revision<1||revision.revision>50||c?.schema!==1||!c.geometry||!Array.isArray(c.rows)||c.rows.length>121||!Array.isArray(c.palette)||c.palette.length>100)throw Error('校正版本識別或結構不符');
  const legacy=work.legacy_id?inspirationCatalog.find(x=>x.id===work.legacy_id):null;
  if(work.legacy_id&&!legacy||!legacy&&(!Number.isInteger(work.display_no)||work.display_no<20))throw Error('作品編號不符');
  const id=legacy?.id??String(work.display_no),name=legacy?.name??work.name;
