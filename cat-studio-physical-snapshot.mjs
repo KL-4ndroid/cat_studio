@@ -37,3 +37,17 @@ export function buildDraft(work,input){
  const d=preview(r.originalDesign,r.palette,r.rows,true);
  return {rows:r.rows,palette:r.palette,geometry:r.geometry,originalDesign:r.originalDesign,productionDesign:r.productionDesign,paletteVersion:input.paletteVersion,displaySvg:renderCalibration(d.state,d.palette,r.geometry,false),productionSvg:renderCalibration(r.productionDesign,r.palette,r.geometry,false)};
 }
+
+// Client preflight: check UTF-8 request bytes and a conservative estimate of
+// PostgreSQL jsonb text bytes. Server limits remain authoritative.
+export const APPEND_REQUEST_BYTES=950000, CALIBRATION_JSONB_BYTES=1500000;
+export function assertDraftSize(body,calibration){
+ const bytes=v=>new TextEncoder().encode(v).length;
+ if(bytes(JSON.stringify(body))>APPEND_REQUEST_BYTES)throw Error('草稿超過送出容量上限（950 KB），請減少花紋或控制點；草稿已保留。');
+ const json=JSON.stringify(calibration);
+ // jsonb text normally inserts spaces after separators; exponent notation can expand.
+ // Count separator characters conservatively (including those inside strings).
+ const extra=(json.match(/[:,]/g)||[]).length;
+ const exponentExtra=(json.match(/-?\d+(?:\.\d+)?e[+-]\d+/gi)||[]).reduce((n,s)=>n+Math.max(0,Math.abs(Number(s.split(/e/i)[1]))+s.length+2),0);
+ if(bytes(json)+extra+exponentExtra>CALIBRATION_JSONB_BYTES)throw Error('重建版本可能超過資料庫容量上限，請減少花紋；草稿已保留。');
+}

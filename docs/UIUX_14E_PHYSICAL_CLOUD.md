@@ -78,3 +78,8 @@ V1.4b.3b.2b.2a：main 591becac3a5bc171900ca7514868a68875254743；STUDIO CI 47487
 
 ## V1.4b.3b.2b.2b｜並排縮放及工具專項
 基準 591becac3a5bc171900ca7514868a68875254743。並排模式共用視圖 zoom/pan/reset，固定裁切框內變換照片與 SVG，不改原像素、設計座標或 rows；視圖變更取消當前筆畫。手動照片對齊仍只在唯讀比較模式。新增三尺寸 zoom/pan 後 CTM 畫筆與原像素取樣、整筆換色、封閉填色、開放區域拒絕、金鼻、橡皮擦、控制點越界、旋轉/復原與 redo 清除回歸；CI 待結果。正式 DB/flags/原照與顧客資料未改。複雜/細小區域、20步上限、baseline tombstone、容量邊界及真實 iOS/Android/Hosted 仍需專項核對。
+
+V1.4b.3b.2b.2b：main 849894977439ecf0688658d208c335e4256497f8；CI 47488209273 SUCCESS，job 145574682225，candidate/intake 390/1280、cloud tool geometry/draft 320/390/1280 PASS。Vercel dpl_2buTPivWsL6Tv6RcVpNujG6LHGt3 READY 同 SHA。
+
+## V1.4b.3b.2b.3｜繪圖極限與完整回歸
+基準 849894977439ecf0688658d208c335e4256497f8。將候選儲存 UTF-8 容量 preflight 抽成共用可測函式，保留 950000 request / 1500000 jsonb 估計門檻，含 exponent 展開保守估計；不修改 API/SQL，實際服務端仍為權威。新增 320/390/1280 隔離 editor fixture（實際 STUDIO DOM、renderer、pointer、公開素材，不使用正式資料）：25次變更後20步 undo/redo、legacy baseline tombstone/復原/重做及 append rows、非法單點 shape、合法 shape、select touch-action、raster complex/open/erase/recolor。320實際大型草稿兩種容量超限保留且無額外寫入；unit 精確 UTF-8 request 邊界、jsonb 估計邊界、6/8筆8192點，以及 tiny/complex label tests。舊 calibration CI 因新增 tests/calibration.test.mjs 自動重跑，不降低任何 gate。CI 待實際證據。真實 iOS/Android、Hosted、server-side jsonb 精確容量及大 undo 記憶體評估仍待；正式 DB、flags、原照與顧客資料未改。
