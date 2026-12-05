@@ -161,3 +161,4 @@ CAL-VISIBILITY STUDIO重跑47553132441 SUCCESS：320/390/1280關聯06、12停用
 
 ## CAL-PHOTO-01｜獨立展示照片管理 STUDIO 5.0.4
 新增 append-only 256×280 PNG（最多400KB、每款20版，最大原始12MB/24M像素）的DB獨立版本、CAS發布指標、owner-only stage/status/preview/publish、public只讀已發布且上架照片。實體校正原始hash/manifest/照片及版本不改。以既有sharp重新解碼並重編碼、拒動畫、要求alpha透明留白；不自動移除金屬線/不改色，操作者預先去背，瀏覽器裁透明邊框置中。單款/19款批次檔名對應、預覽、逐張保存再原子批次發布、歷史回退含原圖；跨分頁草稿保留，登出確認。公共目錄只回傳id/revision/sha，個別PNG只服務現行可見版；停用花色仍保留展示版本。未開STUDIO_DISPLAY_PHOTOS_ENABLED時維持原展示圖。正式原始19款、16校正、12發布、6上下架事件，沒有替換任何照片。採既有migration命名、遠端隔離CI；待資料庫及UI驗收再啟用。
+CAL-PHOTO UI follow-up：新增320/390/1280單頁owner批次01、12 PNG預覽、明確確認、原圖回退、重複編號拒絕；customer真DOM驗新圖URL及舊圖fallback、隱藏狀態仍有效；STUDIO版本檢查更新；release gate重建精確三項後端變動清單，保留原3D/資產凍結。待CI。

@@ -6,6 +6,8 @@ on:
       - 'cat-studio-palette-adjust-v1.js'
       - 'cat-palette-reference-v1.mjs'
       - 'tests/studio-palette-adjust-browser.mjs'
+      - 'cat-studio-display-photo-v1.js'
+      - 'tests/studio-display-photo-browser.mjs'
       - 'cat-studio-physical-v1.js'
       - 'cat-studio-physical-editor-v1.js'
       - 'tests/studio-physical-editor-browser.mjs'
@@ -46,6 +48,7 @@ jobs:
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
           for i in $(seq 1 20); do if curl -fsS http://127.0.0.1:8765/ >/dev/null; then break; fi; sleep 1; done
+          node tests/studio-display-photo-browser.mjs
           node tests/studio-palette-adjust-browser.mjs
           node tests/studio-physical-browser.mjs
           node tests/studio-physical-upload-browser.mjs
