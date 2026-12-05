@@ -60,7 +60,7 @@ async function main(){
   const r=await fetch(cap.url,{method:'PUT',headers:{'Content-Type':mime,'x-upsert':'false'},body:bytes,signal:AbortSignal.timeout(20000)});
   assert(r.ok,'signed upload HTTP '+r.status);
  }
- const verified=await api('physical-verify-upload',{method:'POST',token:staff.token,body:{reservationId:id}});assert.equal(verified.decoded,true);assert.equal(verified.source.width,320);assert.equal(verified.normalized.width,256);ok('real signed upload and complete native decode');
+ const verified=await api('physical-verify-upload',{method:'POST',token:staff.token,body:{reservationId:id}});assert.equal(verified.decoded,true);assert.equal(verified.correspondenceVerified,true);assert.equal(verified.source.width,320);assert.equal(verified.normalized.width,256);ok('real signed upload and complete native decode');
  const completed=await finalize();assert.equal(completed.work.id,id);assert.equal(completed.work.display_no,20);assert.equal((await finalize()).work.id,id);
  assert.equal(sql('select count(*) from public.studio_physical_works'),'1');assert.equal((await api('physical-upload-status',{method:'POST',token:staff.token,body:{requestId:body.requestId}})).committed,true);ok('permanent original bytes, actor-scoped recovery and idempotent SQL commit');
  const pub=palette.map(({code,...p})=>p),item={id:'20',name:body.name,recipe:[]},rows=regions(item,original(item,pub),pub);

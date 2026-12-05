@@ -1,5 +1,6 @@
 // Local-only photo repository. No network writes, no public asset registration.
 import {seedCatalog,registerWork,MAX_WORKS} from './cat-physical-catalog.mjs';
+import {assertStillImage} from './cat-physical-image-format.mjs';
 const DB='cat-lab-physical-local-v1',STORE='photos',ARCHIVE='history',LIMIT=12*1024*1024;
 export async function sha256(blob){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer())),v=>v.toString(16).padStart(2,'0')).join('')}
 export async function preparePhoto(file){
@@ -7,9 +8,10 @@ export async function preparePhoto(file){
  const h=new Uint8Array(await file.slice(0,12).arrayBuffer()),ascii=(a,b)=>String.fromCharCode(...h.slice(a,b));
  const png=h.length>=8&&[137,80,78,71,13,10,26,10].every((v,i)=>h[i]===v),jpg=h[0]===255&&h[1]===216&&h[2]===255,webp=ascii(0,4)==='RIFF'&&ascii(8,12)==='WEBP';
  if(!(file.type==='image/png'&&png||file.type==='image/jpeg'&&jpg||file.type==='image/webp'&&webp))throw Error('照片檔案格式不符');
+ assertStillImage(new Uint8Array(await file.arrayBuffer()),file.type);
  let image;try{image=await createImageBitmap(file,{imageOrientation:'from-image'})}catch{throw Error('照片無法解碼')}
  try{if(!image.width||!image.height||image.width*image.height>24000000)throw Error('照片超過 2400 萬像素，請先縮小');
-  const c=document.createElement('canvas');c.width=256;c.height=280;const ctx=c.getContext('2d');if(!ctx)throw Error('無法建立照片預覽');const scale=Math.min(c.width/image.width,c.height/image.height),w=image.width*scale,h=image.height*scale;ctx.drawImage(image,(c.width-w)/2,(c.height-h)/2,w,h);
+  const c=document.createElement('canvas');c.width=256;c.height=280;const ctx=c.getContext('2d');if(!ctx)throw Error('無法建立照片預覽');const scale=Math.min(c.width/image.width,c.height/image.height),w=image.width*scale,h=image.height*scale;if(Math.min(w,h)<1)throw Error('照片比例過於狹長，請選擇適合校正的照片');ctx.drawImage(image,(c.width-w)/2,(c.height-h)/2,w,h);
   const normalized=await new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('無法轉換 PNG')),'image/png'));
   const [sourceSha,hash]=await Promise.all([sha256(file),sha256(normalized)]);
   return {source:file,sourceSha,normalized,sha:hash,sourceWidth:image.width,sourceHeight:image.height};

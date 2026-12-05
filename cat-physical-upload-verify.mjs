@@ -1,5 +1,6 @@
 // Server-side bounded byte verification. This is NOT a full image decoder or publication authorization.
 import {createHash} from 'node:crypto';
+import {assertStillImage} from './cat-physical-image-format.mjs';
 const BUCKET='studio-physical-private',MAX_SOURCE=12*1024*1024,MAX_NORMALIZED=2000000;
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const HEX=/^[a-f0-9]{64}$/;
@@ -11,6 +12,7 @@ export function checkImageEnvelope(bytes,mime,{normalized=false}={}){
  if(!Buffer.isBuffer(bytes))error(422,'照片內容不符');
  const png=bytes.length>=45&&bytes.subarray(0,8).equals(PNG),jpeg=bytes.length>=4&&bytes[0]===255&&bytes[1]===216&&bytes[2]===255,webp=bytes.length>=20&&bytes.toString('ascii',0,4)==='RIFF'&&bytes.toString('ascii',8,12)==='WEBP';
  if(mime==='image/png'&&png){
+  try{assertStillImage(bytes,mime)}catch(e){error(422,e.message)}
   requireValue(bytes.readUInt32BE(8)===13&&bytes.toString('ascii',12,16)==='IHDR'&&crc32(bytes.subarray(12,29))===bytes.readUInt32BE(29),'PNG 標頭不符');
   const width=bytes.readUInt32BE(16),height=bytes.readUInt32BE(20);
   requireValue(width>0&&height>0&&width*height<=24000000,'PNG 尺寸超過限制');
@@ -19,7 +21,7 @@ export function checkImageEnvelope(bytes,mime,{normalized=false}={}){
   return {width,height};
  }
  if(!normalized&&mime==='image/jpeg'&&jpeg){requireValue(bytes[bytes.length-2]===255&&bytes.at(-1)===217,'JPEG 結尾不符');return null}
- if(!normalized&&mime==='image/webp'&&webp){requireValue(bytes.readUInt32LE(4)+8===bytes.length,'WebP 容器長度不符');return null}
+ if(!normalized&&mime==='image/webp'&&webp){try{assertStillImage(bytes,mime)}catch(e){error(422,e.message)}return null}
  error(422,'照片實際格式與申報不符');
 }
 export async function readVerifiedObject(c,{id,file,size,hash,mime,normalized=false,location='staging'},fetcher=fetch){

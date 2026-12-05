@@ -61,7 +61,7 @@ async function decodeUpload(c,r,fail){
 async function verifyUpload(ctx){
  const {c,fail}=ctx,r=await loadUpload(ctx);checkExpiry(r,fail);
  const {verified,decoded}=await decodeUpload(c,r,fail);
- return {reservationId:r.id,bytesVerified:true,source:{sha256:verified.source.sha256,bytes:verified.source.size,mime:verified.source.mime,...decoded.source},normalized:{sha256:verified.normalized.sha256,bytes:verified.normalized.size,...decoded.normalized},decoded:true,finalized:false};
+ return {reservationId:r.id,bytesVerified:true,source:{sha256:verified.source.sha256,bytes:verified.source.size,mime:verified.source.mime,...decoded.source},normalized:{sha256:verified.normalized.sha256,bytes:verified.normalized.size,...decoded.normalized},decoded:true,correspondenceVerified:decoded.correspondenceVerified,finalized:false};
 }
 async function finalizeUpload(ctx){
  const {c,a,call,fail}=ctx,r=await loadUpload(ctx);

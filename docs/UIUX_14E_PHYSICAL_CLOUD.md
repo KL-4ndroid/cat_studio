@@ -100,3 +100,6 @@ V1.4b.4c 修正：CI 47491232684（job 145584204199）原有全部 browser/極�
 
 ### V1.4b.4c 驗收證據（2026-12-05）
 功能 SHA 5b40a9226a3ece2b618e636a189d5d0a9060e3e5；CI 47491406563 SUCCESS（job 145584751920）：snapshot 5/5，candidate/intake 390/1280、geometry/draft/boundaries 320/390/1280、oversized draft 320、focus/upload exclusion 390/1280、stale detail/revision/photo/expired session 390/1280 全 PASS；Vercel dpl_EAwe3euwQgXzUzBSNhyjBDp7As7g READY 同 SHA。4c 自動化專項結案。下一批 4d.1：檢查來源與標準照片語意對應、APNG/animated WebP 及 EXIF，使用合成資料和固定原照唯讀測試，拒絕不符資料不寫入；其後依序處理跨作品 request UUID/SQL lock、名稱不可變性與容量等 P0。真實 hosted、iOS/Android、CDN cache 等發布驗收仍待，正式 DB/flags/顧客作品/原照均未改。
+
+## V1.4b.4d.1｜照片內容對應與動畫拒絕
+基準 3b0091fe4bf4573fae3be439542f7d3fd26a81b9，Vercel dpl_ENg7HLWNCns42SnhPsqEBoC72sB4 READY 同 SHA，4c CI 47491406563 SUCCESS。來源與標準圖各自 hash/size/完整解碼外，server 從 EXIF autoOrient + sRGB RGBA source 獨立等比置中重建 256×280；以 8×8 空間 block premultiplied RGBA 比對（active mean<=5、peak<=55，拒絕近全透明與過窄比例），不比較透明像素隱藏 RGB；為容差內容檢查而非逐像素或密碼學來源證明。客戶端及 server container walk 拒絕 APNG acTL/fcTL/fdAT、WebP VP8X animation bit/ANIM/ANMF；native pages=1 仍保留。verify/finalize 同一 gate，永久保存須 correspondenceVerified；既有已提交作品 retry 保留 byte checks，不重新覆寫/遷移。新增合成不相符、翻轉、全透明、動畫標記、API 不寫入、Chromium preparePhoto→sharp 19 固定素材及 PNG/JPEG EXIF/WebP；disposable stack assert 新契約。未執行 hosted 或 iOS/Android，容差與跨瀏覽器大圖仍需實機驗證，正式 DB/flags/顧客/原照不變。CI 待核對。

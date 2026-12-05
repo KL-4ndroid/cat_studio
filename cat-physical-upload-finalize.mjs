@@ -7,7 +7,7 @@ const specs=r=>[{id:r.id,file:'original',size:r.source_bytes,hash:r.source_sha,m
 async function allChecked(tasks){const results=await Promise.allSettled(tasks);const bad=results.find(x=>x.status==='rejected');if(bad)throw bad.reason;return results.map(x=>x.value)}
 export async function checkPermanentPair(c,r,fetcher=fetch){return allChecked(specs(r).map(s=>readVerifiedObject(c,s,fetcher)))}
 export async function persistVerifiedPair(c,r,verified,decoded,fetcher=fetch){
- if(!UUID.test(r.id||'')||decoded?.decoded!==true||decoded.source.width!==r.source_width||decoded.source.height!==r.source_height||decoded.normalized.width!==256||decoded.normalized.height!==280)fail(422,'照片尚未完整解碼');
+ if(!UUID.test(r.id||'')||decoded?.decoded!==true||decoded.correspondenceVerified!==true||decoded.source.width!==r.source_width||decoded.source.height!==r.source_height||decoded.normalized.width!==256||decoded.normalized.height!==280)fail(422,'照片尚未完整解碼');
  const entries=specs(r).map((s,i)=>({s,bytes:(i?verified.normalized:verified.source)?.bytes}));
  for(const {s,bytes} of entries)if(!Buffer.isBuffer(bytes)||bytes.length!==s.size||createHash('sha256').update(bytes).digest('hex')!==s.hash)fail(422,'永久照片內容與驗證結果不符');
  await allChecked(entries.map(async({s,bytes})=>{
