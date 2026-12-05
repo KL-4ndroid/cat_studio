@@ -27,16 +27,16 @@ async function chooseVisible(p,id,value){
  await p.waitForFunction(({id,value})=>document.getElementById(id).value===value,{id,value});
 }
 const close=async p=>{await p.locator('#v2Dialog .catux-close').click();await p.waitForFunction(()=>!document.getElementById('v2Dialog').open);};
-async function setup(mobile,mode,{failCandidate=false,old=null,cloud=null,viewport=null}={}){
+async function setup(mobile,mode,{failCandidate=false,old=null,cloud=null,cloudDelay=0,viewport=null}={}){
  const context=await browser.newContext({viewport:viewport||(mobile?{width:390,height:844}:{width:1280,height:900}),deviceScaleFactor:mobile?2:1,isMobile:mobile,hasTouch:mobile,acceptDownloads:true});
  const page=await context.newPage(),errors=[],requests=[];
  // Local CI only: count actual draws and explicit WebGL context releases, not merely visible canvas.
  await page.addInitScript(()=>{const stats={created:0,released:0,draws:0},records=new WeakMap(),contexts=new WeakSet();const orig=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){const gl=orig.call(this,type,...args);if(type==='webgl2'&&gl&&!contexts.has(gl)){contexts.add(gl);stats.created++;const rec={draws:0,released:false};records.set(this,rec);this.addEventListener('webglcontextlost',()=>{if(!rec.released){rec.released=true;stats.released++}});const draw=gl.drawElements.bind(gl);gl.drawElements=(...a)=>{const result=draw(...a);rec.draws++;stats.draws++;return result}}return gl};window.__gpuQa={stats,record:c=>records.get(c)||null};});
  page.on('pageerror',e=>errors.push(e.stack||e.message));page.on('request',r=>requests.push({url:r.url(),method:r.method()}));
  await page.route(/^http:\/\/127\.0\.0\.1:8765\/(?:\?.*)?$/,r=>r.fulfill({status:200,contentType:'text/html; charset=utf-8',body:instrumented}));
- await page.route('**/api/studio?**',r=>{const u=new URL(r.request().url());return cloud&&u.searchParams.get('action')==='palette'&&r.request().method()==='GET'?r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(cloud)}):r.fulfill({status:503,contentType:'application/json',body:'{"error":"isolated QA; no real backend"}'})});
+ await page.route('**/api/studio?**',async r=>{const u=new URL(r.request().url());if(cloud&&u.searchParams.get('action')==='palette'&&r.request().method()==='GET'){if(cloudDelay)await new Promise(resolve=>setTimeout(resolve,cloudDelay));try{await r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(cloud)})}catch(e){if(!cloudDelay)throw e;}return;}await r.fulfill({status:503,contentType:'application/json',body:'{"error":"isolated QA; no real backend"}'})});
  if(failCandidate)await page.route('**/cat-preview-3d-visual-v22.js*',r=>r.abort());
- await page.goto(root+(mode==='plain'?'':mode==='2d'?'?ui=concept1':mode==='v23'?'?preview=visual-v23':mode?'?ui=concept1&preview=visual-v24':'?preview=legacy'),{waitUntil:'domcontentloaded'});
+ await page.goto(root+(mode==='plain'?'':mode==='mvp'?'?release=mvp':mode==='2d'?'?ui=concept1':mode==='v23'?'?preview=visual-v23':mode?'?ui=concept1&preview=visual-v24':'?preview=legacy'),{waitUntil:'domcontentloaded'});
  try{await page.waitForFunction(()=>!!window.__catQa&&!document.getElementById('v42Editor').inert&&!!document.getElementById('cloud50Status'));}catch(e){await page.screenshot({path:dir+'/boot-failure.png',fullPage:true}).catch(()=>{});await context.close();throw Error(String(e)+'; page errors: '+errors.join('; '));}
  if(await page.evaluate(()=>document.documentElement.classList.contains('cat-ui-concept1'))){
   try{assert.ok(await page.evaluate(()=>{const button=document.getElementById('v55Finish3D'),actions=document.querySelector('#v42Finish .c1-finish-main-actions');return button?.isConnected&&actions?.contains(button)&&document.querySelectorAll('#v55Finish3D').length===1&&['查看雙耳 3D 預覽','顯示珍珠配件'].includes(button.getAttribute('aria-label'))&&!!document.getElementById('cloud50Status')}),'Concept 1 startup: preview button must remain attached, unique and labelled')}
@@ -149,10 +149,13 @@ try{
  }
 
  // Public route must be verified at every supported viewport, in addition to the retained explicit 3D tests.
- for(const [width,height,concept] of [[320,568,true],[375,667,true],[390,844,true],[430,932,true],[760,900,true],[761,900,true],[768,1024,true],[1280,900,true],[844,390,true],[1280,900,false]]){
-  const mobile=width<=760||height<500,name=width+'x'+height+(concept?'-concept1':'-default');
+ const publicViewports=[[320,568,true],[375,667,true],[390,844,true],[430,932,true],[760,900,true],[761,900,true],[768,1024,true],[1280,900,true],[844,390,true]];
+ for(const [width,height,concept,mvp=false] of [...publicViewports,[1280,900,false],...publicViewports.map(v=>[...v,true])]){
+  const mobile=width<=760||height<500,name=width+'x'+height+(mvp?'-mvp':concept?'-concept1':'-default');
   await run(name+' public 2D preview, pearl toggle and exports',async()=>{
-   const x=await setup(mobile,concept?'2d':'plain',{viewport:{width,height}}),p=x.page;
+   const cloud=mvp&&[320,390,760,768].includes(width)?{version:'00000000-0000-4000-8000-000000000001',palette:[...old.palette,{id:'qa_mvp_pigment',name:'QA only',hex:'#A1B2C3',enabled:true}],geometry:old.geometry}:null;
+   const x=await setup(mobile,mvp?'mvp':concept?'2d':'plain',{viewport:{width,height},cloud}),p=x.page;
+   if(mvp){await p.locator('[data-tool=bucket][data-ready=true]').waitFor();assert.equal(await p.locator('#catCandidateInspiration').count(),1);assert.equal(await p.locator('#cloud50Submit').count(),0);assert.equal(await p.locator('.cloud50-bar').isVisible(),!cloud);assert.equal((await readPayload(p)).palette.some(c=>c.id==='qa_mvp_pigment'),!!cloud);}
    const obs={device:name,public2D:true,screens:[]};report.observations.push(obs);
    const shot=label=>p.screenshot({path:dir+'/'+name+'-'+label+'.png',animations:'disabled'});
    try{
@@ -220,6 +223,7 @@ try{
      await fs.writeFile(dir+'/'+name+'-share-on.png',withPearls);await fs.writeFile(dir+'/'+name+'-share-off.png',without);await fs.writeFile(dir+'/'+name+'-order-on.png',orderWith);await fs.writeFile(dir+'/'+name+'-order-off.png',orderWithout);
      await p.locator('#v42SaveFinal').click();await p.locator('#v42FinishGallery').click();await fit('#v42GalleryGrid',6);await p.locator('#v42GalleryBack').click();
     }else{await p.locator('#v55Finish3D').click();await fit('#v42FinalArt',6);}
+    if(mvp){if(!await p.locator('#v42OrderPanel').isVisible())await p.locator('#v42Order').click();assert.equal(await p.locator('#v42Order').getAttribute('aria-expanded'),'true');assert.equal(await p.locator('#cloud50Submit').count(),0);assert.match(await p.locator('#v42OrderPanel').innerText(),/不會傳送作品或建立訂單/);const manual=await measure('manual-handoff',['#v42OrderImage','#v42OrderSpec']);assert.equal(manual.controls.length,2);await shot('manual-handoff');const pending=p.waitForEvent('download');await p.locator('#v42OrderSpec').click();const dl=await pending,d=JSON.parse(await fs.readFile(await dl.path(),'utf8'));assert.equal(d.format,'MILUBANBAN-CAT-DESIGN-V4');assert.equal(d.version,4);assert.deepEqual(d.left,before.left);assert.deepEqual(d.right,before.right);assert.deepEqual(d.geometry,before.geometry);assert.equal(d.palette.some(c=>c.id==='qa_mvp_pigment'),!!cloud);assert.equal(dl.suggestedFilename(),d.code+'_製作規格.json');}
     await p.locator('#v42EditAgain').click();await count('#drawSvg',3);
     assert.deepEqual(await readPayload(p),before);assert.equal(await p.evaluate(()=>window.__gpuQa.stats.created),0);
     assert.ok(!x.requests.some(r=>/cat-preview-3d.*\.js|cat6-preview\.glb/.test(r.url)),'public 2D path loaded 3D resources');
@@ -227,6 +231,11 @@ try{
    }catch(e){await shot('failure').catch(()=>{});throw e}finally{await x.context.close()}
   });
  }
+ await run('MVP slow published palette times out safely and cannot overwrite a later drawing',async()=>{
+  const cloud={version:'00000000-0000-4000-8000-000000000001',palette:[...old.palette,{id:'qa_late_pigment',name:'QA late',hex:'#A1B2C3',enabled:true}],geometry:old.geometry};
+  const started=Date.now(),x=await setup(true,'mvp',{cloud,cloudDelay:9000}),p=x.page;
+  try{assert.ok(Date.now()-started<8500,'slow palette blocked creative startup');assert.match(await p.locator('.cloud50-bar').innerText(),/內建參考色/);await p.locator('[data-tool=bucket][data-ready=true]').waitFor();const original=await readPayload(p);await p.locator('#v42DoneTop').click();await p.locator('#v42Name').fill('MVP weak connection');await p.waitForTimeout(5500);assert.deepEqual(await readPayload(p),original);assert.equal(await p.locator('#v42Name').inputValue(),'MVP weak connection');assert.equal(await p.locator('#cloud50Submit').count(),0);isolated(x);}finally{await x.context.close()}
+ });
  await run('preview policy is explicit and unknown modes stay public 2D',async()=>{
   const x=await setup(false,'plain'),p=x.page;
   try{
@@ -287,5 +296,5 @@ try{
 }finally{
  report.passed=report.results.filter(r=>r.status==='pass').length;report.failed=report.results.length-report.passed;
  await fs.writeFile(dir+'/report.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report));await browser.close();
- if(report.failed||report.results.length!==22)process.exitCode=1;
+ if(report.failed||report.results.length!==32)process.exitCode=1;
 }
