@@ -3,6 +3,8 @@ on:
   push:
     paths:
       - 'supabase/studio_v140_physical.sql'
+      - 'supabase/physical_preflight.sql'
+      - 'supabase/physical_postflight.sql'
       - 'supabase/studio_v50.sql'
       - 'tests/physical-cloud-*.sql'
       - '.github/workflows/uiux-14e-physical-cloud.yml'
@@ -35,4 +37,4 @@ jobs:
           PGPASSWORD: ci-only
         run: |
           set -euo pipefail
-          psql -h 127.0.0.1 -U postgres -d cat_ci -v ON_ERROR_STOP=1 -f tests/physical-cloud-fixture.sql -f supabase/studio_v50.sql -f supabase/studio_v140_physical.sql -f tests/physical-cloud-security.sql
+          psql -h 127.0.0.1 -U postgres -d cat_ci -v ON_ERROR_STOP=1 -f tests/physical-cloud-fixture.sql -f supabase/studio_v50.sql -f supabase/physical_preflight.sql -f supabase/studio_v140_physical.sql -f supabase/physical_postflight.sql -f tests/physical-cloud-security.sql
