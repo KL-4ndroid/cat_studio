@@ -51,3 +51,5 @@ Security advisor before/after：新增唯一 INFO rls_enabled_no_policy studio_p
 
 ## V1.4b.2a｜STUDIO 照片新增與上傳操作
 基準 5539af44bd55d37b18f6a92878f6f282c1114011，唯讀候選 CI 47474951913 SUCCESS。新增候選登入後、雲端列表成功才顯示的照片 intake；沿用 preparePhoto（不執行本機DB寫入）、原圖與256×280 PNG雙預覽、名稱、格式/容量、SHA、明確提交、分5階段進度（非 byte %）。固定 signed PUT 路徑、同 origin、無 Authorization 傳給 Storage、無 upsert、重送先核對已完成結果，再使用同一 request/reservation；完整 server verify 後才 finalize。失敗保留記憶體中的 blob/request，清除需確認，收合/登出撤銷預覽與中止請求；已送出 server 可能完成，不能承諾取消即回滾。跨刷新持久重試、TUS、HEIC 轉換、真實手機瀏覽器和 hosted CORS/Storage 尚待；正式 flags 未啟用、無 DB/顧客修改。新增 390/1280 browser mock test（不合法檔案、明確確認、真實 canvas、兩PUT、final response lost重送同 reservation、不暴露 token），CI 待確認。
+
+V1.4b.2a first browser CI 47477994715 failed at existing 1280px logout assertion before asynchronous logout completes; upload test had not yet run. Replace immediate visibility assertion with waitFor hidden plus visible login, same for intake test; preserve assertions. Added explicit confirmation when collapsing pending reservation. Re-run required.

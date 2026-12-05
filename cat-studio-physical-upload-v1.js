@@ -29,6 +29,6 @@ window.CatStudioPhysicalUploadV1={mount({getToken,onUnauthorized,onCreated}){
  const no=completed(d,reservation);if(!alive(e,t))return;reset(false);stage(5,'已建立作品 #'+String(no).padStart(2,'0')+'。');onCreated();
  }catch(err){if(alive(e,t))status((err.message||'操作失敗')+'；可保留照片以同一預約重試。')}finally{if(alive(e,t)){working=false;controller=null;controls()}}}
  file.onchange=()=>void choose();name.oninput=controls;submit.onclick=()=>void upload();resetButton.onclick=()=>{if(!working){if(request&&!window.confirm('清除本機選擇？已上傳的暫存照片不會立即刪除，且可能需要管理者清理。'))return;reset(false);show()}};
- return {show,reset,busy:()=>working||preparing};
+ return {show,reset,busy:()=>working||preparing,canClose:()=>!working&&!preparing&&(!request||window.confirm('收合後將清除本機上傳預約。已上傳的照片不會立即刪除，確定收合？'))};
 }};
 })();
