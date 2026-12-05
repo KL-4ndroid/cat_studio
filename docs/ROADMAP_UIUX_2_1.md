@@ -11,3 +11,6 @@
 7. V1.5 逐款審核/發布。Release 2.0 最終重新驗收 V1.5 新流程及預設路由，再經使用者明確同意切換正式預設，保留 ?ui=legacy。整合候選 ?ui=concept1&candidate=1；公開3D仍暫停、工程模式保留；V25+不自動恢復。
 ## 不變原則
 首頁空白創作、既有顧客作品及原照不變、不加AI辨識或強迫教學、不引入無必要依賴、正式未確認前維持 opt-in。雲端與 UI/UX 工作用獨立小批 commit 和回歸；不把 main 合併或 Vercel READY 視為公開發布同意。
+
+## 2026-12-05 優先順序調整｜顧客公開 MVP
+使用者要求先推出可完整操作的顧客版本，雲端送單不是必要條件。先做 Customer MVP 1.0，V1.4b.4d.3 / V1.4c / V1.5 / QDM交易暫留後續，不刪除已完成能力。獨立入口 ?release=mvp，Concept1 + paint + inspiration，固定公開2D、不允許preview/paint/inspiration參數覆寫；既有預設、legacy、工程、候選網址不變。顧客不用登入，完成後收藏、分享、PNG與完整V4 JSON下載、手動聯絡工作室，不顯示/掛載雲端送出按鈕、不發POST、不做付款。沿用現有只讀色票與範本；失敗提示參考色。珍珠仍為外觀預覽，不變更資料格式。未改 production DB、flags 或素材。先跑既有全套發布gate、顧客候選與MVP、效能、視覺及部署SHA；iOS/Android/QDM若適用需真機，正式MVP入口驗收後可直接分享；是否切換無參數預設另以驗收結果決定。詳見 docs/CUSTOMER_MVP_RELEASE.md。

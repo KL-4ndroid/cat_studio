@@ -361,7 +361,7 @@ html.cat-bucket-active #v42Editor #v42SizeMount,html.cat-bucket-active #v42Edito
 html.cat-bucket-active #drawSvg{cursor:crosshair}
 #catAdvancedShape{margin:8px 0;min-height:44px}
 </style>
-<script>if(new URLSearchParams(location.search).get('ui')==='concept1')document.documentElement.classList.add('cat-ui-concept1');</script>
+<script>{const p=new URLSearchParams(location.search);if(p.get('release')==='mvp'){document.documentElement.classList.add('cat-mvp','cat-ui-concept1')}else if(p.get('ui')==='concept1')document.documentElement.classList.add('cat-ui-concept1');}</script>
 <link rel="stylesheet" href="./cat-ui-concept1.css?v=uiux11-2" media="not all" id="concept1Style">
 <script>if(document.documentElement.classList.contains('cat-ui-concept1'))document.getElementById('concept1Style').media='all';</script>
 </head>
@@ -493,14 +493,15 @@ html.cat-bucket-active #drawSvg{cursor:crosshair}
 (()=>{
 'use strict';
 // Temporarily suspend public 3D. Explicit existing preview modes are retained for internal regression/calibration.
-const previewChoice=new URLSearchParams(location.search).get('preview');
+const mvpRelease=document.documentElement.classList.contains('cat-mvp');
+const previewChoice=mvpRelease?null:new URLSearchParams(location.search).get('preview');
 const explicitPreviewModes=Object.freeze(['legacy','physical-v19','visual-v23','visual-v24']);
 const customer2DOnly=!explicitPreviewModes.includes(previewChoice);
 // Explicit candidate route: no change to normal RC1 or internal 3D routes.
 const candidateParams=new URLSearchParams(location.search);
-const integratedCandidate=customer2DOnly&&document.documentElement.classList.contains('cat-ui-concept1')&&candidateParams.get('candidate')==='1';
-const bucketCandidate=customer2DOnly&&(candidateParams.get('paint')==='1'||(integratedCandidate&&candidateParams.get('paint')!=='0'));
-const inspirationCandidate=customer2DOnly&&document.documentElement.classList.contains('cat-ui-concept1')&&(candidateParams.get('inspiration')==='1'||((integratedCandidate||bucketCandidate)&&candidateParams.get('inspiration')!=='0'));
+const integratedCandidate=customer2DOnly&&document.documentElement.classList.contains('cat-ui-concept1')&&(mvpRelease||candidateParams.get('candidate')==='1');
+const bucketCandidate=customer2DOnly&&(mvpRelease||candidateParams.get('paint')==='1'||(integratedCandidate&&candidateParams.get('paint')!=='0'));
+const inspirationCandidate=customer2DOnly&&document.documentElement.classList.contains('cat-ui-concept1')&&(mvpRelease||candidateParams.get('inspiration')==='1'||((integratedCandidate||bucketCandidate)&&candidateParams.get('inspiration')!=='0'));
 let bucketEngine=null;
 const physicalPreview19=previewChoice==='physical-v19',studTrial24=previewChoice==='visual-v24',visualPreview23=previewChoice==='visual-v23'||studTrial24;
 let showPearls2D=true;
@@ -1471,7 +1472,7 @@ function lab45(){
    const result=document.createElement('div');result.setAttribute('role','status');result.textContent='正在分析最後呈現的圖案…';checkBody.append(result);
    const history=document.createElement('details'),historyTitle=document.createElement('summary');historyTitle.textContent='原始筆畫提醒（可能已覆蓋）';history.append(historyTitle);
    for(const e of r.ears){const p=document.createElement('p');p.textContent=(e.ear==='left'?'左耳：':'右耳：')+(e.flags.join('、')||'未發現明顯提醒');history.append(p)}
-   checkBody.append(history);const notice=document.createElement('p');notice.className='small-hint';notice.textContent='此為平面圖案取樣，並非製作保證。你可以保留原本創作並送出，由工作室確認。';checkBody.append(notice);checkBox.open=r.review;
+   checkBody.append(history);const notice=document.createElement('p');notice.className='small-hint';notice.textContent=mvpRelease?'此為平面圖案取樣，並非製作保證。可保留原本創作、下載設計檔，由工作室確認。':'此為平面圖案取樣，並非製作保證。你可以保留原本創作並送出，由工作室確認。';checkBody.append(notice);checkBox.open=r.review;
    try{
     const values=await Promise.all(artworks.map((svg,i)=>CatProductionCheck.analyzeArtwork(svg,r.ears[i].colors,rules,r.ears[i].unpaintedBase?unpaintedBaseHex:null)));
     if(!active())return;
@@ -1479,7 +1480,7 @@ function lab45(){
     values.forEach((v,i)=>{const p=document.createElement('p'),mixed=v.coverage*100<rules.minCoverage;uncertain||=mixed;tiny||=v.tinyRegions>0;p.textContent=(i?'右耳：':'左耳：')+'約 '+v.colors.length+' 個可辨識顏色'+(v.tinyRegions?'，有 '+v.tinyRegions+' 處細小色區':'')+(mixed?'；部分混色或柔邊需人工確認':'');result.append(p)});
     checkTitle.textContent='手工製作提醒｜'+(tiny?'細節需覆核':uncertain||r.review?'由工作室確認':'未發現明顯提醒');checkBox.open=tiny||uncertain||r.review;
    }catch(_){if(active()){result.textContent='最後圖案暫時無法分析，仍可查看原始筆畫提醒。';checkTitle.textContent='手工製作提醒｜由工作室確認'}}
-  }catch(_){if(active()){checkTitle.textContent='手工製作提醒｜由工作室確認';checkBody.textContent='作品仍可正常送出。'}}
+  }catch(_){if(active()){checkTitle.textContent='手工製作提醒｜由工作室確認';checkBody.textContent=mvpRelease?'作品仍可正常下載。':'作品仍可正常送出。'}}
  }
  $('v42Editor').querySelector('.v42-editor-head h2').textContent='我的貓咪';
  $('v42Back').textContent='♡ 收藏冊';$('v42DoneTop').textContent='完成作品';
@@ -1829,21 +1830,25 @@ function cloudCustomer50(){
  const status=document.createElement('p');status.id='cloud50Status';status.setAttribute('role','status');status.textContent='正在讀取工作室發布色票…';
  const bar=document.createElement('div');bar.className='cloud50-bar';bar.setAttribute('role','status');bar.textContent='正在讀取工作室色票…';editor.before(bar);
  const submit=document.createElement('button');submit.id='cloud50Submit';submit.type='button';submit.className='action primary';submit.textContent='送出客製設計';submit.disabled=true;
- const actions=document.createElement('div');actions.className='v42-actionbar';actions.append(submit);panel.prepend(status,actions);
- const msg=panel.querySelectorAll('p');if(msg[1])msg[1].textContent='也可以下載作品圖及設計檔，與工作室聯絡。';if(msg[2])msg[2].textContent='送出設計不代表完成訂購或付款，仍須由工作室確認。';
+ const actions=document.createElement('div');actions.className='v42-actionbar';actions.append(submit);
+ if(mvpRelease){
+  const msg=panel.querySelectorAll('p');msg[0].textContent='喜歡這副貓咪？下載作品圖與設計檔，再透過原本的聯絡方式傳給麋鹿斑斑。';msg[1].textContent='本頁不會傳送作品或建立訂單，也不會付款。實際製作與配件由工作室確認。';
+  $('v42Order').textContent='下載設計・詢問訂製';$('v42OrderSpec').textContent='下載設計檔 JSON';$('v42OrderImage').textContent='下載作品圖 PNG';
+  status.textContent='設計檔可以讓工作室依照你的左右耳花紋及色票確認製作。';panel.prepend(status);
+ }else{panel.prepend(status,actions);const msg=panel.querySelectorAll('p');if(msg[1])msg[1].textContent='也可以下載作品圖及設計檔，與工作室聯絡。';if(msg[2])msg[2].textContent='送出設計不代表完成訂購或付款，仍須由工作室確認。';}
  function publicDesign(){const d=fullDesign();return {format:d.format,version:d.version,revision:'5.0.1',same:d.same,left:d.left,right:d.right,geometry:d.geometry,palette:d.palette.map(p=>({id:p.id,name:p.name,hex:p.hex,enabled:p.enabled!==false})),title:d.title,code:d.code}}
- function syncSubmit50(){if(!version||busy)return;const sig=JSON.stringify({version,design:publicDesign()});const done=sig===submittedSig;submit.disabled=done;submit.textContent=done?'已送出':'送出客製設計';status.textContent=done?'已收到作品！收件編號：'+receipt50+'。請保留編號，等待工作室確認。':'送出作品後會收到專屬收件編號。'}
+ function syncSubmit50(){if(mvpRelease||!version||busy)return;const sig=JSON.stringify({version,design:publicDesign()});const done=sig===submittedSig;submit.disabled=done;submit.textContent=done?'已送出':'送出客製設計';status.textContent=done?'已收到作品！收件編號：'+receipt50+'。請保留編號，等待工作室確認。':'送出作品後會收到專屬收件編號。'}
  $('v42Order').addEventListener('click',syncSubmit50);$('v42Name').addEventListener('input',()=>{if(!panel.hidden)syncSubmit50()});
- function disable(msg){version=null;editor.inert=false;submit.disabled=true;bar.textContent=msg;status.textContent='目前可下載作品及設計檔；尚不能線上送出。'}
+ function disable(msg){version=null;editor.inert=false;submit.disabled=true;bar.textContent=msg;status.textContent=mvpRelease?'仍可創作及下載設計檔；目前使用內建參考色，實際顏料由工作室確認。':'目前可下載作品及設計檔；尚不能線上送出。'}
  async function boot(){
   editor.inert=true;
   try{const res=await fetch('/api/studio?action=palette',{cache:'no-store',signal:AbortSignal.timeout(12000)});const data=await res.json();if(!res.ok)throw Error(data.error||'工作室色票尚未發布');if(!validPalette(data.palette)||!data.version||!data.geometry)throw Error('色票格式不符');
    const preserve=meaningfulPair43();if(preserve){designGeom=clone(designGeom||publishedGeom);designPalette=normalizedPalette(shownPalette()).map(p=>({...p,code:''}));}
-   applyPalette(data.palette.map(p=>({...p,code:''})));publishedGeom=normalizedGeom(data.geometry);if(preserve)renderAll();else new42();version=data.version;bar.textContent='工作室色票已更新';bar.hidden=true;status.textContent='送出作品後會收到專屬收件編號。';submit.disabled=false;
-  }catch(_){disable('目前為試玩色票，工作室尚未開放線上送出。')}finally{editor.inert=false}
+   applyPalette(data.palette.map(p=>({...p,code:''})));publishedGeom=normalizedGeom(data.geometry);if(preserve)renderAll();else new42();version=data.version;bar.textContent='工作室色票已更新';bar.hidden=true;if(!mvpRelease){status.textContent='送出作品後會收到專屬收件編號。';submit.disabled=false;}
+  }catch(_){disable(mvpRelease?'工作室色票暫時無法讀取，仍可使用內建參考色創作。':'目前為試玩色票，工作室尚未開放線上送出。')}finally{editor.inert=false}
  }
- submit.addEventListener('click',async()=>{
-  if(!version||busy)return;if(!await catUX.ask('送出這副貓咪？','作品將交給麋鹿斑斑確認製作可行性，尚未成立付款訂單。','送出設計',false,'繼續修改'))return;
+ if(!mvpRelease)submit.addEventListener('click',async()=>{
+  if(mvpRelease||!version||busy)return;if(!await catUX.ask('送出這副貓咪？','作品將交給麋鹿斑斑確認製作可行性，尚未成立付款訂單。','送出設計',false,'繼續修改'))return;
   const design=publicDesign(),sig=JSON.stringify({version,design});
   if(!pending||pending.sig!==sig){if(!globalThis.crypto?.randomUUID){status.textContent='此裝置不支援安全送出，請下載設計檔。';return}pending={sig,requestId:crypto.randomUUID()}}
   busy=true;submit.disabled=true;submit.textContent='正在送出…';try{
@@ -1874,7 +1879,7 @@ function creative54(){
 }
 creative54();
 
-// RC1 normal route remains isolated; candidate bundles the two independently tested features.
+// MVP uses the existing candidate bundle; legacy, engineering and opt-in candidate routes remain isolated.
 if(inspirationCandidate){
  const shortcut=document.createElement('button');shortcut.id='catCandidateInspiration';shortcut.type='button';shortcut.className='quiet-btn';shortcut.textContent='看看 19 款實體花色';shortcut.style.cssText='width:100%;min-height:44px;margin:8px 0';
  $('v42Patterns').before(shortcut);

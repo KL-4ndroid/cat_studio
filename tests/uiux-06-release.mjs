@@ -231,7 +231,7 @@ try{
   const x=await setup(false,'plain'),p=x.page;
   try{
    for(const [query,concept,public2D,physical,visual,stud] of [
-    ['',false,true,false,false,false],['?ui=legacy',false,true,false,false,false],['?ui=concept1',true,true,false,false,false],
+    ['',false,true,false,false,false],['?ui=legacy',false,true,false,false,false],['?ui=concept1',true,true,false,false,false],['?release=mvp',true,true,false,false,false],['?release=mvp&ui=legacy&preview=visual-v24&paint=0&inspiration=0',true,true,false,false,false],
     ['?ui=concept1&preview=',true,true,false,false,false],['?ui=concept1&preview=unknown',true,true,false,false,false],
     ['?ui=unknown&preview=visual-v24x',false,true,false,false,false],
     ['?ui=concept1&preview=legacy',true,false,false,false,false],
