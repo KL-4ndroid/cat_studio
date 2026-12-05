@@ -12,3 +12,4 @@
 
 ## MVP-05｜跨瀏覽器及作品取代保護
 MVP-04 f2600c4bc059dd8182cd8f4bdd52c231b1c15a46：7/7 CI SUCCESS；發布 47503018253 32/32（job 145621052961），Vercel dpl_8xA7f8F6mz9g8JQQt5Bg75BN9GMg READY。稽核發現匯入JSON、開啟收藏可直接取代當前作品，MVP專屬加入有效性先驗、明確取消/確認及匯入讀取序號，保持既有格式與legacy行為；不改舊作品。新增Chromium與WebKit (Playwright 1.51.1) 390/1280獨立隔離完整流程、油漆與左右耳、收藏、PNG 1040×640、1080×1920/1350、JSON、匯入與收藏取消/確認、legacy同源相容、19花色與無POST/3D；保留32 gate、既有回歸。WebKit Linux不是iOS Safari真機；Chromium觸控模擬非Android真機；QDM外部連結/嵌入未驗證。CI待實際結果。MVP-06先準備可回退發布，實機仍須使用者實際裝置；不將自動化視為真機。
+MVP-05 首輪 WebKit job 145624209677 安裝失敗：ubuntu-latest 已為 26.04，Playwright 1.51.1 無該平台 WebKit。將新專項 runner 固定 ubuntu-24.04（既有 Playwright 版本與驗收斷言不變）；重新執行，未把安裝失敗當成產品通過。
