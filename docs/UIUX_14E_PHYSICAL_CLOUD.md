@@ -56,3 +56,6 @@ V1.4b.2a first browser CI 47477994715 failed at existing 1280px logout assertion
 
 ## V1.4b.2b｜同分頁上傳恢復及離開保護
 基準 91c7f51bcd0a21d26555dc8157df118b5eebe9c2；上一輪前端 47478113547 SUCCESS。新增 service-only actor-scoped physical-upload-status（會員及雙旗標，requestId 查詢、驗證 actor/原 request、既有作品歸屬及 hash，不簽署、不寫入、不回 service key），真實 local stack 與 mock 測試納入。sessionStorage 只存一個 request UUID，不存照片、名稱、hash、登入或 signed URL；重整後同帳號手動恢復，若已有完整檔案直接 finalize/readback，不完整需重新選相同原始照片且兩份 hash、尺寸/容量/格式完全相同；跨 browser 重編碼可能無法完全匹配，明示不能自動更改資料。預約剩餘不足2h5m禁止重新簽署；仍允許核對已提交作品。404不自動清掉識別碼（可能另一帳號或未建立），手動確認清除；登出/收合清除 blob 與中止請求，保留無內容的 UUID；beforeunload 未完成照片提醒。成功清除識別碼。不是 TUS/跨裝置或跨關閉分頁恢復；sessionStorage 受瀏覽器政策限制。正式 flags、DB、顧客資料未修改。CI 待核對。
+
+## V1.4b.3a｜歷史校正圖對照與管理者審核
+基準 e7c6909b4b3b49de8925b3a5f4a5b4922f9b60dc；上一輪 API 47481377734、瀏覽器修正版 47481400627、local Supabase 47481377550、calibration 47481377531 SUCCESS。沿用原本校正 catalog/core/renderer，從 immutable photo_sha/palette_version/rows/palette/geometry 重建並 canonical compare 五欄，拒絕異常；不直接信任 server design SVG、不變更資料。兩種2D貓頭（展示色與實際顏料色），僅安全 blob img，切換/登出撤銷；原始照片 bytes/SHA/解碼尺寸確認才開放管理者審核最新未審版本。明確 confirm，使用既有 physical-review RPC，伺服器仍檢查 owner/latest，成功重新讀取審核歷史；不發布。staff 只讀。測試 snapshot tampering 及手機staff/桌機owner流程，CI待核對。此次未做雲端編輯/append/restore、未新增DB或旗標，照片只在記憶體，下一批串接校正編輯與版本新增。既有校正本機資料及顧客創作不改。
