@@ -1,0 +1,28 @@
+name: CAT LAB STUDIO physical candidate
+on:
+  push:
+    paths:
+      - 'studio.html'
+      - 'cat-studio-physical-v1.js'
+      - 'tests/studio-physical-browser.mjs'
+      - '.github/workflows/uiux-14f-studio-physical.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: node --check cat-studio-physical-v1.js
+      - run: npm install --prefix "$RUNNER_TEMP/cat-qa" --no-audit --no-fund --ignore-scripts playwright@1.51.1
+      - run: |
+          set -euo pipefail
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/cat-studio-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do if curl -fsS http://127.0.0.1:8765/ >/dev/null; then break; fi; sleep 1; done
+          node tests/studio-physical-browser.mjs

@@ -45,3 +45,6 @@ Security advisor before/after：新增唯一 INFO rls_enabled_no_policy studio_p
 
 ## V1.4a.3.2c.1｜一次性真實 Supabase 整合 CI
 基準 fb5b4ff263c060e71c502172c0f8b21b66763780，hosted anonymous CI 47470384416 及索引 SQL 47470237285 SUCCESS。新增 CLI v2.79.0 官方 release tarball 固定 SHA256，runner temp workspace、全新 local stack，不 link/cloud secrets。啟動真實 Auth/REST/Storage/Postgres，安裝既有 SQL 及 pre/postflight、索引驗證。測試限定 fake origin -> 127.0.0.1:54321 的傳輸轉接（不 mock 回應、不改 production config），local status keys 僅 process memory / runner private tempfile，不記錄 token；四類隨機測試帳號、合成 JPEG/PNG；使用實際 api/studio.js handler，簽署直傳、decode、commit/retry、版本/審核、已填入私有 Storage 權限、下載 hash、清理及回復。時間移動僅 disposable DB，stop --no-backup。尚待 CI 實際成功，不能宣稱 hosted JWT/Storage/CDN 或 Vercel runtime 已驗收；不改正式或 preview DB、flags。若啟動或 API 合約失敗，依實際日誌修正，不能降低驗收。changelog.md 不可取得，官方 local workflow/CLI docs 已核對。
+
+## V1.4b.1｜STUDIO 唯讀候選作品中心
+基準 81d84d985efccddc681bcb95e28f7ef2727e4381；一次性真實 Supabase CI 47471053709 SUCCESS（8個完整生命週期 PASS群組及3個 schema checks，真實 Auth/REST/Storage，非 hosted/Vercel）。新增 studio.html?physical=1 登入後候選區塊，手動讀取、分頁、本頁搜尋、版本與人工審核狀態、唯讀顏料列、標準照片短效簽署讀取後 bytes/SHA256 核對，僅 blob URL 放 DOM、收合/登出清除、epoch/sequence 防過期回應、無 localStorage/寫入。未啟用時明示503，無參數不顯示或讀取，既有製作單不改。瀏覽器 mock 三尺寸驗收待CI，320驗預設隔離，390/1280驗候選；尚未新增上傳UI、審核操作、工作台雲端同步、正式旗標、19款雲端 seed 或正式 migration。Hosted JWT/Storage/CDN/Vercel 真實runtime驗收仍為發布閘門，後台候選先隔離推進。
