@@ -41,9 +41,12 @@ async function journey(width,height,mobile){
     const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(root));await img.decode();
     const canvas=document.createElement('canvas');canvas.width=140;canvas.height=130;const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0);
     const data=ctx.getImageData(30,20,85,80).data;let lo=255,hi=0;for(let i=0;i<data.length;i+=4){if(data[i+3]!==255)throw Error('unexpected alpha');const l=.2126*data[i]+.7152*data[i+1]+.0722*data[i+2];lo=Math.min(lo,l);hi=Math.max(hi,l);}
-    return {range:hi-lo,tone:pattern.dataset.pigmentTone,nose:svg.querySelector('[data-cat-nose]').getAttribute('fill'),fineBrush:[...svg.querySelectorAll('path[stroke-width="2"]')].some(x=>/^#[0-9a-f]{6}$/i.test(x.getAttribute('stroke')||''))};
+    const all=ctx.getImageData(0,0,140,130).data,base=pattern.querySelector('rect').getAttribute('fill'),rgb=[1,3,5].map(i=>parseInt(base.slice(i,i+2),16)),sums=[0,0,0];let changed=0,adjacent=0;
+    for(let y=0;y<130;y++)for(let x=0;x<140;x++){const i=(y*140+x)*4;for(let k=0;k<3;k++)sums[k]+=all[i+k];if(Math.max(...rgb.map((v,k)=>Math.abs(v-all[i+k])))>=4)changed++;if(x>0)adjacent+=Math.abs(all[i]-all[i-4]);}
+    const meanDrift=Math.max(...sums.map((v,k)=>Math.abs(v/(140*130)-rgb[k])));
+    return {range:hi-lo,meanDrift,coverage:changed/(140*130),adjacent:adjacent/(139*130),tile:pattern.querySelector('image')?.getAttribute('href')?.startsWith('data:image/png;base64,'),tone:pattern.dataset.pigmentTone,nose:svg.querySelector('[data-cat-nose]').getAttribute('fill'),fineBrush:[...svg.querySelectorAll('path[stroke-width="2"]')].some(x=>/^#[0-9a-f]{6}$/i.test(x.getAttribute('stroke')||''))};
    });
-   assert(evidence.range>=10&&evidence.range<=55,JSON.stringify(evidence));assert(evidence.fineBrush);assert.equal(evidence.nose,'url(#draw-gold)');assert.deepEqual(await get(p),d);await shot('natural-pigment');
+   assert(evidence.range>=10&&evidence.range<=65,JSON.stringify(evidence));assert(evidence.tile&&evidence.meanDrift<=6&&evidence.coverage>.20&&evidence.adjacent<8,JSON.stringify(evidence));assert(evidence.fineBrush);assert.equal(evidence.nose,'url(#draw-gold)');assert.deepEqual(await get(p),d);await shot('natural-pigment');
    // Compare the actual composed drawing SVG, not just a standalone swatch.
    const raster=await p.locator('#drawSvg').evaluate(async svg=>{
     const natural=svg.cloneNode(true),flat=svg.cloneNode(true),colors=new Map();
@@ -88,18 +91,29 @@ async function journey(width,height,mobile){
    await p.locator('#drawSvg path[stroke-width="9"][stroke^="url(#drawCatpigment-"]').waitFor();
    assert.deepEqual(await get(p),d);
    await p.mouse.up();assert.equal((await get(p)).left.drawing.at(-1).width,9);
-   assert.ok(await p.locator('#drawSvg pattern[data-pigment-profile="npr-01b"]').count()>0);
+   assert.ok(await p.locator('#drawSvg pattern[data-pigment-profile="npr-02"]').count()>0);
+   assert.ok(await p.locator('#drawSvg pattern[data-pigment-tone$="-edge"]').count()>0);
    await shot('natural-brush');
    await p.locator('#drawUndo').click();assert.deepEqual(await get(p),d);
    await p.locator('#drawSize').evaluate(el=>{el.value='2';el.dispatchEvent(new Event('input',{bubbles:true}))});
    await button('bucket').click();
-   console.log('PASS NPR-01B live normal brush, fixed region and protected fine stroke '+engine+' '+width+' swatchRange='+evidence.range);
+   console.log('PASS NPR-02 live normal brush, color mean/smooth coverage '+engine+' '+width+' '+JSON.stringify(evidence));
    console.log('PASS NPR composed SVG, erase/undo, deterministic render '+engine+' '+width+' changed='+raster.changed+' maxDelta='+raster.maxDelta);
   }else assert.equal(await p.locator('#drawSvg pattern[data-pigment-tone]').count(),0);
   await p.locator('#v42Mode [data-focus=right]').click();const right=await pick(4);await tap(53,77);d=await get(p);assert.equal(d.same,false);assert.equal(d.right.drawing[2].color,right);assert.equal(d.left.drawing[2].color,color);
   await p.locator('#drawUndo').click();await p.locator('#drawRedo').click();assert.deepEqual((await get(p)).right,d.right);
   await p.locator('#v42DoneTop').click();await p.locator('#v42Name').fill('MVP '+engine);await p.locator('#v42SaveFinal').click();await p.locator('#v42Order').click();await shot('handoff');
   const image=await download('#v42OrderImage');checkPng(image,1040,640);
+  const imagePath='mvp-05-results/'+engine+'-'+width+'-order-flat.png';
+  if(!pigment)await fs.writeFile(imagePath,image.bytes);
+  else{
+   const flat=await fs.readFile(imagePath);
+   const comparison=await p.evaluate(async ([a,b])=>{
+    async function read(src){const img=new Image();img.src='data:image/png;base64,'+src;await img.decode();const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const ctx=c.getContext('2d');ctx.drawImage(img,0,0);return ctx.getImageData(0,0,c.width,c.height).data;}
+    const x=await read(a),y=await read(b);let changed=0;for(let i=0;i<x.length;i+=4)if(Math.max(Math.abs(x[i]-y[i]),Math.abs(x[i+1]-y[i+1]),Math.abs(x[i+2]-y[i+2]))>=3)changed++;return changed;
+   },[image.bytes.toString('base64'),flat.toString('base64')]);assert(comparison>100,'export must preserve natural pigment pixels: '+comparison);
+   await fs.writeFile(dir+'/'+engine+'-'+width+'-order-natural.png',image.bytes);console.log('PASS NPR exported pigment pixels '+engine+' '+width+' changed='+comparison);
+  }
   const json=await download('#v42OrderSpec'),original=JSON.parse(json.bytes);assert.equal(original.title,'MVP '+engine);assert.deepEqual(original.left,d.left);assert.deepEqual(original.right,d.right);
   await p.locator('#v42Share').click();await p.waitForFunction(()=>document.getElementById('cardPreview').naturalWidth===1080&&!document.getElementById('cardDownload').disabled);
   checkPng(await download('#cardDownload'),1080,1920);
