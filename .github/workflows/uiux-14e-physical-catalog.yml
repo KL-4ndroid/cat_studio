@@ -1,0 +1,23 @@
+name: CAT LAB UIUX-14e V1.3 physical catalog
+on:
+  push:
+    paths:
+      - 'cat-physical-catalog.mjs'
+      - 'cat-calibration-core.mjs'
+      - 'cat-calibration-renderer.mjs'
+      - 'cat-inspiration-v1.mjs'
+      - 'inspiration-assets/**'
+      - 'tests/physical-catalog.test.mjs'
+      - '.github/workflows/uiux-14e-physical-catalog.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: node --check cat-physical-catalog.mjs && node --test tests/physical-catalog.test.mjs
