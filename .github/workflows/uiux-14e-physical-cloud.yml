@@ -40,7 +40,7 @@ jobs:
           PGPASSWORD: ci-only
         run: |
           set -euo pipefail
-          psql -h 127.0.0.1 -U postgres -d cat_ci -v ON_ERROR_STOP=1 -f tests/physical-cloud-fixture.sql -f supabase/studio_v50.sql -f supabase/physical_preflight.sql -f supabase/studio_v140_physical.sql -f supabase/studio_v141_physical_indexes.sql -f tests/physical-cloud-indexes.sql -f supabase/studio_v142_physical_request_lock.sql -f supabase/physical_postflight.sql -f tests/physical-cloud-security.sql
+          psql -h 127.0.0.1 -U postgres -d cat_ci -v ON_ERROR_STOP=1 -f tests/physical-cloud-fixture.sql -f supabase/studio_v50.sql -f supabase/physical_preflight.sql -f supabase/studio_v140_physical.sql -f supabase/studio_v141_physical_indexes.sql -f tests/physical-cloud-indexes.sql -f supabase/studio_v142_physical_request_lock.sql -f supabase/studio_v143_physical_immutable_name.sql -f supabase/physical_postflight.sql -f tests/physical-cloud-security.sql
       - name: Concurrent request UUID and work lock assertions
         env:
           PGPASSWORD: ci-only

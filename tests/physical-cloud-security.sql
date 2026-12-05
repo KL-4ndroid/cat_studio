@@ -14,6 +14,7 @@ do $$begin
  begin perform public.studio_physical_append('00000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000020',1,'00000000-0000-0000-0000-000000000032',repeat('c',64),'00000000-0000-0000-0000-000000000010',repeat('a',64),'{}');raise exception 'inactive allowed';exception when raise_exception then if sqlerrm<>'forbidden' then raise;end if;end;
  begin perform public.studio_physical_append('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000020',0,'00000000-0000-0000-0000-000000000032',repeat('c',64),'00000000-0000-0000-0000-000000000010',repeat('a',64),'{}');raise exception 'stale allowed';exception when raise_exception then if sqlerrm<>'physical_version_conflict' then raise;end if;end;
  begin perform public.studio_physical_review('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000020',1);raise exception 'staff reviewed';exception when raise_exception then if sqlerrm<>'forbidden' then raise;end if;end;
+ begin update public.studio_physical_works set name='changed';raise exception 'work name mutable';exception when insufficient_privilege then null;end;
  begin update public.studio_physical_revisions set calibration='{}';raise exception 'revision mutable';exception when insufficient_privilege then null;end;
  begin delete from public.studio_physical_works;raise exception 'delete allowed';exception when insufficient_privilege then null;end;
 end $$;

@@ -8,7 +8,7 @@ begin
   if has_table_privilege('authenticated','public.'||t,'SELECT') is distinct from (t<>'studio_physical_uploads') then raise exception 'member read grant mismatch: %',t;end if;
   if t='studio_physical_uploads' and has_any_column_privilege('authenticated','public.'||t,'SELECT') then raise exception 'upload metadata exposed';end if;
   if not has_table_privilege('service_role','public.'||t,'SELECT') or not has_table_privilege('service_role','public.'||t,'INSERT') or has_table_privilege('service_role','public.'||t,'UPDATE,DELETE,TRUNCATE') then raise exception 'service privilege mismatch: %',t;end if;
-  if t<>'studio_physical_works' and has_any_column_privilege('service_role','public.'||t,'UPDATE') then raise exception 'immutable history or metadata has update grant';end if;
+  if has_any_column_privilege('service_role','public.'||t,'UPDATE') then raise exception 'immutable history or metadata has update grant';end if;
  end loop;
  select count(*) into n from pg_proc p join pg_namespace ns on ns.oid=p.pronamespace where ns.nspname='public' and p.proname like 'studio_physical_%';
  if n<>5 then raise exception 'expected five physical RPCs, got %',n;end if;

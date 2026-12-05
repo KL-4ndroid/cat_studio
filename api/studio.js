@@ -134,9 +134,11 @@ async function handler(req,res){
   }
   const a=await staff(c,req),user={apikey:c.anon,token:a.token};
   if(action.startsWith('physical-')){
-   if(process.env.STUDIO_PHYSICAL_ENABLED!=='1')fail(503,'實體作品雲端管理尚未啟用');
+   const legacyMvp=process.env.STUDIO_PHYSICAL_MVP_ENABLED==='1';
+   if(legacyMvp){if(a.role!=='owner')fail(403,'校正 MVP 僅限管理者');if(!['physical-list','physical-work','physical-revision','physical-photo','physical-append','physical-review'].includes(action))fail(503,'MVP 僅開放既有19款校正');}
+   else if(process.env.STUDIO_PHYSICAL_ENABLED!=='1')fail(503,'實體作品雲端管理尚未啟用');
    const {physicalAction}=await import('../cat-physical-api.mjs');
-   const result=await physicalAction({c,a,user,req,action,call,fail,payload,versionById,pub,geometry,canonical});
+   const result=await physicalAction({c,a,user,req,action,call,fail,payload,versionById,pub,geometry,canonical,legacyMvp});
    return res.status(200).json(result);
   }
   if(req.method==='GET'&&action==='work'){

@@ -44,6 +44,7 @@ const bucket='studio-physical-private';
 async function main(){
  // Candidate upgrade applies only to the validated loopback DB; never to hosted projects.
  execFileSync('psql',[state.DB_URL,'-X','-q','-v','ON_ERROR_STOP=1','-f','supabase/studio_v142_physical_request_lock.sql'],{stdio:['ignore','pipe','pipe']});
+ execFileSync('psql',[state.DB_URL,'-X','-q','-v','ON_ERROR_STOP=1','-f','supabase/studio_v143_physical_immutable_name.sql'],{stdio:['ignore','pipe','pipe']});
  execFileSync('psql',[state.DB_URL,'-X','-q','-v','ON_ERROR_STOP=1','-f','supabase/physical_postflight.sql'],{stdio:['ignore','pipe','pipe']});
  assert.equal(sql('select count(*) from public.studio_physical_works'),'0');
  const owner=await user('owner'),staff=await user('staff'),outsider=await user('nonmember'),inactive=await user('inactive');
@@ -102,5 +103,13 @@ async function main(){
  const id2=randomUUID(),sha2=hash(second);sql('insert into public.studio_physical_works(id,display_no,name,source_sha,normalized_sha,source_mime,source_bytes,source_width,source_height,normalized_bytes,source_key,normalized_key,created_by) values('+[quote(id2),'21',quote('CI race cat'),quote(sha2),quote(sha2),quote('image/png'),String(second.length),'256','280',String(second.length),quote(id2+'/original'),quote(id2+'/normalized.png'),quote(staff.id)].join(',')+')');
  const shared=randomUUID(),a={...draft,requestId:shared,expected:1},b2={...draft,workId:id2,requestId:shared,expected:0,photoSha:sha2},append=body=>api('physical-append',{method:'POST',token:staff.token,body,status:[200,409]});
  const outcomes=await Promise.all([append(a),append(b2)]);assert.deepEqual(outcomes.map(x=>x.code).sort(),[200,409]);assert.equal(sql('select count(*) from public.studio_physical_revisions where request_id='+quote(shared)),'1');const winner=outcomes[0].code===200?a:b2,loser=winner===a?b2:a;const same=await append(winner);assert.equal(same.code,200);assert.equal(same.data.work_id,winner.workId);assert.equal((await append(loser)).code,409);ok('real REST global UUID conflict and replay across two works');
+ for(let n=0;n<2;n++)execFileSync('psql',[state.DB_URL,'-X','-q','-v','ON_ERROR_STOP=1','-f','supabase/studio_mvp_legacy_seed.sql'],{stdio:['ignore','pipe','pipe']});
+ assert.equal(sql('select count(*) from public.studio_physical_works where legacy_id is not null'),'19');
+ process.env.STUDIO_PHYSICAL_MVP_ENABLED='1';
+ const legacy=await api('physical-list',{token:owner.token});assert.equal(legacy.works.length,19);assert(legacy.works.every(w=>w.legacy_id));
+ await api('physical-list',{token:staff.token,status:403});await api('physical-work',{token:owner.token,query:{id},status:404});await api('physical-reserve-upload',{method:'POST',token:owner.token,body,status:503});await api('physical-cleanup-plan',{method:'POST',token:owner.token,body:{reservationId:id},status:503});
+ const first=legacy.works[0],{inspirationCatalog}=await import('../cat-inspiration-v1.mjs'),item01=inspirationCatalog[0];
+ assert.equal(first.name,item01.name);const photo=await api('physical-photo',{token:owner.token,query:{id:first.id,kind:'normalized'}});assert.equal(photo.url,'/inspiration-assets/cat-01.png');assert.equal(photo.publicLegacy,true);
+ const rows01=regions(item01,original(item01,pub),pub),v1=await api('physical-append',{method:'POST',token:owner.token,body:{workId:first.id,requestId:randomUUID(),expected:0,paletteVersion:version,photoSha:first.normalized_sha,rows:rows01}});assert.equal(v1.revision,1);await api('physical-review',{method:'POST',token:owner.token,body:{workId:first.id,revision:1}});const read=await api('physical-revision',{token:owner.token,query:{id:first.id,revision:'1'}});assert.deepEqual(read.calibration,v1.calibration);ok('MVP owner-only 19 immutable legacy works and real cloud calibration');
 }
 try{await main()}catch(e){console.error('Local integration failed:',e instanceof Error?e.message:'unknown error');process.exitCode=1}

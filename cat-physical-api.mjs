@@ -122,9 +122,9 @@ async function cleanupUpload({c,a,req,call,fail,payload,action}){
  return {reservationId:id,committed:p.committed,deleted:true,remaining:[]};
 }
 const HISTORY_FIELDS='work_id,revision,parent_revision,palette_version,photo_sha,created_at';
-export async function physicalAction({c,a,user,req,action,call,fail,payload,versionById,pub,geometry,canonical}){
+export async function physicalAction({c,a,user,req,action,call,fail,payload,versionById,pub,geometry,canonical,legacyMvp=false}){
  const id=()=>{const v=req.query?.id;if(typeof v!=='string'||!UUID.test(v))fail(400,'作品識別碼不符');return v};
- const work=async id=>{const r=await call(c,'/rest/v1/studio_physical_works?id=eq.'+id+'&select='+WORK_FIELDS,user);if(Array.isArray(r)&&r.length===0)fail(404,'找不到實體作品');if(!Array.isArray(r)||r.length!==1||r[0]?.id!==id)fail(502,'作品查詢回應不符');const w=r[0];if(!Number.isInteger(w.display_no)||typeof w.name!=='string'||!w.name.trim()||w.name.length>60||!HEX.test(w.normalized_sha||'')||!Number.isInteger(w.normalized_bytes)||w.normalized_bytes<1||w.normalized_bytes>MAX_NORMALIZED)fail(502,'作品資料不符');if(w.legacy_id===null){if(w.display_no<20)fail(502,'作品編號不符')}else{const p=manifest.photos.find(p=>p.id===w.legacy_id);if(!p||w.display_no!==Number(w.legacy_id)||w.normalized_sha!==p.sha256||w.normalized_bytes!==p.bytes)fail(409,'原始實體照片版本不符')}return w};
+ const work=async id=>{const r=await call(c,'/rest/v1/studio_physical_works?id=eq.'+id+'&select='+WORK_FIELDS,user);if(Array.isArray(r)&&r.length===0)fail(404,'找不到實體作品');if(!Array.isArray(r)||r.length!==1||r[0]?.id!==id)fail(502,'作品查詢回應不符');const w=r[0];if(legacyMvp&&!w.legacy_id)fail(404,'找不到MVP實體作品');if(!Number.isInteger(w.display_no)||typeof w.name!=='string'||!w.name.trim()||w.name.length>60||!HEX.test(w.normalized_sha||'')||!Number.isInteger(w.normalized_bytes)||w.normalized_bytes<1||w.normalized_bytes>MAX_NORMALIZED)fail(502,'作品資料不符');if(w.legacy_id===null){if(w.display_no<20)fail(502,'作品編號不符')}else{const p=manifest.photos.find(p=>p.id===w.legacy_id);if(!p||w.display_no!==Number(w.legacy_id)||w.normalized_sha!==p.sha256||w.normalized_bytes!==p.bytes)fail(409,'原始實體照片版本不符')}return w};
  const validRevision=(r,w)=>r?.work_id===w.id&&Number.isInteger(r.revision)&&r.revision>=1&&r.revision<=50&&UUID.test(r.palette_version||'')&&r.photo_sha===w.normalized_sha;
  const rev=()=>{const v=req.query?.revision;if(typeof v!=='string'||!/^([1-9]|[1-4][0-9]|50)$/.test(v))fail(400,'歷史版本不符');return Number(v)};
  if(req.method==='POST'&&action==='physical-upload-status')return uploadStatus({c,a,req,call,fail,payload});
@@ -138,7 +138,8 @@ export async function physicalAction({c,a,user,req,action,call,fail,payload,vers
  }
  if(req.method==='GET'&&action==='physical-list'){
   const raw=req.query?.offset??'0';if(typeof raw!=='string'||!/^\d{1,6}$/.test(raw)||Number(raw)>100000)fail(400,'分頁格式不符');const offset=Number(raw);
-  const rows=await call(c,'/rest/v1/studio_physical_works?select='+WORK_FIELDS+'&order=display_no.asc,id.asc&limit=50&offset='+offset,user);
+  const rows=await call(c,'/rest/v1/studio_physical_works?select='+WORK_FIELDS+(legacyMvp?'&legacy_id=not.is.null':'')+'&order=display_no.asc,id.asc&limit=50&offset='+offset,user);
+  if(legacyMvp&&(!Array.isArray(rows)||rows.length>19||rows.some(w=>!manifest.photos.some(p=>p.id===w.legacy_id&&Number(p.id)===w.display_no&&p.sha256===w.normalized_sha&&p.bytes===w.normalized_bytes))))fail(502,'MVP作品清單不符');
   return {works:rows,next:rows.length===50?offset+50:null};
  }
  if(req.method==='GET'&&action==='physical-work'){
