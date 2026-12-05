@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {execFileSync} from 'node:child_process';
 const require=createRequire(import.meta.url),{chromium,webkit}=require(process.env.RUNNER_TEMP+'/cat-qa/node_modules/playwright');
+const pigment=process.env.CAT_PIGMENT==='natural',mvpRoute='?release=mvp'+(pigment?'&pigment=natural':'');
 const engine=process.env.CAT_BROWSER||'chromium',browser=await (engine==='webkit'?webkit:chromium).launch(engine==='webkit'?{headless:true}:{headless:true,executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim()});
-const dir='mvp-05-results',root='http://127.0.0.1:8765/';await fs.mkdir(dir,{recursive:true});
+const dir=pigment?'mvp-05-results/natural':'mvp-05-results',root='http://127.0.0.1:8765/';await fs.mkdir(dir,{recursive:true});
 const get=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('mb-cat-v4-pair')));
 const report={engine,physicalDevice:false,results:[]};
 async function journey(width,height,mobile){
@@ -23,11 +24,27 @@ async function journey(width,height,mobile){
  const decide=t=>p.locator('#catuxDialog .catux-action').filter({hasText:t}).click();
  const selectFile=async d=>p.locator('#importDesign').setInputFiles({name:'mvp.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(d))});
  try{
-  await boot('?release=mvp');await button('bucket').filter({hasText:'油漆'}).waitFor();await p.locator('[data-tool=bucket][data-ready=true]').waitFor();
+  await boot(mvpRoute);await button('bucket').filter({hasText:'油漆'}).waitFor();await p.locator('[data-tool=bucket][data-ready=true]').waitFor();
   assert.equal(await p.locator('#cloud50Submit').count(),0);assert.equal((await get(p)).left.drawing.length,0);await shot('editor');
   await pick(2);await button('brush').click();await p.locator('#drawSize').evaluate(el=>{el.value='2';el.dispatchEvent(new Event('input',{bubbles:true}))});
   await draw([[47,66],[60,66],[60,88]]);await draw([[60,88],[47,88],[47,66]]);assert.equal((await get(p)).left.drawing.length,2);
   const color=await pick(3);await button('bucket').click();await tap(53,77);let d=await get(p);assert.equal(d.left.drawing.length,3);assert.equal(d.left.drawing[2].color,color);assert.deepEqual(d.left,d.right);
+  if(pigment){
+   const evidence=await p.locator('#drawSvg').evaluate(async svg=>{
+    const paths=[...svg.querySelectorAll('path[fill]')].filter(x=>/^url\(#drawCatpigment-/.test(x.getAttribute('fill'))),shape=paths.at(-1);
+    if(!shape)throw Error('missing natural pigment fill');
+    const id=shape.getAttribute('fill').slice(5,-1),pattern=svg.querySelector('#'+id);
+    if(!pattern)throw Error('missing pattern');
+    const defs=pattern.parentNode.cloneNode(true),root=document.createElementNS(svg.namespaceURI,'svg');
+    root.setAttribute('xmlns',svg.namespaceURI);root.setAttribute('width','140');root.setAttribute('height','130');root.append(defs);
+    const rect=document.createElementNS(svg.namespaceURI,'rect');rect.setAttribute('width','140');rect.setAttribute('height','130');rect.setAttribute('fill','url(#'+id+')');root.append(rect);
+    const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(root));await img.decode();
+    const canvas=document.createElement('canvas');canvas.width=140;canvas.height=130;const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0);
+    const data=ctx.getImageData(30,20,85,80).data;let lo=255,hi=0;for(let i=0;i<data.length;i+=4){if(data[i+3]!==255)throw Error('unexpected alpha');const l=.2126*data[i]+.7152*data[i+1]+.0722*data[i+2];lo=Math.min(lo,l);hi=Math.max(hi,l);}
+    return {range:hi-lo,tone:pattern.dataset.pigmentTone,nose:svg.querySelector('[data-cat-nose]').getAttribute('fill'),fineBrush:[...svg.querySelectorAll('path[stroke-width="2"]')].some(x=>/^#[0-9a-f]{6}$/i.test(x.getAttribute('stroke')||''))};
+   });
+   assert(evidence.range>=1.5&&evidence.range<=28,JSON.stringify(evidence));assert(evidence.fineBrush);assert.equal(evidence.nose,'url(#draw-gold)');assert.deepEqual(await get(p),d);await shot('natural-pigment');
+  }else assert.equal(await p.locator('#drawSvg pattern[data-pigment-tone]').count(),0);
   await p.locator('#v42Mode [data-focus=right]').click();const right=await pick(4);await tap(53,77);d=await get(p);assert.equal(d.same,false);assert.equal(d.right.drawing[2].color,right);assert.equal(d.left.drawing[2].color,color);
   await p.locator('#drawUndo').click();await p.locator('#drawRedo').click();assert.deepEqual((await get(p)).right,d.right);
   await p.locator('#v42DoneTop').click();await p.locator('#v42Name').fill('MVP '+engine);await p.locator('#v42SaveFinal').click();await p.locator('#v42Order').click();await shot('handoff');
@@ -44,7 +61,7 @@ async function journey(width,height,mobile){
   const altered=await get(p);await p.locator('#v42Back').click();await p.locator('#v42GalleryGrid [data-open42]').first().click();await decide('保留目前作品');assert.deepEqual(await get(p),altered);
   await p.locator('#v42GalleryGrid [data-open42]').first().click();await decide('開啟作品');await p.waitForFunction(()=>JSON.parse(localStorage.getItem('mb-cat-v4-pair')).left.drawing.length===3);assert.deepEqual((await get(p)).right,original.right);
   // Same-origin fallback and reload must keep saved original intact.
-  const saved=await p.evaluate(()=>localStorage.getItem('mb-cat-v4-saved'));await boot('?ui=legacy');assert.equal(await p.evaluate(()=>localStorage.getItem('mb-cat-v4-saved')),saved);await boot('?release=mvp');assert.equal(await p.evaluate(()=>localStorage.getItem('mb-cat-v4-saved')),saved);
+  const saved=await p.evaluate(()=>localStorage.getItem('mb-cat-v4-saved'));await boot('?ui=legacy');assert.equal(await p.evaluate(()=>localStorage.getItem('mb-cat-v4-saved')),saved);await boot(mvpRoute);assert.equal(await p.evaluate(()=>localStorage.getItem('mb-cat-v4-saved')),saved);
   await p.locator('#v42Back').click();await p.locator('#v42GalleryGrid [data-open42]').first().click();await p.waitForFunction(()=>JSON.parse(localStorage.getItem('mb-cat-v4-pair')).left.drawing.length===3);assert.deepEqual((await get(p)).right,original.right);
   await p.locator('#catPhotoLink').click();await p.locator('#cat14Gallery .cat14-card').first().waitFor({state:'visible'});await p.locator('.cat14-more').click();assert.equal(await p.locator('.cat14-card:visible').count(),17);for(const id of ['06','12'])assert.equal(await p.locator('[data-inspiration-id="'+id+'"]').count(),0);await shot('inspiration');
   await p.locator('.cat14-use').first().click();await decide('保留目前作品');assert.deepEqual((await get(p)).right,original.right);
