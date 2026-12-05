@@ -62,3 +62,6 @@ V1.4b.2a first browser CI 47477994715 failed at existing 1280px logout assertion
 
 ## V1.4b.3b.1｜雲端校正草稿、顏色取樣與版本新增
 基準 ffbf99d6f45b4a252c23e0853176ebc2bf4c1e67，STUDIO CI 47483174607 SUCCESS。新增 in-memory 雲端草稿編輯器，沿用 catalog/core/renderer，初版從既有公開發布 palette/geometry 建立、既有版本從核對後 snapshot 複製；顏料與展示色獨立、照片經 SHA/尺寸驗證後 canvas 取樣、既有花紋四向微移、展示/顏料圖切換；不改本機校正工作台或客戶資料。所有修改透過 buildDraft/appendRevision 驗證。明確確認後 physical-append CAS expected/latest、parent 選定來源，固定 request UUID/body 重送（送出後鎖定編輯），409不自動覆寫，驗證回應與重建後才重新讀取；未儲存草稿離開/收合/登出確認、beforeunload，暫不持久存草稿。未提供自由畫筆、完整花紋控制、跨裝置草稿恢復或衝突合併；後續接入現有編輯能力。正式 flags/DB 不改。新增手機桌機 browser mock 斷線後同請求、v2保留v1、舊版parent與409；CI待核對。
+
+## V1.4b.3b.2a｜雲端花紋工具及草稿復原
+基準 4264456399d077f3412628d695d27b2b42890413，STUDIO CI 47483736833 SUCCESS。沿用原 calibration core/rasterBucket/renderer，在 shadow root 內使用驗證後 SVG（隔離 renderer IDs），stable host pointer capture，取消筆畫不入草稿。新增畫筆、油漆（整筆換色/封閉區域，拒絕開放與複雜）、橡皮擦、色塊輪廓、筆寬、既有花紋縮放/旋轉/移動/控制點/刪除、20步 undo/redo；草稿變更經 buildDraft，保留原始列 tombstone，新增列可刪；pending 儲存鎖定操作，無自動發布。金鼻起筆及油漆點擊保護，渲染仍固定金鼻。新增 browser brush/scale/undo/redo/delete/append 驗收（CI待確認）；本輪尚未完整實機觸控、油漆/橡皮擦專項、疊圖或雲端草稿同步。正式 DB/旗標未改。
