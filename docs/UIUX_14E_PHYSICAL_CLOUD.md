@@ -127,3 +127,6 @@ Quick UI CI 47530398474：畫布寬度門檻已通過，320px 零水平溢出斷
 
 ## CAL-MVP Quick UI 1.2｜校正完成即確認
 MVP owner專用：主CTA明確「儲存並完成」，另有「僅儲存」；按主CTA即表示操作者自行確認，先append並嚴格重建/核對回應、再用原owner review API，保留審核紀錄、不發布。無第二次confirm；非MVP原流程不變。利用已驗證的保存回應與照片，不再重抓detail/revision/photo；直接顯示完成卡、繼續修改、下一款；review失敗顯示已保存版本及重試確認，不重新append、不假稱已審核。歷史仍可展開與恢復。自動化新增主流程 review及省三個讀取、下一款。未改API/DB/customer。待CI與正式部署。
+
+## CAL-MVP Quick UI 1.2.1｜後台入口及版本可見
+1.2 main 436f38e19c0a7602b6c324ef1b7144e26b8d7f28 CI 47532853413 SUCCESS / production dpl_B7DCDoUycmWwUyiZMrwq8xSpHFaX READY。使用者未見後台新功能：原一般 /studio.html 沒有MVP入口，且兩支controller/editor未加版本查詢。補正常STUDIO登入前連結、owner登入後專屬卡（新分頁保留原後台，需用原帳號登入）、MVP頁版本標記 CALIBRATION V1.2.1，兩script加版本參數。未改token儲存/DB/權限/原始校正及顧客端。新增owner/staff入口差異與實際正式HTML+兩支腳本SHA256，待CI及部署確認。

@@ -4,7 +4,7 @@ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,HEX
 window.CatStudioPhysicalV1={mount({getToken,getRole,onUnauthorized}){
  const $=id=>document.getElementById(id),el=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e};
  const physicalMode=new URLSearchParams(location.search).get('physical'),mvp=physicalMode==='mvp',enabled=physicalMode==='1'||mvp;
- if(mvp){document.body.classList.add('cal-quick');$('studioHeading').textContent='CAT LAB 校正';$('physicalFullStudio').hidden=false;$('physicalHistoryDetails').open=false;}
+ if(mvp){document.body.classList.add('cal-quick');$('studioHeading').textContent='CAT LAB 校正';$('studioVersion').textContent='MILU BANBAN · CALIBRATION V1.2.1';$('physicalFullStudio').hidden=false;$('physicalHistoryDetails').open=false;}
  let epoch=0,detailSeq=0,photoSeq=0,revisionSeq=0,offset=0,next=null,works=[],chosen=null,photoURL=null,active=false,controller=null;
  const status=t=>$('physicalStatus').textContent=t;
  let detailReady=false,snapshot=null,designURL=null,latest=0,reviewed=new Set(),photoReady=false,verifiedBlob=null,reviewBusy=false,viewMode='display';
