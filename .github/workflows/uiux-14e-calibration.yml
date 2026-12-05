@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - 'cat-calibration-*'
+      - 'cat-physical-*.mjs'
       - 'inspiration-calibration.html'
       - 'cat-inspiration-v1.mjs'
       - 'index.html'
@@ -34,6 +35,7 @@ jobs:
           done
           node tests/calibration-browser.mjs
           node tests/calibration-customer-bucket.mjs
+          node tests/calibration-local-photo.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
