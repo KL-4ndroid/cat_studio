@@ -1,4 +1,4 @@
-// V1.3c.1 portable backup; import is validation/preview ONLY. Never touches browser storage.
+// Portable backup validation/preview; actual import transaction is isolated in cat-physical-local.mjs.
 import {seedCatalog,registerWork,appendRevision,MAX_WORKS} from './cat-physical-catalog.mjs';
 import {normalizeGeometry} from './cat-calibration-renderer.mjs';
 import {sha256,validateLocalPhotos} from './cat-physical-local.mjs';
