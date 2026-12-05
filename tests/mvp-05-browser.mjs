@@ -44,6 +44,44 @@ async function journey(width,height,mobile){
     return {range:hi-lo,tone:pattern.dataset.pigmentTone,nose:svg.querySelector('[data-cat-nose]').getAttribute('fill'),fineBrush:[...svg.querySelectorAll('path[stroke-width="2"]')].some(x=>/^#[0-9a-f]{6}$/i.test(x.getAttribute('stroke')||''))};
    });
    assert(evidence.range>=1.5&&evidence.range<=28,JSON.stringify(evidence));assert(evidence.fineBrush);assert.equal(evidence.nose,'url(#draw-gold)');assert.deepEqual(await get(p),d);await shot('natural-pigment');
+   // Compare the actual composed drawing SVG, not just a standalone swatch.
+   const raster=await p.locator('#drawSvg').evaluate(async svg=>{
+    const natural=svg.cloneNode(true),flat=svg.cloneNode(true),colors=new Map();
+    for(const pattern of flat.querySelectorAll('pattern[data-pigment-tone]')){
+     colors.set('url(#'+pattern.id+')',pattern.querySelector('rect').getAttribute('fill'));
+     pattern.remove();
+    }
+    for(const el of flat.querySelectorAll('[fill],[stroke]'))for(const attr of ['fill','stroke']){
+     const c=colors.get(el.getAttribute(attr));if(c)el.setAttribute(attr,c);
+    }
+    const render=async root=>{
+     root.setAttribute('width','330');root.setAttribute('height','340');
+     const image=new Image();image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(root));await image.decode();
+     const canvas=document.createElement('canvas');canvas.width=330;canvas.height=340;const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0);
+     return {pixels:ctx.getImageData(0,0,330,340).data,png:canvas.toDataURL('image/png')};
+    };
+    const a=await render(natural),b=await render(flat);let changed=0,maxDelta=0,alphaChanged=0,outerChanged=0;
+    for(let i=0;i<a.pixels.length;i+=4){
+     const x=(i/4)%330,y=Math.floor(i/4/330),delta=Math.max(...[0,1,2].map(k=>Math.abs(a.pixels[i+k]-b.pixels[i+k])));
+     if(delta>=2)changed++;maxDelta=Math.max(maxDelta,delta);if(a.pixels[i+3]!==b.pixels[i+3])alphaChanged++;
+     if((x<12||x>=318||y<12||y>=328)&&delta)outerChanged++;
+    }
+    return {changed,maxDelta,alphaChanged,outerChanged,natural:a.png,flat:b.png};
+   });
+   assert(raster.changed>20&&raster.maxDelta<=30,JSON.stringify({changed:raster.changed,maxDelta:raster.maxDelta}));
+   assert.equal(raster.alphaChanged,0);assert.equal(raster.outerChanged,0);
+   for(const key of ['natural','flat'])await fs.writeFile(dir+'/'+engine+'-'+width+'-composed-'+key+'.png',Buffer.from(raster[key].split(',')[1],'base64'));
+   const stable=await p.locator('#drawSvg').innerHTML();
+   await p.locator('#drawUndo').click();await p.locator('#drawRedo').click();
+   assert.deepEqual(await get(p),d);assert.equal(await p.locator('#drawSvg').innerHTML(),stable);
+   // Real eraser operation on the filled region: mask retained, undo exactly restores.
+   await button('erase').click();await draw([[51,76],[56,80]]);
+   const erased=await get(p);assert.equal(erased.left.drawing.at(-1).tool,'erase');assert.equal(erased.left.drawing.length,4);
+   assert.ok(await p.locator('#drawSvg mask[id^="drawCaterase"]').count()>0);
+   assert.ok(await p.locator('#drawSvg pattern[data-pigment-tone]').count()>0);
+   await p.locator('#drawUndo').click();assert.deepEqual(await get(p),d);assert.equal(await p.locator('#drawSvg').innerHTML(),stable);
+   await button('bucket').click();
+   console.log('PASS NPR composed SVG, erase/undo, deterministic render '+engine+' '+width+' changed='+raster.changed+' maxDelta='+raster.maxDelta);
   }else assert.equal(await p.locator('#drawSvg pattern[data-pigment-tone]').count(),0);
   await p.locator('#v42Mode [data-focus=right]').click();const right=await pick(4);await tap(53,77);d=await get(p);assert.equal(d.same,false);assert.equal(d.right.drawing[2].color,right);assert.equal(d.left.drawing[2].color,color);
   await p.locator('#drawUndo').click();await p.locator('#drawRedo').click();assert.deepEqual((await get(p)).right,d.right);

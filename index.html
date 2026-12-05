@@ -664,8 +664,9 @@ function paintCatDisplay(id,x,options={}){
  const marker='<g clip-path="url(#'+id+'clip)">',begin=svg.indexOf(marker)+marker.length;
  const end=svg.indexOf('<path d="M35 48 Q43 31 54 33"',begin);
  if(svg.indexOf(marker)<0||end<begin)return svg;
- const originalDraw=drawingMarkup(id,state.drawing),section=svg.slice(begin,end),drawAt=section.lastIndexOf(originalDraw);
+ const section=svg.slice(begin,end),drawAt=section.lastIndexOf('<defs>');
  if(drawAt<0)return svg;
+ const originalDraw=section.slice(drawAt).trimEnd();
  const paint=hasUnpaintedBase(state)?h=>h:pigment.fill;
  let preset=section.slice(0,drawAt).replace(/<(?:path|ellipse)\b[^>]*>/g,tag=>{
   const rx=Number(tag.match(/\brx="([^"]+)"/)?.[1]),ry=Number(tag.match(/\bry="([^"]+)"/)?.[1]);
