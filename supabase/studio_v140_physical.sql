@@ -106,4 +106,49 @@ begin
 end $$;
 revoke all on function public.studio_physical_review(uuid,uuid,integer) from public,anon,authenticated,service_role;
 grant execute on function public.studio_physical_review(uuid,uuid,integer) to service_role;
+-- Upload reservations are private staging metadata only, never visible as works.
+create table public.studio_physical_uploads (
+ id uuid primary key default gen_random_uuid(),
+ request_id uuid not null unique,
+ actor uuid references auth.users(id) on delete set null,
+ name text not null check(length(btrim(name)) between 1 and 60),
+ source_sha text not null check(source_sha ~ '^[a-f0-9]{64}),
+ normalized_sha text not null check(normalized_sha ~ '^[a-f0-9]{64}),
+ source_mime text not null check(source_mime in ('image/png','image/jpeg','image/webp')),
+ source_bytes integer not null check(source_bytes between 1 and 12582912),
+ source_width integer not null check(source_width between 1 and 24000000),
+ source_height integer not null check(source_height between 1 and 24000000),
+ normalized_bytes integer not null check(normalized_bytes between 1 and 2000000),
+ created_at timestamptz not null default now(),
+ expires_at timestamptz not null default (now()+interval '24 hours'),
+ check(source_width::bigint*source_height<=24000000)
+);
+create index studio_physical_upload_actor_idx on public.studio_physical_uploads(actor,created_at);
+create index studio_physical_upload_expiry_idx on public.studio_physical_uploads(expires_at);
+alter table public.studio_physical_uploads enable row level security;
+revoke all on public.studio_physical_uploads from public,anon,authenticated,service_role;
+grant select,insert on public.studio_physical_uploads to service_role;
+create function public.studio_physical_reserve_upload(p_actor uuid,p_request uuid,p_name text,p_source_sha text,p_normalized_sha text,p_mime text,p_source_bytes integer,p_width integer,p_height integer,p_normalized_bytes integer)
+returns jsonb language plpgsql security invoker set search_path='' as $
+declare r public.studio_physical_uploads%rowtype;
+begin
+ if not exists(select 1 from public.studio_members where user_id=p_actor and active and role in ('owner','staff')) then raise exception 'forbidden';end if;
+ if p_request is null or p_name is null or length(btrim(p_name)) not between 1 and 60 or p_source_sha is null or p_source_sha!~'^[a-f0-9]{64} or p_normalized_sha is null or p_normalized_sha!~'^[a-f0-9]{64} or p_mime is null or p_mime not in ('image/png','image/jpeg','image/webp') or p_source_bytes is null or p_source_bytes not between 1 and 12582912 or p_width is null or p_width not between 1 and 24000000 or p_height is null or p_height not between 1 and 24000000 or p_width::bigint*p_height>24000000 or p_normalized_bytes is null or p_normalized_bytes not between 1 and 2000000 then raise exception 'physical_invalid_upload';end if;
+ -- Global reservation lock serializes duplicate detection and per-actor quota.
+ perform pg_catalog.pg_advisory_xact_lock(731289,51402);
+ select * into r from public.studio_physical_uploads where request_id=p_request;
+ if found then
+  if r.actor is distinct from p_actor or r.name<>btrim(p_name) or r.source_sha<>p_source_sha or r.normalized_sha<>p_normalized_sha or r.source_mime<>p_mime or r.source_bytes<>p_source_bytes or r.source_width<>p_width or r.source_height<>p_height or r.normalized_bytes<>p_normalized_bytes then raise exception 'physical_request_conflict';end if;
+  if r.expires_at<=now()+interval '2 hours 5 minutes' then raise exception 'physical_upload_expired';end if;
+  return to_jsonb(r);
+ end if;
+ if exists(select 1 from public.studio_physical_works where source_sha in (p_source_sha,p_normalized_sha) or normalized_sha in (p_source_sha,p_normalized_sha)) then raise exception 'physical_photo_conflict';end if;
+ if exists(select 1 from public.studio_physical_uploads where expires_at>now() and (source_sha in (p_source_sha,p_normalized_sha) or normalized_sha in (p_source_sha,p_normalized_sha))) then raise exception 'physical_photo_conflict';end if;
+ if (select count(*) from public.studio_physical_uploads where actor=p_actor and created_at>now()-interval '24 hours')>=20 then raise exception 'physical_upload_rate_limited';end if;
+ insert into public.studio_physical_uploads(request_id,actor,name,source_sha,normalized_sha,source_mime,source_bytes,source_width,source_height,normalized_bytes)
+ values(p_request,p_actor,btrim(p_name),p_source_sha,p_normalized_sha,p_mime,p_source_bytes,p_width,p_height,p_normalized_bytes) returning * into r;
+ return to_jsonb(r);
+end $;
+revoke all on function public.studio_physical_reserve_upload(uuid,uuid,text,text,text,text,integer,integer,integer,integer) from public,anon,authenticated,service_role;
+grant execute on function public.studio_physical_reserve_upload(uuid,uuid,text,text,text,text,integer,integer,integer,integer) to service_role;
 commit;

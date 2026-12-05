@@ -25,6 +25,8 @@ async function call(c,path,{method='GET',token=c.service,apikey=c.service,body,m
   if(missingRules&&['PGRST205','42P01'].includes(data?.code))return null;
   if(missingWork&&data?.code==='PGRST202')return null;
   if(missingPresets&&['PGRST205','42P01'].includes(data?.code))return null;
+  if(m.includes('physical_upload_expired'))fail(409,'上傳預約已過期，請重新建立');
+  if(m.includes('physical_upload_rate_limited'))fail(429,'今日照片上傳預約已達上限');
   if(m.includes('physical_version_conflict')||m.includes('physical_photo_conflict')||m.includes('physical_request_conflict'))fail(409,'實體作品版本或照片已有變更，請重新載入');
   if(m.includes('physical_invalid'))fail(400,'實體作品校正版本不符');
   if(m.includes('preset_version_conflict'))fail(409,'花色範本已有新版，請重新載入');

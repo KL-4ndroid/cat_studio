@@ -1,16 +1,41 @@
 // V1.4a.2a server-only candidate. Existing staff() authenticated the request; feature flag checked by api/studio.js.
-// No upload, signed URL, create, delete, public publication or customer data operations in this batch.
+// Upload reservation only; no finalized work creation, delete, publication or customer data operations.
 import {createHash} from 'node:crypto';
 import {seedCatalog,registerWork,appendRevision} from './cat-physical-catalog.mjs';
 import {createRequire} from 'node:module';
 const manifest=createRequire(import.meta.url)('./inspiration-assets/manifest.json');
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,HEX=/^[a-f0-9]{64}$/;
 const WORK_FIELDS='id,display_no,name,legacy_id,normalized_sha,normalized_bytes,created_at';
+const BUCKET='studio-physical-private',MAX_SOURCE=12*1024*1024,MAX_NORMALIZED=2000000;
+const LEGACY_HASHES=new Set(manifest.photos.map(p=>p.sha256));
+async function reserveUpload({c,a,req,call,fail,payload}){
+ // Separate flag: do NOT enable until finalization and orphan cleanup are verified.
+ if(process.env.STUDIO_PHYSICAL_UPLOAD_ENABLED!=='1')fail(503,'照片上傳尚未啟用');
+ const b=payload(req),name=typeof b.name==='string'?b.name.trim():'';
+ const integer=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
+ if(!UUID.test(b.requestId||'')||!name||name.length>60||!HEX.test(b.sourceSha||'')||!HEX.test(b.normalizedSha||'')||!['image/png','image/jpeg','image/webp'].includes(b.mime)||!integer(b.sourceBytes,1,MAX_SOURCE)||!integer(b.normalizedBytes,1,MAX_NORMALIZED)||!integer(b.width,1,24000000)||!integer(b.height,1,24000000)||b.width*b.height>24000000)fail(400,'照片上傳資料不符');
+ if(LEGACY_HASHES.has(b.sourceSha)||LEGACY_HASHES.has(b.normalizedSha))fail(409,'此照片已存在於原始19款');
+ const r=await call(c,'/rest/v1/rpc/studio_physical_reserve_upload',{method:'POST',body:{p_actor:a.id,p_request:b.requestId,p_name:name,p_source_sha:b.sourceSha,p_normalized_sha:b.normalizedSha,p_mime:b.mime,p_source_bytes:b.sourceBytes,p_width:b.width,p_height:b.height,p_normalized_bytes:b.normalizedBytes}});
+ if(!UUID.test(r?.id||'')||r.actor!==a.id||r.request_id!==b.requestId||r.source_sha!==b.sourceSha||r.normalized_sha!==b.normalizedSha||r.name!==name||r.source_mime!==b.mime||r.source_bytes!==b.sourceBytes||r.source_width!==b.width||r.source_height!==b.height||r.normalized_bytes!==b.normalizedBytes||!Number.isFinite(Date.parse(r.expires_at))||Date.parse(r.expires_at)<=Date.now()+2*3600000)fail(502,'上傳預約回應不符');
+ // Signed upload capability is restricted to this staging object. Never sign final keys.
+ async function sign(file){
+  const key='staging/'+r.id+'/'+file,path='/object/upload/sign/'+BUCKET+'/'+key;
+  const response=await fetch(c.url+'/storage/v1'+path,{method:'POST',headers:{apikey:c.service,Authorization:'Bearer '+c.service,'Content-Type':'application/json','x-upsert':'false'},body:'{}',signal:AbortSignal.timeout(12000),redirect:'error'});
+  let data;try{data=await response.json()}catch{}
+  if(!response.ok||typeof data?.url!=='string')fail(502,'無法建立暫存上傳連結，請以同一請求重試');
+  let url;try{url=new URL(c.url+'/storage/v1'+data.url)}catch{fail(502,'上傳連結格式不符')}
+  if(url.origin!==c.url||url.pathname!=='/storage/v1'+path||!url.searchParams.get('token')||Array.from(url.searchParams.keys()).length!==1||url.hash)fail(502,'上傳連結格式不符');
+  return {key,url:url.href};
+ }
+ const [source,normalized]=await Promise.all([sign('original'),sign('normalized.png')]);
+ return {reservationId:r.id,expiresAt:r.expires_at,source,normalized,uploadTokenLifetimeSeconds:7200,finalized:false};
+}
 const HISTORY_FIELDS='revision,parent_revision,palette_version,photo_sha,created_at';
 export async function physicalAction({c,a,user,req,action,call,fail,payload,versionById,pub,geometry,canonical}){
  const id=()=>{const v=req.query?.id;if(typeof v!=='string'||!UUID.test(v))fail(400,'作品識別碼不符');return v};
  const work=async id=>{const r=await call(c,'/rest/v1/studio_physical_works?id=eq.'+id+'&select='+WORK_FIELDS,user);if(!r?.length)fail(404,'找不到實體作品');return r[0]};
  const rev=()=>{const v=req.query?.revision;if(typeof v!=='string'||!/^([1-9]|[1-4][0-9]|50)$/.test(v))fail(400,'歷史版本不符');return Number(v)};
+ if(req.method==='POST'&&action==='physical-reserve-upload')return reserveUpload({c,a,req,call,fail,payload});
  if(req.method==='GET'&&action==='physical-list'){
   const raw=req.query?.offset??'0';if(typeof raw!=='string'||!/^\d{1,6}$/.test(raw)||Number(raw)>100000)fail(400,'分頁格式不符');const offset=Number(raw);
   const rows=await call(c,'/rest/v1/studio_physical_works?select='+WORK_FIELDS+'&order=display_no.asc,id.asc&limit=50&offset='+offset,user);

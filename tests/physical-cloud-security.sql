@@ -18,6 +18,16 @@ do $$begin
  begin delete from public.studio_physical_works;raise exception 'delete allowed';exception when insufficient_privilege then null;end;
 end $$;
 select public.studio_physical_review('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000020',1);
+-- Reserve without creating a public or internal work.
+select public.studio_physical_reserve_upload('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000040','new',repeat('d',64),repeat('e',64),'image/png',500,100,200,300);
+select public.studio_physical_reserve_upload('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000040','new',repeat('d',64),repeat('e',64),'image/png',500,100,200,300);
+do $begin
+ if (select count(*) from public.studio_physical_uploads)<>1 or (select count(*) from public.studio_physical_works)<>1 then raise exception 'reserve created work or duplicate';end if;
+ begin perform public.studio_physical_reserve_upload('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000040','new',repeat('d',64),repeat('e',64),'image/png',500,100,200,300);raise exception 'other actor resumed';exception when raise_exception then if sqlerrm<>'physical_request_conflict' then raise;end if;end;
+ begin perform public.studio_physical_reserve_upload('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000041','dup',repeat('f',64),repeat('d',64),'image/png',500,100,200,300);raise exception 'cross hash duplicate';exception when raise_exception then if sqlerrm<>'physical_photo_conflict' then raise;end if;end;
+ begin perform public.studio_physical_reserve_upload('00000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000041','inactive',repeat('f',64),repeat('1',64),'image/png',500,100,200,300);raise exception 'inactive reserved';exception when raise_exception then if sqlerrm<>'forbidden' then raise;end if;end;
+ begin perform public.studio_physical_reserve_upload('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000041','too big',repeat('f',64),repeat('1',64),'image/png',12582913,100,200,300);raise exception 'oversize reserved';exception when raise_exception then if sqlerrm<>'physical_invalid_upload' then raise;end if;end;
+end $;
 reset role;
 set role anon;
 do $$begin
@@ -35,6 +45,8 @@ select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002'
 do $$begin
  if (select count(*) from public.studio_physical_works)<>1 or (select count(*) from public.studio_physical_revisions)<>1 or (select count(*) from public.studio_physical_reviews)<>1 then raise exception 'staff missing';end if;
  if exists(select 1 from storage.objects where bucket_id='studio-physical-private') then raise exception 'staff direct storage leak';end if;
+ begin perform count(*) from public.studio_physical_uploads;raise exception 'staff reservation leak';exception when insufficient_privilege then null;end;
+ begin perform public.studio_physical_reserve_upload('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000041','spoof',repeat('f',64),repeat('1',64),'image/png',500,100,200,300);raise exception 'staff reservation rpc spoof';exception when insufficient_privilege then null;end;
  begin update public.studio_physical_works set name='bad';raise exception 'staff direct write';exception when insufficient_privilege then null;end;
  begin perform public.studio_physical_review('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000020',1);raise exception 'rpc spoof';exception when insufficient_privilege then null;end;
 end $$;
