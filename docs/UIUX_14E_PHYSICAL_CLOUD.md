@@ -13,3 +13,5 @@
 
 ## V1.4a.2b.1｜照片上傳預約與私有暫存
 基準 01627d058339dec583402eb7afdd930acae421a8，API 47461967728 與校正 47461967686 均 SUCCESS。Vercel 一般 request 4.5MB（20MiB public beta 需額外設定，未啟用）；採 Storage 直傳，原檔12MiB與標準PNG2MB metadata。新增 studio_physical_uploads + service-only reserve RPC（候選 SQL 尚未安裝）：active member 重查、24h預約、每人20筆/24h、同 request id/actor/metadata 冪等、跨 hash/現有作品/活躍預約重複拒絕。雙旗標 STUDIO_PHYSICAL_ENABLED 及 STUDIO_PHYSICAL_UPLOAD_ENABLED（維持關閉）；僅對 staging/<server UUID>/original 與 normalized.png 簽發 no-upsert 2h upload URL，禁止任意路徑/外部網址；預約到期前2h5m停止發新token。API mock/PG隔離測試。實際上傳尚未驗收，metadata未代表已驗證照片，不建立正式作品；下一批實作 server byte hash/MIME/完整解碼、尺寸檢查、固定終態路徑不可覆寫、CAS/編號原子提交與孤兒暫存清理，再做真實 Storage 測試；尚未啟用，不改正式DB或UI。Supabase changelog.md仍不可讀，已核對官方 signed upload/standard upload/resumable docs。原始照片>6MB或弱網後續評估TUS，不聲稱斷點續傳已完成。
+
+V1.4a.2b.1 SQL run 47462599329 failed due to JS string replacement interpreting SQL dollar quotes and regex end anchors. Restored exact PostgreSQL delimiters and hash constraints (no test relaxation), re-run required. API run 47462599340 SUCCESS. Production DB untouched.

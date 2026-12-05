@@ -112,8 +112,8 @@ create table public.studio_physical_uploads (
  request_id uuid not null unique,
  actor uuid references auth.users(id) on delete set null,
  name text not null check(length(btrim(name)) between 1 and 60),
- source_sha text not null check(source_sha ~ '^[a-f0-9]{64}),
- normalized_sha text not null check(normalized_sha ~ '^[a-f0-9]{64}),
+ source_sha text not null check(source_sha ~ '^[a-f0-9]{64}$'),
+ normalized_sha text not null check(normalized_sha ~ '^[a-f0-9]{64}$'),
  source_mime text not null check(source_mime in ('image/png','image/jpeg','image/webp')),
  source_bytes integer not null check(source_bytes between 1 and 12582912),
  source_width integer not null check(source_width between 1 and 24000000),
@@ -129,11 +129,11 @@ alter table public.studio_physical_uploads enable row level security;
 revoke all on public.studio_physical_uploads from public,anon,authenticated,service_role;
 grant select,insert on public.studio_physical_uploads to service_role;
 create function public.studio_physical_reserve_upload(p_actor uuid,p_request uuid,p_name text,p_source_sha text,p_normalized_sha text,p_mime text,p_source_bytes integer,p_width integer,p_height integer,p_normalized_bytes integer)
-returns jsonb language plpgsql security invoker set search_path='' as $
+returns jsonb language plpgsql security invoker set search_path='' as $$
 declare r public.studio_physical_uploads%rowtype;
 begin
  if not exists(select 1 from public.studio_members where user_id=p_actor and active and role in ('owner','staff')) then raise exception 'forbidden';end if;
- if p_request is null or p_name is null or length(btrim(p_name)) not between 1 and 60 or p_source_sha is null or p_source_sha!~'^[a-f0-9]{64} or p_normalized_sha is null or p_normalized_sha!~'^[a-f0-9]{64} or p_mime is null or p_mime not in ('image/png','image/jpeg','image/webp') or p_source_bytes is null or p_source_bytes not between 1 and 12582912 or p_width is null or p_width not between 1 and 24000000 or p_height is null or p_height not between 1 and 24000000 or p_width::bigint*p_height>24000000 or p_normalized_bytes is null or p_normalized_bytes not between 1 and 2000000 then raise exception 'physical_invalid_upload';end if;
+ if p_request is null or p_name is null or length(btrim(p_name)) not between 1 and 60 or p_source_sha is null or p_source_sha!~'^[a-f0-9]{64}$' or p_normalized_sha is null or p_normalized_sha!~'^[a-f0-9]{64}$' or p_mime is null or p_mime not in ('image/png','image/jpeg','image/webp') or p_source_bytes is null or p_source_bytes not between 1 and 12582912 or p_width is null or p_width not between 1 and 24000000 or p_height is null or p_height not between 1 and 24000000 or p_width::bigint*p_height>24000000 or p_normalized_bytes is null or p_normalized_bytes not between 1 and 2000000 then raise exception 'physical_invalid_upload';end if;
  -- Global reservation lock serializes duplicate detection and per-actor quota.
  perform pg_catalog.pg_advisory_xact_lock(731289,51402);
  select * into r from public.studio_physical_uploads where request_id=p_request;
@@ -148,7 +148,7 @@ begin
  insert into public.studio_physical_uploads(request_id,actor,name,source_sha,normalized_sha,source_mime,source_bytes,source_width,source_height,normalized_bytes)
  values(p_request,p_actor,btrim(p_name),p_source_sha,p_normalized_sha,p_mime,p_source_bytes,p_width,p_height,p_normalized_bytes) returning * into r;
  return to_jsonb(r);
-end $;
+end $$;
 revoke all on function public.studio_physical_reserve_upload(uuid,uuid,text,text,text,text,integer,integer,integer,integer) from public,anon,authenticated,service_role;
 grant execute on function public.studio_physical_reserve_upload(uuid,uuid,text,text,text,text,integer,integer,integer,integer) to service_role;
 commit;
