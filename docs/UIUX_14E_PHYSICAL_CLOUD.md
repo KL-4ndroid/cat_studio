@@ -21,3 +21,6 @@ V1.4a.2b.1 SQL run 47462599329 failed due to JS string replacement interpreting 
 
 ## V1.4a.2b.2b.1｜完整解碼依賴隔離驗證
 基準 89976f0a86ca75c68ce691088fdefb87fdb08b60，API 47463211478、SQL 47463211447、校正 47463211490 均 SUCCESS。npm registry 本機 EAI_AGAIN；官方 sharp 0.35 API 及近期安全公告核對後，候選固定 sharp 0.35.6（不採已知舊版）。獨立 CI temp package lock、npm ci --ignore-scripts、npm audit high、原生解碼測試（19實圖、PNG/JPEG/WebP、EXIF、錯誤資料與容量/像素）；成功後輸出實際 lock 供審查。decoder module 尚未連 API，保留正式所有旗標，不改既有 package/deploy runtime、照片與DB。下一步取得成功 CI 的 lock 後再接 runtime、永久保存/重送及清理；不得將單純讀 metadata 當完整解碼。Supabase changelog.md 本輪仍不可讀，未新增 Storage 操作。
+
+## V1.4a.2b.2b.2｜已鎖定的完整解碼接入驗證 API
+隔離 CI 47463494998 SUCCESS：sharp 0.35.6、33 個 lock entries（含 root），所有非 root tarball 指向 npm registry 且有 SHA512 integrity，npm audit 0 vulnerabilities（當次結果，非永久保證），native 5 tests含19實圖與JPEG/WebP/EXIF/損壞像素。使用該次實際產生的 package-lock.json，package.json 只加入 exact sharp。API 以 lazy import 載入，缺失回503，完整原圖和標準PNG decode 成RGBA驗證尺寸，仍不寫入 Storage 或 DB，回 finalized:false。CI改固定 npm ci + audit，不再每次重新解依賴；Vercel原生runtime部署與真實Storage測試仍需確認。雙flag仍關閉，下一批永久儲存/重送/清理；不修改原照、既有資料或顧客UI。

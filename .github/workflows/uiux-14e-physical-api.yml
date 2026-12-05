@@ -5,6 +5,10 @@ on:
       - 'api/studio.js'
       - 'cat-physical-api.mjs'
       - 'cat-physical-upload-verify.mjs'
+      - 'cat-physical-decode.mjs'
+      - 'tests/physical-decode.test.mjs'
+      - 'package.json'
+      - 'package-lock.json'
       - 'tests/physical-upload-verify.test.mjs'
       - 'cat-physical-catalog.mjs'
       - 'cat-calibration-core.mjs'
@@ -24,4 +28,6 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - run: node --check api/studio.js && node --check cat-physical-api.mjs && node --check cat-physical-upload-verify.mjs && node --test tests/physical-cloud-api.test.mjs tests/physical-catalog.test.mjs tests/physical-upload-verify.test.mjs
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm audit --omit=dev --audit-level=high
+      - run: node --check api/studio.js && node --check cat-physical-api.mjs && node --check cat-physical-upload-verify.mjs && node --test tests/physical-cloud-api.test.mjs tests/physical-catalog.test.mjs tests/physical-upload-verify.test.mjs tests/physical-decode.test.mjs

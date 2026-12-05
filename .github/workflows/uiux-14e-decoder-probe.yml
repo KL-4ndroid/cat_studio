@@ -1,44 +1,23 @@
-name: CAT LAB physical decoder dependency probe
+name: CAT LAB physical decoder locked regression
 on:
   push:
     paths:
       - 'cat-physical-decode.mjs'
       - 'tests/physical-decode.test.mjs'
+      - 'package.json'
+      - 'package-lock.json'
       - '.github/workflows/uiux-14e-decoder-probe.yml'
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  probe:
+  decoder:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Generate exact dependency lock in isolated directory
-        run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/cat-decoder"
-          cd "$RUNNER_TEMP/cat-decoder"
-          printf '%s\n' '{"name":"cat-studio","version":"1.0.0","private":true,"dependencies":{"sharp":"0.35.6"}}' > package.json
-          node -v
-          npm -v
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-          npm ci --ignore-scripts --no-audit --no-fund
-          npm audit --omit=dev --audit-level=high
-      - name: Run actual native decoder tests
-        run: |
-          set -euo pipefail
-          export CAT_DECODER_MODULE="$RUNNER_TEMP/cat-decoder/node_modules/sharp"
-          node --test tests/physical-decode.test.mjs
-      - name: Emit verified lock for review
-        run: |
-          node -e 'const fs=require("fs");const p=process.env.RUNNER_TEMP+"/cat-decoder/";console.log("CAT_LOCK_JSON:"+JSON.stringify(JSON.parse(fs.readFileSync(p+"package-lock.json","utf8"))))'
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: cat-decoder-verified-lock
-          path: |
-            ${{ runner.temp }}/cat-decoder/package.json
-            ${{ runner.temp }}/cat-decoder/package-lock.json
-          retention-days: 14
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm audit --omit=dev --audit-level=high
+      - run: node --test tests/physical-decode.test.mjs

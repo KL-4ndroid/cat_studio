@@ -2,6 +2,7 @@
 // Upload reservation only; no finalized work creation, delete, publication or customer data operations.
 import {createHash} from 'node:crypto';
 import {verifyReservationBytes} from './cat-physical-upload-verify.mjs';
+import {decodePhotoPair} from './cat-physical-decode.mjs';
 import {seedCatalog,registerWork,appendRevision} from './cat-physical-catalog.mjs';
 import {createRequire} from 'node:module';
 const manifest=createRequire(import.meta.url)('./inspiration-assets/manifest.json');
@@ -37,8 +38,10 @@ async function verifyUpload({c,a,req,call,fail,payload}){
  const rows=await call(c,'/rest/v1/studio_physical_uploads?id=eq.'+b.reservationId+'&actor=eq.'+a.id+'&select=id,actor,source_sha,normalized_sha,source_mime,source_bytes,source_width,source_height,normalized_bytes,expires_at');
  const r=rows?.[0];if(!r||r.actor!==a.id||r.id!==b.reservationId)fail(404,'找不到上傳預約');
  if(!Number.isFinite(Date.parse(r.expires_at))||Date.parse(r.expires_at)<=Date.now())fail(409,'上傳預約已過期');
- const verified=await verifyReservationBytes(c,r);
- return {reservationId:r.id,bytesVerified:true,source:{sha256:verified.source.sha256,bytes:verified.source.size,mime:verified.source.mime},normalized:{sha256:verified.normalized.sha256,bytes:verified.normalized.size,width:256,height:280},decoded:false,finalized:false};
+ // Do not treat envelope validation alone as full decoding. Missing native runtime fails closed.
+ let sharp;try{sharp=(await import('sharp')).default}catch{fail(503,'圖片解碼器尚未就緒')}
+ const verified=await verifyReservationBytes(c,r),decoded=await decodePhotoPair(verified,r,sharp);
+ return {reservationId:r.id,bytesVerified:true,source:{sha256:verified.source.sha256,bytes:verified.source.size,mime:verified.source.mime,...decoded.source},normalized:{sha256:verified.normalized.sha256,bytes:verified.normalized.size,...decoded.normalized},decoded:true,finalized:false};
 }
 const HISTORY_FIELDS='revision,parent_revision,palette_version,photo_sha,created_at';
 export async function physicalAction({c,a,user,req,action,call,fail,payload,versionById,pub,geometry,canonical}){
