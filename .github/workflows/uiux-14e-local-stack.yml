@@ -50,7 +50,7 @@ jobs:
           set -euo pipefail
           node -e 'const s=require(process.env.RUNNER_TEMP+"/cat-local-status.json");if(s.API_URL!=="http://127.0.0.1:54321"||!/^postgresql:\/\/postgres:[^@]+@127\.0\.0\.1:54322\/postgres$/.test(s.DB_URL))process.exit(1)'
           DB_URL="$(node -p 'require(process.env.RUNNER_TEMP+"/cat-local-status.json").DB_URL')"
-          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/studio_v50.sql -f supabase/studio_v501_service_grants.sql -f supabase/physical_preflight.sql -f supabase/studio_v140_physical.sql -f supabase/studio_v141_physical_indexes.sql -f supabase/studio_v142_physical_request_lock.sql -f supabase/studio_v143_physical_immutable_name.sql -f supabase/physical_postflight.sql -f tests/physical-cloud-indexes.sql -f supabase/studio_v144_physical_publication.sql
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/studio_v50.sql -f supabase/studio_v501_service_grants.sql -f supabase/physical_preflight.sql -f supabase/studio_v140_physical.sql -f supabase/studio_v141_physical_indexes.sql -f supabase/studio_v142_physical_request_lock.sql -f supabase/studio_v143_physical_immutable_name.sql -f supabase/physical_postflight.sql -f tests/physical-cloud-indexes.sql -f supabase/studio_v144_physical_publication.sql -f supabase/studio_v145_palette_adjustment.sql
       - name: Real Auth REST Storage and production handler
         run: CAT_LOCAL_STATUS="$RUNNER_TEMP/cat-local-status.json" node tests/physical-local-stack.mjs
       - name: Stop disposable local stack

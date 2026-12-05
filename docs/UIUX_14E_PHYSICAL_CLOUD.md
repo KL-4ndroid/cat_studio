@@ -142,3 +142,6 @@ CAL-PUB disposable 47535167827 SUCCESS（145720849807）實際 PASS owner review
 
 ## CAL-PUB-04｜正式安裝及啟用
 實際顧客fixture 47535401840 / job145721568870 SUCCESS：390/1280 published display/real pigment、mismatch/offline fallback；公開站 smoke 47535401889 SUCCESS。正式v144 migration已成功安裝，postflight PASS：19 works、6 revisions、4 reviews、3 eligible、0 publication events；service_role 使用正式已審核三款執行單交易批次發布→公開投影→回退一款→ROLLBACK，PASS且0 persisted events，原6版本4審核保持不變。Vercel production-only STUDIO_PHYSICAL_PUBLICATION_ENABLED=1 已設定；只開啟發布功能，不代使用者發布任何作品。以本次commit觸發新部署，hosted smoke 強制確認 public feed paletteVersion 與正式palette一致；待正式驗收。管理者用 /studio.html?physical=mvp 選已校正作品後單款發布或批次；顧客使用 /?release=mvp，重新開啟讀取正式花色。已公開展示色僅預覽，套用實際顏料；回退不改歷史；不相容色票回退參考款。若須停用，將發布flag設0並重新部署，保留DB紀錄。本人正式登入與首次實際發布仍由使用者確認。
+
+## CAL-COLOR-01｜實體色票微調
+正式只讀核對25種顏料、12款已發布，禁止因色值微調令既有公開花色失效。已找回DSC04295/6/7.ARW，抽出原檔內嵌6192x4128相機JPEG，縮1800x1200，在25個實際色塊中心各27x27中位取樣；依三張普通A4紙面B7B7B9/B6B6B8/B3B4B8提供可選線性RGB亮度補償參考#EBEBEB，並非實測或RAW重建。照片不預先公開；前端內建25x3取樣值，支援本機JPEG/PNG/WebP選擇、取色、原/補償對照、HEX/HSL、草稿/逐色恢復、owner明確發布。v145新增service-only color CAS RPC，沿用舊publish lock及版本建立，僅修改既有啟用顏料hex；相容條件 geometry及有序palette除hex外全等，公開及審核指標仍可用；不改原校正或顧客資料。原進階JSON整套替換保留但加警示。flag STUDIO_PALETTE_ADJUST_ENABLED 預設off，CI通過後才正式安裝/開啟。沒有自動變更色票。

@@ -42,6 +42,7 @@ async function call(c,path,{method='GET',token=c.service,apikey=c.service,body,m
   if(m.includes('rules_version_conflict'))fail(409,'製作規則已有新版，請重新載入後再發布');
   if(m.includes('version_conflict'))fail(409,'製作單已由其他裝置更新，請重新載入');
   if(m.includes('request_conflict'))fail(409,'送出識別碼已使用，請重新整理後再送');
+  if(m.includes('palette_adjust_invalid'))fail(400,'顏料色值不符');
   if(m.includes('palette_changed'))fail(409,'色票已有新版，請重新開始或下載作品與工作室聯絡');
   if(m.includes('rate_limited'))fail(429,'送出次數過多，請稍後再試');
   if(path.includes('/auth/v1/token')&&r.status===400)fail(401,'電子郵件或密碼不正確');
@@ -228,6 +229,16 @@ async function handler(req,res){
    if(current.revision!==b.revision)fail(409,'製作規則已有新版，請重新載入');
    const result=await call(c,'/rest/v1/rpc/studio_publish_rules',{method:'POST',body:{p_actor:a.id,p_expected:b.revision,p_rules:rules}});
    return res.status(200).json(result);
+  }
+  if(action==='palette-adjust-config'||action==='palette-adjust-publish'){
+   if(a.role!=='owner')fail(403,'只有管理者可調整正式色票');
+   if(process.env.STUDIO_PALETTE_ADJUST_ENABLED!=='1')return res.status(503).json({error:'照片色票校正尚未啟用'});
+   if(req.method==='GET'&&action==='palette-adjust-config'){const v=await versionById(c,await activeVersion(c));return res.status(200).json({version:v.id,palette:v.palette,geometry:v.geometry});}
+   if(req.method==='POST'&&action==='palette-adjust-publish'){const b=payload(req);if(!UUID.test(b.expected||'')||!object(b.changes)||Object.keys(b.changes).length<1||Object.keys(b.changes).length>100||Object.entries(b.changes).some(([id,h])=>!ID.test(id)||typeof h!=='string'||!/^#[0-9a-f]{6}$/i.test(h)))fail(400,'色票調整格式不符');
+    const current=await versionById(c,await activeVersion(c));if(current.id!==b.expected)fail(409,'色票已有新版，請重新載入');
+    const next=validatePalette(current.palette.map(p=>({...p,...(Object.hasOwn(b.changes,p.id)?{hex:b.changes[p.id]}:{})})));if(Object.keys(b.changes).some(id=>!next.some(p=>p.id===id&&p.enabled)))fail(400,'顏料編號或啟用狀態不符');
+    const version=await call(c,'/rest/v1/rpc/studio_publish_color_adjustment',{method:'POST',body:{p_actor:a.id,p_expected:b.expected,p_changes:b.changes}});return res.status(200).json({version});}
+   fail(404,'找不到色票校正功能');
   }
   if(req.method==='POST'&&action==='publish'){
    if(a.role!=='owner')fail(403,'只有工作室管理者可以發布色票');const b=payload(req),p=validatePalette(b.palette),g=geometry(b.geometry);
