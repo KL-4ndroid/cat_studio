@@ -9,3 +9,6 @@
 
 ## MVP-04｜九尺寸、手動訂製及弱網安全
 上一批 d123dc665c416677fc746168b90c6a828e80e5af：八套CI全成功（release 47502318775、calibration 47502318743、inspiration 47502318792、V1.9 47502318810、9尺寸 47502318834、V2.3 47502318827、visual 47502318787、performance 47502318813），Vercel dpl_G8f7PPVxidp3Y4wxG9Jn4eE7AV6i READY。實際logs：calibration 10/10、MVP 390/1280 full flow、visual 50/50 + stress25/25、presentation75/75、fatal=null。保留原22 gate，新增MVP九尺寸+弱網（共32），四尺寸成功色票合成fixture、五尺寸503 fallback；MVP專屬 palette fetch deadline 4s（原12s，非真實網路速度保證），不在創作中再套用遲到色票。手動訂製展開 focus/scroll、aria-controls/expanded、兩檔備份提示；逐尺寸檢查訂製控制44px、零溢出、實際JSON下載、2D/珍珠與既有PNG/收藏檢查。MVP 390/1280真實PNG，全部測試禁止POST及3D載入。未變更資料契約、API、DB、正式預設、flags或素材。CI待驗收；真機iOS/Android及人工畫面核對仍待，QDM嵌入如適用。後續 MVP-05 實機測試與修正；通過發布閘門才確認公開入口與預設切換。
+
+## MVP-05｜跨瀏覽器及作品取代保護
+MVP-04 f2600c4bc059dd8182cd8f4bdd52c231b1c15a46：7/7 CI SUCCESS；發布 47503018253 32/32（job 145621052961），Vercel dpl_8xA7f8F6mz9g8JQQt5Bg75BN9GMg READY。稽核發現匯入JSON、開啟收藏可直接取代當前作品，MVP專屬加入有效性先驗、明確取消/確認及匯入讀取序號，保持既有格式與legacy行為；不改舊作品。新增Chromium與WebKit (Playwright 1.51.1) 390/1280獨立隔離完整流程、油漆與左右耳、收藏、PNG 1040×640、1080×1920/1350、JSON、匯入與收藏取消/確認、legacy同源相容、19花色與無POST/3D；保留32 gate、既有回歸。WebKit Linux不是iOS Safari真機；Chromium觸控模擬非Android真機；QDM外部連結/嵌入未驗證。CI待實際結果。MVP-06先準備可回退發布，實機仍須使用者實際裝置；不將自動化視為真機。

@@ -1,0 +1,54 @@
+import fs from 'node:fs/promises';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {execFileSync} from 'node:child_process';
+const require=createRequire(import.meta.url),{chromium,webkit}=require(process.env.RUNNER_TEMP+'/cat-qa/node_modules/playwright');
+const engine=process.env.CAT_BROWSER||'chromium',browser=await (engine==='webkit'?webkit:chromium).launch(engine==='webkit'?{headless:true}:{headless:true,executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim()});
+const dir='mvp-05-results',root='http://127.0.0.1:8765/';await fs.mkdir(dir,{recursive:true});
+const get=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('mb-cat-v4-pair')));
+const report={engine,physicalDevice:false,results:[]};
+async function journey(width,height,mobile){
+ const ctx=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:mobile?2:1,acceptDownloads:true,reducedMotion:'reduce'}),p=await ctx.newPage(),errors=[],requests=[];
+ p.on('pageerror',e=>errors.push(e.stack||e.message));p.on('request',r=>requests.push({url:r.url(),method:r.method()}));
+ await p.route('**/api/studio?**',r=>r.fulfill({status:503,json:{error:'isolated MVP QA'}}));
+ const shot=n=>p.screenshot({path:dir+'/'+engine+'-'+width+'-'+n+'.png',animations:'disabled'});
+ const boot=async q=>{await p.goto(root+q);await p.waitForFunction(()=>!document.getElementById('v42Editor').inert&&!!document.getElementById('cloud50Status'));};
+ const button=t=>p.locator('#drawTool [data-tool='+t+']');
+ const pick=async i=>{const b=p.locator('#drawPalette [data-draw-color]').nth(i),id=await b.getAttribute('data-draw-color');await b.click();return id};
+ const xy=async pts=>{await p.locator('#drawSvg').scrollIntoViewIfNeeded();return p.locator('#drawSvg').evaluate((s,pts)=>pts.map(([x,y])=>{const q=new DOMPoint(x*1.38,y*1.38+55).matrixTransform(s.getScreenCTM());return [q.x,q.y]}),pts)};
+ const draw=async pts=>{const coords=await xy(pts);await p.mouse.move(...coords[0]);await p.mouse.down();for(const pt of coords.slice(1))await p.mouse.move(...pt,{steps:8});await p.mouse.up()};
+ const tap=async(x,y)=>{const [pt]=await xy([[x,y]]);if(mobile)await p.touchscreen.tap(...pt);else await p.mouse.click(...pt)};
+ const download=async(selector)=>{const pending=p.waitForEvent('download');await p.locator(selector).click();const dl=await pending;return {name:dl.suggestedFilename(),bytes:await fs.readFile(await dl.path())}};
+ const checkPng=(d,w,h)=>{assert.equal(d.bytes.readUInt32BE(16),w);assert.equal(d.bytes.readUInt32BE(20),h);};
+ const decide=t=>p.locator('#catuxDialog .catux-action').filter({hasText:t}).click();
+ const selectFile=async d=>p.locator('#importDesign').setInputFiles({name:'mvp.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(d))});
+ try{
+  await boot('?release=mvp');await button('bucket').filter({hasText:'油漆'}).waitFor();await p.locator('[data-tool=bucket][data-ready=true]').waitFor();
+  assert.equal(await p.locator('#cloud50Submit').count(),0);assert.equal((await get(p)).left.drawing.length,0);await shot('editor');
+  await pick(2);await button('brush').click();await p.locator('#drawSize').evaluate(el=>{el.value='2';el.dispatchEvent(new Event('input',{bubbles:true}))});
+  await draw([[47,66],[60,66],[60,88]]);await draw([[60,88],[47,88],[47,66]]);assert.equal((await get(p)).left.drawing.length,2);
+  const color=await pick(3);await button('bucket').click();await tap(53,77);let d=await get(p);assert.equal(d.left.drawing.length,3);assert.equal(d.left.drawing[2].color,color);assert.deepEqual(d.left,d.right);
+  await p.locator('#v42Mode [data-focus=right]').click();const right=await pick(4);await tap(53,77);d=await get(p);assert.equal(d.same,false);assert.equal(d.right.drawing[2].color,right);assert.equal(d.left.drawing[2].color,color);
+  await p.locator('#drawUndo').click();await p.locator('#drawRedo').click();assert.deepEqual((await get(p)).right,d.right);
+  await p.locator('#v42DoneTop').click();await p.locator('#v42Name').fill('MVP '+engine);await p.locator('#v42SaveFinal').click();await p.locator('#v42Order').click();await shot('handoff');
+  const image=await download('#v42OrderImage');checkPng(image,1040,640);
+  const json=await download('#v42OrderSpec'),original=JSON.parse(json.bytes);assert.equal(original.title,'MVP '+engine);assert.deepEqual(original.left,d.left);assert.deepEqual(original.right,d.right);
+  await p.locator('#v42Share').click();await p.waitForFunction(()=>document.getElementById('cardPreview').naturalWidth===1080&&!document.getElementById('cardDownload').disabled);
+  checkPng(await download('#cardDownload'),1080,1920);
+  await p.locator('#cardFormat').evaluate(el=>{el.value='feed';el.dispatchEvent(new Event('change',{bubbles:true}))});await p.waitForFunction(()=>document.getElementById('cardPreview').naturalHeight===1350&&!document.getElementById('cardDownload').disabled);
+  checkPng(await download('#cardDownload'),1080,1350);await shot('share');await p.locator('#cardClose').click();
+  await p.locator('#v42EditAgain').click();await p.locator('#v42Back').click();const before=await get(p);
+  const alternative={...original,title:'Imported QA',left:{...original.left,drawing:[]},right:{...original.right,drawing:[]}};
+  await selectFile(alternative);await decide('保留目前作品');assert.deepEqual(await get(p),before);
+  await selectFile(alternative);await decide('匯入設計');await p.waitForFunction(()=>JSON.parse(localStorage.getItem('mb-cat-v4-pair')).left.drawing.length===0);
+  const altered=await get(p);await p.locator('#v42Back').click();await p.locator('#v42GalleryGrid [data-open42]').first().click();await decide('保留目前作品');assert.deepEqual(await get(p),altered);
+  await p.locator('#v42GalleryGrid [data-open42]').first().click();await decide('開啟作品');await p.waitForFunction(()=>JSON.parse(localStorage.getItem('mb-cat-v4-pair')).left.drawing.length===3);assert.deepEqual((await get(p)).right,original.right);
+  // Same-origin fallback and reload must keep saved original intact.
+  const saved=await p.evaluate(()=>localStorage.getItem('mb-cat-v4-saved'));await boot('?ui=legacy');assert.equal(await p.evaluate(()=>localStorage.getItem('mb-cat-v4-saved')),saved);await boot('?release=mvp');assert.equal(await p.evaluate(()=>localStorage.getItem('mb-cat-v4-saved')),saved);
+  await p.locator('#v42Back').click();await p.locator('#v42GalleryGrid [data-open42]').first().click();await p.waitForFunction(()=>JSON.parse(localStorage.getItem('mb-cat-v4-pair')).left.drawing.length===3);assert.deepEqual((await get(p)).right,original.right);
+  await p.locator('#catPhotoLink').click();await p.locator('#cat14Gallery .cat14-card').first().waitFor({state:'visible'});await p.locator('.cat14-more').click();assert.equal(await p.locator('.cat14-card:visible').count(),19);await shot('inspiration');
+  await p.locator('.cat14-use').first().click();await decide('保留目前作品');assert.deepEqual((await get(p)).right,original.right);
+  assert.deepEqual(errors,[]);assert(!requests.some(r=>r.method==='POST'&&r.url.includes('/api/studio')));assert(!requests.some(r=>/cat-preview-3d.*\.js|cat6-preview\.glb/.test(r.url)));assert.equal(await p.evaluate(()=>Math.max(0,document.documentElement.scrollWidth-innerWidth)),0);
+ }catch(e){await shot('failure').catch(()=>{});throw e}finally{await ctx.close()}
+}
+try{for(const [w,h,m] of [[390,844,true],[1280,900,false]]){try{await journey(w,h,m);report.results.push({width:w,status:'pass'});console.log('PASS MVP cross-engine '+engine+' '+w)}catch(e){report.results.push({width:w,status:'fail',message:String(e.stack||e)});console.error(String(e.stack||e));}}}finally{await browser.close();await fs.writeFile(dir+'/'+engine+'-report.json',JSON.stringify(report,null,2));if(report.results.some(r=>r.status!=='pass'))process.exitCode=1}
