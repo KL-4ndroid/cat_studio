@@ -153,3 +153,4 @@ CAL-COLOR-02｜依使用者明確要求親自手動調色：V1.1正式色彩校�
 ## CAL-VISIBILITY-01｜獨立花色上下架
 正式基準38b59daf：25色、12公開、16校正版本。新增v147 append-only visibility events (service-only RLS/ACL)，未有事件預設上架；與發布指標獨立，停用後public feed排除、hiddenIds明確傳達，解除色票使用限制；原版本與照片不改。全批交易CAS，與palette/publish共鎖，重新啟用原版本需實際顏料相容；未發布原始款亦可停用。後台校正V1.4.0上下架19款獨立列表，停用作品仍可校正與更新發布版本而不會重新上架；色票V1.3關聯批次停用，需明確確認、保留未發布色票草稿。MVP客戶端確認hiddenIds才建立gallery，失敗時暫停花色展示但自由畫布不受影響；開發候選舊離線fallback保留。空或少於6款安全渲染。已有使用者開啟的舊頁需重整，不會刪除靜態照片/舊作品。新migration安裝前舊RPC仍可用，正式不自動停用任何花色。待CI/正式驗收。
 CAL-VISIBILITY follow-up：首輪校正customer 47552915984、inspiration gallery 47552916022、hosted smoke 47552915935/47552915933、API 47552915947 SUCCESS。STUDIO 47552915952 失敗定位為關聯按鈕controls未納入，修正UI顯示/disabled及提示，保留三尺寸操作斷言；fixture改為browser內本地檢查。正式DB尚未安裝v147。
+CAL-VISIBILITY disposable 47552915923 首輪因fixture重複const hidden宣告在執行前失敗；更名hiddenFeed並保留所有斷言，重跑正式安全閘門。
