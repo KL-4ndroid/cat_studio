@@ -48,3 +48,6 @@ Security advisor before/after：新增唯一 INFO rls_enabled_no_policy studio_p
 
 ## V1.4b.1｜STUDIO 唯讀候選作品中心
 基準 81d84d985efccddc681bcb95e28f7ef2727e4381；一次性真實 Supabase CI 47471053709 SUCCESS（8個完整生命週期 PASS群組及3個 schema checks，真實 Auth/REST/Storage，非 hosted/Vercel）。新增 studio.html?physical=1 登入後候選區塊，手動讀取、分頁、本頁搜尋、版本與人工審核狀態、唯讀顏料列、標準照片短效簽署讀取後 bytes/SHA256 核對，僅 blob URL 放 DOM、收合/登出清除、epoch/sequence 防過期回應、無 localStorage/寫入。未啟用時明示503，無參數不顯示或讀取，既有製作單不改。瀏覽器 mock 三尺寸驗收待CI，320驗預設隔離，390/1280驗候選；尚未新增上傳UI、審核操作、工作台雲端同步、正式旗標、19款雲端 seed 或正式 migration。Hosted JWT/Storage/CDN/Vercel 真實runtime驗收仍為發布閘門，後台候選先隔離推進。
+
+## V1.4b.2a｜STUDIO 照片新增與上傳操作
+基準 5539af44bd55d37b18f6a92878f6f282c1114011，唯讀候選 CI 47474951913 SUCCESS。新增候選登入後、雲端列表成功才顯示的照片 intake；沿用 preparePhoto（不執行本機DB寫入）、原圖與256×280 PNG雙預覽、名稱、格式/容量、SHA、明確提交、分5階段進度（非 byte %）。固定 signed PUT 路徑、同 origin、無 Authorization 傳給 Storage、無 upsert、重送先核對已完成結果，再使用同一 request/reservation；完整 server verify 後才 finalize。失敗保留記憶體中的 blob/request，清除需確認，收合/登出撤銷預覽與中止請求；已送出 server 可能完成，不能承諾取消即回滾。跨刷新持久重試、TUS、HEIC 轉換、真實手機瀏覽器和 hosted CORS/Storage 尚待；正式 flags 未啟用、無 DB/顧客修改。新增 390/1280 browser mock test（不合法檔案、明確確認、真實 canvas、兩PUT、final response lost重送同 reservation、不暴露 token），CI 待確認。
