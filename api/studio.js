@@ -25,6 +25,8 @@ async function call(c,path,{method='GET',token=c.service,apikey=c.service,body,m
   if(missingRules&&['PGRST205','42P01'].includes(data?.code))return null;
   if(missingWork&&data?.code==='PGRST202')return null;
   if(missingPresets&&['PGRST205','42P01'].includes(data?.code))return null;
+  if(m.includes('physical_version_conflict')||m.includes('physical_photo_conflict')||m.includes('physical_request_conflict'))fail(409,'實體作品版本或照片已有變更，請重新載入');
+  if(m.includes('physical_invalid'))fail(400,'實體作品校正版本不符');
   if(m.includes('preset_version_conflict'))fail(409,'花色範本已有新版，請重新載入');
   if(m.includes('preset_invalid'))fail(400,'範本格式不符');
   if(m.includes('work_conflict'))fail(409,'工時計時已由其他裝置更新，請重新整理');
@@ -127,6 +129,12 @@ async function handler(req,res){
    return res.status(200).json({accessToken:session.access_token,role:a.role,expiresIn:session.expires_in});
   }
   const a=await staff(c,req),user={apikey:c.anon,token:a.token};
+  if(action.startsWith('physical-')){
+   if(process.env.STUDIO_PHYSICAL_ENABLED!=='1')fail(503,'實體作品雲端管理尚未啟用');
+   const {physicalAction}=await import('../cat-physical-api.mjs');
+   const result=await physicalAction({c,a,user,req,action,call,fail,payload,versionById,pub,geometry,canonical});
+   return res.status(200).json(result);
+  }
   if(req.method==='GET'&&action==='work'){
    const id=String(req.query?.id||''),day=String(req.query?.day||'');
    if(id&&!UUID.test(id)||day&&(!/^\d{4}-\d{2}-\d{2}$/.test(day)||!Number.isFinite(Date.parse(day+'T00:00:00Z'))||new Date(day+'T00:00:00Z').toISOString().slice(0,10)!==day||day<'2000-01-01'||day>'2100-12-31'))fail(400,'工時查詢格式不符');
