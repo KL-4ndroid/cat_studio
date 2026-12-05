@@ -124,3 +124,6 @@ CAL-MVP-01 269ff2457f68576759173e75550b8928dc4c4afa：API 47505298179、校正 4
 Quick UI 1.1 follow-up：首輪 STUDIO CI 47530026662 SUCCESS；手機<=600px 優先完整寬畫布、實照縮小並可收合，取色會自動展開；筆寬與復原/重做移至快工具列；放大平移收合，避免校正入口前的控制項過多；自動開草稿補revisionSeq race guard。舊候選及既有資料不變。新增小屏畫布尺寸、參考照收合與取樣展開測試。
 Quick UI follow-up CI 47530231938：原候選三尺寸與上傳均通過，新增320px畫布 width>=width-45 失敗；修正手機外層留白，不改驗收寬度門檻。另新增完整 owner route 真DOM mock 19卡片、最新v1自動載入、獨立筆色明確套底、append v2且v1不變、無非校正API與無pageerror。待實際CI。
 Quick UI CI 47530398474：畫布寬度門檻已通過，320px 零水平溢出斷言失敗22px。調整照片列可換行、收合按鈕縮減水平padding、minmax(0,1fr)與控制列min-width；保留全部門檻並加入溢出元素診斷，待CI。
+
+## CAL-MVP Quick UI 1.2｜校正完成即確認
+MVP owner專用：主CTA明確「儲存並完成」，另有「僅儲存」；按主CTA即表示操作者自行確認，先append並嚴格重建/核對回應、再用原owner review API，保留審核紀錄、不發布。無第二次confirm；非MVP原流程不變。利用已驗證的保存回應與照片，不再重抓detail/revision/photo；直接顯示完成卡、繼續修改、下一款；review失敗顯示已保存版本及重試確認，不重新append、不假稱已審核。歷史仍可展開與恢復。自動化新增主流程 review及省三個讀取、下一款。未改API/DB/customer。待CI與正式部署。
