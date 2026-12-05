@@ -1,0 +1,22 @@
+name: CAT LAB hosted preview anonymous HTTP
+on:
+  push:
+    paths:
+      - 'tests/physical-preview-anon.mjs'
+      - '.github/workflows/uiux-14e-preview-anon.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Hosted preview read-only HTTP smoke
+        env:
+          # This is the public client publishable key of the isolated preview project, NOT a secret or service key.
+          CAT_PREVIEW_PUBLISHABLE_KEY: sb_publishable_KW0m9eVj58M98VrQJOnSag_65J4RgGX
+        run: node tests/physical-preview-anon.mjs
