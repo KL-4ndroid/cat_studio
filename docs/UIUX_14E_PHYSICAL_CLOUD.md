@@ -65,3 +65,6 @@ V1.4b.2a first browser CI 47477994715 failed at existing 1280px logout assertion
 
 ## V1.4b.3b.2a｜雲端花紋工具及草稿復原
 基準 4264456399d077f3412628d695d27b2b42890413，STUDIO CI 47483736833 SUCCESS。沿用原 calibration core/rasterBucket/renderer，在 shadow root 內使用驗證後 SVG（隔離 renderer IDs），stable host pointer capture，取消筆畫不入草稿。新增畫筆、油漆（整筆換色/封閉區域，拒絕開放與複雜）、橡皮擦、色塊輪廓、筆寬、既有花紋縮放/旋轉/移動/控制點/刪除、20步 undo/redo；草稿變更經 buildDraft，保留原始列 tombstone，新增列可刪；pending 儲存鎖定操作，無自動發布。金鼻起筆及油漆點擊保護，渲染仍固定金鼻。新增 browser brush/scale/undo/redo/delete/append 驗收（CI待確認）；本輪尚未完整實機觸控、油漆/橡皮擦專項、疊圖或雲端草稿同步。正式 DB/旗標未改。
+
+## V1.4b.3b.2b.1｜照片比較與手動對齊
+基準 2b9a3ee8c577e8562649b36b4aa60904e6e88bbd；STUDIO CI 47485512263 SUCCESS，Vercel dpl_BtqFCaFVGwHyUbh5VxxVtuwwK7mW READY 同 SHA。標準照片 256×280、CAT6 viewBox 29 67 136 143，以等比例置中呈現，非幾何配準。新增唯讀疊圖、左右分割、2D 透明度、獨立照片等比例縮放/位移、同步視圖放大100–300%/平移與重設；並排保留原有取樣、繪圖 CTM。比較使用已驗證原 canvas 複製及獨立 shadow root，返回並排/清除時釋放預覽，不重新下載、不保存網址/照片、不修改 rows/palette/geometry/歷史或觸發寫入；比較禁止取樣/繪圖/儲存及資料修改。新增 320/390/1280 mock 瀏覽器回歸，核對照片像素、SVG/列不變、透明度/裁切/同步變換/重設、零寫入及清除。CI 待實際結果；本機容器無 GitHub DNS，不能宣稱本機完整回歸。正式資料庫、旗標、顧客端未修改。下一批 2b.2：觸控與繪圖邊界、復原、payload/回應一致性，實機/Hosted 尚待。
