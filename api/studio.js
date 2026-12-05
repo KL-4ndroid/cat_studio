@@ -42,6 +42,7 @@ async function call(c,path,{method='GET',token=c.service,apikey=c.service,body,m
   if(m.includes('rules_version_conflict'))fail(409,'製作規則已有新版，請重新載入後再發布');
   if(m.includes('version_conflict'))fail(409,'製作單已由其他裝置更新，請重新載入');
   if(m.includes('request_conflict'))fail(409,'送出識別碼已使用，請重新整理後再送');
+  if(m.includes('palette_in_use'))fail(409,'色票仍被已發布花色使用；請先調整花色或取消該花色發布');
   if(m.includes('palette_adjust_invalid'))fail(400,'顏料色值不符');
   if(m.includes('palette_changed'))fail(409,'色票已有新版，請重新開始或下載作品與工作室聯絡');
   if(m.includes('rate_limited'))fail(429,'送出次數過多，請稍後再試');
@@ -230,14 +231,15 @@ async function handler(req,res){
    const result=await call(c,'/rest/v1/rpc/studio_publish_rules',{method:'POST',body:{p_actor:a.id,p_expected:b.revision,p_rules:rules}});
    return res.status(200).json(result);
   }
-  if(action==='palette-adjust-config'||action==='palette-adjust-publish'){
+  if(['palette-adjust-config','palette-adjust-publish','palette-manage-publish'].includes(action)){
    if(a.role!=='owner')fail(403,'只有管理者可調整正式色票');
    if(process.env.STUDIO_PALETTE_ADJUST_ENABLED!=='1')return res.status(503).json({error:'照片色票校正尚未啟用'});
-   if(req.method==='GET'&&action==='palette-adjust-config'){const v=await versionById(c,await activeVersion(c));return res.status(200).json({version:v.id,palette:v.palette,geometry:v.geometry});}
+   if(req.method==='GET'&&action==='palette-adjust-config'){const v=await versionById(c,await activeVersion(c));const f=await call(c,'/rest/v1/rpc/studio_physical_public_feed',{method:'POST',body:{}});const used={};for(const item of f.items||[]){for(const id of new Set([...(item.state?.cols||[]),...(item.state?.drawing||[]).map(x=>x.color)])){(used[id]??=[]).push(item.id);}}return res.status(200).json({version:v.id,palette:v.palette,geometry:v.geometry,used});}
    if(req.method==='POST'&&action==='palette-adjust-publish'){const b=payload(req);if(!UUID.test(b.expected||'')||!object(b.changes)||Object.keys(b.changes).length<1||Object.keys(b.changes).length>100||Object.entries(b.changes).some(([id,h])=>!ID.test(id)||typeof h!=='string'||!/^#[0-9a-f]{6}$/i.test(h)))fail(400,'色票調整格式不符');
     const current=await versionById(c,await activeVersion(c));if(current.id!==b.expected)fail(409,'色票已有新版，請重新載入');
     const next=validatePalette(current.palette.map(p=>({...p,...(Object.hasOwn(b.changes,p.id)?{hex:b.changes[p.id]}:{})})));if(Object.keys(b.changes).some(id=>!next.some(p=>p.id===id&&p.enabled)))fail(400,'顏料編號或啟用狀態不符');
     const version=await call(c,'/rest/v1/rpc/studio_publish_color_adjustment',{method:'POST',body:{p_actor:a.id,p_expected:b.expected,p_changes:b.changes}});return res.status(200).json({version});}
+   if(req.method==='POST'&&action==='palette-manage-publish'){const b=payload(req);if(!UUID.test(b.expected||''))fail(400,'色票版本不符');const p=validatePalette(b.palette);if(new Set(p.filter(x=>x.code).map(x=>x.code.toUpperCase())).size!==p.filter(x=>x.code).length)fail(400,'顏料編號重複');const version=await call(c,'/rest/v1/rpc/studio_manage_palette',{method:'POST',body:{p_actor:a.id,p_expected:b.expected,p_palette:p}});return res.status(200).json({version});}
    fail(404,'找不到色票校正功能');
   }
   if(req.method==='POST'&&action==='publish'){
