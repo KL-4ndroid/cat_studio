@@ -57,6 +57,7 @@ export function planRestore(manifest,existing,incoming){
 function enforceHistory(archives,extra){const counts=new Map();for(const a of [...archives,extra])for(const r of a.items){const n=(counts.get(r.id)||0)+1;if(n>50)throw Error('作品 '+r.id+' 歷史版本已達 50 筆，請先備份');counts.set(r.id,n)}if(archives.length>=500)throw Error('歷史封存已達 500 筆')}
 async function historyTx(mode,run){const db=await open();try{return await new Promise((resolve,reject)=>{const tx=db.transaction([STORE,ARCHIVE],mode);let value,error;const done=v=>value=v,fail=e=>{error=e;try{tx.abort()}catch{reject(e)}};tx.oncomplete=()=>resolve(value);tx.onerror=tx.onabort=()=>reject(error||tx.error||Error('歷史資料交易失敗'));try{run(tx.objectStore(STORE),tx.objectStore(ARCHIVE),done,fail)}catch(e){fail(e)}})}finally{db.close()}}
 export function getHistory(){return historyTx('readonly',(_,h,done)=>{const q=h.getAll();q.onsuccess=()=>done(q.result)})}
+export function getBackupSnapshot(){return historyTx('readonly',(photos,h,done)=>{const p=photos.getAll(),a=h.getAll();let n=0;const ready=()=>{if(++n===2)done({photos:p.result,history:a.result})};p.onsuccess=ready;a.onsuccess=ready})}
 // Only an inspected backup is accepted by the workbench. Recompute the plan in the same transaction.
 export async function restoreVerifiedBackup(manifest,inspected,blob,expectedPhotos){
  const id='backup-'+await sha256(blob);
@@ -65,7 +66,15 @@ export async function restoreVerifiedBackup(manifest,inspected,blob,expectedPhot
   if(photoSignature(existing)!==expectedPhotos)throw Error('照片庫已變更，請重新檢查備份');
   const plan=planRestore(manifest,existing,inspected.entries),items=inspected.model.works.flatMap(w=>w.revisions.map(r=>({id:plan.mapping[w.id]??w.id,sourceId:w.id,name:w.name,revision:r})));
   const archive={id,kind:'backup',createdAt:inspected.createdAt,savedAt:new Date().toISOString(),items,sourceBackup:blob,rawDrafts:inspected.rawDrafts};
-  enforceHistory(archives,archive);for(const e of plan.added)photos.add(e);h.add(archive);done({duplicate:false,added:plan.added,mapping:plan.mapping})
+  const pending=[],known=new Map(archives.map(a=>[a.id,a]));
+  // Archive identity is stable across devices; remap the work ID but retain sourceId and the original historical name.
+  const comparable=a=>JSON.stringify({id:a.id,kind:a.kind,createdAt:a.createdAt,items:a.items,rawDrafts:a.rawDrafts??[]});
+  for(const group of inspected.history??[]){const mapped={...group,items:group.items.map(x=>({...x,id:plan.mapping[x.id]??x.id}))},prior=known.get(mapped.id);
+   if(prior){if(comparable(prior)!==comparable(mapped))throw Error('歷史版本識別衝突，未匯入：'+mapped.id);continue}
+   enforceHistory([...archives,...pending],mapped);pending.push(mapped);known.set(mapped.id,mapped)
+  }
+  // The current drafts are one additional historical archive; no existing draft is overwritten.
+  enforceHistory([...archives,...pending],archive);for(const e of plan.added)photos.add(e);for(const a of pending)h.add(a);h.add(archive);done({duplicate:false,added:plan.added,mapping:plan.mapping,historyAdded:pending.length})
  }catch(e){fail(e)}};p.onsuccess=commit;a.onsuccess=commit})
 }
 export function saveHistoryItem(item){const archive={id:'snapshot-'+crypto.randomUUID(),kind:'snapshot',createdAt:new Date().toISOString(),savedAt:new Date().toISOString(),items:[structuredClone(item)]};return historyTx('readwrite',(_,h,done,fail)=>{const q=h.getAll();q.onsuccess=()=>{try{enforceHistory(q.result,archive);h.add(archive);done(archive)}catch(e){fail(e)}}})}
