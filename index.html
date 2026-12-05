@@ -497,7 +497,10 @@ const previewChoice=new URLSearchParams(location.search).get('preview');
 const explicitPreviewModes=Object.freeze(['legacy','physical-v19','visual-v23','visual-v24']);
 const customer2DOnly=!explicitPreviewModes.includes(previewChoice);
 // Explicit candidate route: no change to normal RC1 or internal 3D routes.
-const bucketCandidate=customer2DOnly&&new URLSearchParams(location.search).get('paint')==='1';
+const candidateParams=new URLSearchParams(location.search);
+const integratedCandidate=customer2DOnly&&document.documentElement.classList.contains('cat-ui-concept1')&&candidateParams.get('candidate')==='1';
+const bucketCandidate=customer2DOnly&&(candidateParams.get('paint')==='1'||(integratedCandidate&&candidateParams.get('paint')!=='0'));
+const inspirationCandidate=customer2DOnly&&document.documentElement.classList.contains('cat-ui-concept1')&&(candidateParams.get('inspiration')==='1'||((integratedCandidate||bucketCandidate)&&candidateParams.get('inspiration')!=='0'));
 let bucketEngine=null;
 const physicalPreview19=previewChoice==='physical-v19',studTrial24=previewChoice==='visual-v24',visualPreview23=previewChoice==='visual-v23'||studTrial24;
 let showPearls2D=true;
@@ -1871,8 +1874,12 @@ function creative54(){
 }
 creative54();
 
-// RC1 remains the normal route. UIUX-14 is explicitly opt-in and public 2D only.
-if(customer2DOnly&&document.documentElement.classList.contains('cat-ui-concept1')&&new URLSearchParams(location.search).get('inspiration')==='1'){
+// RC1 normal route remains isolated; candidate bundles the two independently tested features.
+if(inspirationCandidate){
+ const shortcut=document.createElement('button');shortcut.id='catCandidateInspiration';shortcut.type='button';shortcut.className='quiet-btn';shortcut.textContent='看看 19 款實體花色';shortcut.style.cssText='width:100%;min-height:44px;margin:8px 0';
+ $('v42Patterns').before(shortcut);
+ shortcut.addEventListener('click',()=>{if(drawPointer===null&&!adminMode&&screen42==='editor')$('catPhotoLink').click()});
+
  const host=document.createElement('section');host.id='cat14Gallery';host.setAttribute('aria-label','從畫布到耳環');host.hidden=true;
  const gallery=$('cat-color-photos');gallery.querySelector('.c1-inspiration-head').after(host);
  const observe=new IntersectionObserver(async entries=>{
