@@ -95,3 +95,5 @@ V1.4b.3b.2b.2b：main 849894977439ecf0688658d208c335e4256497f8；CI 47488209273 
 
 ## V1.4b.4c｜操作切換與非同步競態
 4a CI 47489743535 SUCCESS；4b 基準 7a379330d193850dbee57770590e0a64114e399a，API 47489917076 32/32 PASS、calibration 47489917054 10/10 + browser 390/1280 PASS、disposable 47489917018 SUCCESS（job 145580058779，實際 Auth/REST/Storage、native decode、private bucket、cleanup PASS）。Vercel dpl_83aVJMvBcRGKMVGdoAezf4rh83Gj READY 同 SHA。新增 general API sessionEpoch/token guard（登入失效後舊製作單回應不得重填資料）、製作單 exact id、確認後及回應後再次檢查實體草稿互斥、成品照片錯誤隔離、detailReady gate、上傳草稿阻止人工審核。新增真實 STUDIO UI mock 延遲 detail/revision/photo/一般 order 回應、focus、上傳與校正互斥、登入失效/重新登入測試，390/1280；CI 待驗收。尚未執行真實 hosted/實機，未修改 SQL/flags/顧客/原照。
+
+V1.4b.4c 修正：CI 47491232684（job 145584204199）原有全部 browser/極限通過，新 session test 發現校正載入期間展示色可被操作且被初始化覆蓋（預期 #123456、實際 #445566）。將載入期間所有 editor button/input/select 暫時 disabled 並 aria-busy，成功前復原控制狀態後 render，reset/失效清除鎖定；測試等待可操作狀態並核對輸入確實保留，不降低其他競態斷言。重新執行完整 STUDIO CI。
