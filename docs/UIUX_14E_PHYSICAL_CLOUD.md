@@ -92,3 +92,6 @@ V1.4b.3b.2b.2b：main 849894977439ecf0688658d208c335e4256497f8；CI 47488209273 
 
 ## V1.4b.4b｜後端作品／版本識別契約
 基準 292da15a1155fe5d4dcea3a4b6b075122a2615b0。前端新增 work_id 驗證後稽核實際 API projection，發現 HISTORY_FIELDS 遺漏 work_id；立即補上，避免正常歷史被拒絕。work 查詢必須單筆且 exact id、編號、名稱、照片 hash/bytes；legacy 01..19 核對 manifest 原始 SHA/bytes；revision 查詢單筆 exact work_id/revision/photo_sha/palette UUID，歷史清單去重、審核必須引用有效版本；versionById exact id/單筆。錯誤回 502 或 legacy hash conflict 409，不執行寫入。沿用 RLS、現有查詢過濾與 feature flags，未改 DB/SQL 或 API 權限。新增 mock 錯誤回應及正常 projection 測試。Supabase changelog.md 仍無法取得；本輪僅既有 PostgREST select 欄位與回應驗證，無新增 Supabase 功能。STUDIO、API、disposable CI 需按實際觸發結果驗收。focus/延遲切換專項尚待。
+
+## V1.4b.4c｜操作切換與非同步競態
+4a CI 47489743535 SUCCESS；4b 基準 7a379330d193850dbee57770590e0a64114e399a，API 47489917076 32/32 PASS、calibration 47489917054 10/10 + browser 390/1280 PASS、disposable 47489917018 SUCCESS（job 145580058779，實際 Auth/REST/Storage、native decode、private bucket、cleanup PASS）。Vercel dpl_83aVJMvBcRGKMVGdoAezf4rh83Gj READY 同 SHA。新增 general API sessionEpoch/token guard（登入失效後舊製作單回應不得重填資料）、製作單 exact id、確認後及回應後再次檢查實體草稿互斥、成品照片錯誤隔離、detailReady gate、上傳草稿阻止人工審核。新增真實 STUDIO UI mock 延遲 detail/revision/photo/一般 order 回應、focus、上傳與校正互斥、登入失效/重新登入測試，390/1280；CI 待驗收。尚未執行真實 hosted/實機，未修改 SQL/flags/顧客/原照。
