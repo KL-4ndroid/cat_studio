@@ -130,3 +130,6 @@ MVP owner專用：主CTA明確「儲存並完成」，另有「僅儲存」；�
 
 ## CAL-MVP Quick UI 1.2.1｜後台入口及版本可見
 1.2 main 436f38e19c0a7602b6c324ef1b7144e26b8d7f28 CI 47532853413 SUCCESS / production dpl_B7DCDoUycmWwUyiZMrwq8xSpHFaX READY。使用者未見後台新功能：原一般 /studio.html 沒有MVP入口，且兩支controller/editor未加版本查詢。補正常STUDIO登入前連結、owner登入後專屬卡（新分頁保留原後台，需用原帳號登入）、MVP頁版本標記 CALIBRATION V1.2.1，兩script加版本參數。未改token儲存/DB/權限/原始校正及顧客端。新增owner/staff入口差異與實際正式HTML+兩支腳本SHA256，待CI及部署確認。
+
+## CAL-PUB-01｜正式發布基礎
+基準 caaf9f2c，兩套CI SUCCESS。正式只讀統計19作品、6版本、4審核紀錄、3款最新已審核；六版本皆現行色票。新增 v144 append-only publication events，FK只指向審核版本，owner SQL再驗權限、batch全交易、global→work sorted locks、expected event CAS、最新審核才可發布，rollback僅曾發布版本或0原近似款；既有版本/照片永不改寫。獨立 STUDIO_PHYSICAL_PUBLICATION_ENABLED 預設off，公用API只投影19款已發布且色票仍相容的 state/displayHex，無內部ID/actor/sample/歷史；每款design JSONB≤100KB，超大保留校正、拒絕發布。色票版本變更時不自動重映射顏料，暫回原參考款，需重新校正/發布。新增真實disposable測試：無自動公開、拒絕staff、未審核/舊版/CAS、batch原子性、歷史不改、回退、直接REST/RPC ACL。正式未安裝、未啟用、未發布；UI及customer接入下一批。CLI不可本機執行，採既有migration命名及CI隔離；已查Supabase RLS文件。

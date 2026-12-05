@@ -121,6 +121,13 @@ async function handler(req,res){
    try{const m=await loadPhysical();if(typeof m.physicalAction!=='function'||m.runtimeReady()!==true)throw Error('invalid runtime');return res.status(200).json({ready:true});}
    catch(e){console.error('CAL_RUNTIME_LOAD_FAILED',String(e?.code||e?.name||'Error').replace(/[^A-Za-z0-9_]/g,'').slice(0,64));return res.status(503).json({ready:false});}
   }
+  if(req.method==='GET'&&action==='calibrated-inspiration'){
+   if(process.env.STUDIO_PHYSICAL_PUBLICATION_ENABLED!=='1')return res.status(200).json({paletteVersion:null,items:[]});
+   const data=await call(c,'/rest/v1/rpc/studio_physical_public_feed',{method:'POST',body:{}});const v=await versionById(c,data?.paletteVersion);const ids=new Set(pub(v.palette).map(p=>p.id));
+   if(!Array.isArray(data.items)||data.items.length>19||new Set(data.items.map(x=>x.id)).size!==data.items.length)fail(502,'發布清單不符');
+   const items=data.items.map(x=>{if(!/^(0[1-9]|1[0-9])$/.test(x.id)||!Number.isInteger(x.revision)||x.revision<1||x.revision>50)fail(502,'發布版本不符');const state=cleanState(x.state,ids);if(!Array.isArray(x.displayHex)||x.displayHex.length!==state.drawing.length+1||!x.displayHex.every(h=>/^#[a-f0-9]{6}$/i.test(h)))fail(502,'發布展示色不符');return {id:x.id,revision:x.revision,state,displayHex:x.displayHex};});
+   return res.status(200).json({paletteVersion:v.id,items});
+  }
   if(req.method==='GET'&&action==='presets')return res.status(200).json(await curatedPresets(c));
   if(req.method==='GET'&&action==='rules')return res.status(200).json(await productionRules(c));
   if(req.method==='GET'&&action==='palette'){const v=await versionById(c,await activeVersion(c));return res.status(200).json({version:v.id,palette:pub(v.palette),geometry:v.geometry})}
@@ -140,6 +147,14 @@ async function handler(req,res){
    return res.status(200).json({accessToken:session.access_token,role:a.role,expiresIn:session.expires_in});
   }
   const a=await staff(c,req),user={apikey:c.anon,token:a.token};
+  if(['physical-publication-status','physical-publish'].includes(action)){
+   if(a.role!=='owner')fail(403,'只有管理者可發布校正');
+   if(process.env.STUDIO_PHYSICAL_PUBLICATION_ENABLED!=='1')return req.method==='GET'&&action==='physical-publication-status'?res.status(200).json({configured:false,works:[]}):res.status(503).json({error:'校正發布尚未啟用'});
+   if(req.method==='GET'&&action==='physical-publication-status')return res.status(200).json({configured:true,works:await call(c,'/rest/v1/rpc/studio_physical_publication_status',{method:'POST',body:{}})});
+   if(req.method==='POST'&&action==='physical-publish'){const b=payload(req);if(!['publish','rollback'].includes(b.mode)||!Array.isArray(b.items)||b.items.length<1||b.items.length>19||b.mode==='rollback'&&b.items.length!==1||b.items.some(x=>!object(x)||!UUID.test(x.workId||'')||!Number.isInteger(x.expected)||x.expected<0||x.expected>999999999||!Number.isInteger(x.revision)||x.revision<0||x.revision>50)||new Set(b.items.map(x=>x.workId.toLowerCase())).size!==b.items.length)fail(400,'發布資料不符');
+    const items=b.items.map(x=>({workId:x.workId.toLowerCase(),expected:x.expected,revision:x.revision}));return res.status(200).json({configured:true,works:await call(c,'/rest/v1/rpc/studio_physical_publish',{method:'POST',body:{p_actor:a.id,p_mode:b.mode,p_items:items}})});
+   }fail(404,'找不到發布功能');
+  }
   if(action.startsWith('physical-')){
    const legacyMvp=process.env.STUDIO_PHYSICAL_MVP_ENABLED==='1';
    if(legacyMvp){if(a.role!=='owner')fail(403,'校正 MVP 僅限管理者');if(!['physical-list','physical-work','physical-revision','physical-photo','physical-append','physical-review'].includes(action))fail(503,'MVP 僅開放既有19款校正');}
