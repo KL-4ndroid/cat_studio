@@ -1892,7 +1892,7 @@ if(inspirationCandidate){
  const observe=new IntersectionObserver(async entries=>{
   if(!entries.some(e=>e.isIntersecting))return;observe.disconnect();
   try{
-   const {mountInspiration,makeInspirationState,loadInspirationCatalog}=await import('./cat-inspiration-v1.mjs?v=cal-pub-1');
+   const {mountInspiration,makeInspirationState,loadInspirationCatalog}=await import('./cat-inspiration-v1.mjs?v=cal-pub-2');
    let catalog=await loadInspirationCatalog();
    const style=document.createElement('link');style.rel='stylesheet';style.href='./cat-inspiration-v1.css?v=14b';document.head.append(style);
    const ready=()=>!$('v42Editor').inert&&screen42==='editor'&&!adminMode;

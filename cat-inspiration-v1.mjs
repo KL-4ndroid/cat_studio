@@ -41,7 +41,8 @@ export function mountInspiration(host,{makeDesign,render,load,catalog=inspiratio
  observer.observe(host);
  function addCard(item,index){
   const node=el('article','cat14-card'),toggle=btn('','cat14-toggle'),art=el('span','cat14-art'),front=el('span','cat14-photo'),back=el('span','cat14-svg'),label=el('span','cat14-label','2D 設計'),name=el('h4','cat14-name',item.name),use=btn('以此花色開始','cat14-use');
-  const d=makeDesign(item);back.innerHTML=render(d,'cat14-'+item.id);
+  const d=makeDesign(item);back.innerHTML=render(d,'cat14-'+item.id,item);
+  if(item.calibrated){node.dataset.calibrated=String(item.calibrated.revision);name.textContent=item.name+' · 已校正';}
   front.setAttribute('aria-hidden','true');back.setAttribute('aria-hidden','true');art.append(front,back);toggle.append(art,label);node.append(toggle,name,use);
   const c={item,index,node,toggle,art,label,designFace:true,loaded:false,manual:false,inView:false,due:Infinity};cards.push(c);grid.append(node);observer.observe(node);
   toggle.disabled=true;flip(c,true);label.textContent='2D 花色草稿';
