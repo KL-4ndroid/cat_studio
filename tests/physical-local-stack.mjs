@@ -1,0 +1,99 @@
+// Disposable local Supabase integration. No hosted credentials, no external API access.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {execFileSync} from 'node:child_process';
+import {createHash,randomUUID,randomBytes} from 'node:crypto';
+import {createRequire} from 'node:module';
+import sharp from 'sharp';
+import {normalizeGeometry} from '../cat-calibration-renderer.mjs';
+import {original,regions} from '../cat-calibration-core.mjs';
+const require=createRequire(import.meta.url),handler=require('../api/studio.js');
+const state=JSON.parse(fs.readFileSync(process.env.CAT_LOCAL_STATUS,'utf8'));
+const local='http://127.0.0.1:54321',fake='https://cat-local-fixture.supabase.co';
+assert.equal(state.API_URL,local);
+assert.match(state.DB_URL,/^postgresql:\/\/postgres:[^@]+@127\.0\.0\.1:54322\/postgres$/);
+assert(state.ANON_KEY&&state.SERVICE_ROLE_KEY);
+Object.assign(process.env,{SUPABASE_URL:fake,SUPABASE_ANON_KEY:state.ANON_KEY,SUPABASE_SERVICE_ROLE_KEY:state.SERVICE_ROLE_KEY,STUDIO_RATE_SECRET:randomBytes(32).toString('hex'),STUDIO_PHYSICAL_ENABLED:'1',STUDIO_PHYSICAL_UPLOAD_ENABLED:'1',STUDIO_PHYSICAL_CLEANUP_ENABLED:'1'});
+const realFetch=globalThis.fetch;
+globalThis.fetch=(input,opts={})=>{const u=new URL(input);assert.equal(u.origin,fake,'test forbids any nonlocal destination');assert(!u.username&&!u.password);return realFetch(local+u.pathname+u.search,{...opts,redirect:'error'})};
+const uuid=v=>{assert.match(v,/^[0-9a-f-]{36}$/);return v};
+const quote=v=>"'"+String(v).replaceAll("'","''")+"'";
+function sql(q){return execFileSync('psql',[state.DB_URL,'-X','-qAt','-v','ON_ERROR_STOP=1','-c',q],{encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim()}
+async function request(path,{method='GET',token=state.SERVICE_ROLE_KEY,key=state.SERVICE_ROLE_KEY,body,raw=false,headers={}}={}){
+ const r=await fetch(fake+path,{method,headers:{apikey:key,Authorization:'Bearer '+token,...(body===undefined?{}:{'Content-Type':'application/json'}),...headers},...(body===undefined?{}:{body:raw?body:JSON.stringify(body)}),signal:AbortSignal.timeout(30000)});
+ return r;
+}
+async function user(role){
+ const email=role+'-'+randomUUID()+'@example.test',password=randomBytes(32).toString('hex');
+ const r=await request('/auth/v1/admin/users',{method:'POST',body:{email,password,email_confirm:true}});
+ assert.equal(r.status,200,'create local auth fixture');const id=uuid((await r.json()).id);
+ if(role!=='nonmember')sql("insert into public.studio_members(user_id,role,active) values("+quote(id)+","+quote(role==='inactive'?'staff':role)+","+(role!=='inactive')+")");
+ const session=await request('/auth/v1/token?grant_type=password',{method:'POST',token:state.ANON_KEY,key:state.ANON_KEY,body:{email,password}});
+ assert.equal(session.status,200,'real Auth login');const token=(await session.json()).access_token;assert(token);
+ return {id,token,email,password};
+}
+async function api(action,{method='GET',token,query={},body,status=200}={}){
+ const out={code:0,headers:{},data:null,setHeader(k,v){this.headers[k]=v},status(v){this.code=v;return this},json(v){this.data=v;return this}};
+ await handler({method,query:{action,...query},headers:token?{authorization:'Bearer '+token}:{},body},out);
+ assert.equal(out.code,status,action+' unexpected status '+out.code+(out.data?.error?' '+out.data.error:''));
+ assert.equal(out.headers['Cache-Control'],'no-store');
+ return out.data;
+}
+const ok=s=>console.log('PASS '+s),hash=b=>createHash('sha256').update(b).digest('hex');
+const bucket='studio-physical-private';
+async function main(){
+ assert.equal(sql('select count(*) from public.studio_physical_works'),'0');
+ const owner=await user('owner'),staff=await user('staff'),outsider=await user('nonmember'),inactive=await user('inactive');
+ const login=await api('login',{method:'POST',body:{email:staff.email,password:staff.password}});assert.equal(login.role,'staff');assert(login.accessToken);
+ await api('physical-list',{status:401});await api('physical-list',{token:outsider.token,status:403});await api('physical-list',{token:inactive.token,status:403});ok('real Auth login and member gates');
+ const palette=[{id:'cream',name:'奶油白',hex:'#F3E9DA',enabled:true,code:'T01'},{id:'rust',name:'焦糖',hex:'#A36348',enabled:true,code:'T02'}],geometry=normalizeGeometry({}),version=randomUUID();
+ sql('insert into public.studio_palette_versions(id,palette,geometry) values('+quote(version)+','+quote(JSON.stringify(palette))+'::jsonb,'+quote(JSON.stringify(geometry))+'::jsonb)');
+ sql('insert into public.studio_config(singleton,active_version) values(true,'+quote(version)+')');
+ const source=await sharp({create:{width:320,height:350,channels:3,background:'#b88d75'}}).jpeg().toBuffer(),normalized=await sharp(source).resize(256,280).png().toBuffer();
+ const body={requestId:randomUUID(),name:'CI synthetic cat',sourceSha:hash(source),normalizedSha:hash(normalized),mime:'image/jpeg',sourceBytes:source.length,width:320,height:350,normalizedBytes:normalized.length};
+ const reserve=await api('physical-reserve-upload',{method:'POST',token:staff.token,body});const id=uuid(reserve.reservationId);assert.equal(reserve.finalized,false);
+ const retry=await api('physical-reserve-upload',{method:'POST',token:staff.token,body});assert.equal(retry.reservationId,id);
+ const finalize=opts=>api('physical-finalize-upload',{method:'POST',token:staff.token,body:{reservationId:id},...opts});
+ await finalize({status:409});ok('reservation replay and incomplete upload rejection');
+ for(const [cap,bytes,mime] of [[reserve.source,source,'image/jpeg'],[reserve.normalized,normalized,'image/png']]){
+  assert.equal(new URL(cap.url).origin,fake);
+  const r=await fetch(cap.url,{method:'PUT',headers:{'Content-Type':mime,'x-upsert':'false'},body:bytes,signal:AbortSignal.timeout(20000)});
+  assert(r.ok,'signed upload HTTP '+r.status);
+ }
+ const verified=await api('physical-verify-upload',{method:'POST',token:staff.token,body:{reservationId:id}});assert.equal(verified.decoded,true);assert.equal(verified.source.width,320);assert.equal(verified.normalized.width,256);ok('real signed upload and complete native decode');
+ const completed=await finalize();assert.equal(completed.work.id,id);assert.equal(completed.work.display_no,20);assert.equal((await finalize()).work.id,id);
+ assert.equal(sql('select count(*) from public.studio_physical_works'),'1');ok('permanent original bytes and idempotent SQL commit');
+ const pub=palette.map(({code,...p})=>p),item={id:'20',name:body.name,recipe:[]},rows=regions(item,original(item,pub),pub);
+ const draft={workId:id,requestId:randomUUID(),expected:0,paletteVersion:version,photoSha:body.normalizedSha,rows};
+ const rev=await api('physical-append',{method:'POST',token:staff.token,body:draft});assert.equal(rev.revision,1);assert.equal((await api('physical-append',{method:'POST',token:staff.token,body:draft})).revision,1);
+ await api('physical-append',{method:'POST',token:staff.token,body:{...draft,requestId:randomUUID()},status:409});
+ await api('physical-review',{method:'POST',token:staff.token,body:{workId:id,revision:1},status:403});await api('physical-review',{method:'POST',token:owner.token,body:{workId:id,revision:1}});
+ const detail=await api('physical-work',{token:owner.token,query:{id}});assert.equal(detail.revisions.length,1);assert.equal(detail.reviews.length,1);ok('real REST revision, replay, conflict and owner review');
+ for(const [kind,file,bytes] of [['original','original',source],['normalized','normalized.png',normalized]]){
+  for(const token of [state.ANON_KEY,outsider.token,staff.token]){
+   const denied=await request('/storage/v1/object/authenticated/'+bucket+'/'+id+'/'+file,{token,key:state.ANON_KEY});assert(!denied.ok,'direct private download unexpectedly allowed');await denied.body?.cancel();
+  }
+  const link=await api('physical-photo',{token:owner.token,query:{id,kind}});assert.equal(link.expiresIn,60);assert.equal(link.publicLegacy,false);const r=await fetch(link.url);assert(r.ok,'signed download HTTP '+r.status);assert.equal(hash(Buffer.from(await r.arrayBuffer())),hash(bytes));
+ }
+ const hidden=await request('/rest/v1/studio_physical_works?select=id',{token:outsider.token,key:state.ANON_KEY});assert.equal(hidden.status,200);assert.deepEqual(await hidden.json(),[]);ok('populated private storage isolation and signed downloads');
+ const cleanup=(action,body,status=200,token=owner.token)=>api(action,{method:'POST',token,body,status});
+ await cleanup('physical-cleanup-plan',{reservationId:id},409);
+ await cleanup('physical-cleanup-plan',{reservationId:id},403,staff.token);
+ // Test-only time shift in disposable local DB; no hosted rows or storage metadata touched.
+ sql('update public.studio_physical_uploads set expires_at=now()-interval '+quote('25 hours')+' where id='+quote(id));
+ const plan=await cleanup('physical-cleanup-plan',{reservationId:id});assert.equal(plan.committed,true);assert.deepEqual(plan.keys.sort(),['staging/'+id+'/normalized.png','staging/'+id+'/original']);
+ await cleanup('physical-cleanup-confirm',{reservationId:id,confirm:true,fingerprint:'wrong'},409);
+ const done=await cleanup('physical-cleanup-confirm',{reservationId:id,confirm:true,fingerprint:plan.fingerprint});assert.equal(done.deleted,true);
+ assert.equal(sql('select count(*) from storage.objects where bucket_id='+quote(bucket)),'2');
+ assert.equal((await finalize()).work.id,id);ok('owner cleanup protects committed files and retry after staging removal');
+ // Separate expired uncommitted reservation: only its own staging is removed.
+ const second=await sharp({create:{width:256,height:280,channels:4,background:'#8aa8ab'}}).png().toBuffer();
+ const b={requestId:randomUUID(),name:'CI orphan',sourceSha:hash(second),normalizedSha:hash(second),mime:'image/png',sourceBytes:second.length,width:256,height:280,normalizedBytes:second.length};
+ const rr=await api('physical-reserve-upload',{method:'POST',token:staff.token,body:b});const orphan=uuid(rr.reservationId);
+ const put=await fetch(rr.source.url,{method:'PUT',headers:{'Content-Type':'image/png','x-upsert':'false'},body:second});assert(put.ok);
+ sql('update public.studio_physical_uploads set expires_at=now()-interval '+quote('25 hours')+' where id='+quote(orphan));
+ const op=await cleanup('physical-cleanup-plan',{reservationId:orphan});assert.equal(op.committed,false);assert.deepEqual(op.keys,['staging/'+orphan+'/original']);
+ await cleanup('physical-cleanup-confirm',{reservationId:orphan,confirm:true,fingerprint:op.fingerprint});
+ assert.equal(sql('select count(*) from storage.objects where bucket_id='+quote(bucket)),'2');assert.equal(sql('select count(*) from public.studio_physical_works'),'1');ok('orphan cleanup leaves committed work and bytes untouched');
+}
+try{await main()}catch(e){console.error('Local integration failed:',e instanceof Error?e.message:'unknown error');process.exitCode=1}

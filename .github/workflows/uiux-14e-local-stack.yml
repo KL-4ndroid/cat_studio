@@ -1,0 +1,60 @@
+name: CAT LAB disposable Supabase integration
+on:
+  push:
+    paths:
+      - 'tests/physical-local-stack.mjs'
+      - '.github/workflows/uiux-14e-local-stack.yml'
+      - 'api/studio.js'
+      - 'cat-physical-*.mjs'
+      - 'cat-calibration-*.mjs'
+      - 'supabase/studio_v*.sql'
+      - 'package-lock.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  local-stack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      SUPABASE_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Install pinned CLI from verified release
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 https://github.com/supabase/cli/releases/download/v2.79.0/supabase_linux_amd64.tar.gz -o "$RUNNER_TEMP/supabase.tar.gz"
+          echo "624dc29c696345dcc4fbe5293925c10c163f99f2952adeaeae892200740a3a27  $RUNNER_TEMP/supabase.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/cat-cli" "$RUNNER_TEMP/cat-local-stack"
+          tar -xzf "$RUNNER_TEMP/supabase.tar.gz" -C "$RUNNER_TEMP/cat-cli" supabase
+          echo "$RUNNER_TEMP/cat-cli" >> "$GITHUB_PATH"
+      - name: Start fresh isolated local stack
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/cat-local-stack"
+          supabase --version
+          supabase init --help
+          supabase start --help
+          supabase status --help
+          supabase stop --help
+          supabase init
+          supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,postgres-meta > "$RUNNER_TEMP/cat-start.log" 2>&1 || { echo "Local stack startup failed"; exit 1; }
+          umask 077
+          supabase status -o json > "$RUNNER_TEMP/cat-local-status.json"
+      - name: Install schema into loopback DB only
+        run: |
+          set -euo pipefail
+          node -e 'const s=require(process.env.RUNNER_TEMP+"/cat-local-status.json");if(s.API_URL!=="http://127.0.0.1:54321"||!/^postgresql:\/\/postgres:[^@]+@127\.0\.0\.1:54322\/postgres$/.test(s.DB_URL))process.exit(1)'
+          DB_URL="$(node -p 'require(process.env.RUNNER_TEMP+"/cat-local-status.json").DB_URL')"
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/studio_v50.sql -f supabase/studio_v501_service_grants.sql -f supabase/physical_preflight.sql -f supabase/studio_v140_physical.sql -f supabase/studio_v141_physical_indexes.sql -f supabase/physical_postflight.sql -f tests/physical-cloud-indexes.sql
+      - name: Real Auth REST Storage and production handler
+        run: CAT_LOCAL_STATUS="$RUNNER_TEMP/cat-local-status.json" node tests/physical-local-stack.mjs
+      - name: Stop disposable local stack
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/cat-local-stack"
+          if command -v supabase >/dev/null && test -f supabase/config.toml; then supabase stop --no-backup >/dev/null 2>&1; fi
+          rm -f "$RUNNER_TEMP/cat-local-status.json" "$RUNNER_TEMP/cat-start.log"
