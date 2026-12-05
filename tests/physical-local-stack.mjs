@@ -35,13 +35,16 @@ async function user(role){
 async function api(action,{method='GET',token,query={},body,status=200}={}){
  const out={code:0,headers:{},data:null,setHeader(k,v){this.headers[k]=v},status(v){this.code=v;return this},json(v){this.data=v;return this}};
  await handler({method,query:{action,...query},headers:token?{authorization:'Bearer '+token}:{},body},out);
- assert.equal(out.code,status,action+' unexpected status '+out.code+(out.data?.error?' '+out.data.error:''));
+ if(Array.isArray(status))assert(status.includes(out.code),action+' unexpected status '+out.code);else assert.equal(out.code,status,action+' unexpected status '+out.code+(out.data?.error?' '+out.data.error:''));
  assert.equal(out.headers['Cache-Control'],'no-store');
- return out.data;
+ return Array.isArray(status)?{code:out.code,data:out.data}:out.data;
 }
 const ok=s=>console.log('PASS '+s),hash=b=>createHash('sha256').update(b).digest('hex');
 const bucket='studio-physical-private';
 async function main(){
+ // Candidate upgrade applies only to the validated loopback DB; never to hosted projects.
+ execFileSync('psql',[state.DB_URL,'-X','-q','-v','ON_ERROR_STOP=1','-f','supabase/studio_v142_physical_request_lock.sql'],{stdio:['ignore','pipe','pipe']});
+ execFileSync('psql',[state.DB_URL,'-X','-q','-v','ON_ERROR_STOP=1','-f','supabase/physical_postflight.sql'],{stdio:['ignore','pipe','pipe']});
  assert.equal(sql('select count(*) from public.studio_physical_works'),'0');
  const owner=await user('owner'),staff=await user('staff'),outsider=await user('nonmember'),inactive=await user('inactive');
  const login=await api('login',{method:'POST',body:{email:staff.email,password:staff.password}});assert.equal(login.role,'staff');assert(login.accessToken);
@@ -95,5 +98,9 @@ async function main(){
  const op=await cleanup('physical-cleanup-plan',{reservationId:orphan});assert.equal(op.committed,false);assert.deepEqual(op.keys,['staging/'+orphan+'/original']);
  await cleanup('physical-cleanup-confirm',{reservationId:orphan,confirm:true,fingerprint:op.fingerprint});
  assert.equal(sql('select count(*) from storage.objects where bucket_id='+quote(bucket)),'2');assert.equal(sql('select count(*) from public.studio_physical_works'),'1');ok('orphan cleanup leaves committed work and bytes untouched');
+ // A second synthetic metadata-only work is isolated to this disposable DB. Append does not read its storage.
+ const id2=randomUUID(),sha2=hash(second);sql('insert into public.studio_physical_works(id,display_no,name,source_sha,normalized_sha,source_mime,source_bytes,source_width,source_height,normalized_bytes,source_key,normalized_key,created_by) values('+[quote(id2),'21',quote('CI race cat'),quote(sha2),quote(sha2),quote('image/png'),String(second.length),'256','280',String(second.length),quote(id2+'/original'),quote(id2+'/normalized.png'),quote(staff.id)].join(',')+')');
+ const shared=randomUUID(),a={...draft,requestId:shared,expected:1},b2={...draft,workId:id2,requestId:shared,expected:0,photoSha:sha2},append=body=>api('physical-append',{method:'POST',token:staff.token,body,status:[200,409]});
+ const outcomes=await Promise.all([append(a),append(b2)]);assert.deepEqual(outcomes.map(x=>x.code).sort(),[200,409]);assert.equal(sql('select count(*) from public.studio_physical_revisions where request_id='+quote(shared)),'1');const winner=outcomes[0].code===200?a:b2,loser=winner===a?b2:a;const same=await append(winner);assert.equal(same.code,200);assert.equal(same.data.work_id,winner.workId);assert.equal((await append(loser)).code,409);ok('real REST global UUID conflict and replay across two works');
 }
 try{await main()}catch(e){console.error('Local integration failed:',e instanceof Error?e.message:'unknown error');process.exitCode=1}
