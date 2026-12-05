@@ -151,7 +151,7 @@ begin
 end $$;
 revoke all on function public.studio_physical_reserve_upload(uuid,uuid,text,text,text,text,integer,integer,integer,integer) from public,anon,authenticated,service_role;
 grant execute on function public.studio_physical_reserve_upload(uuid,uuid,text,text,text,text,integer,integer,integer,integer) to service_role;
--- Service-only final commit contract. Not called by the current API until complete decoding and immutable final-object verification are integrated.
+-- Service-only final commit contract. API calls this only after full decode and immutable final-object read-back.
 create function public.studio_physical_commit_upload(p_actor uuid,p_reservation uuid,p_source_sha text,p_normalized_sha text)
 returns jsonb language plpgsql security invoker set search_path='' as $$
 declare r public.studio_physical_uploads%rowtype; w public.studio_physical_works%rowtype; n integer;

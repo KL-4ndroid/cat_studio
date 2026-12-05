@@ -1,8 +1,9 @@
 // V1.4a.2a server-only candidate. Existing staff() authenticated the request; feature flag checked by api/studio.js.
-// Upload reservation only; no finalized work creation, delete, publication or customer data operations.
+// Gated internal upload lifecycle. No delete, publication or customer data operations.
 import {createHash} from 'node:crypto';
 import {verifyReservationBytes} from './cat-physical-upload-verify.mjs';
 import {decodePhotoPair} from './cat-physical-decode.mjs';
+import {persistVerifiedPair,checkPermanentPair} from './cat-physical-upload-finalize.mjs';
 import {seedCatalog,registerWork,appendRevision} from './cat-physical-catalog.mjs';
 import {createRequire} from 'node:module';
 const manifest=createRequire(import.meta.url)('./inspiration-assets/manifest.json');
@@ -32,16 +33,43 @@ async function reserveUpload({c,a,req,call,fail,payload}){
  const [source,normalized]=await Promise.all([sign('original'),sign('normalized.png')]);
  return {reservationId:r.id,expiresAt:r.expires_at,source,normalized,uploadTokenLifetimeSeconds:7200,finalized:false};
 }
-async function verifyUpload({c,a,req,call,fail,payload}){
+async function loadUpload({c,a,req,call,fail,payload}){
  if(process.env.STUDIO_PHYSICAL_UPLOAD_ENABLED!=='1')fail(503,'照片上傳尚未啟用');
  const b=payload(req);if(typeof b.reservationId!=='string'||!UUID.test(b.reservationId))fail(400,'上傳預約識別碼不符');
- const rows=await call(c,'/rest/v1/studio_physical_uploads?id=eq.'+b.reservationId+'&actor=eq.'+a.id+'&select=id,actor,source_sha,normalized_sha,source_mime,source_bytes,source_width,source_height,normalized_bytes,expires_at');
+ const rows=await call(c,'/rest/v1/studio_physical_uploads?id=eq.'+b.reservationId+'&actor=eq.'+a.id+'&select=id,actor,name,source_sha,normalized_sha,source_mime,source_bytes,source_width,source_height,normalized_bytes,expires_at');
  const r=rows?.[0];if(!r||r.actor!==a.id||r.id!==b.reservationId)fail(404,'找不到上傳預約');
- if(!Number.isFinite(Date.parse(r.expires_at))||Date.parse(r.expires_at)<=Date.now())fail(409,'上傳預約已過期');
+ return r;
+}
+function checkExpiry(r,fail){if(!Number.isFinite(Date.parse(r.expires_at))||Date.parse(r.expires_at)<=Date.now())fail(409,'上傳預約已過期')}
+async function decodeUpload(c,r,fail){
  // Do not treat envelope validation alone as full decoding. Missing native runtime fails closed.
  let sharp;try{sharp=(await import('sharp')).default}catch{fail(503,'圖片解碼器尚未就緒')}
  const verified=await verifyReservationBytes(c,r),decoded=await decodePhotoPair(verified,r,sharp);
+ return {verified,decoded};
+}
+async function verifyUpload(ctx){
+ const {c,fail}=ctx,r=await loadUpload(ctx);checkExpiry(r,fail);
+ const {verified,decoded}=await decodeUpload(c,r,fail);
  return {reservationId:r.id,bytesVerified:true,source:{sha256:verified.source.sha256,bytes:verified.source.size,mime:verified.source.mime,...decoded.source},normalized:{sha256:verified.normalized.sha256,bytes:verified.normalized.size,...decoded.normalized},decoded:true,finalized:false};
+}
+async function finalizeUpload(ctx){
+ const {c,a,call,fail}=ctx,r=await loadUpload(ctx);
+ if(LEGACY_HASHES.has(r.source_sha)||LEGACY_HASHES.has(r.normalized_sha))fail(409,'此照片已存在於原始19款');
+ // After a successful commit with a lost response, retry does not require staging files.
+ const existing=await call(c,'/rest/v1/studio_physical_works?id=eq.'+r.id+'&select=id,display_no,created_by,source_sha,normalized_sha,source_key,normalized_key');
+ if(existing?.length){
+  const w=existing[0];if(w.id!==r.id||w.created_by!==a.id||w.source_sha!==r.source_sha||w.normalized_sha!==r.normalized_sha||w.source_key!==r.id+'/original'||w.normalized_key!==r.id+'/normalized.png')fail(409,'既有作品資料與預約不符');
+  await checkPermanentPair(c,r);
+ }else{
+  checkExpiry(r,fail);
+  const {verified,decoded}=await decodeUpload(c,r,fail);
+  checkExpiry(r,fail);
+  await persistVerifiedPair(c,r,verified,decoded);
+ }
+ // The transaction rechecks membership, hashes, expiry, duplicate photos and final metadata.
+ const w=await call(c,'/rest/v1/rpc/studio_physical_commit_upload',{method:'POST',body:{p_actor:a.id,p_reservation:r.id,p_source_sha:r.source_sha,p_normalized_sha:r.normalized_sha}});
+ if(w?.id!==r.id||w.created_by!==a.id||!Number.isInteger(w.display_no)||w.display_no<20||w.source_sha!==r.source_sha||w.normalized_sha!==r.normalized_sha||w.source_key!==r.id+'/original'||w.normalized_key!==r.id+'/normalized.png')fail(502,'作品建立結果不符，請以同一預約重試');
+ return {reservationId:r.id,finalized:true,work:{id:w.id,display_no:w.display_no,name:w.name,normalized_sha:w.normalized_sha,created_at:w.created_at}};
 }
 const HISTORY_FIELDS='revision,parent_revision,palette_version,photo_sha,created_at';
 export async function physicalAction({c,a,user,req,action,call,fail,payload,versionById,pub,geometry,canonical}){
@@ -50,6 +78,7 @@ export async function physicalAction({c,a,user,req,action,call,fail,payload,vers
  const rev=()=>{const v=req.query?.revision;if(typeof v!=='string'||!/^([1-9]|[1-4][0-9]|50)$/.test(v))fail(400,'歷史版本不符');return Number(v)};
  if(req.method==='POST'&&action==='physical-reserve-upload')return reserveUpload({c,a,req,call,fail,payload});
  if(req.method==='POST'&&action==='physical-verify-upload')return verifyUpload({c,a,req,call,fail,payload});
+ if(req.method==='POST'&&action==='physical-finalize-upload')return finalizeUpload({c,a,req,call,fail,payload});
  if(req.method==='GET'&&action==='physical-list'){
   const raw=req.query?.offset??'0';if(typeof raw!=='string'||!/^\d{1,6}$/.test(raw)||Number(raw)>100000)fail(400,'分頁格式不符');const offset=Number(raw);
   const rows=await call(c,'/rest/v1/studio_physical_works?select='+WORK_FIELDS+'&order=display_no.asc,id.asc&limit=50&offset='+offset,user);

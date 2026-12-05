@@ -22,9 +22,9 @@ export function checkImageEnvelope(bytes,mime,{normalized=false}={}){
  if(!normalized&&mime==='image/webp'&&webp){requireValue(bytes.readUInt32LE(4)+8===bytes.length,'WebP 容器長度不符');return null}
  error(422,'照片實際格式與申報不符');
 }
-export async function readVerifiedObject(c,{id,file,size,hash,mime,normalized=false},fetcher=fetch){
- if(!UUID.test(id||'')||file!==(normalized?'normalized.png':'original')||!Number.isSafeInteger(size)||size<1||size>(normalized?MAX_NORMALIZED:MAX_SOURCE)||!HEX.test(hash||'')||normalized&&mime!=='image/png'||!['image/png','image/jpeg','image/webp'].includes(mime))error(502,'上傳預約內容不符');
- const path='/storage/v1/object/authenticated/'+BUCKET+'/staging/'+id+'/'+file;
+export async function readVerifiedObject(c,{id,file,size,hash,mime,normalized=false,location='staging'},fetcher=fetch){
+ if(!['staging','final'].includes(location)||!UUID.test(id||'')||file!==(normalized?'normalized.png':'original')||!Number.isSafeInteger(size)||size<1||size>(normalized?MAX_NORMALIZED:MAX_SOURCE)||!HEX.test(hash||'')||normalized&&mime!=='image/png'||!['image/png','image/jpeg','image/webp'].includes(mime))error(502,'上傳預約內容不符');
+ const path='/storage/v1/object/authenticated/'+BUCKET+'/'+(location==='staging'?'staging/':'')+id+'/'+file;
  let response;try{response=await fetcher(c.url+path,{method:'GET',headers:{apikey:c.service,Authorization:'Bearer '+c.service,Accept:'application/octet-stream'},redirect:'error',cache:'no-store',signal:AbortSignal.timeout(20000)})}catch{error(502,'無法讀取暫存照片，請重試')}
  if(response.status===404||response.status===400)error(409,'暫存照片尚未完整上傳');
  if(!response.ok||!response.body)error(502,'無法讀取暫存照片，請重試');
