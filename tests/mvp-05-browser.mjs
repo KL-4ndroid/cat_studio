@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {execFileSync} from 'node:child_process';
 const require=createRequire(import.meta.url),{chromium,webkit}=require(process.env.RUNNER_TEMP+'/cat-qa/node_modules/playwright');
-const pigment=process.env.CAT_PIGMENT==='natural',mvpRoute='?release=mvp'+(pigment?'&pigment=natural':'');
+const pigment=process.env.CAT_PIGMENT==='natural'||process.env.CAT_PIGMENT==='default',mvpRoute='?release=mvp'+(process.env.CAT_PIGMENT==='default'?'':pigment?'&pigment=natural':'&pigment=flat');
 const engine=process.env.CAT_BROWSER||'chromium',browser=await (engine==='webkit'?webkit:chromium).launch(engine==='webkit'?{headless:true}:{headless:true,executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim()});
 const dir=pigment?'mvp-05-results/natural':'mvp-05-results',root='http://127.0.0.1:8765/';await fs.mkdir(dir,{recursive:true});
 const get=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('mb-cat-v4-pair')));
