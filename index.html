@@ -2083,6 +2083,15 @@ function cloudCustomer50(){
   const msg=panel.querySelectorAll('p');msg[0].textContent='喜歡這副貓咪？下載作品圖與設計檔，再透過原本的聯絡方式傳給麋鹿斑斑。';msg[1].textContent='本頁不會傳送作品或建立訂單，也不會付款。實際製作與配件由工作室確認。';
   $('v42Order').textContent='下載設計・詢問訂製';$('v42Order').setAttribute('aria-controls','v42OrderPanel');$('v42Order').setAttribute('aria-expanded','false');panel.tabIndex=-1;panel.setAttribute('role','region');panel.setAttribute('aria-label','下載訂製資料');$('v42OrderSpec').textContent='下載設計檔 JSON';$('v42OrderImage').textContent='下載作品圖 PNG';
   status.textContent='請將兩份檔案一起保存。設計檔含左右耳花紋與色票，也是跨裝置恢復作品的備份。';panel.prepend(status);
+  // Local manual handoff: expose the existing design identifier, never a payment or receipt.
+  const identity=document.createElement('p');identity.className='small-hint';
+  const code=document.createElement('code');code.id='v42HandoffCode';code.style.cssText='user-select:all;overflow-wrap:anywhere';
+  identity.append('設計編號：',code);status.after(identity);
+  const hint=document.createElement('p');hint.className='small-hint';hint.id='v42HandoffHint';
+  hint.textContent='兩份檔名都會包含這個設計編號。作品圖會保留目前的紋理與珍珠顯示；設計檔保存可編輯的花紋與色票。修改作品後請重新下載兩份檔案。';
+  identity.after(hint);
+  $('v42OrderImage').textContent='1. 下載作品圖 PNG';$('v42OrderSpec').textContent='2. 下載設計檔 JSON';
+  $('v42Order').addEventListener('click',()=>{code.textContent=getDesignCode()});
  }else{panel.prepend(status,actions);const msg=panel.querySelectorAll('p');if(msg[1])msg[1].textContent='也可以下載作品圖及設計檔，與工作室聯絡。';if(msg[2])msg[2].textContent='送出設計不代表完成訂購或付款，仍須由工作室確認。';}
  function publicDesign(){const d=fullDesign();return {format:d.format,version:d.version,revision:'5.0.1',same:d.same,left:d.left,right:d.right,geometry:d.geometry,palette:d.palette.map(p=>({id:p.id,name:p.name,hex:p.hex,enabled:p.enabled!==false})),title:d.title,code:d.code}}
  function syncSubmit50(){if(mvpRelease||!version||busy)return;const sig=JSON.stringify({version,design:publicDesign()});const done=sig===submittedSig;submit.disabled=done;submit.textContent=done?'已送出':'送出客製設計';status.textContent=done?'已收到作品！收件編號：'+receipt50+'。請保留編號，等待工作室確認。':'送出作品後會收到專屬收件編號。'}
