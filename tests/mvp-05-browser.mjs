@@ -54,6 +54,17 @@ async function journey(width,height,mobile){
  try{
   await boot(mvpRoute);await button('bucket').filter({hasText:'油漆'}).waitFor();await p.locator('[data-tool=bucket][data-ready=true]').waitFor();
   assert.equal(await p.locator('#cloud50Submit').count(),0);assert.equal((await get(p)).left.drawing.length,0);await shot('editor');
+  const beforeInterrupt=await get(p),beforeArt=await p.locator('#drawSvg').innerHTML();
+  if(pigment){
+   await p.locator('#drawSvg').evaluate(svg=>{window.__uxStableHead=svg.querySelector('[data-cat-nose]');});
+   await pick(1);await button('erase').click();await pick(2);await button('brush').click();
+   assert(await p.locator('#drawSvg').evaluate(svg=>window.__uxStableHead===svg.querySelector('[data-cat-nose]')),'tool/palette selection replaced unchanged SVG');
+   assert.equal(await p.locator('#drawSvg').innerHTML(),beforeArt);assert.deepEqual(await get(p),beforeInterrupt);
+  }
+  const [start,end]=await xy([[47,66],[60,66]]);await p.mouse.move(...start);await p.mouse.down();await p.mouse.move(...end,{steps:8});await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+  await p.evaluate(()=>window.dispatchEvent(new Event('blur')));await p.mouse.up();
+  assert.deepEqual(await get(p),beforeInterrupt);assert.equal(await p.locator('#drawSvg').innerHTML(),beforeArt);assert.equal(await p.locator('#drawUndo').isEnabled(),false);
+  console.log('PASS UX-FINAL interrupted stroke rollback and responsive tool selection '+engine+' '+width);
   await pick(2);await button('brush').click();await p.locator('#drawSize').evaluate(el=>{el.value='2';el.dispatchEvent(new Event('input',{bubbles:true}))});
   await draw([[47,66],[60,66],[60,88]]);await draw([[60,88],[47,88],[47,66]]);assert.equal((await get(p)).left.drawing.length,2);
   const color=await pick(3);await button('bucket').click();await tap(53,77);let d=await get(p);assert.equal(d.left.drawing.length,3);assert.equal(d.left.drawing[2].color,color);assert.deepEqual(d.left,d.right);
