@@ -1,7 +1,7 @@
 name: CAT LAB UIUX-14 inspiration gallery
 on:
   push:
-    branches: [main]
+    branches: [main, feature/ux-final]
     paths:
       - 'index.html'
       - 'cat-inspiration-v1.mjs'
