@@ -27,6 +27,7 @@ async function call(c,path,{method='GET',token=c.service,apikey=c.service,body,m
   if(missingRules&&['PGRST205','42P01'].includes(data?.code))return null;
   if(missingWork&&data?.code==='PGRST202')return null;
   if(missingPresets&&['PGRST205','42P01'].includes(data?.code))return null;
+  if(m.includes('display_source_unverified'))fail(409,'高畫質原圖尚未完成驗證，請先保存原圖再發布');
   if(m.includes('display_photo_limit'))fail(409,'此款展示照片已達20個版本上限');
   if(m.includes('physical_upload_incomplete')||m.includes('physical_work_limit'))fail(409,'照片尚未完整保存或作品數量已達上限');
   if(m.includes('physical_cleanup_not_ready'))fail(409,'預約仍在保留期限內，禁止清理');
