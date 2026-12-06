@@ -167,6 +167,10 @@ async function handler(req,res){
    return res.status(200).json({accessToken:session.access_token,role:a.role,expiresIn:session.expires_in});
   }
   const a=await staff(c,req),user={apikey:c.anon,token:a.token};
+  if(['display-photo-source-reserve','display-photo-source-finalize','display-photo-source-download'].includes(action)){
+   if(a.role!=='owner')fail(403,'只有管理者可管理展示原圖');
+   const {displaySourceAction}=await import('../cat-physical-display-source.mjs');return res.status(200).json(await displaySourceAction({c,a,req,action,call,payload}));
+  }
   if(['display-photo-status','display-photo-stage','display-photo-publish','display-photo-preview','display-photo-visibility'].includes(action)){
    if(a.role!=='owner')fail(403,'只有管理者可管理展示照片');
    if(process.env.STUDIO_DISPLAY_PHOTOS_ENABLED!=='1')return req.method==='GET'&&action==='display-photo-status'?res.status(200).json({configured:false,works:[]}):res.status(503).json({error:'展示照片管理尚未啟用'});
