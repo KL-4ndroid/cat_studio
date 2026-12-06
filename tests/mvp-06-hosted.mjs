@@ -30,7 +30,7 @@ try{for(const pigment of [false,true])for(const [width,height,mobile] of [[390,8
   await p.locator('#drawSvg').scrollIntoViewIfNeeded();const pts=await p.locator('#drawSvg').evaluate(s=>[[47,66],[60,66],[60,88]].map(([x,y])=>{const q=new DOMPoint(x*1.38,y*1.38+55).matrixTransform(s.getScreenCTM());return [q.x,q.y]}));
   await p.mouse.move(...pts[0]);await p.mouse.down();for(const pt of pts.slice(1))await p.mouse.move(...pt,{steps:8});await p.mouse.up();
   const pair=await p.evaluate(()=>JSON.parse(localStorage.getItem('mb-cat-v4-pair')));assert.equal(pair.left.drawing.length,1);
-  const count=await p.locator('#drawSvg pattern[data-pigment-profile="npr-02"]').count();assert(pigment?count>0:count===0,'deployed pigment mode mismatch');
+  const count=await p.locator('#drawSvg pattern[data-pigment-profile="npr-02.1"]').count();assert(pigment?count>0:count===0,'deployed pigment mode mismatch');
   await p.screenshot({path:dir+'/'+width+(pigment?'-natural':'')+'-editor.png'});await p.locator('#v42DoneTop').click();await p.locator('#v42Name').fill('MVP release synthetic QA');await p.locator('#v42Order').click();
   const download=async id=>{const pending=p.waitForEvent('download');await p.locator(id).click();const f=await pending;return fs.readFile(await f.path())};
   const png=await download('#v42OrderImage');assert.equal(png.readUInt32BE(16),1040);assert.equal(png.readUInt32BE(20),640);
@@ -38,6 +38,6 @@ try{for(const pigment of [false,true])for(const [width,height,mobile] of [[390,8
   await p.screenshot({path:dir+'/'+width+(pigment?'-natural':'')+'-handoff.png'});
   await p.locator('#v42EditAgain').click();await p.locator('#catPhotoLink').click();const feed=await feedResponse;assert.equal(feed.status(),200);const data=await feed.json();assert(Array.isArray(data.hiddenIds));await p.locator('#cat14Gallery .cat14-note').waitFor({state:'visible'});if(await p.locator('.cat14-more').isVisible())await p.locator('.cat14-more').click();assert.equal(await p.locator('.cat14-card:visible').count(),19-data.hiddenIds.length);for(const id of data.hiddenIds)assert.equal(await p.locator('[data-inspiration-id="'+id+'"]').count(),0);
   assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);assert.deepEqual(three,[]);assert.equal(await p.evaluate(()=>Math.max(0,document.documentElement.scrollWidth-innerWidth)),0);
-  console.log('PASS hosted MVP '+width+(pigment?' NPR-02':' pure')+' palette='+ (paletteFallback?'reference fallback':'published')+' external origins blocked='+new Set(external).size);
+  console.log('PASS hosted MVP '+width+(pigment?' NPR-02.1':' pure')+' palette='+ (paletteFallback?'reference fallback':'published')+' external origins blocked='+new Set(external).size);
  }finally{await ctx.close()}
 }}finally{await browser.close()}
