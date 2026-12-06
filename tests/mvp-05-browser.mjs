@@ -161,4 +161,44 @@ async function journey(width,height,mobile){
   assert.deepEqual(errors,[]);assert(!requests.some(r=>r.method==='POST'&&r.url.includes('/api/studio')));assert(!requests.some(r=>/cat-preview-3d.*\.js|cat6-preview\.glb/.test(r.url)));assert.equal(await p.evaluate(()=>Math.max(0,document.documentElement.scrollWidth-innerWidth)),0);
  }catch(e){await shot('failure').catch(()=>{});throw e}finally{await ctx.close()}
 }
-try{for(const [w,h,m] of [[390,844,true],[1280,900,false]]){try{await journey(w,h,m);report.results.push({width:w,status:'pass'});console.log('PASS MVP cross-engine '+engine+' '+w)}catch(e){report.results.push({width:w,status:'fail',message:String(e.stack||e)});console.error(String(e.stack||e));}}}finally{await browser.close();await fs.writeFile(dir+'/'+engine+'-report.json',JSON.stringify(report,null,2));if(report.results.some(r=>r.status!=='pass'))process.exitCode=1}
+
+// Real pointer stress on a populated draft: preserve existing SVG nodes and pixels
+// while painting; the original renderer would replace them on every animation frame.
+async function stressLive(width,height,mobile){
+ const ctx=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:mobile?2:1}),p=await ctx.newPage(),errors=[];
+ p.on('pageerror',e=>errors.push(e.message));
+ await p.route('**/api/studio?**',r=>r.fulfill(new URL(r.request().url()).searchParams.get('action')==='calibrated-inspiration'?{json:{paletteVersion:null,items:[],hiddenIds:[]}}:{status:503,json:{error:'isolated NPR QA'}}));
+ try{
+  const boot=async()=>{await p.goto(root+mvpRoute);await p.locator('[data-tool=bucket][data-ready=true]').waitFor();};
+  await boot();
+  const fixture=await p.evaluate(()=>{
+   const key='mb-cat-v4-pair',d=JSON.parse(localStorage.getItem(key)),colors=[...document.querySelectorAll('#drawPalette [data-draw-color]')].slice(0,12).map(b=>b.dataset.drawColor);
+   if(colors.length<8)throw Error('stress palette too small');
+   const round=n=>Math.round(n*10)/10;
+   d.left.drawing=Array.from({length:48},(_,i)=>({tool:i%13===12?'erase':'brush',color:colors[i%colors.length],width:6+i%4*2,points:Array.from({length:24},(_,j)=>[round(40+j*2.5),round(54+i%9*4+Math.sin(j/4+i)*4)])}));
+   d.left.name='NPR synthetic stress';d.right=structuredClone(d.left);d.same=true;d.active='left';
+   localStorage.setItem(key,JSON.stringify(d));return d.left.drawing;
+  });
+  await boot();assert.deepEqual((await get(p)).left.drawing,fixture);
+  const canvas=p.locator('#drawSvg');await canvas.scrollIntoViewIfNeeded();
+  const coords=await canvas.evaluate(svg=>[[45,60],[55,62],[65,65],[76,68],[89,70],[96,78]].map(([x,y])=>{const q=new DOMPoint(x*1.38,y*1.38+55).matrixTransform(svg.getScreenCTM());return [q.x,q.y]}));
+  const runStroke=async(tool)=>{
+   await p.locator('#drawTool [data-tool='+tool+']').click();
+   await p.locator('#drawSize').evaluate(el=>{el.value='9';el.dispatchEvent(new Event('input',{bubbles:true}));});
+   await p.mouse.move(...coords[0]);await p.mouse.down();await p.mouse.move(...coords[1],{steps:3});
+   await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+   await canvas.evaluate(svg=>{window.__nprMounted={defs:svg.querySelector('pattern[data-pigment-profile="npr-02.2"]'),head:svg.querySelector('[data-cat-nose]'),group:svg.querySelector('g[clip-path="url(#drawCatclip)"]'),mutations:0};const f=window.__nprMounted;f.observer=new MutationObserver(records=>f.mutations+=records.filter(r=>r.type==='childList').length);f.observer.observe(svg,{subtree:true,childList:true});});
+   const start=Date.now();
+   for(const point of coords.slice(2)){await p.mouse.move(...point,{steps:5});await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));}
+   const metrics=await canvas.evaluate(svg=>{const f=window.__nprMounted;f.observer.disconnect();return {stable:!!f.defs&&f.defs.isConnected&&f.head===svg.querySelector('[data-cat-nose]')&&f.group===svg.querySelector('g[clip-path="url(#drawCatclip)"]'),childList:f.mutations};});
+   assert(metrics.stable&&metrics.childList===0,JSON.stringify({tool,metrics}));assert.deepEqual((await get(p)).left.drawing,fixture);
+   await p.mouse.up();const committed=(await get(p)).left.drawing;assert.equal(committed.length,49);assert.deepEqual(committed.slice(0,48),fixture);assert.equal(committed.at(-1).tool,tool);
+   await p.locator('#drawUndo').click();assert.deepEqual((await get(p)).left.drawing,fixture);
+   console.log('PASS NPR-02.2 live stress '+engine+' '+width+' '+tool+' 48 existing ops, no SVG child replacement; interaction ms='+ (Date.now()-start));
+  };
+  await runStroke('brush');await runStroke('erase');
+  assert.deepEqual(errors,[]);
+ }finally{await ctx.close();}
+}
+
+try{for(const [w,h,m] of [[390,844,true],[1280,900,false]]){try{await journey(w,h,m);if(pigment)await stressLive(w,h,m);report.results.push({width:w,status:'pass'});console.log('PASS MVP cross-engine '+engine+' '+w)}catch(e){report.results.push({width:w,status:'fail',message:String(e.stack||e)});console.error(String(e.stack||e));}}}finally{await browser.close();await fs.writeFile(dir+'/'+engine+'-report.json',JSON.stringify(report,null,2));if(report.results.some(r=>r.status!=='pass'))process.exitCode=1}
