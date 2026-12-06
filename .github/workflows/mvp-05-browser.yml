@@ -1,7 +1,7 @@
 name: CAT LAB MVP-05 cross-engine
 on:
   push:
-    branches: [main]
+    branches: [main, feature/npr-final]
     paths:
       - 'index.html'
       - 'cat-ui-concept1.css'
