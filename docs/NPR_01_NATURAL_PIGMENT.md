@@ -21,3 +21,6 @@ d52fb9c 九套 CI SUCCESS；使用者實際畫面反饋 NPR-02 太強烈，批�
 
 ## NPR-02.2 PERF-01｜筆畫流暢度（2026-12-06）
 使用者已認可 de8089c 的顏色與紋理，但多筆畫／色彩時拖曳嚴重卡頓。鎖定 02.2 的像素生成、色彩、尺度、edge、coat 不改；原三段 renderer 逐字一致。根因程式審查：每個動畫frame重建整個 drawSvg，包括全部歷史筆畫、遮罩、已編碼PNG；16 tile 上限導致多色反覆驅逐及生成。新候選同一筆內保留SVG及紋理節點，僅更新當前一或對稱兩path d；erase更新原mask path；shape跨閉合/尺度tier時才重建；任何不符節點驗證直接使用原渲染。pointerup取消未執行frame，完整提交與儲存仍同步；純工具/色票選擇不重畫已完成SVG，筆畫/油漆提交不重建不變的色票區及preset卡片（只更新選取狀態）。micro tile獨立LRU，64筆及12Mi字元上限；場快取不變。新增48筆、12色、實際 pointer brush/erase壓力測試，要求已完成節點保持、零childList mutation、commit/undo資料完整；既有像素／匯出／校正測試不降低。未實測真機，CI與部署待驗，不宣稱已達特定FPS。候選保持原路由，純色與前代不改。
+
+### NPR PERF-01 驗收修正
+74054cf 的8/9 CI通過（正式部署47587108967 SUCCESS），跨引擎47587108934失敗在fixture reload後的48筆斷言、尚未進入拖曳。兩引擎原旅程的02.2 pixel/brush/erase/PNG均PASS。原因：既有啟動規則將舊草稿保存在previous-draft並開啟空白；測試錯誤假定reload直接還原。修正測試由公開收藏冊→恢復上次草稿操作，驗證原48筆完整，依實際工具切換後重新計算座標，額外要求pending path確實更新且與預期座標完全相同，不降低零childList mutation及commit/undo門檻。無runtime、資料、色彩或預設路由變更。使用者已視覺及操作認可02.2 PERF-01，批准整合；此修正先走驗收，通過再切換MVP預設，根入口/舊版保留。

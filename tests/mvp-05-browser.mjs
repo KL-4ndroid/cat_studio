@@ -179,19 +179,28 @@ async function stressLive(width,height,mobile){
    d.left.name='NPR synthetic stress';d.right=structuredClone(d.left);d.same=true;d.active='left';
    localStorage.setItem(key,JSON.stringify(d));return d.left.drawing;
   });
-  await boot();assert.deepEqual((await get(p)).left.drawing,fixture);
-  const canvas=p.locator('#drawSvg');await canvas.scrollIntoViewIfNeeded();
-  const coords=await canvas.evaluate(svg=>[[45,60],[55,62],[65,65],[76,68],[89,70],[96,78]].map(([x,y])=>{const q=new DOMPoint(x*1.38,y*1.38+55).matrixTransform(svg.getScreenCTM());return [q.x,q.y]}));
+  // Opening a new page intentionally creates a blank canvas and archives the old draft.
+  // Recover through the same public control a customer uses, not a private state bypass.
+  await boot();assert.equal((await get(p)).left.drawing.length,0);
+  const archived=await p.evaluate(()=>JSON.parse(localStorage.getItem('mb-cat-v43-previous-draft')||'null'));
+  assert.deepEqual(archived?.left?.drawing,fixture);
+  await p.locator('#v42Back').click();
+  await p.locator('#v43RestoreDraft').click();
+  await p.waitForFunction(()=>JSON.parse(localStorage.getItem('mb-cat-v4-pair')).left.drawing.length===48);
+  assert.deepEqual((await get(p)).left.drawing,fixture);
+  const canvas=p.locator('#drawSvg');
   const runStroke=async(tool)=>{
    await p.locator('#drawTool [data-tool='+tool+']').click();
    await p.locator('#drawSize').evaluate(el=>{el.value='9';el.dispatchEvent(new Event('input',{bubbles:true}));});
+   await canvas.scrollIntoViewIfNeeded();
+   const coords=await canvas.evaluate(svg=>[[45,60],[55,62],[65,65],[76,68],[89,70],[96,78]].map(([x,y])=>{const q=new DOMPoint(x*1.38,y*1.38+55).matrixTransform(svg.getScreenCTM());return [q.x,q.y]}));
    await p.mouse.move(...coords[0]);await p.mouse.down();await p.mouse.move(...coords[1],{steps:3});
    await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
-   await canvas.evaluate(svg=>{window.__nprMounted={defs:svg.querySelector('pattern[data-pigment-profile="npr-02.2"]'),head:svg.querySelector('[data-cat-nose]'),group:svg.querySelector('g[clip-path="url(#drawCatclip)"]'),mutations:0};const f=window.__nprMounted;f.observer=new MutationObserver(records=>f.mutations+=records.filter(r=>r.type==='childList').length);f.observer.observe(svg,{subtree:true,childList:true});});
+   await canvas.evaluate(svg=>{const paths=nprFindLivePaths(svg,drawPending,nprPendingPaths(drawPending));if(!paths.length||!paths[0])throw Error('no pending stroke');window.__nprMounted={defs:svg.querySelector('pattern[data-pigment-profile="npr-02.2"]'),head:svg.querySelector('[data-cat-nose]'),group:svg.querySelector('g[clip-path="url(#drawCatclip)"]'),pending:paths[0],initial:paths[0].getAttribute('d'),mutations:0};const f=window.__nprMounted;f.observer=new MutationObserver(records=>f.mutations+=records.filter(r=>r.type==='childList').length);f.observer.observe(svg,{subtree:true,childList:true});});
    const start=Date.now();
    for(const point of coords.slice(2)){await p.mouse.move(...point,{steps:5});await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));}
-   const metrics=await canvas.evaluate(svg=>{const f=window.__nprMounted;f.observer.disconnect();return {stable:!!f.defs&&f.defs.isConnected&&f.head===svg.querySelector('[data-cat-nose]')&&f.group===svg.querySelector('g[clip-path="url(#drawCatclip)"]'),childList:f.mutations};});
-   assert(metrics.stable&&metrics.childList===0,JSON.stringify({tool,metrics}));assert.deepEqual((await get(p)).left.drawing,fixture);
+   const metrics=await canvas.evaluate(svg=>{const f=window.__nprMounted;f.observer.disconnect();return {stable:!!f.defs&&f.defs.isConnected&&f.head===svg.querySelector('[data-cat-nose]')&&f.group===svg.querySelector('g[clip-path="url(#drawCatclip)"]'),childList:f.mutations,updated:f.pending.isConnected&&f.pending.getAttribute('d')!==f.initial,exact:f.pending.getAttribute('d')===nprPendingPaths(drawPending)[0]};});
+   assert(metrics.stable&&metrics.childList===0&&metrics.updated&&metrics.exact,JSON.stringify({tool,metrics}));assert.deepEqual((await get(p)).left.drawing,fixture);
    await p.mouse.up();const committed=(await get(p)).left.drawing;assert.equal(committed.length,49);assert.deepEqual(committed.slice(0,48),fixture);assert.equal(committed.at(-1).tool,tool);
    await p.locator('#drawUndo').click();assert.deepEqual((await get(p)).left.drawing,fixture);
    console.log('PASS NPR-02.2 live stress '+engine+' '+width+' '+tool+' 48 existing ops, no SVG child replacement; interaction ms='+ (Date.now()-start));
