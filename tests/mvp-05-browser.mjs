@@ -19,17 +19,19 @@ async function verifyRefinement(){
  const document={createElement:()=>({getContext:()=>({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData:p=>{captured=p.data.slice()}}),toDataURL:()=> 'data:image/png;base64,TEST'})};
  const api=new Function('document',source.slice(a,b)+';return {nprField,nprMaterialTile};')(document);
  for(const hex of ['#C8A27C','#E8D9C6','#3B3530']){
-  const old=api.nprField(hex,false),fine=api.nprField(hex,true);
-  assert.equal(old.length,112*104);assert.equal(fine.length,280*260);assert.equal(api.nprField(hex,true),fine);
+  const old=api.nprField(hex,false),fine=api.nprField(hex,true),micro=api.nprField(hex,2);
+  assert.equal(old.length,112*104);assert.equal(fine.length,280*260);assert.equal(micro.length,560*520);assert.equal(api.nprField(hex,2),micro);
   function roughness(field,w,h,lag){let n=0,sum=0,sq=0;for(let y=0;y<h;y++)for(let x=0;x<w-lag;x++){const v=field[y*w+x],d=v-field[y*w+x+lag];sum+=d*d;sq+=v*v;n++;}return sum/Math.max(sq,1e-9);}
   const oldAt=roughness(old,112,104,2),newAt=roughness(fine,280,260,5);
   assert(newAt>oldAt*2,'refined field must vary on smaller spatial scales');
+  const microAt=roughness(micro,560,520,10);assert(microAt>newAt*1.2,'micro field must vary on smaller spatial scales than 02.1');
   function sample(tier,edge,refined){api.nprMaterialTile(hex,tier,edge,refined);assert(captured);const base=parseInt(hex.slice(1,3),16);let min=255,max=0,sum=0,sq=0;for(let i=0;i<captured.length;i+=4){const v=captured[i]-base;min=Math.min(min,v);max=Math.max(max,v);sum+=v;sq+=v*v;assert.equal(captured[i+3],255);}const count=captured.length/4;return {min,max,mean:sum/count,rms:Math.sqrt(sq/count)};}
-  const before=sample(3,false,false),after=sample(3,false,true),edge=sample(3,true,true);
+  const before=sample(3,false,false),after=sample(3,false,true),reduced=sample(3,false,2),edge=sample(3,true,2);
   assert(after.rms/before.rms>=.20&&after.rms/before.rms<=.43,JSON.stringify({hex,before,after}));
-  assert(Math.abs(edge.mean-after.mean)<=.8,JSON.stringify({hex,after,edge}));
-  assert(Math.max(Math.abs(after.min),Math.abs(after.max))<=10);
-  console.log('PASS NPR-02.1 scale/amplitude/edge '+hex+' rmsRatio='+(after.rms/before.rms).toFixed(3)+' spatialRatio='+(newAt/oldAt).toFixed(2));
+  assert(reduced.rms/after.rms>=.32&&reduced.rms/after.rms<=.68,JSON.stringify({hex,after,reduced}));
+  assert(Math.abs(edge.mean-reduced.mean)<=.8,JSON.stringify({hex,reduced,edge}));
+  assert(Math.max(Math.abs(reduced.min),Math.abs(reduced.max))<=5);
+  console.log('PASS NPR-02.2 scale/amplitude/edge '+hex+' rmsRatioTo021='+(reduced.rms/after.rms).toFixed(3)+' spatialRatioTo021='+(microAt/newAt).toFixed(2));
  }
 }
 await verifyRefinement();
@@ -68,11 +70,11 @@ async function journey(width,height,mobile){
     const canvas=document.createElement('canvas');canvas.width=140;canvas.height=130;const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0);
     const data=ctx.getImageData(30,20,85,80).data;let lo=255,hi=0;for(let i=0;i<data.length;i+=4){if(data[i+3]!==255)throw Error('unexpected alpha');const l=.2126*data[i]+.7152*data[i+1]+.0722*data[i+2];lo=Math.min(lo,l);hi=Math.max(hi,l);}
     const all=ctx.getImageData(0,0,140,130).data,base=pattern.querySelector('rect').getAttribute('fill'),rgb=[1,3,5].map(i=>parseInt(base.slice(i,i+2),16)),sums=[0,0,0];let changed=0,adjacent=0;
-    for(let y=0;y<130;y++)for(let x=0;x<140;x++){const i=(y*140+x)*4;for(let k=0;k<3;k++)sums[k]+=all[i+k];if(Math.max(...rgb.map((v,k)=>Math.abs(v-all[i+k])))>=2)changed++;if(x>0)adjacent+=Math.abs(all[i]-all[i-4]);}
+    for(let y=0;y<130;y++)for(let x=0;x<140;x++){const i=(y*140+x)*4;for(let k=0;k<3;k++)sums[k]+=all[i+k];if(Math.max(...rgb.map((v,k)=>Math.abs(v-all[i+k])))>=1)changed++;if(x>0)adjacent+=Math.abs(all[i]-all[i-4]);}
     const meanDrift=Math.max(...sums.map((v,k)=>Math.abs(v/(140*130)-rgb[k])));
     return {range:hi-lo,meanDrift,coverage:changed/(140*130),adjacent:adjacent/(139*130),tile:pattern.querySelector('image')?.getAttribute('href')?.startsWith('data:image/png;base64,'),tone:pattern.dataset.pigmentTone,nose:svg.querySelector('[data-cat-nose]').getAttribute('fill'),fineBrush:[...svg.querySelectorAll('path[stroke-width="2"]')].some(x=>/^#[0-9a-f]{6}$/i.test(x.getAttribute('stroke')||''))};
    });
-   assert(evidence.range>=2&&evidence.range<=20,JSON.stringify(evidence));assert(evidence.tile&&evidence.meanDrift<=2&&evidence.coverage>.08&&evidence.adjacent<4,JSON.stringify(evidence));assert(evidence.fineBrush);assert.equal(evidence.nose,'url(#draw-gold)');assert.deepEqual(await get(p),d);await shot('natural-pigment');
+   assert(evidence.range>=1&&evidence.range<=10,JSON.stringify(evidence));assert(evidence.tile&&evidence.meanDrift<=2&&evidence.coverage>.05&&evidence.adjacent<3,JSON.stringify(evidence));assert(evidence.fineBrush);assert.equal(evidence.nose,'url(#draw-gold)');assert.deepEqual(await get(p),d);await shot('natural-pigment');
    // Compare the actual composed drawing SVG, not just a standalone swatch.
    const raster=await p.locator('#drawSvg').evaluate(async svg=>{
     const natural=svg.cloneNode(true),flat=svg.cloneNode(true),colors=new Map();
@@ -97,7 +99,7 @@ async function journey(width,height,mobile){
     }
     return {changed,maxDelta,alphaChanged,outerChanged,natural:a.png,flat:b.png};
    });
-   assert(raster.changed>100&&raster.maxDelta>=2&&raster.maxDelta<=32,JSON.stringify({changed:raster.changed,maxDelta:raster.maxDelta}));
+   assert(raster.changed>20&&raster.maxDelta>=2&&raster.maxDelta<=32,JSON.stringify({changed:raster.changed,maxDelta:raster.maxDelta}));
    assert.equal(raster.alphaChanged,0);assert.equal(raster.outerChanged,0);
    for(const key of ['natural','flat'])await fs.writeFile(dir+'/'+engine+'-'+width+'-composed-'+key+'.png',Buffer.from(raster[key].split(',')[1],'base64'));
    const stable=await p.locator('#drawSvg').innerHTML();
@@ -117,13 +119,13 @@ async function journey(width,height,mobile){
    await p.locator('#drawSvg path[stroke-width="9"][stroke^="url(#drawCatpigment-"]').waitFor();
    assert.deepEqual(await get(p),d);
    await p.mouse.up();assert.equal((await get(p)).left.drawing.at(-1).width,9);
-   assert.ok(await p.locator('#drawSvg pattern[data-pigment-profile="npr-02.1"]').count()>0);
+   assert.ok(await p.locator('#drawSvg pattern[data-pigment-profile="npr-02.2"]').count()>0);
    assert.ok(await p.locator('#drawSvg pattern[data-pigment-tone$="-edge"]').count()>0);
    await shot('natural-brush');
    await p.locator('#drawUndo').click();assert.deepEqual(await get(p),d);
    await p.locator('#drawSize').evaluate(el=>{el.value='2';el.dispatchEvent(new Event('input',{bubbles:true}))});
    await button('bucket').click();
-   console.log('PASS NPR-02.1 live normal brush, color mean/smooth coverage '+engine+' '+width+' '+JSON.stringify(evidence));
+   console.log('PASS NPR-02.2 live normal brush, color mean/smooth coverage '+engine+' '+width+' '+JSON.stringify(evidence));
    console.log('PASS NPR composed SVG, erase/undo, deterministic render '+engine+' '+width+' changed='+raster.changed+' maxDelta='+raster.maxDelta);
   }else assert.equal(await p.locator('#drawSvg pattern[data-pigment-tone]').count(),0);
   await p.locator('#v42Mode [data-focus=right]').click();const right=await pick(4);await tap(53,77);d=await get(p);assert.equal(d.same,false);assert.equal(d.right.drawing[2].color,right);assert.equal(d.left.drawing[2].color,color);
@@ -136,7 +138,7 @@ async function journey(width,height,mobile){
    const flat=await fs.readFile(imagePath);
    const comparison=await p.evaluate(async ([a,b])=>{
     async function read(src){const img=new Image();img.src='data:image/png;base64,'+src;await img.decode();const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const ctx=c.getContext('2d');ctx.drawImage(img,0,0);return ctx.getImageData(0,0,c.width,c.height).data;}
-    const x=await read(a),y=await read(b);let changed=0;for(let i=0;i<x.length;i+=4)if(Math.max(Math.abs(x[i]-y[i]),Math.abs(x[i+1]-y[i+1]),Math.abs(x[i+2]-y[i+2]))>=3)changed++;return changed;
+    const x=await read(a),y=await read(b);let changed=0;for(let i=0;i<x.length;i+=4)if(Math.max(Math.abs(x[i]-y[i]),Math.abs(x[i+1]-y[i+1]),Math.abs(x[i+2]-y[i+2]))>=1)changed++;return changed;
    },[image.bytes.toString('base64'),flat.toString('base64')]);assert(comparison>100,'export must preserve natural pigment pixels: '+comparison);
    await fs.writeFile(dir+'/'+engine+'-'+width+'-order-natural.png',image.bytes);console.log('PASS NPR exported pigment pixels '+engine+' '+width+' changed='+comparison);
   }
