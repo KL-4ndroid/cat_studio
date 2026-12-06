@@ -199,7 +199,8 @@ async function journey(width,height,mobile){
   await p.locator('#v42Mode [data-focus=right]').click();const right=await pick(4);await tap(53,77);d=await get(p);assert.equal(d.same,false);assert.equal(d.right.drawing[2].color,right);assert.equal(d.left.drawing[2].color,color);
   await p.locator('#drawUndo').click();await p.locator('#drawRedo').click();assert.deepEqual((await get(p)).right,d.right);
   await p.locator('#v42DoneTop').click();const finishSw=p.locator('#nprFinishSwitch'),finishArt=p.locator('#v42FinalArt'),beforeFinish=await get(p),beforeFinishArt=await finishArt.innerHTML();assert.equal(await finishSw.getAttribute('aria-checked'),String(pigment));await finishSw.click();assert.equal(await finishSw.getAttribute('aria-checked'),String(!pigment));assert.equal((await finishArt.locator('pattern[data-pigment-profile="npr-02.2"]').count())>0,!pigment);assert.deepEqual(await get(p),beforeFinish);await finishSw.click();assert.equal(await finishArt.innerHTML(),beforeFinishArt);assert.deepEqual(await get(p),beforeFinish);console.log('PASS NPR finish toggle '+engine+' '+width);await p.locator('#v42Name').fill('MVP '+engine);await p.locator('#v42SaveFinal').click();await p.locator('#v42Order').click();await shot('handoff');
-  const image=await download('#v42OrderImage');checkPng(image,1040,640);
+  const handoffState=await get(p),handoffCode=await p.locator('#v42HandoffCode').textContent();assert.match(handoffCode,/^MB-CAT-[0-9A-Z]{7}$/);assert.match(await p.locator('#v42HandoffHint').textContent(),/重新下載兩份檔案/);assert.match(await p.locator('#v42OrderPanel').innerText(),/不會傳送作品或建立訂單/);
+  const image=await download('#v42OrderImage');checkPng(image,1040,640);assert.equal(image.name,handoffCode+'_貓咪耳環.png');
   const imagePath='mvp-05-results/'+engine+'-'+width+'-order-flat.png';
   if(!pigment)await fs.writeFile(imagePath,image.bytes);
   else{
@@ -210,7 +211,7 @@ async function journey(width,height,mobile){
    },[image.bytes.toString('base64'),flat.toString('base64')]);assert(comparison>100,'export must preserve natural pigment pixels: '+comparison);
    await fs.writeFile(dir+'/'+engine+'-'+width+'-order-natural.png',image.bytes);console.log('PASS NPR exported pigment pixels '+engine+' '+width+' changed='+comparison);
   }
-  const json=await download('#v42OrderSpec'),original=JSON.parse(json.bytes);assert.equal(original.title,'MVP '+engine);assert.deepEqual(original.left,d.left);assert.deepEqual(original.right,d.right);
+  const json=await download('#v42OrderSpec'),original=JSON.parse(json.bytes);assert.equal(original.title,'MVP '+engine);assert.deepEqual(original.left,d.left);assert.deepEqual(original.right,d.right);assert.equal(original.code,handoffCode);assert.equal(json.name,handoffCode+'_製作規格.json');assert.deepEqual(await get(p),handoffState);console.log('PASS UX-FINAL manual handoff identifier and exact saved design '+engine+' '+width);
   await p.locator('#v42Share').click();await p.waitForFunction(()=>document.getElementById('cardPreview').naturalWidth===1080&&!document.getElementById('cardDownload').disabled);
   checkPng(await download('#cardDownload'),1080,1920);
   await p.locator('#cardFormat').evaluate(el=>{el.value='feed';el.dispatchEvent(new Event('change',{bubbles:true}))});await p.waitForFunction(()=>document.getElementById('cardPreview').naturalHeight===1350&&!document.getElementById('cardDownload').disabled);
