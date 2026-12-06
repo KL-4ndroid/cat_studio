@@ -364,7 +364,7 @@ html.cat-bucket-active #drawSvg{cursor:crosshair}
 /* NPR display-only switch: next to the drawing hint, shared with preview and finish. */
 .v42-display-row{display:grid;grid-template-columns:minmax(0,1fr) max-content;align-items:center;gap:8px;min-width:0;flex:none}.lab45 #v42Editor .v42-display-row .v42-canvas-note{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;pointer-events:none}.v42-display-row .npr-display-switch{justify-self:end;position:relative;z-index:1}.npr-display-switch{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:5px 9px;border:1px solid #d8e2d7;border-radius:999px;background:#f4f6ef;color:#405c4c;font:600 12px system-ui,sans-serif;white-space:nowrap;flex:none;cursor:pointer;touch-action:manipulation}.npr-display-switch[hidden]{display:none!important}.npr-display-switch[aria-checked=true]{background:#e3eee2;border-color:#98b4a3;color:#294d3b}.npr-switch-track{position:relative;width:26px;height:15px;border-radius:999px;background:#aab4ac;flex:none}.npr-switch-track:after{content:"";position:absolute;left:2px;top:2px;width:11px;height:11px;border-radius:50%;background:white}.npr-display-switch[aria-checked=true] .npr-switch-track{background:#527c65}.npr-display-switch[aria-checked=true] .npr-switch-track:after{left:13px}.npr-display-switch:focus-visible{outline:2px solid #426c59;outline-offset:2px}.lab46-mobile .npr-display-switch{min-height:44px;padding:5px 7px;font-size:11px}.v42-display-row:has(.npr-display-switch[hidden]){display:block}
 </style>
-<script>{const p=new URLSearchParams(location.search);if(p.get('release')==='mvp'){document.documentElement.classList.add('cat-mvp','cat-ui-concept1')}else if(p.get('ui')==='concept1')document.documentElement.classList.add('cat-ui-concept1');}</script>
+<script>{const p=new URLSearchParams(location.search);if(p.get('release')==='mvp'||!['release','ui','preview','candidate','paint','inspiration'].some(k=>p.has(k))){document.documentElement.classList.add('cat-mvp','cat-ui-concept1')}else if(p.get('ui')==='concept1')document.documentElement.classList.add('cat-ui-concept1');}</script>
 <link rel="stylesheet" href="./cat-ui-concept1.css?v=uiux11-2" media="not all" id="concept1Style">
 <script>if(document.documentElement.classList.contains('cat-ui-concept1'))document.getElementById('concept1Style').media='all';</script>
 </head>
@@ -765,7 +765,7 @@ function pigmentShapeSize(pts){
 // Resolve the customer MVP material consistently; explicit flat and historical modes remain available.
 // Session-only visual preference: never serialized with a design, palette, history or order.
 let nprDisplayOverride=null;
-function nprMaterialMode(query){return query.get('release')==='mvp'?(nprDisplayOverride??query.get('pigment')??'natural'):null;}
+function nprMaterialMode(query){return mvpRelease?(nprDisplayOverride??query.get('pigment')??'natural'):null;}
 function nprSwitchAvailable(){return mvpRelease&&customer2DOnly&&!adminMode;}
 function syncNprSwitches(){
  const mode=nprMaterialMode(new URLSearchParams(location.search)),on=['natural','natural-soft','natural-cloud','natural-02','natural-021'].includes(mode);
@@ -785,7 +785,7 @@ function paintCatDisplay(id,x,options={}){
  if(options.texture||!customer2DOnly||adminMode)return svg;
  const query=new URLSearchParams(location.search);
  const mode=nprMaterialMode(query);
- if(query.get('release')!=='mvp'||!['natural','natural-soft','natural-cloud','natural-02','natural-021'].includes(mode))return svg;
+ if(!mvpRelease||!['natural','natural-soft','natural-cloud','natural-02','natural-021'].includes(mode))return svg;
  const material=['natural','natural-02','natural-021'].includes(mode),pigment=mode==='natural-soft'?naturalPigment2DSoft(id,true):mode==='natural-cloud'?naturalPigment2DCloud(id,true):naturalPigment2D(id,true,mode==='natural'?2:mode==='natural-021');
  const marker='<g clip-path="url(#'+id+'clip)">',begin=svg.indexOf(marker)+marker.length;
  const end=svg.indexOf('<path d="M35 48 Q43 31 54 33"',begin);
