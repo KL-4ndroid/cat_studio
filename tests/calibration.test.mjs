@@ -1,5 +1,5 @@
 import {bucketRegion} from '../cat-calibration-bucket.mjs';
-import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import {inspirationCatalog} from '../cat-inspiration-v1.mjs';import {original,regions,preview,validRows,delta,nearest,sample,deltaLab,hexToHsl,hslToHex,transformPoints,setPoint,validPoints,newPattern,rowOp} from '../cat-calibration-core.mjs';import {renderCalibration} from '../cat-calibration-renderer.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import {inspirationCatalog,loadOriginalInspirationCatalog,loadInspirationCatalog} from '../cat-inspiration-v1.mjs';import {original,regions,preview,validRows,delta,nearest,sample,deltaLab,hexToHsl,hslToHex,transformPoints,setPoint,validPoints,newPattern,rowOp} from '../cat-calibration-core.mjs';import {renderCalibration} from '../cat-calibration-renderer.mjs';
 const p=[{id:'cream',name:'奶油白',hex:'#F3E9DA'},{id:'rust',name:'焦糖',hex:'#A36348'},{id:'yellow',name:'蜜黃',hex:'#E4B52D'},{id:'off',name:'停用',hex:'#FFFFFF',enabled:false}];
 test('19 recipes render using CAT6 with separate display/pigment values',()=>{for(const item of inspirationCatalog){const st=original(item,p),r=regions(item,st,p);r[0].displayHex='#ABCDEF';const before=JSON.stringify({st,p});assert(validRows(r,regions(item,st,p),p));const d=preview(st,p,r);const svg=renderCalibration(d.state,d.palette,{},true);assert(svg.includes('#ABCDEF'));assert(svg.includes('data-cat-nose'));assert(svg.includes('data-pearl2d'));assert.equal(preview(st,p,r,false).state.cols[0],r[0].pigmentId);assert.equal(JSON.stringify({st,p}),before)}});
 test('sampling transparency and candidate sorting',()=>{const a=new Uint8ClampedArray(9*9*4);for(let i=0;i<a.length;i+=4)a.set([160,100,60,255],i);a.set([255,255,255,255],0);assert.equal(sample(a,9,9,4,4),'#A0643C');assert.equal(sample(new Uint8ClampedArray(a.length),9,9,4,4),null);assert.equal(delta('#FFFFFF','#FFFFFF'),0);assert.equal(nearest('#A36348',p)[0].id,'rust');assert(!nearest('#FFFFFF',p).some(x=>x.id==='off'))});
@@ -17,4 +17,19 @@ test('bucket fills only closed region, detects gaps, labels and holes',()=>{cons
 test('bucket tiny region and ambiguous isolated island are rejected without mutating labels',()=>{
  const w=15,h=15,a=new Int16Array(w*h).fill(1);a[7*w+7]=0;const before=a.slice();assert.deepEqual(bucketRegion(a,w,h,7,7,3),{kind:'reject',reason:'tiny'});assert.deepEqual(a,before);
  const g=new Int16Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(!x||!y||x===w-1||y===h-1)g[y*w+x]=1;g[7*w+7]=2;const saved=g.slice();assert.deepEqual(bucketRegion(g,w,h,5,5,3),{kind:'reject',reason:'complex'});assert.deepEqual(g,saved);
+});
+
+const photoManifest={version:1,photos:inspirationCatalog.map(({id})=>({id,file:'cat-'+id+'.png',width:256,height:280,sha256:'a'.repeat(64),bytes:100}))};
+function photoFetcher(feed,manifest=photoManifest){return async url=>url.includes('manifest.json')?{ok:true,json:async()=>manifest}:feed===null?{ok:false}:{ok:true,json:async()=>feed};}
+test('display photo visibility keeps all 19 original calibration images independent',async()=>{
+ const feed={items:[{id:'02',revision:3,sha256:'a'.repeat(64)}],hiddenIds:['01']};
+ const display=await loadInspirationCatalog(photoFetcher(feed));
+ assert.equal(display.length,19);assert.equal(display[0].photo,null);assert.equal(display[1].photo,'/api/studio?action=display-photo&id=02&revision=3');
+ const original=await loadOriginalInspirationCatalog(async url=>{assert(url.includes('manifest.json'));return {ok:true,json:async()=>photoManifest}});
+ assert.equal(original.length,19);assert(original.every(x=>x.photo==='./inspiration-assets/cat-'+x.id+'.png'));
+ assert(inspirationCatalog.every(x=>x.photo===null));
+});
+test('public display photos fail closed on invalid or unavailable visibility feed',async()=>{
+ for(const feed of [null,{items:[]},{items:[],hiddenIds:['01','01']},{items:[],hiddenIds:['../']},{items:[{id:'02',revision:3,sha256:'a'.repeat(64)}],hiddenIds:['02']}]){const rows=await loadInspirationCatalog(photoFetcher(feed));assert.equal(rows.length,19);assert(rows.every(x=>x.photo===null));}
+ const visible=await loadInspirationCatalog(photoFetcher({items:[],hiddenIds:[]}));assert(visible.every(x=>x.photo==='./inspiration-assets/cat-'+x.id+'.png'));
 });
