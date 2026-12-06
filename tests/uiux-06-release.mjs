@@ -36,7 +36,7 @@ async function setup(mobile,mode,{failCandidate=false,old=null,cloud=null,cloudD
  await page.route(/^http:\/\/127\.0\.0\.1:8765\/(?:\?.*)?$/,r=>r.fulfill({status:200,contentType:'text/html; charset=utf-8',body:instrumented}));
  await page.route('**/api/studio?**',async r=>{const u=new URL(r.request().url());if(cloud&&u.searchParams.get('action')==='palette'&&r.request().method()==='GET'){if(cloudDelay)await new Promise(resolve=>setTimeout(resolve,cloudDelay));try{await r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(cloud)})}catch(e){if(!cloudDelay)throw e;}return;}await r.fulfill({status:503,contentType:'application/json',body:'{"error":"isolated QA; no real backend"}'})});
  if(failCandidate)await page.route('**/cat-preview-3d-visual-v22.js*',r=>r.abort());
- await page.goto(root+(mode==='plain'?'':mode==='mvp'?'?release=mvp':mode==='2d'?'?ui=concept1':mode==='v23'?'?preview=visual-v23':mode?'?ui=concept1&preview=visual-v24':'?preview=legacy'),{waitUntil:'domcontentloaded'});
+ await page.goto(root+(mode==='plain'?'?ui=legacy':mode==='root'?'':mode==='mvp'?'?release=mvp':mode==='2d'?'?ui=concept1':mode==='v23'?'?preview=visual-v23':mode?'?ui=concept1&preview=visual-v24':'?preview=legacy'),{waitUntil:'domcontentloaded'});
  try{await page.waitForFunction(()=>!!window.__catQa&&!document.getElementById('v42Editor').inert&&!!document.getElementById('cloud50Status'));}catch(e){await page.screenshot({path:dir+'/boot-failure.png',fullPage:true}).catch(()=>{});await context.close();throw Error(String(e)+'; page errors: '+errors.join('; '));}
  if(await page.evaluate(()=>document.documentElement.classList.contains('cat-ui-concept1'))){
   try{assert.ok(await page.evaluate(()=>{const button=document.getElementById('v55Finish3D'),actions=document.querySelector('#v42Finish .c1-finish-main-actions');return button?.isConnected&&actions?.contains(button)&&document.querySelectorAll('#v55Finish3D').length===1&&['查看雙耳 3D 預覽','顯示珍珠配件'].includes(button.getAttribute('aria-label'))&&!!document.getElementById('cloud50Status')}),'Concept 1 startup: preview button must remain attached, unique and labelled')}
@@ -55,9 +55,9 @@ const checkUI=async(p,concept)=>{
 const isolated=x=>{assert.deepEqual(x.errors,[]);assert.ok(!x.requests.some(r=>r.method==='POST'&&r.url.includes('/api/studio')))};
 let old;
 try{
- await run('default UI stays unchanged and Concept 1 requires opt-in',async()=>{
-  const x=await setup(false,'plain'),p=x.page;
-  try{await checkUI(p,false);old=await p.evaluate(()=>window.__catQa.makeFixture());assert.equal(old.version,4);
+ await run('root defaults to MVP and explicit legacy/Concept 1 remain available',async()=>{
+  const x=await setup(false,'root'),p=x.page;
+  try{await checkUI(p,true);assert.equal(await p.locator('html.cat-mvp').count(),1);old=await p.evaluate(()=>window.__catQa.makeFixture());assert.equal(old.version,4);
    await p.goto(root+'?ui=concept1');await settle(p);await checkUI(p,true);
    await p.goto(root+'?ui=legacy');await settle(p);await checkUI(p,false);isolated(x);
   }finally{await x.context.close()}
@@ -240,7 +240,7 @@ try{
   const x=await setup(false,'plain'),p=x.page;
   try{
    for(const [query,concept,public2D,physical,visual,stud] of [
-    ['',false,true,false,false,false],['?ui=legacy',false,true,false,false,false],['?ui=concept1',true,true,false,false,false],['?release=mvp',true,true,false,false,false],['?release=mvp&ui=legacy&preview=visual-v24&paint=0&inspiration=0',true,true,false,false,false],
+    ['',true,true,false,false,false],['?utm_source=qa',true,true,false,false,false],['?pigment=flat',true,true,false,false,false],['?ui=legacy',false,true,false,false,false],['?ui=concept1',true,true,false,false,false],['?release=mvp',true,true,false,false,false],['?release=mvp&ui=legacy&preview=visual-v24&paint=0&inspiration=0',true,true,false,false,false],
     ['?ui=concept1&preview=',true,true,false,false,false],['?ui=concept1&preview=unknown',true,true,false,false,false],
     ['?ui=unknown&preview=visual-v24x',false,true,false,false,false],
     ['?ui=concept1&preview=legacy',true,false,false,false,false],
