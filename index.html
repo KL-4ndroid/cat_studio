@@ -1967,17 +1967,28 @@ function mobileCanvas46(){
   refreshPalette();controls.scrollTop=0;canvas.inert=true;editor.querySelector('.v42-editor-head').inert=true;$('lab46Close').focus({preventScroll:true});
  }
  function setFocus(yes){if(!mobile||drawPointer!==null||touches.size)return;closeSize();closeSheet(false);focused=yes;document.body.classList.toggle('lab46-focus',yes);focusBtn.innerHTML=icon(yes?iconPaths.shrink:iconPaths.expand);focusBtn.setAttribute('aria-label',yes?'離開專注創作':'專注創作');focusBtn.title=focusBtn.getAttribute('aria-label');focusBtn.setAttribute('aria-pressed',String(yes));applyView();window.scrollTo(0,0)}
+ // Interrupted gestures must not commit an incomplete stroke or leave touch guards locked.
+ function cancelInteraction(){
+  if(drawPointer===null&&!touches.size&&!blocked)return;
+  const ids=new Set(touches.keys());if(drawPointer!==null){ids.add(drawPointer);finishDraw({pointerId:drawPointer},false)}
+  touches.clear();gesture=null;blocked=false;
+  for(const id of ids)try{if(svg.hasPointerCapture(id))svg.releasePointerCapture(id)}catch(_){}
+  syncConcept1Actions();
+ }
+ window.addEventListener('blur',cancelInteraction);
+ window.addEventListener('pagehide',cancelInteraction);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelInteraction()});
  function setMobile(){
   const next=media.matches&&!adminMode&&screen42==='editor';
   if(next===mobile)return;
-  if(drawPointer!==null){const id=drawPointer;finishDraw({pointerId:id},true);try{if(svg.hasPointerCapture(id))svg.releasePointerCapture(id)}catch(_){}}
+  cancelInteraction();
   mobile=next;
   document.body.classList.toggle('lab46-mobile',mobile);
   placeConcept1Actions(mobile);
   if(mobile){applyView();refreshPalette()}
   else{closeSize();closeSheet(false);focused=false;document.body.classList.remove('lab46-focus');focusBtn.innerHTML=icon(iconPaths.expand);focusBtn.setAttribute('aria-label','專注創作');focusBtn.title='專注創作';focusBtn.setAttribute('aria-pressed','false');applyView()}
  }
- const oldDraw=renderDraw;renderDraw=function(){const row=$('drawPalette');if(mobile)scrollLeft=row.scrollLeft;oldDraw();if(mobile){row.scrollLeft=scrollLeft;refreshPalette()}};
+ const oldDraw=renderDraw;renderDraw=function(refreshArt=true){const row=$('drawPalette');if(mobile)scrollLeft=row.scrollLeft;oldDraw(refreshArt);if(mobile){row.scrollLeft=scrollLeft;refreshPalette()}};
  const oldShow=show42;show42=function(which){if(which!=='editor'){closeSize();closeSheet(false)}oldShow(which);setMobile()};
  const oldEnter=enterAdmin;enterAdmin=function(yes){oldEnter(yes);setMobile()};
  // Guard layout and tool changes from a second touch while a stroke is active.
