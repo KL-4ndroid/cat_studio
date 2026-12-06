@@ -57,6 +57,17 @@ async function journey(width,height,mobile){
   await pick(2);await button('brush').click();await p.locator('#drawSize').evaluate(el=>{el.value='2';el.dispatchEvent(new Event('input',{bubbles:true}))});
   await draw([[47,66],[60,66],[60,88]]);await draw([[60,88],[47,88],[47,66]]);assert.equal((await get(p)).left.drawing.length,2);
   const color=await pick(3);await button('bucket').click();await tap(53,77);let d=await get(p);assert.equal(d.left.drawing.length,3);assert.equal(d.left.drawing[2].color,color);assert.deepEqual(d.left,d.right);
+  // Display changes are visual-only. Verify reversible SVG and byte-identical saved design.
+  const sw=p.locator('#nprEditorSwitch'),pattern=p.locator('#drawSvg pattern[data-pigment-profile="npr-02.2"]');
+  assert(await sw.isVisible());assert.equal(await sw.getAttribute('aria-checked'),String(pigment));
+  const savedBefore=await p.evaluate(()=>({pair:localStorage.getItem('mb-cat-v4-pair'),collection:localStorage.getItem('mb-cat-v4-saved')})),artBefore=await p.locator('#drawSvg').innerHTML(),undoBefore=await p.locator('#drawUndo').isEnabled();
+  await sw.click();assert.equal(await sw.getAttribute('aria-checked'),String(!pigment));assert.equal((await pattern.count())>0,!pigment);assert.deepEqual(await get(p),d);
+  assert.deepEqual(await p.evaluate(()=>({pair:localStorage.getItem('mb-cat-v4-pair'),collection:localStorage.getItem('mb-cat-v4-saved')})),savedBefore);
+  const preview=mobile?'#lab46Preview':'#v2PreviewDesktop';await p.locator(preview).click();await p.locator('#v2Dialog').waitFor({state:'visible'});
+  const ps=p.locator('#nprPreviewSwitch');assert.equal(await ps.getAttribute('aria-checked'),String(!pigment));assert.equal((await p.locator('#v2DialogArt pattern[data-pigment-profile="npr-02.2"]').count())>0,!pigment);
+  await ps.click();assert.equal(await ps.getAttribute('aria-checked'),String(pigment));assert.equal((await p.locator('#v2DialogArt pattern[data-pigment-profile="npr-02.2"]').count())>0,pigment);
+  await p.locator('#v2Dialog').evaluate(el=>el.close());assert.equal(await sw.getAttribute('aria-checked'),String(pigment));assert.equal(await p.locator('#drawSvg').innerHTML(),artBefore);assert.equal(await p.locator('#drawUndo').isEnabled(),undoBefore);assert.deepEqual(await get(p),d);assert.deepEqual(await p.evaluate(()=>({pair:localStorage.getItem('mb-cat-v4-pair'),collection:localStorage.getItem('mb-cat-v4-saved')})),savedBefore);
+  console.log('PASS NPR display-only editor/preview toggle '+engine+' '+width);
   if(pigment){
    const evidence=await p.locator('#drawSvg').evaluate(async svg=>{
     const paths=[...svg.querySelectorAll('path[fill]')].filter(x=>/^url\(#drawCatpigment-/.test(x.getAttribute('fill'))),shape=paths.at(-1);
@@ -130,7 +141,7 @@ async function journey(width,height,mobile){
   }else assert.equal(await p.locator('#drawSvg pattern[data-pigment-tone]').count(),0);
   await p.locator('#v42Mode [data-focus=right]').click();const right=await pick(4);await tap(53,77);d=await get(p);assert.equal(d.same,false);assert.equal(d.right.drawing[2].color,right);assert.equal(d.left.drawing[2].color,color);
   await p.locator('#drawUndo').click();await p.locator('#drawRedo').click();assert.deepEqual((await get(p)).right,d.right);
-  await p.locator('#v42DoneTop').click();await p.locator('#v42Name').fill('MVP '+engine);await p.locator('#v42SaveFinal').click();await p.locator('#v42Order').click();await shot('handoff');
+  await p.locator('#v42DoneTop').click();const finishSw=p.locator('#nprFinishSwitch'),finishArt=p.locator('#v42FinalArt'),beforeFinish=await get(p),beforeFinishArt=await finishArt.innerHTML();assert.equal(await finishSw.getAttribute('aria-checked'),String(pigment));await finishSw.click();assert.equal(await finishSw.getAttribute('aria-checked'),String(!pigment));assert.equal((await finishArt.locator('pattern[data-pigment-profile="npr-02.2"]').count())>0,!pigment);assert.deepEqual(await get(p),beforeFinish);await finishSw.click();assert.equal(await finishArt.innerHTML(),beforeFinishArt);assert.deepEqual(await get(p),beforeFinish);console.log('PASS NPR finish toggle '+engine+' '+width);await p.locator('#v42Name').fill('MVP '+engine);await p.locator('#v42SaveFinal').click();await p.locator('#v42Order').click();await shot('handoff');
   const image=await download('#v42OrderImage');checkPng(image,1040,640);
   const imagePath='mvp-05-results/'+engine+'-'+width+'-order-flat.png';
   if(!pigment)await fs.writeFile(imagePath,image.bytes);
