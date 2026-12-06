@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {execFileSync} from 'node:child_process';
 const require=createRequire(import.meta.url),{chromium,webkit}=require(process.env.RUNNER_TEMP+'/cat-qa/node_modules/playwright');
-const pigment=process.env.CAT_PIGMENT==='natural',mvpRoute='?release=mvp'+(pigment?'&pigment=natural':'');
+const pigment=process.env.CAT_PIGMENT==='natural'||process.env.CAT_PIGMENT==='default',mvpRoute=process.env.CAT_PIGMENT==='default'?'':pigment?'?release=mvp&pigment=natural':'?pigment=flat';
 const engine=process.env.CAT_BROWSER||'chromium',browser=await (engine==='webkit'?webkit:chromium).launch(engine==='webkit'?{headless:true}:{headless:true,executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim()});
 const dir=pigment?'mvp-05-results/natural':'mvp-05-results',root='http://127.0.0.1:8765/';await fs.mkdir(dir,{recursive:true});
 const get=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('mb-cat-v4-pair')));
@@ -57,6 +57,17 @@ async function journey(width,height,mobile){
   await pick(2);await button('brush').click();await p.locator('#drawSize').evaluate(el=>{el.value='2';el.dispatchEvent(new Event('input',{bubbles:true}))});
   await draw([[47,66],[60,66],[60,88]]);await draw([[60,88],[47,88],[47,66]]);assert.equal((await get(p)).left.drawing.length,2);
   const color=await pick(3);await button('bucket').click();await tap(53,77);let d=await get(p);assert.equal(d.left.drawing.length,3);assert.equal(d.left.drawing[2].color,color);assert.deepEqual(d.left,d.right);
+  // Display changes are visual-only. Verify reversible SVG and byte-identical saved design.
+  const sw=p.locator('#nprEditorSwitch'),pattern=p.locator('#drawSvg pattern[data-pigment-profile="npr-02.2"]');
+  assert(await sw.isVisible());assert.equal(await sw.getAttribute('aria-checked'),String(pigment));
+  const savedBefore=await p.evaluate(()=>({pair:localStorage.getItem('mb-cat-v4-pair'),collection:localStorage.getItem('mb-cat-v4-saved')})),artBefore=await p.locator('#drawSvg').innerHTML(),undoBefore=await p.locator('#drawUndo').isEnabled();
+  await sw.click();assert.equal(await sw.getAttribute('aria-checked'),String(!pigment));assert.equal((await pattern.count())>0,!pigment);assert.deepEqual(await get(p),d);
+  assert.deepEqual(await p.evaluate(()=>({pair:localStorage.getItem('mb-cat-v4-pair'),collection:localStorage.getItem('mb-cat-v4-saved')})),savedBefore);
+  const preview=mobile?'#lab46Preview':'#v2PreviewDesktop';await p.locator(preview).click();await p.locator('#v2Dialog').waitFor({state:'visible'});
+  const ps=p.locator('#nprPreviewSwitch');assert.equal(await ps.getAttribute('aria-checked'),String(!pigment));assert.equal((await p.locator('#v2DialogArt pattern[data-pigment-profile="npr-02.2"]').count())>0,!pigment);
+  await ps.click();assert.equal(await ps.getAttribute('aria-checked'),String(pigment));assert.equal((await p.locator('#v2DialogArt pattern[data-pigment-profile="npr-02.2"]').count())>0,pigment);
+  await p.locator('#v2Dialog').evaluate(el=>el.close());assert.equal(await sw.getAttribute('aria-checked'),String(pigment));assert.equal(await p.locator('#drawSvg').innerHTML(),artBefore);assert.equal(await p.locator('#drawUndo').isEnabled(),undoBefore);assert.deepEqual(await get(p),d);assert.deepEqual(await p.evaluate(()=>({pair:localStorage.getItem('mb-cat-v4-pair'),collection:localStorage.getItem('mb-cat-v4-saved')})),savedBefore);
+  console.log('PASS NPR display-only editor/preview toggle '+engine+' '+width);
   if(pigment){
    const evidence=await p.locator('#drawSvg').evaluate(async svg=>{
     const paths=[...svg.querySelectorAll('path[fill]')].filter(x=>/^url\(#drawCatpigment-/.test(x.getAttribute('fill'))),shape=paths.at(-1);
@@ -130,7 +141,7 @@ async function journey(width,height,mobile){
   }else assert.equal(await p.locator('#drawSvg pattern[data-pigment-tone]').count(),0);
   await p.locator('#v42Mode [data-focus=right]').click();const right=await pick(4);await tap(53,77);d=await get(p);assert.equal(d.same,false);assert.equal(d.right.drawing[2].color,right);assert.equal(d.left.drawing[2].color,color);
   await p.locator('#drawUndo').click();await p.locator('#drawRedo').click();assert.deepEqual((await get(p)).right,d.right);
-  await p.locator('#v42DoneTop').click();await p.locator('#v42Name').fill('MVP '+engine);await p.locator('#v42SaveFinal').click();await p.locator('#v42Order').click();await shot('handoff');
+  await p.locator('#v42DoneTop').click();const finishSw=p.locator('#nprFinishSwitch'),finishArt=p.locator('#v42FinalArt'),beforeFinish=await get(p),beforeFinishArt=await finishArt.innerHTML();assert.equal(await finishSw.getAttribute('aria-checked'),String(pigment));await finishSw.click();assert.equal(await finishSw.getAttribute('aria-checked'),String(!pigment));assert.equal((await finishArt.locator('pattern[data-pigment-profile="npr-02.2"]').count())>0,!pigment);assert.deepEqual(await get(p),beforeFinish);await finishSw.click();assert.equal(await finishArt.innerHTML(),beforeFinishArt);assert.deepEqual(await get(p),beforeFinish);console.log('PASS NPR finish toggle '+engine+' '+width);await p.locator('#v42Name').fill('MVP '+engine);await p.locator('#v42SaveFinal').click();await p.locator('#v42Order').click();await shot('handoff');
   const image=await download('#v42OrderImage');checkPng(image,1040,640);
   const imagePath='mvp-05-results/'+engine+'-'+width+'-order-flat.png';
   if(!pigment)await fs.writeFile(imagePath,image.bytes);
@@ -154,7 +165,7 @@ async function journey(width,height,mobile){
   const altered=await get(p);await p.locator('#v42Back').click();await p.locator('#v42GalleryGrid [data-open42]').first().click();await decide('保留目前作品');assert.deepEqual(await get(p),altered);
   await p.locator('#v42GalleryGrid [data-open42]').first().click();await decide('開啟作品');await p.waitForFunction(()=>JSON.parse(localStorage.getItem('mb-cat-v4-pair')).left.drawing.length===3);assert.deepEqual((await get(p)).right,original.right);
   // Same-origin fallback and reload must keep saved original intact.
-  const saved=await p.evaluate(()=>localStorage.getItem('mb-cat-v4-saved'));await boot('?ui=legacy');assert.equal(await p.evaluate(()=>localStorage.getItem('mb-cat-v4-saved')),saved);await boot(mvpRoute);assert.equal(await p.evaluate(()=>localStorage.getItem('mb-cat-v4-saved')),saved);
+  const saved=await p.evaluate(()=>localStorage.getItem('mb-cat-v4-saved'));await boot('?ui=legacy');assert.equal(await p.locator('html.cat-mvp').count(),0);assert.equal(await p.locator('#nprEditorSwitch').isVisible(),false);assert.equal(await p.evaluate(()=>localStorage.getItem('mb-cat-v4-saved')),saved);await boot('?release=mvp');assert.equal(await p.locator('html.cat-mvp').count(),1);assert.equal(await p.locator('#nprEditorSwitch').getAttribute('aria-checked'),'true');assert.equal(await p.evaluate(()=>localStorage.getItem('mb-cat-v4-saved')),saved);await boot(mvpRoute);assert.equal(await p.evaluate(()=>localStorage.getItem('mb-cat-v4-saved')),saved);
   await p.locator('#v42Back').click();await p.locator('#v42GalleryGrid [data-open42]').first().click();await p.waitForFunction(()=>JSON.parse(localStorage.getItem('mb-cat-v4-pair')).left.drawing.length===3);assert.deepEqual((await get(p)).right,original.right);
   await p.locator('#catPhotoLink').click();await p.locator('#cat14Gallery .cat14-card').first().waitFor({state:'visible'});await p.locator('.cat14-more').click();assert.equal(await p.locator('.cat14-card:visible').count(),17);for(const id of ['06','12'])assert.equal(await p.locator('[data-inspiration-id="'+id+'"]').count(),0);await shot('inspiration');
   await p.locator('.cat14-use').first().click();await decide('保留目前作品');assert.deepEqual((await get(p)).right,original.right);
@@ -194,12 +205,14 @@ async function stressLive(width,height,mobile){
    await p.locator('#drawSize').evaluate(el=>{el.value='9';el.dispatchEvent(new Event('input',{bubbles:true}));});
    await canvas.scrollIntoViewIfNeeded();
    const coords=await canvas.evaluate(svg=>[[45,60],[55,62],[65,65],[76,68],[89,70],[96,78]].map(([x,y])=>{const q=new DOMPoint(x*1.38,y*1.38+55).matrixTransform(svg.getScreenCTM());return [q.x,q.y]}));
+   // Observe public pointer events independently of the application's private IIFE.
+   await canvas.evaluate(svg=>{const points=[],record=e=>{const samples=e.type==='pointermove'?(e.getCoalescedEvents?.()||[]):[];for(const sample of samples.length?samples:[e]){const p=new DOMPoint(sample.clientX,sample.clientY).matrixTransform(svg.getScreenCTM().inverse()),pt=[Math.round(p.x/1.38*10)/10,Math.round((p.y-55)/1.38*10)/10].map(v=>Math.max(-100,Math.min(240,v)));if(!points.length||Math.hypot(pt[0]-points.at(-1)[0],pt[1]-points.at(-1)[1])>=.7)points.push(pt);}};window.__nprProbe={points,record};svg.addEventListener('pointerdown',record,true);svg.addEventListener('pointermove',record,true);});
    await p.mouse.move(...coords[0]);await p.mouse.down();await p.mouse.move(...coords[1],{steps:3});
    await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
-   await canvas.evaluate(svg=>{const paths=nprFindLivePaths(svg,drawPending,nprPendingPaths(drawPending));if(!paths.length||!paths[0])throw Error('no pending stroke');window.__nprMounted={defs:svg.querySelector('pattern[data-pigment-profile="npr-02.2"]'),head:svg.querySelector('[data-cat-nose]'),group:svg.querySelector('g[clip-path="url(#drawCatclip)"]'),pending:paths[0],initial:paths[0].getAttribute('d'),mutations:0};const f=window.__nprMounted;f.observer=new MutationObserver(records=>f.mutations+=records.filter(r=>r.type==='childList').length);f.observer.observe(svg,{subtree:true,childList:true});});
+   await canvas.evaluate((svg,tool)=>{const probe=window.__nprProbe,expected=probe.points.map((pt,i)=>(i?'L':'M')+pt.join(' ')).join(' ')+(probe.points.length===1?' l.01 0':'');const group=svg.querySelector('g[clip-path="url(#drawCatclip)"]');const candidates=tool==='erase'?[...svg.querySelectorAll('#drawCaterase48 path')]:[...group.children].filter(n=>n.localName==='path');const pending=candidates.filter(n=>n.getAttribute('d')===expected).at(-1);if(!pending||probe.points.length<2)throw Error('no matching pending stroke: '+expected);window.__nprMounted={defs:svg.querySelector('pattern[data-pigment-profile="npr-02.2"]'),head:svg.querySelector('[data-cat-nose]'),group,pending,initial:expected,mutations:0};const f=window.__nprMounted;f.observer=new MutationObserver(records=>f.mutations+=records.filter(r=>r.type==='childList').length);f.observer.observe(svg,{subtree:true,childList:true});},tool);
    const start=Date.now();
    for(const point of coords.slice(2)){await p.mouse.move(...point,{steps:5});await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));}
-   const metrics=await canvas.evaluate(svg=>{const f=window.__nprMounted;f.observer.disconnect();return {stable:!!f.defs&&f.defs.isConnected&&f.head===svg.querySelector('[data-cat-nose]')&&f.group===svg.querySelector('g[clip-path="url(#drawCatclip)"]'),childList:f.mutations,updated:f.pending.isConnected&&f.pending.getAttribute('d')!==f.initial,exact:f.pending.getAttribute('d')===nprPendingPaths(drawPending)[0]};});
+   const metrics=await canvas.evaluate(svg=>{const f=window.__nprMounted,probe=window.__nprProbe;f.observer.disconnect();svg.removeEventListener('pointerdown',probe.record,true);svg.removeEventListener('pointermove',probe.record,true);const expected=probe.points.map((pt,i)=>(i?'L':'M')+pt.join(' ')).join(' ');return {stable:!!f.defs&&f.defs.isConnected&&f.head===svg.querySelector('[data-cat-nose]')&&f.group===svg.querySelector('g[clip-path="url(#drawCatclip)"]'),childList:f.mutations,updated:f.pending.isConnected&&f.pending.getAttribute('d')!==f.initial,exact:f.pending.getAttribute('d')===expected};});
    assert(metrics.stable&&metrics.childList===0&&metrics.updated&&metrics.exact,JSON.stringify({tool,metrics}));assert.deepEqual((await get(p)).left.drawing,fixture);
    await p.mouse.up();const committed=(await get(p)).left.drawing;assert.equal(committed.length,49);assert.deepEqual(committed.slice(0,48),fixture);assert.equal(committed.at(-1).tool,tool);
    await p.locator('#drawUndo').click();assert.deepEqual((await get(p)).left.drawing,fixture);

@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
 import {execFileSync} from 'node:child_process';
 const require=createRequire(import.meta.url),{chromium}=require(process.env.RUNNER_TEMP+'/cat-qa/node_modules/playwright');
-const origin='https://catstudio-ivory.vercel.app',url=origin+'/?release=mvp',dir='mvp-06-results';
+const origin='https://catstudio-ivory.vercel.app',url=origin+'/',dir='mvp-06-results';
 await fs.mkdir(dir,{recursive:true});
 const hash=x=>createHash('sha256').update(x).digest('hex'),expected=hash(await fs.readFile('index.html'));
 let verified=false;
@@ -21,8 +21,8 @@ try{for(const pigment of [false,true])for(const [width,height,mobile] of [[390,8
  p.on('pageerror',e=>errors.push(e.message));p.on('request',r=>{if(/cat-preview-3d.*\.js|cat6-preview\.glb/.test(r.url()))three.push(r.url())});
  await ctx.route('**/*',r=>{const req=r.request(),u=new URL(req.url());if(!['GET','HEAD','OPTIONS'].includes(req.method())){writes.push(req.method());return r.abort()}if(u.protocol==='http:'||u.protocol==='https:'){if(u.origin!==origin){external.push(u.origin);return r.abort()}}return r.continue()});
  try{
-  const feedResponse=p.waitForResponse(r=>r.url()===origin+'/api/studio?action=calibrated-inspiration');
-  const response=await p.goto(url+(pigment?'&pigment=natural':''),{waitUntil:'domcontentloaded'});assert.equal(response.status(),200);assert.equal(hash(await response.body()),expected);
+  const feedResponse=p.waitForResponse(r=>r.url()===origin+'/api/studio?action=calibrated-inspiration').then(r=>({r}),error=>({error}));
+  const response=await p.goto(url+(pigment?'':'?pigment=flat'),{waitUntil:'domcontentloaded'});assert.equal(response.status(),200);assert.equal(hash(await response.body()),expected);
   await p.waitForFunction(()=>!document.getElementById('v42Editor').inert&&!!document.getElementById('cloud50Status'));
   await p.locator('[data-tool=bucket][data-ready=true]').waitFor();assert.equal(await p.locator('#cloud50Submit').count(),0);assert.equal(await p.locator('html.cat-mvp').count(),1);
   const paletteFallback=await p.locator('.cloud50-bar').isVisible();
@@ -30,13 +30,13 @@ try{for(const pigment of [false,true])for(const [width,height,mobile] of [[390,8
   await p.locator('#drawSvg').scrollIntoViewIfNeeded();const pts=await p.locator('#drawSvg').evaluate(s=>[[47,66],[60,66],[60,88]].map(([x,y])=>{const q=new DOMPoint(x*1.38,y*1.38+55).matrixTransform(s.getScreenCTM());return [q.x,q.y]}));
   await p.mouse.move(...pts[0]);await p.mouse.down();for(const pt of pts.slice(1))await p.mouse.move(...pt,{steps:8});await p.mouse.up();
   const pair=await p.evaluate(()=>JSON.parse(localStorage.getItem('mb-cat-v4-pair')));assert.equal(pair.left.drawing.length,1);
-  const count=await p.locator('#drawSvg pattern[data-pigment-profile="npr-02.2"]').count();assert(pigment?count>0:count===0,'deployed pigment mode mismatch');
+  const count=await p.locator('#drawSvg pattern[data-pigment-profile="npr-02.2"]').count();assert(pigment?count>0:count===0,'deployed pigment mode mismatch');const sw=p.locator('#nprEditorSwitch');assert.equal(await sw.getAttribute('aria-checked'),String(pigment));await sw.click();assert.equal((await p.locator('#drawSvg pattern[data-pigment-profile="npr-02.2"]').count())>0,!pigment);assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('mb-cat-v4-pair'))),pair);await sw.click();assert.equal(await sw.getAttribute('aria-checked'),String(pigment));
   await p.screenshot({path:dir+'/'+width+(pigment?'-natural':'')+'-editor.png'});await p.locator('#v42DoneTop').click();await p.locator('#v42Name').fill('MVP release synthetic QA');await p.locator('#v42Order').click();
   const download=async id=>{const pending=p.waitForEvent('download');await p.locator(id).click();const f=await pending;return fs.readFile(await f.path())};
   const png=await download('#v42OrderImage');assert.equal(png.readUInt32BE(16),1040);assert.equal(png.readUInt32BE(20),640);
   const design=JSON.parse(await download('#v42OrderSpec'));assert.equal(design.format,'MILUBANBAN-CAT-DESIGN-V4');assert.deepEqual(design.left,pair.left);assert.deepEqual(design.right,pair.right);
   await p.screenshot({path:dir+'/'+width+(pigment?'-natural':'')+'-handoff.png'});
-  await p.locator('#v42EditAgain').click();await p.locator('#catPhotoLink').click();const feed=await feedResponse;assert.equal(feed.status(),200);const data=await feed.json();assert(Array.isArray(data.hiddenIds));await p.locator('#cat14Gallery .cat14-note').waitFor({state:'visible'});if(await p.locator('.cat14-more').isVisible())await p.locator('.cat14-more').click();assert.equal(await p.locator('.cat14-card:visible').count(),19-data.hiddenIds.length);for(const id of data.hiddenIds)assert.equal(await p.locator('[data-inspiration-id="'+id+'"]').count(),0);
+  await p.locator('#v42EditAgain').click();await p.locator('#catPhotoLink').click();const outcome=await feedResponse;if(outcome.error)throw outcome.error;const feed=outcome.r;assert.equal(feed.status(),200);const data=await feed.json();assert(Array.isArray(data.hiddenIds));await p.locator('#cat14Gallery .cat14-note').waitFor({state:'visible'});if(await p.locator('.cat14-more').isVisible())await p.locator('.cat14-more').click();assert.equal(await p.locator('.cat14-card:visible').count(),19-data.hiddenIds.length);for(const id of data.hiddenIds)assert.equal(await p.locator('[data-inspiration-id="'+id+'"]').count(),0);
   assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);assert.deepEqual(three,[]);assert.equal(await p.evaluate(()=>Math.max(0,document.documentElement.scrollWidth-innerWidth)),0);
   console.log('PASS hosted MVP '+width+(pigment?' NPR-02.2':' pure')+' palette='+ (paletteFallback?'reference fallback':'published')+' external origins blocked='+new Set(external).size);
  }finally{await ctx.close()}
