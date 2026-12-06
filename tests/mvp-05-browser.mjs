@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {execFileSync} from 'node:child_process';
 const require=createRequire(import.meta.url),{chromium,webkit}=require(process.env.RUNNER_TEMP+'/cat-qa/node_modules/playwright');
-const pigment=process.env.CAT_PIGMENT==='natural'||process.env.CAT_PIGMENT==='default',mvpRoute='?release=mvp'+(process.env.CAT_PIGMENT==='default'?'':pigment?'&pigment=natural':'&pigment=flat');
+const pigment=process.env.CAT_PIGMENT==='natural'||process.env.CAT_PIGMENT==='default',mvpRoute=process.env.CAT_PIGMENT==='default'?'':pigment?'?release=mvp&pigment=natural':'?pigment=flat';
 const engine=process.env.CAT_BROWSER||'chromium',browser=await (engine==='webkit'?webkit:chromium).launch(engine==='webkit'?{headless:true}:{headless:true,executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim()});
 const dir=pigment?'mvp-05-results/natural':'mvp-05-results',root='http://127.0.0.1:8765/';await fs.mkdir(dir,{recursive:true});
 const get=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('mb-cat-v4-pair')));
@@ -165,7 +165,7 @@ async function journey(width,height,mobile){
   const altered=await get(p);await p.locator('#v42Back').click();await p.locator('#v42GalleryGrid [data-open42]').first().click();await decide('保留目前作品');assert.deepEqual(await get(p),altered);
   await p.locator('#v42GalleryGrid [data-open42]').first().click();await decide('開啟作品');await p.waitForFunction(()=>JSON.parse(localStorage.getItem('mb-cat-v4-pair')).left.drawing.length===3);assert.deepEqual((await get(p)).right,original.right);
   // Same-origin fallback and reload must keep saved original intact.
-  const saved=await p.evaluate(()=>localStorage.getItem('mb-cat-v4-saved'));await boot('?ui=legacy');assert.equal(await p.evaluate(()=>localStorage.getItem('mb-cat-v4-saved')),saved);await boot(mvpRoute);assert.equal(await p.evaluate(()=>localStorage.getItem('mb-cat-v4-saved')),saved);
+  const saved=await p.evaluate(()=>localStorage.getItem('mb-cat-v4-saved'));await boot('?ui=legacy');assert.equal(await p.locator('html.cat-mvp').count(),0);assert.equal(await p.locator('#nprEditorSwitch').isVisible(),false);assert.equal(await p.evaluate(()=>localStorage.getItem('mb-cat-v4-saved')),saved);await boot('?release=mvp');assert.equal(await p.locator('html.cat-mvp').count(),1);assert.equal(await p.locator('#nprEditorSwitch').getAttribute('aria-checked'),'true');assert.equal(await p.evaluate(()=>localStorage.getItem('mb-cat-v4-saved')),saved);await boot(mvpRoute);assert.equal(await p.evaluate(()=>localStorage.getItem('mb-cat-v4-saved')),saved);
   await p.locator('#v42Back').click();await p.locator('#v42GalleryGrid [data-open42]').first().click();await p.waitForFunction(()=>JSON.parse(localStorage.getItem('mb-cat-v4-pair')).left.drawing.length===3);assert.deepEqual((await get(p)).right,original.right);
   await p.locator('#catPhotoLink').click();await p.locator('#cat14Gallery .cat14-card').first().waitFor({state:'visible'});await p.locator('.cat14-more').click();assert.equal(await p.locator('.cat14-card:visible').count(),17);for(const id of ['06','12'])assert.equal(await p.locator('[data-inspiration-id="'+id+'"]').count(),0);await shot('inspiration');
   await p.locator('.cat14-use').first().click();await decide('保留目前作品');assert.deepEqual((await get(p)).right,original.right);
