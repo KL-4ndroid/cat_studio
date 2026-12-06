@@ -759,12 +759,14 @@ function pigmentShapeSize(pts){
  return Math.min(maxX-minX,maxY-minY,Math.sqrt(Math.abs(area)/2));
 }
 // Preserve the frozen original renderer and calibration source verbatim.
-// Only decorate its pigment markup on the opt-in customer 2D route.
+// Resolve the customer MVP material consistently; explicit flat and historical modes remain available.
+function nprMaterialMode(query){return query.get('release')==='mvp'?(query.get('pigment')??'natural'):null;}
+// Only decorate pigment markup on customer MVP 2D routes.
 function paintCatDisplay(id,x,options={}){
  const svg=paintCat(id,x,options);
  if(options.texture||!customer2DOnly||adminMode)return svg;
  const query=new URLSearchParams(location.search);
- const mode=query.get('pigment');
+ const mode=nprMaterialMode(query);
  if(query.get('release')!=='mvp'||!['natural','natural-soft','natural-cloud','natural-02','natural-021'].includes(mode))return svg;
  const material=['natural','natural-02','natural-021'].includes(mode),pigment=mode==='natural-soft'?naturalPigment2DSoft(id,true):mode==='natural-cloud'?naturalPigment2DCloud(id,true):naturalPigment2D(id,true,mode==='natural'?2:mode==='natural-021');
  const marker='<g clip-path="url(#'+id+'clip)">',begin=svg.indexOf(marker)+marker.length;
@@ -1105,7 +1107,7 @@ $('resetPalette').addEventListener('click',async()=>{if(await catUX.ask('恢復�
 // Freehand layer: vector operations stored with each ear. No external services.
 let drawTool='brush',drawColor='',drawPending=null,drawPointer=null,drawUndo=[],drawRedo=[];
 let drawPaletteSignature=null,nprLiveFrame=null;
-function nprLiveEnabled(){const q=new URLSearchParams(location.search);return customer2DOnly&&!adminMode&&q.get('release')==='mvp'&&q.get('pigment')==='natural';}
+function nprLiveEnabled(){const q=new URLSearchParams(location.search);return customer2DOnly&&!adminMode&&nprMaterialMode(q)==='natural';}
 function resetDrawHistory(){drawUndo=[];drawRedo=[];drawPending=null;drawPointer=null;}
 function pushDrawUndo(){drawUndo.push(clone(state));if(drawUndo.length>20)drawUndo.shift();drawRedo=[];}
 function drawDefs(){const d=$('earringSvg').querySelector('defs')?.outerHTML||'';return d;}
