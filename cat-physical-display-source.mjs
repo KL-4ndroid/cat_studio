@@ -6,7 +6,7 @@ const BUCKET='studio-physical-private',MAX=12*1024*1024,PIXELS=24000000;
 const ID=/^(0[1-9]|1[0-9])$/,HEX=/^[a-f0-9]{64}$/;
 const fail=(status,message)=>{throw Object.assign(Error(message),{status})};
 const int=(v,a,b)=>Number.isSafeInteger(v)&&v>=a&&v<=b;
-const valid=(v)=>v&&typeof v.id==='string'&&ID.test(v.id)&&int(v.revision,1,20)&&typeof v.sha256==='string'&&HEX.test(v.sha256)&&int(v.bytes,67,MAX)&&['image/png','image/webp'].includes(v.mime)&&int(v.width,1,PIXELS)&&int(v.height,1,PIXELS)&&v.width*v.height<=PIXELS;
+const valid=(v)=>v&&typeof v.id==='string'&&ID.test(v.id)&&int(v.revision,1,20)&&typeof v.sha256==='string'&&HEX.test(v.sha256)&&int(v.bytes,20,MAX)&&['image/png','image/webp'].includes(v.mime)&&int(v.width,1,PIXELS)&&int(v.height,1,PIXELS)&&v.width*v.height<=PIXELS;
 const key=(s,staging)=>'display-source'+(staging?'-staging':'')+'/'+s.id+'/'+s.revision+'/'+s.sha256+(s.mime==='image/png'?'.png':'.webp');
 const digest=b=>createHash('sha256').update(b).digest('hex');
 const auth=c=>({apikey:c.service,Authorization:'Bearer '+c.service});
