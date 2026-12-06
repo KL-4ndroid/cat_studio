@@ -5,8 +5,28 @@ const recipes=[
 ];
 export const inspirationCatalog=Object.freeze(recipes.map((r,i)=>Object.freeze({id:String(i+1).padStart(2,'0'),name:r[0],recipe:Object.freeze(r.slice(1)),photo:null})));
 // Only exact, same-origin filenames from the complete readiness manifest are allowed.
-export async function loadInspirationCatalog(){
- try{const response=await fetch('./inspiration-assets/manifest.json',{cache:'no-store',signal:AbortSignal.timeout(8000)});if(!response.ok)return inspirationCatalog;const data=await response.json();if(data.version!==1||!Array.isArray(data.photos)||data.photos.length!==19||!inspirationCatalog.every((c,i)=>{const p=data.photos[i];return p?.id===c.id&&p.file==='cat-'+c.id+'.png'&&p.width===256&&p.height===280&&/^[0-9a-f]{64}$/.test(p.sha256)&&Number.isInteger(p.bytes)&&p.bytes>0}))return inspirationCatalog;let catalog=inspirationCatalog.map(c=>({...c,photo:'./inspiration-assets/cat-'+c.id+'.png'}));try{const res=await fetch('/api/studio?action=display-photo-catalog',{cache:'no-store',signal:AbortSignal.timeout(2500)});if(res.ok){const body=await res.json(),items=body.items;if(Array.isArray(items)&&items.length<=19&&new Set(items.map(x=>x.id)).size===items.length&&items.every(x=>/^(0[1-9]|1[0-9])$/.test(x.id)&&Number.isInteger(x.revision)&&x.revision>=1&&x.revision<=20&&/^[0-9a-f]{64}$/.test(x.sha256))){catalog=catalog.map(c=>{const p=items.find(x=>x.id===c.id);return p?{...c,photo:'/api/studio?action=display-photo&id='+c.id+'&revision='+p.revision}:c})}}}catch(_){}return catalog;}catch(_){return inspirationCatalog}
+// Immutable original photos are used by calibration tools; never consult public display settings.
+export async function loadOriginalInspirationCatalog(fetcher=fetch){
+ try{
+  const response=await fetcher('./inspiration-assets/manifest.json',{cache:'no-store',signal:AbortSignal.timeout(8000)});
+  if(!response.ok)return inspirationCatalog;
+  const data=await response.json();
+  if(data.version!==1||!Array.isArray(data.photos)||data.photos.length!==19||!inspirationCatalog.every((c,i)=>{const p=data.photos[i];return p?.id===c.id&&p.file==='cat-'+c.id+'.png'&&p.width===256&&p.height===280&&/^[0-9a-f]{64}$/.test(p.sha256)&&Number.isInteger(p.bytes)&&p.bytes>0}))return inspirationCatalog;
+  return inspirationCatalog.map(c=>({...c,photo:'./inspiration-assets/cat-'+c.id+'.png'}));
+ }catch(_){return inspirationCatalog}
+}
+// Customer-facing display only: a missing or inconsistent public feed fails closed to 2D.
+export async function loadInspirationCatalog(fetcher=fetch){
+ try{
+  const original=await loadOriginalInspirationCatalog(fetcher);
+  if(original.some(c=>!c.photo))return inspirationCatalog;
+  const res=await fetcher('/api/studio?action=display-photo-catalog',{cache:'no-store',signal:AbortSignal.timeout(2500)});
+  if(!res.ok)return inspirationCatalog;
+  const body=await res.json(),items=body?.items,hidden=body?.hiddenIds;
+  const validId=id=>typeof id==='string'&&/^(0[1-9]|1[0-9])$/.test(id);
+  if(!Array.isArray(items)||items.length>19||!Array.isArray(hidden)||hidden.length>19||new Set(hidden).size!==hidden.length||!hidden.every(validId)||new Set(items.map(x=>x?.id)).size!==items.length||!items.every(x=>x&&validId(x.id)&&!hidden.includes(x.id)&&Number.isInteger(x.revision)&&x.revision>=1&&x.revision<=20&&/^[a-f0-9]{64}$/.test(x.sha256)))return inspirationCatalog;
+  return original.map(c=>{if(hidden.includes(c.id))return {...c,photo:null};const p=items.find(x=>x.id===c.id);return p?{...c,photo:'/api/studio?action=display-photo&id='+c.id+'&revision='+p.revision}:c});
+ }catch(_){return inspirationCatalog}
 }
 const cap=[[15,0],[71,0],[71,34],[65,42],[60,49],[52,57],[44,62],[33,65],[15,65]];
 const mirror=points=>points.map(([x,y])=>[143-x,y]);
