@@ -1,0 +1,37 @@
+name: CAT STUDIO display photo source
+on:
+  push:
+    branches: ['main','feature/studio-504-photo-composition']
+    paths:
+      - 'cat-physical-display-source.mjs'
+      - 'cat-studio-display-photo-v1.js'
+      - 'api/studio.js'
+      - 'tests/display-photo-source.test.mjs'
+      - 'supabase/studio_v150_display_photo_sources.sql'
+      - 'package*.json'
+      - '.github/workflows/display-photo-source.yml'
+  pull_request:
+    paths:
+      - 'cat-physical-display-source.mjs'
+      - 'cat-studio-display-photo-v1.js'
+      - 'api/studio.js'
+      - 'tests/display-photo-source.test.mjs'
+      - 'supabase/studio_v150_display_photo_sources.sql'
+      - 'package*.json'
+      - '.github/workflows/display-photo-source.yml'
+permissions:
+  contents: read
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: npm ci --no-audit --no-fund
+      - run: |
+          node --check cat-physical-display-source.mjs
+          node --check cat-studio-display-photo-v1.js
+          node --check api/studio.js
+          node --test tests/display-photo-source.test.mjs
