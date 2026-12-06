@@ -8,6 +8,9 @@ on:
       - 'api/studio.js'
       - 'tests/display-photo-source.test.mjs'
       - 'supabase/studio_v150_display_photo_sources.sql'
+      - 'supabase/studio_v151_display_source_webp.sql'
+      - 'tests/studio-display-photo-browser.mjs'
+      - 'studio.html'
       - 'package*.json'
       - '.github/workflows/display-photo-source.yml'
   pull_request:
@@ -17,6 +20,9 @@ on:
       - 'api/studio.js'
       - 'tests/display-photo-source.test.mjs'
       - 'supabase/studio_v150_display_photo_sources.sql'
+      - 'supabase/studio_v151_display_source_webp.sql'
+      - 'tests/studio-display-photo-browser.mjs'
+      - 'studio.html'
       - 'package*.json'
       - '.github/workflows/display-photo-source.yml'
 permissions:
@@ -35,3 +41,14 @@ jobs:
           node --check cat-studio-display-photo-v1.js
           node --check api/studio.js
           node --test tests/display-photo-source.test.mjs
+      - run: npm install --prefix "$RUNNER_TEMP/cat-qa" --no-audit --no-fund --ignore-scripts playwright@1.51.1
+      - run: |
+          set -euo pipefail
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/display-photo-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8765/studio.html >/dev/null; then break; fi
+            sleep 1
+          done
+          node tests/studio-display-photo-browser.mjs
