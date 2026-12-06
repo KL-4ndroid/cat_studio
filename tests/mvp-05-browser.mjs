@@ -90,10 +90,15 @@ async function journey(width,height,mobile){
     await send('touchCancel',[]);
     assert.deepEqual(await get(p),beforeInterrupt,'touchcancel must not save a stroke');
     await p.locator('#lab53Zoom').click();assert.notEqual(await svg.getAttribute('viewBox'),initial);
-    await p.locator('#lab53Pan').click();
+    await p.locator('#lab53Pan').click();assert.equal(await p.locator('#lab53Pan').getAttribute('aria-pressed'),'true');
+    await svg.scrollIntoViewIfNeeded();
+    const panRect=await svg.boundingBox();assert(panRect);
+    const px=panRect.x+panRect.width/2,py=panRect.y+panRect.height/2,dx=Math.min(panRect.width,panRect.height)*.18;
+    assert(await svg.evaluate((el,pt)=>el.contains(document.elementFromPoint(...pt)),[px,py]),'pan start must hit visible canvas');
     const zoomed=await svg.getAttribute('viewBox');
-    await send('touchStart',[finger(4,x,y)]);
-    await send('touchMove',[finger(4,x-gap/2,y+gap/3)]);
+    await send('touchStart',[finger(4,px,py)]);
+    for(let i=1;i<=4;i++)await send('touchMove',[finger(4,px-dx*i/4,py+dx*i/8)]);
+    await p.waitForFunction(v=>document.getElementById('drawSvg').getAttribute('viewBox')!==v,zoomed,{timeout:5000});
     await send('touchEnd',[]);
     assert.notEqual(await svg.getAttribute('viewBox'),zoomed,'single-finger pan must move zoomed canvas');
     assert.deepEqual(await get(p),beforeInterrupt);
