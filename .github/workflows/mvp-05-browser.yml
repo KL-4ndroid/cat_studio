@@ -1,7 +1,7 @@
 name: CAT LAB MVP-05 cross-engine
 on:
   push:
-    branches: [main]
+    branches: [main, feature/npr-final]
     paths:
       - 'index.html'
       - 'cat-ui-concept1.css'
@@ -48,7 +48,7 @@ jobs:
             sleep 1
           done
           node tests/mvp-05-browser.mjs
-          CAT_PIGMENT=natural node tests/mvp-05-browser.mjs
+          CAT_PIGMENT=default node tests/mvp-05-browser.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
