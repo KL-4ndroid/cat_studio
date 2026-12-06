@@ -65,6 +65,47 @@ async function journey(width,height,mobile){
   await p.evaluate(()=>window.dispatchEvent(new Event('blur')));await p.mouse.up();
   assert.deepEqual(await get(p),beforeInterrupt);assert.equal(await p.locator('#drawSvg').innerHTML(),beforeArt);assert.equal(await p.locator('#drawUndo').isEnabled(),false);
   console.log('PASS UX-FINAL interrupted stroke rollback and responsive tool selection '+engine+' '+width);
+  if(mobile&&engine==='chromium'){
+   // CDP dispatches native browser touch input, including a second active finger.
+   const cdp=await ctx.newCDPSession(p);
+   const svg=p.locator('#drawSvg'),initial=await svg.getAttribute('viewBox');
+   const rect=await svg.boundingBox();assert(rect&&rect.width>80&&rect.height>80);
+   const x=rect.x+rect.width/2,y=rect.y+rect.height/2,gap=Math.min(rect.width,rect.height)*.12;
+   const finger=(id,x,y)=>({id,x,y,radiusX:3,radiusY:3,force:1});
+   const send=(type,touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
+   try{
+    await send('touchStart',[finger(1,x-gap,y)]);
+    await send('touchMove',[finger(1,x-gap-3,y+3)]);
+    await send('touchStart',[finger(1,x-gap-3,y+3),finger(2,x+gap,y)]);
+    await send('touchMove',[finger(1,x-gap*1.7,y+3),finger(2,x+gap*1.7,y)]);
+    await p.waitForFunction(v=>document.getElementById('drawSvg').getAttribute('viewBox')!==v,initial);
+    assert.deepEqual(await get(p),beforeInterrupt,'pinch must not save first-finger stroke');
+    await send('touchEnd',[finger(2,x+gap*1.7,y)]);
+    await send('touchMove',[finger(2,x+gap*1.9,y+8)]);
+    await send('touchEnd',[]);
+    assert.deepEqual(await get(p),beforeInterrupt,'remaining finger must not become a stroke');
+    await p.locator('#lab53Reset').click();assert.equal(await svg.getAttribute('viewBox'),initial);
+    await send('touchStart',[finger(3,x-gap,y)]);
+    await send('touchMove',[finger(3,x-gap/2,y+5)]);
+    await send('touchCancel',[]);
+    assert.deepEqual(await get(p),beforeInterrupt,'touchcancel must not save a stroke');
+    await p.locator('#lab53Zoom').click();assert.notEqual(await svg.getAttribute('viewBox'),initial);
+    await p.locator('#lab53Pan').click();
+    const zoomed=await svg.getAttribute('viewBox');
+    await send('touchStart',[finger(4,x,y)]);
+    await send('touchMove',[finger(4,x-gap/2,y+gap/3)]);
+    await send('touchEnd',[]);
+    assert.notEqual(await svg.getAttribute('viewBox'),zoomed,'single-finger pan must move zoomed canvas');
+    assert.deepEqual(await get(p),beforeInterrupt);
+    await p.locator('#lab53Pan').click();await p.locator('#lab53Reset').click();
+    assert.equal(await svg.getAttribute('viewBox'),initial);
+    // A normal tap after all gesture cancellations must commit exactly one operation.
+    await tap(53,77);assert.equal((await get(p)).left.drawing.length,1);
+    await p.locator('#drawUndo').click();assert.deepEqual((await get(p)).left.drawing,beforeInterrupt.left.drawing);
+    console.log('PASS UX-FINAL native mobile pinch, remaining finger, touchcancel, pan, reset and recovery '+width);
+   }finally{await cdp.detach();}
+  }
+
   await pick(2);await button('brush').click();await p.locator('#drawSize').evaluate(el=>{el.value='2';el.dispatchEvent(new Event('input',{bubbles:true}))});
   await draw([[47,66],[60,66],[60,88]]);await draw([[60,88],[47,88],[47,66]]);assert.equal((await get(p)).left.drawing.length,2);
   const color=await pick(3);await button('bucket').click();await tap(53,77);let d=await get(p);assert.equal(d.left.drawing.length,3);assert.equal(d.left.drawing[2].color,color);assert.deepEqual(d.left,d.right);
