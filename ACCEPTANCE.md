@@ -1,0 +1,11 @@
+# 永久驗收與回歸標準
+Rev.1 | 2026-12-07
+## 每批閘門
+1. 核對 main/head/base/diff、完整 workflow logs、測試數、run/job IDs；不得將未觸發或 skipped 記為通過。文件批檢查 Markdown 路徑/連結和 diff 僅文件；既有紅燈仍阻擋合併。
+2. 既有 NPR frozen renderer 與批准紋理像素、自然/純色、48 strokes/12 colors stress、筆畫/擦除/undo/redo、PNG/JSON、收藏與保護、舊資料/legacy；禁止修改視覺斷言來通過。
+3. 顧客跨尺寸與跨引擎（現有九尺寸 release gate、Chromium/WebKit 390/1280、弱網、無非授權 POST/3D、珍珠、雙指）；真機 iOS Safari/Android Chrome、實際下載、人工畫面核對需獨立記錄。
+4. Studio owner/staff/停用/非會員、19 card 全流程、原照 hash、private storage、重送/CAS/歷史回退/色票及發布、ΔE00/多照片/製作顏料，完整既有 SQL、API、browser 與 disposable Supabase。正式 DB 只讀核對；不以測試寫正式資料。
+5. Commerce 額外驗證識別碼猜測/越權、不可變快照、重複/併發/重放、錯配 SKU/數量/金額、未付/退款/取消、Webhook 偽造與亂序、失敗重試、對帳 fallback、查詢隔離、舊版無回歸。真實 QDM 測試必須另有授權。
+## 本次證據
+7 套 push workflows（詳 HANDOVER）6/7 PASS，後台完整 owner flow 失敗，相關後續測試未跑。已要求 rerun。此前顧客 release/visual/perf 等舊證據不是此次 SHA 的完整回歸。現行各 workflow 具有 paths 條件；下一批應確認 workflow_dispatch 或等效隔離 harness 在同一候選 SHA 執行完整套件，不使用正式寫入。
+部署：核對 production index hash 或 deployment SHA 才宣稱上線；Vercel preview 不阻塞開發，正式部署/真機未驗不可宣稱已驗收。回退採窄範圍反向 commit/關旗標，不重置資料。

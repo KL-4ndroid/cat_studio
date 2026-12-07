@@ -1,0 +1,9 @@
+# 永久交接基準 — HANDOVER-01 Rev.1
+2026-12-07（台灣）｜候選文件；尚未宣告全綠。
+- Repo KL-4ndroid/cat_studio；main 實查 1631baed0a32f1b5cf489ec17797f01e63dd59f5；tree 3a8bdc257d42fb2977f6c922781fbe77e8e4551c。PR #19 COLOR-FINAL 已 merged，head d1b9b65830e240a716cd335e262a4f4fe100698b，2026-12-07 10:37 台灣時間合併。正式 URL https://catstudio-ivory.vercel.app/（交接提供；本輪未核對部署 SHA/正式實機）。
+- 合併後 push 7 套完整 job logs 已讀：catalog 47736860205 / 146358813568 SUCCESS；cloud API 47736860155 / 146358813832 SUCCESS；COLOR 47736860192 / 146358813623 SUCCESS（6 組 owner 色差/19款/製作快照 390/1280）；display photo 47736860206 / 146358813647 SUCCESS（320/390/1280）；calibration 47736860138 / 146358813889 SUCCESS；disposable Supabase 47736860148 / 146358814036 SUCCESS；STUDIO physical candidate 47736860107 / 146358813553 FAILURE。
+- 失敗：tests/studio-physical-quick-browser.mjs:26:385，owner 登入後等待 #physicalList button 數為 19，30 秒逾時；在此之前三尺寸 quick swatch、照片、校正、owner/staff 入口 PASS。後續 boundaries/session/correspondence 未執行，不能聲稱通過。初步根因待查，不能歸因 Vercel。已成功要求重新執行失敗 job，結果待下一次遠端核對。
+- Supabase：Cat-studio 正式 bbcnzswbsjbssdtjjitt（20 migration 紀錄，最後 20261206053009 studio_v152_display_source_publish_guard）；cat-studio-preview avciiiwqvgzmxeeohvkm（17 紀錄，最後 20261206012305 同名）。均 ACTIVE_HEALTHY；兩者 20 張 public.studio_* 表 RLS=true；studio-physical-private public=false。preview 未在 migration ledger 列出 v50/v501/photos/service grants（基礎表存在），不表示缺少 SQL 或已完整同構；須比較 grants/schema，不補跑舊 migration。未讀個別顧客資料、未改 DB。
+- Repo 結構：index.html、studio.html、api/studio.js、cat-* JS/MJS、supabase/ SQL、tests/、.github/workflows/、assets/、inspiration-assets/。本輪 root 8 份永久文件候選，沿用原詳細文件；runtime/flags/SQL 不改。
+- 下一批 HANDOVER-02 / CI-RECOVERY：核對重跑結果、精確檢查 fixture/API 清單與 UI DOM，必要時最小修復且保留斷言，再完整回歸；修正與驗收通過後才合併；隨後 COM-01。真機 iOS/Android、正式部署 SHA、QDM 商店方案及測試權限尚待確認。
+- 交接文件的 commit 由 git log 取得；不要在同一 commit 自填自身 hash。新對話必須重新核對遠端。
