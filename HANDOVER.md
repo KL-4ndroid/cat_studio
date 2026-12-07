@@ -22,3 +22,30 @@
 ## HANDOVER-FINAL-02 驗收封存（2026-12-07）
 候選 a7582bcf9f901ba63654fcd2165daa2cd870d257，完整隔離 CI #47750974304 attempt 1：24/24 success，0 fail/skip；24份完整 job logs 已取回核對。UIUX-01 146403475395 9/9；UIUX-02 146403475299 9/9；disposable Supabase 146403475408 首次啟動即成功，完整 Auth/REST/Storage、原始檔、19作品、歷史、CAS、palette 與 PHOTO-06/CAL-PHOTO PASS；STUDIO 146403475401 延遲登入導航及 19 cards PASS；MVP Chromium 146403475292 / WebKit 146403475162 自然/純色、48 strokes、下載、行動觸控模擬 PASS；release gate 146403475378 PASS；performance 146403475465 12 samples PASS；COLOR 146403475329 17 unit + 6 browser PASS；visual V2.2 146403474898 50+25 technical rows、75 presentation PASS；SQL 146403475435、API 146403475720 35 unit PASS。初次 local startup 精確原因未知；新重試分支本輪未觸發，不宣稱已驗其故障路徑。三套 hosted smoke、正式部署 SHA、實機與人工材質審查尚未驗；歷史 3D technical pass 不表示公開 3D 上線。
 PR #20 準備合併：封存 commit 僅變更四份 Markdown，不改已驗收 runtime/tests/workflows/SQL/assets；合併後以 GitHub PR merged SHA、main tree 與 CI 核對為準。COM-01 是下一批；正式交易與 DB 寫入仍 HOLD。不得以本文件預先宣稱 merge 或 deploy 完成。
+
+## PRE-COMMERCE 清理查核（2026-12-07）
+PR #20 已於 2026-12-07 13:46 台灣時間合併；main 6c1885df8670ad0338effdff044d13985de1f659，tree e5d8f7f53611434d0e436a1d6f0beefced1ea34a 與封存 head 52df10c 完全一致。合併後 23/23 workflows、24/24 jobs SUCCESS；全部 24 份完整 job logs 已取回核對。Chromium job 的 WebKit-only 安裝步驟為預期 skip，非測試跳過。主 CI 仍保留 hosted smoke/實機未驗的限制。
+目前開放 PR 0；19 個非 main 分支均已逐一 compare：ahead_by=0 且 merge base 等於分支 head，所有 commit 已存在 main；PR #5/#6/#10/#11/#12 雖為 closed-unmerged，對應分支 tip 也已是 main 祖先。下面為刪除候選，並非已刪除；目前 GitHub connector 不提供 DELETE refs，不能假稱清理完成。執行實際刪除前重新確認 tip、main ancestry、開放 PR 及保護規則，不 force/reset，不刪歷史或資料。COM-01 暫停至分支實際清理完畢或使用者明確同意保留。
+| 分支 | 查核時 tip | main 之外 commit 數 |
+|---|---|---:|
+| `feature/cat-lab-v45` | `fbc739a4b5868c20b773bb50f4eee753c7b9b583` | 0 |
+| `feature/catlab-share-production-check` | `e926e1058e2403d3013ca8534c3885a53f4f5447` | 0 |
+| `feature/cloud-v50` | `ae204660b968b7b04c442c94df79af30da01558b` | 0 |
+| `feature/color-final` | `d1b9b65830e240a716cd335e262a4f4fe100698b` | 0 |
+| `feature/handover-01` | `52df10c639e998cc19c2665fd9a87b27d5d6dec1` | 0 |
+| `feature/mobile-canvas-v46` | `b69915f5732fa7af135d80f3413c98bb4b5ab05b` | 0 |
+| `feature/mobile-canvas-v53` | `43bc667a3152d6050443ca1aab9f78a0fcc5a19f` | 0 |
+| `feature/mobile-ux-v462` | `f7a6941563607c48136debcf45819ea7e0204341` | 0 |
+| `feature/npr-final` | `3641da2df06c141f58e79e53dfbbae584ede1ef4` | 0 |
+| `feature/pair-preview-v55` | `3ae85976ccba7c28f7e8381c0acb8fbf72e4d19e` | 0 |
+| `feature/photo-presets-v54` | `68f56b2a9b0f0831be0b2d1130c1b443218b7e77` | 0 |
+| `feature/release-final-entry` | `dc291e2f149aaa85cc450d02ca3b8f9cc3424ad2` | 0 |
+| `feature/render-v2` | `2f174cb488f66e4699e13c3f40bf28fdc5deed08` | 0 |
+| `feature/studio-504-photo-composition` | `899d80539df12935b9825f280889efea59e17466` | 0 |
+| `feature/studio-manager-v44` | `e527d1fe07612847afe0355c7148c7d52e0d1b7a` | 0 |
+| `feature/studio-v47` | `feb390531d0fc7aed6f5893fee26603e420d305b` | 0 |
+| `feature/ux-final` | `1c42ae9b246914abcb0008726c93aec1f4e91057` | 0 |
+| `feature/3d-product-preview` | `b0fc9b6b916d79b42ec4802ec081336c1956bf9e` | 0 |
+| `fix/3d-16k-gold-hardware` | `79c471627e8dd5804b46eded1990fb9fc5704380` | 0 |
+
+保留 main、全部 Git 歷史、PR、測試紀錄、素材、正式/測試資料庫及設定。不刪部署或 artifact。
