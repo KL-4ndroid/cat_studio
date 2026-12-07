@@ -7,9 +7,9 @@
 | NPR-FINAL | 已合併，使用者已批准視覺與效能；鎖定 | [NPR](docs/NPR_01_NATURAL_PIGMENT.md) |
 | RELEASE-FINAL / UX-FINAL | MVP 顧客端手動訂製已整合；真機驗收證據待補 | [MVP](docs/CUSTOMER_MVP_RELEASE.md)、[UIUX](docs/ROADMAP_UIUX_2_COMPLETION.md) |
 | PHOTO-06 | v152 已安裝；獨立 DB 測試與展示照 CI 通過 | [雲端規格](docs/UIUX_14E_PHYSICAL_CLOUD.md) |
-| COLOR-FINAL | PR #19 已合併；COLOR CI 通過；main 另有 1 套失敗 | [HANDOVER](HANDOVER.md) |
-| HANDOVER-01 | 文件候選與實際證據；完整驗收未結案 | [驗收](ACCEPTANCE.md) |
-| HANDOVER-02 / CI-RECOVERY | 優先處理後台完整 owner 旅程逾時、補齊全套回歸；不得略過 | [HANDOVER](HANDOVER.md) |
+| COLOR-FINAL | PR #19 已合併；COLOR CI 通過；main 首次 6/7、同 SHA 重跑後 7/7 | [HANDOVER](HANDOVER.md) |
+| HANDOVER-01 | 八份文件已提交，內容及連結核對通過；全站未觸發套件仍待 | [驗收](ACCEPTANCE.md) |
+| HANDOVER-02 / CI-RECOVERY | owner 旅程重跑成功；釐清間歇逾時、補齊未觸發全站回歸及 schema parity | [HANDOVER](HANDOVER.md) |
 | V5.7 COMMERCE | 規劃中，未啟用 | [COMMERCE_PLAN](COMMERCE_PLAN.md) |
 | STUDIO PRODUCTION / V5.6 深化與 V5.8 | 後續；依既有規則與工作單延伸，不自動改既有歷史 | [原路線](ROADMAP_V52_V58.md) |
-順序：完成交接與失敗回歸診斷 → COM-01 資料契約與隔離測試 → COM-02 快照與冪等 → COM-03 QDM 對帳能力 → COM-04 製作單與查詢 → COM-05 完整隔離驗收 → COM-06 人工批准正式上線 → STUDIO PRODUCTION。未確認的 QDM 能力採人工對帳 fallback；保留 MVP 下載。
+順序：完成交接與全站回歸補驗 → COM-01 資料契約與隔離測試 → COM-02 快照與冪等 → COM-03 QDM 對帳能力 → COM-04 製作單與查詢 → COM-05 完整隔離驗收 → COM-06 人工批准正式上線 → STUDIO PRODUCTION。未確認的 QDM 能力採人工對帳 fallback；保留 MVP 下載。
