@@ -30,3 +30,16 @@ export function paletteChangeReport(baseline,palette,draft){
  const distances=rows.flatMap(r=>r.deltaE===null?[]:[r.deltaE]);
  return {rows,changedColors:distances.length,mean:distances.length?distances.reduce((a,b)=>a+b,0)/distances.length:null,max:distances.length?Math.max(...distances):null};
 }
+
+// One center-patch sample per distinct photo. A representative is an actual
+// sampled color (medoid), not an invented average or a camera calibration.
+export function comparePhotoSamples(samples){
+ if(!Array.isArray(samples)||samples.length>3||samples.some(s=>!s||!Number.isInteger(s.index)||s.index<0||s.index>2||!/^#[0-9a-f]{6}$/i.test(s.hex))||new Set(samples.map(s=>s.index)).size!==samples.length)throw Error('invalid photo samples');
+ const rows=samples.map(s=>({index:s.index,hex:s.hex.toUpperCase()})).sort((a,b)=>a.index-b.index);
+ const spread=photoSpread(rows.map(s=>s.hex));
+ const representative=rows.length===3?rows.reduce((best,s)=>{
+  const score=rows.reduce((sum,t)=>sum+delta(s.hex,t.hex),0);
+  return best===null||score<best.score-1e-10?{...s,score}:best;
+ },null):null;
+ return {rows,spread,representative:representative?{index:representative.index,hex:representative.hex}:null};
+}
