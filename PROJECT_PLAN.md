@@ -1,4 +1,4 @@
-# CAT STUDIO / CAT LAB — 永久開發總計畫 Rev.12
+# CAT STUDIO / CAT LAB — 永久開發總計畫 Rev.13
 2026-12-07；規劃輸入 main f4603092e153022f1befbe25d2c5f303ed983d3d。本檔統一現行任務順序，既有詳細路線不重寫。
 | 階段 | 狀態 | 詳細依據 |
 |---|---|---|
@@ -10,7 +10,7 @@
 | COLOR-FINAL | PR #19 已合併；COLOR CI 通過；main 首次 6/7、同 SHA 重跑後 7/7 | [HANDOVER](HANDOVER.md) |
 | HANDOVER-01 | 八份永久文件已提交、內容及連結核對通過；完整隔離 CI 已通過 | [驗收](ACCEPTANCE.md) |
 | HANDOVER-02 / CI-RECOVERY | schema parity 154/154；登入導覽競態、歷史路由、隔離 DB 修復完整驗收 24/24 PASS；PR #20 已合併，main 合併後 23/23 workflows PASS | [HANDOVER](HANDOVER.md) |
-| CAT GALLERY | GAL-00 已立項／規劃，GAL-01 純契約 15/15 PASS；GAL-02a PASS；GAL-02b-2 WebP PASS；GAL-02b-3 staging 候選待驗收；獨立免購買作品藝廊 | [GALLERY_PLAN](GALLERY_PLAN.md) |
+| CAT GALLERY | GAL-00 已立項／規劃，GAL-01 純契約 15/15 PASS；GAL-02a PASS；GAL-02b-2 WebP PASS；GAL-02b-3 PASS；GAL-02b-4a renderer 候選待驗收；獨立免購買作品藝廊 | [GALLERY_PLAN](GALLERY_PLAN.md) |
 | V5.7 COMMERCE | HOLD，未啟用 | [COMMERCE_PLAN](COMMERCE_PLAN.md) |
 | STUDIO PRODUCTION / V5.6 深化與 V5.8 | 後續；依既有規則與工作單延伸，不自動改既有歷史 | [原路線](ROADMAP_V52_V58.md) |
 現行順序（使用者 2026-12-07 批准）：GAL-00 → GAL-01～08；其他未完成項目（V5.7、V5.6、STUDIO PRODUCTION、C07 深化、V5.8、V2.9 營運分析等）全部 HOLD，舊交易順序保留於 COMMERCE_PLAN.md，不自動恢復。GAL 自身安全與發布驗收仍須完成；MVP 下載保留。
@@ -39,3 +39,5 @@ GAL-02a 71b9326 CI 47782525231/job146504688906 SUCCESS，5/5 groups（完整 log
 
 ## GAL-02b-3｜大型 JSON 安全傳輸候選
 上一批 189be87 CI 47815385212/job146616137026 完整 log SUCCESS、7/7 groups；19/19 contract CI 47815385191 已確認。新增 private gallery_stages/gallery_stage_chunks 與 service-only invoker RPC，512000 bytes/chunk、950001–64065536 bytes raw submission、SHA256 per chunk/full, 24h TTL、每來源3次/day、128131072 bytes pending reservation cap；大檔旗標 GALLERY_LARGE_UPLOAD_ENABLED default OFF。只清除臨時未完成/已提交 chunk bytes，不刪正式作品；完整 V4 驗證、原 request/credential/CAS 交易式提交、重送同 receipt。新增真實 loopback >950KB V4 測試、負向與 unit bounds；64MB 極限/hosted request/DB memory/timeout 尚未驗證，不能宣稱正式支援；實際可信預渲染 proof 尚未實作，publish route 保持關閉。純設計 WebP、官方19圖鑑與所有 HOLD 不變。新 CI 待核對。
+## GAL-02b-4a｜原始渲染器可信重現候選
+81d6a82 上輪 CI 47816872996/job146621169362 SUCCESS，完整 log 8/8 groups；47816872956/job146621169725 20/20。已盤點 index.html NPR Canvas、paintCatDisplay/designArtwork/shareDesignArtwork，calibration renderer 不等同顧客 NPR。新增 cat-gallery-render-bridge.js + cat-gallery-render-runner.mjs 與 gallery-render.yml；只由 pinned local checkout 注入 closure，沒有改 index.html、公開路由或顧客 UI；隔離瀏覽器使用實際原始渲染器，JSON 先完整驗證，temporarily bind palette/geometry/state/display and restore finally，不接受任意 SVG 或 URL。19 個官方原始 2D recipe（不是現行雲端校正版或實拍）× Chromium/WebKit，單張 1024×512 WebP、像素差/透明度/非空/鼻子、同 engine 可重現、雙耳、NPR/flat/pearls、原稿/localStorage 不變。CI 待驗證；本批不是正式可信服務部署、未新增 proof writer、publish API 仍禁用。後續 GAL-02b-4b 要將已驗的固定 renderer 版本與 server-side owner verification、private WebP 寫入及 CAS proof transaction 綁定；實際 64MB/hosted limits、19款目視、真機留待驗收。其他 HOLD、正式資料不動。
