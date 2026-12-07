@@ -42,4 +42,11 @@ try{
  allowIntake=false;await p.reload();await p.locator('#gmCode').fill(code);await p.locator('#gmQuery').click();await p.locator('#gmWork').waitFor({state:'visible'});assert.equal(await p.locator('#gmEditOpen').isVisible(),false);assert.match(await p.locator('#gmState').textContent(),/已撤回/);assert.deepEqual(errors,[]);
  console.log('PASS '+engine+' private code management after reload, exact revision retry, withdraw confirmation, intake off, no credential persistence');await ctx.close();
 
+
+ const rc=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true}),rp=await rc.newPage(),recovered=[];
+ const {makePending,recoveryFile}=await import('../cat-gallery-client.mjs');
+ const saved=makePending({design:{format:'MILUBANBAN-CAT-DESIGN-V4',test:'貓'},render:{renderer:'catlab-2d-v1',pigment:'natural',pearls:true},title:'恢復測試',story:'原本的故事',consent:true}),file=await recoveryFile(saved);
+ await rp.route('**/api/gallery?**',async route=>{const req=route.request(),action=new URL(req.url()).searchParams.get('action');if(action==='capabilities')return route.fulfill({json:{management:true,submissions:true,largeUpload:true}});assert.equal(action,'submit');assert.equal(req.headers()['x-gallery-management'],saved.token);assert(!req.url().includes(saved.token));recovered.push(req.postDataJSON());return route.fulfill({json:{publicId:saved.publicId,revision:1,seq:1}});});
+ await rp.goto('http://127.0.0.1:8765/gallery-resume.html');await rp.locator('#grFile').setInputFiles({name:'test.catgallery',mimeType:'application/octet-stream',buffer:Buffer.from(await file.arrayBuffer())});await rp.locator('#grCode').fill(saved.publicId+'.'+saved.token);await rp.locator('#grRead').click();await rp.locator('#grReview').waitFor({state:'visible'});assert.equal(recovered.length,0);assert.equal(await rp.locator('#grSend').isDisabled(),true);await rp.locator('#grConsent').check();await rp.locator('#grSend').click();await rp.locator('#grStatus').filter({hasText:'已確認收到'}).waitFor({state:'visible'});assert.deepEqual(recovered[0].submission,JSON.parse(saved.submissionJson));assert.equal(await rp.evaluate(()=>localStorage.length+sessionStorage.length),0);console.log('PASS '+engine+' separate recovery file and code, no upload before consent, original request restored');await rc.close();
+
 }finally{await browser.close();}

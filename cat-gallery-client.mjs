@@ -70,3 +70,23 @@ export function makeStoryRevision({publicId,expected,title,author='',story='',co
  if(consent!==true||typeof remix!=='boolean')fail('consent_required');
  return Object.freeze({publicId,expected,requestId:crypto.randomUUID(),title:clean(title,40,true),author:clean(author,24),story:clean(story,500),consent:Object.freeze({version:'gallery-consent-v1',public:true,remix})});
 }
+
+// User-controlled recovery backup: no management token, no browser persistence.
+export const RECOVERY_MAGIC='CAT-GALLERY-RECOVERY-V1';
+export async function recoveryFile(pending){
+ if(!UUID.test(pending?.publicId||'')||typeof pending.submissionJson!=='string')fail('invalid_pending');
+ const bytes=utf8(pending.submissionJson);if(bytes.length>MAX)fail('design_too_large');
+ return new Blob([RECOVERY_MAGIC+'\n'+pending.publicId+'\n'+await digest(bytes)+'\n',bytes],{type:'application/octet-stream'});
+}
+export async function restoreRecovery(file,code){
+ const cred=parseManagementCode(code);
+ if(!file||typeof file.arrayBuffer!=='function'||file.size>MAX+256||file.size<128)fail('invalid_recovery');
+ const bytes=new Uint8Array(await file.arrayBuffer()),offsets=[];
+ for(let i=0;i<Math.min(256,bytes.length)&&offsets.length<3;i++)if(bytes[i]===10)offsets.push(i);
+ if(offsets.length!==3)fail('invalid_recovery');
+ const decode=b=>new TextDecoder('utf-8',{fatal:true}).decode(b);
+ let submissionJson,submission;
+ try{const head=decode(bytes.subarray(0,offsets[0])),id=decode(bytes.subarray(offsets[0]+1,offsets[1])),hash=decode(bytes.subarray(offsets[1]+1,offsets[2])),raw=bytes.subarray(offsets[2]+1);if(head!==RECOVERY_MAGIC||id!==cred.publicId||!HASH.test(hash)||raw.length>MAX||await digest(raw)!==hash)fail('invalid_recovery');submissionJson=decode(raw);submission=JSON.parse(submissionJson);}catch{fail('invalid_recovery');}
+ if(!UUID.test(submission?.requestId||'')||submission?.design?.format!=='MILUBANBAN-CAT-DESIGN-V4'||submission?.consent?.version!=='gallery-consent-v1'||submission.consent.public!==true||typeof submission.consent.remix!=='boolean'||typeof submission.title!=='string'||[...submission.title].length>40||typeof submission.author!=='string'||[...submission.author].length>24||typeof submission.story!=='string'||[...submission.story].length>500)fail('invalid_recovery');
+ return Object.freeze({...cred,submissionJson});
+}

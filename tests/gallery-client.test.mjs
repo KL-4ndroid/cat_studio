@@ -17,3 +17,12 @@ test('management code parses canonical token and story revision contains no raw 
  assert.equal(rev.consent.remix,false);assert(!Object.hasOwn(rev,'design'));assert(!Object.hasOwn(rev,'token'));assert(Object.isFrozen(rev));assert(Object.isFrozen(rev.consent));
  assert.throws(()=>makeStoryRevision({publicId:p.publicId,expected:1,title:'新故事',consent:false}),/consent_required/);
 });
+
+test('recovery preserves exact bytes and request, separate management code, rejects damage or wrong work',async()=>{
+ const {recoveryFile,restoreRecovery}=await import('../cat-gallery-client.mjs');
+ const p=makePending({...draft,design:{format:'MILUBANBAN-CAT-DESIGN-V4',example:'貓咪🐱'}});
+ const file=await recoveryFile(p),code=p.publicId+'.'+p.token;
+ assert(!(await file.text()).includes(p.token));assert.deepEqual(await restoreRecovery(file,code),p);
+ const q=makePending(draft);await assert.rejects(restoreRecovery(file,q.publicId+'.'+q.token),/invalid_recovery/);
+ const bad=new Blob([(await file.text()).replace('貓咪','狗狗')]);await assert.rejects(restoreRecovery(bad,code),/invalid_recovery/);
+});
