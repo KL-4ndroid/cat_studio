@@ -18,3 +18,7 @@
 - UIUX-01 146388989596：9/9 在 3D 隱藏按鈕逾時，舊 fixture mode=true 使用無參數根入口；現行根入口有意採 MVP 2D。修正 fixture 明確使用 ?ui=legacy&preview=visual-v24，新增非 MVP 斷言，原 9 尺寸、3D/耳針/耳夾、資料與下載流程斷言不變，公開入口仍由 release/MVP tests 保護。
 - disposable stack 146388989974：本機 supabase start 失敗，未進入 schema / E2E；原 log 清除，無法確認精確原因。保留 pin CLI v2.79.0/checksum、localhost 安全閘門、全部 schema/tests；新增最多兩次 local start、失敗分類（不印 CLI raw log 或密鑰）、容器狀態診斷、清理後重試，第二次失敗仍 fail closed。未修改正式/preview DB。
 - 更新 aggregate 在交接分支 tests/** 變更時觸發，保留23套。修正 commit CI 尚待，PR #20 不合併。無顧客 runtime / 顏料 / SQL / QDM / 正式部署設定修改。
+
+## HANDOVER-FINAL-02 驗收封存（2026-12-07）
+候選 a7582bcf9f901ba63654fcd2165daa2cd870d257，完整隔離 CI #47750974304 attempt 1：24/24 success，0 fail/skip；24份完整 job logs 已取回核對。UIUX-01 146403475395 9/9；UIUX-02 146403475299 9/9；disposable Supabase 146403475408 首次啟動即成功，完整 Auth/REST/Storage、原始檔、19作品、歷史、CAS、palette 與 PHOTO-06/CAL-PHOTO PASS；STUDIO 146403475401 延遲登入導航及 19 cards PASS；MVP Chromium 146403475292 / WebKit 146403475162 自然/純色、48 strokes、下載、行動觸控模擬 PASS；release gate 146403475378 PASS；performance 146403475465 12 samples PASS；COLOR 146403475329 17 unit + 6 browser PASS；visual V2.2 146403474898 50+25 technical rows、75 presentation PASS；SQL 146403475435、API 146403475720 35 unit PASS。初次 local startup 精確原因未知；新重試分支本輪未觸發，不宣稱已驗其故障路徑。三套 hosted smoke、正式部署 SHA、實機與人工材質審查尚未驗；歷史 3D technical pass 不表示公開 3D 上線。
+PR #20 準備合併：封存 commit 僅變更四份 Markdown，不改已驗收 runtime/tests/workflows/SQL/assets；合併後以 GitHub PR merged SHA、main tree 與 CI 核對為準。COM-01 是下一批；正式交易與 DB 寫入仍 HOLD。不得以本文件預先宣稱 merge 或 deploy 完成。

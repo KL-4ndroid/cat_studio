@@ -15,3 +15,7 @@ Rev.1 | 2026-12-07
 
 ## HANDOVER-FINAL 首輪結果
 47746371227 / 96eae7ed：22/24 success，失敗為 UIUX-01 歷史路由 0/9 與 disposable Supabase startup。工程路由顯式化不改 public 2D；local start 重試只限啟動前，不重試/跳過任何 SQL、Auth、REST、Storage 或測試斷言。最終仍需新 SHA 24/24，保留原 first-attempt failure。參見 HANDOVER.md。
+
+## 最終隔離驗收封存
+候選 a7582bcf9f901ba63654fcd2165daa2cd870d257，完整隔離 CI #47750974304 attempt 1：24/24 success，0 fail/skip；24份完整 job logs 已取回核對。UIUX-01 146403475395 9/9；UIUX-02 146403475299 9/9；disposable Supabase 146403475408 首次啟動即成功，完整 Auth/REST/Storage、原始檔、19作品、歷史、CAS、palette 與 PHOTO-06/CAL-PHOTO PASS；STUDIO 146403475401 延遲登入導航及 19 cards PASS；MVP Chromium 146403475292 / WebKit 146403475162 自然/純色、48 strokes、下載、行動觸控模擬 PASS；release gate 146403475378 PASS；performance 146403475465 12 samples PASS；COLOR 146403475329 17 unit + 6 browser PASS；visual V2.2 146403474898 50+25 technical rows、75 presentation PASS；SQL 146403475435、API 146403475720 35 unit PASS。初次 local startup 精確原因未知；新重試分支本輪未觸發，不宣稱已驗其故障路徑。三套 hosted smoke、正式部署 SHA、實機與人工材質審查尚未驗；歷史 3D technical pass 不表示公開 3D 上線。
+封存純文件後以已驗收 SHA 的非 Markdown tree 一致性、PR merge 結果、main 遠端 tree 查核；不得把未執行的 hosted/實機或尚未觸發的故障分支當作通過。
