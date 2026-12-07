@@ -7,3 +7,6 @@
 - studio_orders 有 request id/hash、palette_version FK、design JSONB；studio_palette_versions / config / member / intake_rate；物理作品 revisions/reviews/publications、display photos/events/source reservations/verified，preset/rules/work sessions/intervals。v50 revoke anon/authenticated 直接寫入，owner/member select；v144 owner/CAS/版本發布，v152 owner/CAS/原照核驗 guard。隔離 CI 證明獨立 Auth/REST/Storage、歷史快照、原始 bytes、rollback，並非逐筆正式資料檢查。不能宣稱可防 service-role 憑證失陷；不得刪除現有歷史。
 - 將來 commerce：只在 server 端驗證設計/配件/顏料、建立不可變快照與製作單，QDM 結帳和付款；讀回/人工驗證訂單才建立對應，顧客查詢只回最小進度。詳 COMMERCE_PLAN.md。現行正式交易未啟用。
 既有技術細節：[雲端](CLOUD_V50.md)、[製作規則](PRODUCTION_RULES_V512.md)、[製作工作](PRODUCTION_WORK_V520.md)、[校正與照片](docs/UIUX_14E_PHYSICAL_CLOUD.md)。
+
+## HANDOVER-02 結構比對
+正式/preview 154/154 一致：20 public.studio_* 表各 6 類 fingerprint（欄位、約束、索引、RLS、有效 table/column privileges；anon/authenticated/service_role）、32 studio_* RPC function definition/owner/有效 EXECUTE、1 studio Storage policy 與 1 bucket 設定。限定此範圍，不代表所有 schema、資料內容、DB 組態或部署旗標一致。無寫入。

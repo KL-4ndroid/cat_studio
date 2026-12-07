@@ -25,6 +25,7 @@ on:
       - 'studio.html'
       - 'package*.json'
       - '.github/workflows/display-photo-source.yml'
+  workflow_call:
 permissions:
   contents: read
 jobs:

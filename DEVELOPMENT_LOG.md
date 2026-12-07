@@ -6,3 +6,6 @@
 
 ### LOG-0001 補充驗收
 同 SHA workflow 47736860107 attempt 2 / job 146368169881 SUCCESS，完整 owner 19-card、boundary/session/correspondence PASS。合併後觸發的 7/7 全綠；未改 runtime 或斷言。首次逾時根因未確認。文件 commit 33c907615b55423aea0ec3688c6af567dca1e321 / Draft PR #20，遠端比較 8 Markdown 新增、0 刪除，八份內容及相對連結核對無缺失；docs-only paths 未觸發 CI。其他未觸發全站回歸、實機及 schema parity 不宣稱通過。下一批 HANDOVER-02/COM-01 前置。
+
+## LOG-0002 | 2026-12-07 | HANDOVER-02 候選
+正式/preview 154 項 metadata fingerprint 全同；未讀寫業務資料。發現 global busy guard 會吞掉初始登入導覽點擊，候選同步鎖住 nav、finally 解鎖，新增 deferred orders fixture 確認；原斷言/逾時未改。23 套隔離 workflow 加 workflow_call；新 aggregate 同 SHA 啟動全站回歸，原 jobs 未改。三套 hosted smoke 獨立，不在本輪假稱已驗。CI 結果須下輪讀完整 logs，通過前 PR #20 不合併。無 migration、顧客 runtime、素材、顏料或交易設定變更。

@@ -8,6 +8,7 @@ on:
       - 'package-lock.json'
       - '.github/workflows/uiux-14e-decoder-probe.yml'
   workflow_dispatch:
+  workflow_call:
 permissions:
   contents: read
 jobs:

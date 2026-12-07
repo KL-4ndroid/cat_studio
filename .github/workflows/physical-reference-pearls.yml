@@ -12,6 +12,7 @@ on:
       - 'assets/cat6-preview.glb'
       - '.github/workflows/physical-reference-pearls.yml'
   workflow_dispatch:
+  workflow_call:
 permissions:
   contents: read
 jobs:

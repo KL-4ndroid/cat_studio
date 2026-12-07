@@ -9,3 +9,6 @@ Rev.1 | 2026-12-07
 ## 本次證據
 7 套 push workflows（詳 HANDOVER）6/7 PASS，後台完整 owner flow 失敗，相關後續測試未跑。已於同 SHA attempt 2（job 146368169881）完整重跑 SUCCESS，原先未執行項目全 PASS；合併後觸發 CI 最終 7/7，首次逾時根因仍未知。此前顧客 release/visual/perf 等舊證據不是此次 SHA 的完整回歸。現行各 workflow 具有 paths 條件；下一批應確認 workflow_dispatch 或等效隔離 harness 在同一候選 SHA 執行完整套件，不使用正式寫入。
 部署：核對 production index hash 或 deployment SHA 才宣稱上線；Vercel preview 不阻塞開發，正式部署/真機未驗不可宣稱已驗收。回退採窄範圍反向 commit/關旗標，不重置資料。
+
+## 完整隔離驗收入口（HANDOVER-02 候選）
+.github/workflows/handover-regression.yml 以同 SHA 重用 23 個既有離線 workflow，保留原本觸發與 jobs；MVP cross-engine 兩 jobs。候選新增登入 orders 延遲→nav disabled/aria-busy→解除→19 款載入測試。CI 不得把 cancelled/skipped 視為 PASS。三個 hosted smoke（mvp-06-hosted / cal-mvp-hosted / uiux-14e-preview-anon）依實際部署另外驗證，preview 可用性不阻塞開發。首次 full gate 結果待核對。

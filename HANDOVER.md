@@ -7,3 +7,8 @@
 - Repo 結構：index.html、studio.html、api/studio.js、cat-* JS/MJS、supabase/ SQL、tests/、.github/workflows/、assets/、inspiration-assets/。本輪 root 8 份永久文件候選，沿用原詳細文件；runtime/flags/SQL 不改。
 - 下一批 HANDOVER-02 / COM-01 前置：檢查首次間歇性逾時，補齊未觸發的顧客/視覺/效能等全站回歸與 schema parity；必要時最小修復且保留斷言。此次文件-only diff 8 檔、所有相對 Markdown 連結已核對，原 runtime 完全相同。真機 iOS/Android、正式部署 SHA、QDM 商店方案及測試權限尚待確認。
 - 交接文件的 commit 由 git log 取得；不要在同一 commit 自填自身 hash。新對話必須重新核對遠端。
+
+## HANDOVER-02 候選（2026-12-07）
+- 重新實查 main 1631baed、PR #20 head 85f2f4e、可合併無衝突。正式與 preview 唯讀 catalog fingerprint：154/154 一致（20 tables × 欄位、約束、索引、RLS、table grants、column grants，32 RPC 定義/owner/有效 EXECUTE，1 studio storage policy，1 bucket 設定）；不是資料內容或全 DB parity。未寫 DB。
+- 可能的間歇性根因：studio.html 的全域 run busy guard 在登入初始 production load 期間會忽略已顯示的導航點擊。候選讓 nav 在 run 持鎖時 disabled + aria-busy，finally 恢復；保留既有 guard、資料、角色控制。測試刻意 hold orders fixture、確認鎖定與釋放後 19 cards；未修改 timeout/既有斷言。
+- 新 handover-regression.yml 以 reusable workflow_call 串 23 套原有隔離測試（cross-engine 2 jobs），不複製測試；原本 push/manual 觸發、jobs 不變。三套 hosted smoke 屬部署驗收分開處理。CI 尚待實際結果，不將觸發視作通過。正式交易仍 HOLD。

@@ -11,6 +11,7 @@ on:
       - 'supabase/physical_postflight.sql'
       - 'package-lock.json'
   workflow_dispatch:
+  workflow_call:
 permissions:
   contents: read
 jobs:

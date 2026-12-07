@@ -10,6 +10,7 @@ on:
       - 'tests/uiux-14-inspiration.mjs'
       - '.github/workflows/uiux-14-inspiration.yml'
   workflow_dispatch:
+  workflow_call:
 permissions:
   contents: read
 jobs:
