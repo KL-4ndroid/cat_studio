@@ -11,11 +11,11 @@ function valid(v,detail=false){
  return typeof v.designImage==='string'&&new RegExp('^/api/gallery\\?action=design-image&id='+v.publicId+'&revision=[1-9][0-9]{0,9}$').test(v.designImage);
 }
 async function request(action,params,signal){const q=new URLSearchParams({action,...params});const r=await fetch('/api/gallery?'+q,{cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.any([signal,AbortSignal.timeout(15000)])});if(!r.ok)throw Object.assign(Error('unavailable'),{status:r.status});return r.json();}
-function clear(){controller?.abort();controller=new AbortController();generation++;busy=false;next=null;seen=new Set();current=null;$('cgGrid').replaceChildren();$('cgImage').removeAttribute('src');$('cgImage').alt='';$('cgImage').hidden=false;$('cgDetail').querySelector('.image-unavailable')?.remove();$('cgDetail').hidden=true;$('cgFeed').hidden=true;$('cgMore').hidden=true;$('cgRetry').hidden=true;$('cgLink').hidden=true;$('cgLink').value='';for(const k of ['cgTitle','cgAuthor','cgStory'])$(k).textContent='';return {g:generation,signal:controller.signal};}
+function clear(){document.title='CAT GALLERY｜貓咪故事藝廊';$('cgManage').hidden=true;controller?.abort();controller=new AbortController();generation++;busy=false;next=null;seen=new Set();current=null;$('cgGrid').replaceChildren();$('cgImage').removeAttribute('src');$('cgImage').alt='';$('cgImage').hidden=false;$('cgDetail').querySelector('.image-unavailable')?.remove();$('cgDetail').hidden=true;$('cgFeed').hidden=true;$('cgMore').hidden=true;$('cgRetry').hidden=true;$('cgLink').hidden=true;$('cgLink').value='';for(const k of ['cgTitle','cgAuthor','cgStory'])$(k).textContent='';return {g:generation,signal:controller.signal};}
 function imageError(img,art){img.hidden=true;art.querySelector('.image-unavailable')?.remove();art.append(node('span','設計圖暫時無法顯示','image-unavailable'));}
 function card(v){const a=node('a',undefined,'work');a.href='./gallery.html?id='+v.publicId;const art=node('div',undefined,'art'),img=node('img');img.width=1024;img.height=512;img.loading='lazy';img.decoding='async';img.alt=v.title+'的雙耳設計圖';img.addEventListener('error',()=>imageError(img,art),{once:true});img.src=v.designImage;art.append(img);a.append(art);if(v.featured)a.append(node('span','STUDIO PICK','pick'));a.append(node('h2',v.title),node('p',v.displayName,'author'));return a;}
 function buttons(){$('cgAll').setAttribute('aria-pressed',String(filter==='all'));$('cgFeatured').setAttribute('aria-pressed',String(filter==='featured'));$('cgMore').hidden=next===null;$('cgMore').disabled=busy;}
-async function page(g,signal,append=false){
+async function page(g,signal){
  if(busy)return;busy=true;buttons();$('cgRetry').hidden=true;say('正在讀取作品…');
  const old=next;
  try{const v=await request('list',{filter,...(old?{beforeAt:old.publishedAt,beforeId:old.publicId}:{})},signal);
@@ -39,7 +39,7 @@ async function load(){
  }catch(e){if(g!==generation)return;clear();say(e.status===404?'這件作品目前未公開或已撤回。':'暫時無法讀取藝廊，請再試一次。');$('cgRetry').hidden=e.status===404;}
 }
 function choose(f){if(id||f===filter&&$('cgFeed').hidden===false)return;filter=f;void load();}
-$('cgAll').onclick=()=>choose('all');$('cgFeatured').onclick=()=>choose('featured');$('cgMore').onclick=()=>{if(next&&!busy&&controller)void page(generation,controller.signal,true);};$('cgRetry').onclick=()=>void load();
+$('cgAll').onclick=()=>choose('all');$('cgFeatured').onclick=()=>choose('featured');$('cgMore').onclick=()=>{if(next&&!busy&&controller)void page(generation,controller.signal);};$('cgRetry').onclick=()=>void load();
 $('cgShare').onclick=async()=>{if(!current)return;const url=new URL('./gallery.html',location.href);url.searchParams.set('id',current.publicId);try{await navigator.clipboard.writeText(url.href);say('已複製公開作品連結。');}catch{$('cgLink').value=url.href;$('cgLink').hidden=false;$('cgLink').focus();$('cgLink').select();say('請複製此公開作品連結。');}};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){clear();say('返回時重新確認作品狀態。');}else void load();});
 window.addEventListener('pageshow',e=>{if(e.persisted)void load();});void load();
