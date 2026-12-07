@@ -13,3 +13,6 @@
 
 ## CAT GALLERY 候選（尚未實作）
 獨立 gallery data plane、public id 與私有管理憑證分離、immutable revision、owner 審核/發布、獨立照片與授權狀態；僅公開白名單 server projection，private storage、RLS、CAS、rate limit、撤回後讀及媒體 fail closed；不重用 studio_orders 或 01–19 固定圖鑑資料表。依 [GALLERY_PLAN](GALLERY_PLAN.md)；不需 QDM 或會員，後續可接私有訂單 linkage。MVP 現有資料與操作不變。
+
+## GAL-02b-2｜純設計藝廊決策與候選驗收（2026-12-07）
+使用者批准取消藝廊實體照片、製作中／訂單展示、照片及製作狀態授權，改為私有 V4 JSON＋單張雙耳 WebP＋故事。此決策優先於上述歷史規格，官方19款實照、校色與製作資料不變。候選 189be871d7b08c31267285becdaa18bab6318510 修復前一輪 CI 47784291192 SQL delimiter 失敗，移除 gallery-only photo/stage 欄位與 API，新增 WebP encoder（1024×512 quality90，僅驗 raster bytes）、同作品相同 designHash+render 的核驗證據重用、版本與撤回圖片保護。CI 47815385191/job146616136573 完整 log 19/19 PASS、0 fail/skipped；隔離 CI 47815385212 尚待確認。大型 JSON staging、可信 renderer correspondence、19款實際視覺與列表效能仍待驗收；不開 publish route，不啟用正式 flags/DB，PR21 draft，main 不動。GAL-06 改為 WebP 重用、品質及效能驗收；其他 HOLD 不變。

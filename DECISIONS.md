@@ -8,3 +8,6 @@
 - D06 開發：保留既有文件為歷史細節；根目錄永久文件為導航及現行優先級。文件候選不以未觸發 CI 假稱通過；失敗回歸先處理；此次同 SHA 重跑已全綠，保留首次逾時風險及未觸發全站回歸限制。
 
 - D07 使用者批准 CAT GALLERY 構想及計畫制定；其他未完成項目先暫緩（含 COMMERCE）。免購買/無會員/無實體照可分享，故事選填、預設私有、owner 審核及明確發布；可撤回、照片後補、複作另授權；不恢復3D/AI、不做社群排名。公開製作狀態另同意，非必要。細節為 GAL 候選計畫，正式啟用另批准。
+
+## GAL-02b-2｜純設計藝廊決策與候選驗收（2026-12-07）
+使用者批准取消藝廊實體照片、製作中／訂單展示、照片及製作狀態授權，改為私有 V4 JSON＋單張雙耳 WebP＋故事。此決策優先於上述歷史規格，官方19款實照、校色與製作資料不變。候選 189be871d7b08c31267285becdaa18bab6318510 修復前一輪 CI 47784291192 SQL delimiter 失敗，移除 gallery-only photo/stage 欄位與 API，新增 WebP encoder（1024×512 quality90，僅驗 raster bytes）、同作品相同 designHash+render 的核驗證據重用、版本與撤回圖片保護。CI 47815385191/job146616136573 完整 log 19/19 PASS、0 fail/skipped；隔離 CI 47815385212 尚待確認。大型 JSON staging、可信 renderer correspondence、19款實際視覺與列表效能仍待驗收；不開 publish route，不啟用正式 flags/DB，PR21 draft，main 不動。GAL-06 改為 WebP 重用、品質及效能驗收；其他 HOLD 不變。
