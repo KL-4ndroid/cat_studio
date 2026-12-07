@@ -4,6 +4,9 @@ on:
     branches: [main, feature/color-final]
     paths:
       - 'cat-palette-reference-v1.mjs'
+      - 'cat-calibration-core.mjs'
+      - 'cat-studio-physical-v1.js'
+      - 'tests/studio-color-audit-browser.mjs'
       - 'cat-studio-palette-adjust-v1.js'
       - 'studio.html'
       - 'tests/calibration.test.mjs'
@@ -20,6 +23,7 @@ jobs:
         with:
           persist-credentials: false
       - run: |
+          node --check cat-studio-physical-v1.js
           node --check cat-studio-palette-adjust-v1.js
           node --check cat-palette-reference-v1.mjs
           node --test tests/calibration.test.mjs
@@ -34,3 +38,4 @@ jobs:
             sleep 1
           done
           node tests/studio-color-review-browser.mjs
+          node tests/studio-color-audit-browser.mjs
