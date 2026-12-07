@@ -111,12 +111,10 @@ export async function galleryHandler(req,res,env=process.env){
     fields(b,['publicId','expected','revision']);const actor=await owner(c,req);
     return res.status(200).json(await rpc(c,'publish_verified',{p_id:id(b.publicId),p_expected:seq(b.expected),p_revision:seq(b.revision),p_actor:actor,p_renderer_sha:env.GALLERY_RENDERER_SHA}));
    }
-   if(['approve','reject','hide'].includes(action)){
-    // Legacy candidate approvals cannot bypass a configured trusted renderer.
-    if(action==='approve'&&HASH.test(env.GALLERY_RENDERER_SHA||''))error(404,'not_found');
-    if(!moderation)error(404,'not_found');fields(b,action==='hide'?['publicId','expected']:['publicId','expected','revision']);
+   if(action==='hide'){
+    if(!moderation)error(404,'not_found');fields(b,['publicId','expected']);
     const actor=await owner(c,req);
-    return res.status(200).json(await rpc(c,'transition',{p_id:id(b.publicId),p_expected:seq(b.expected),p_action:action,p_revision:action==='hide'?null:seq(b.revision),p_actor:actor,p_management_hash:null,p_enabled:null}));
+    return res.status(200).json(await rpc(c,'transition',{p_id:id(b.publicId),p_expected:seq(b.expected),p_action:'hide',p_revision:null,p_actor:actor,p_management_hash:null,p_enabled:null}));
    }
   }
   if(req.method==='GET'&&publicRead&&action==='detail'){

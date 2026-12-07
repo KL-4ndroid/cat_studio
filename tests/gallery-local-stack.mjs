@@ -81,10 +81,15 @@ async function main(){
   await api('manage-read',{body:{publicId:pid},managementToken:randomBytes(32).toString('base64url'),status:404});
   const managed=await api('manage-read',{body:{publicId:pid}});assert.equal(managed.visibility,'private');assert.equal(managed.review,'submitted');assert(!JSON.stringify(managed).includes('PRIVATE'));
   await api('detail',{method:'GET',query:{id:pid},status:404});
-  await api('approve',{body:{publicId:pid,expected:1,revision:1},auth:staff.token,status:403});
-  await api('approve',{body:{publicId:pid,expected:1,revision:1},auth:inactive.token,status:403});
-  await api('approve',{body:{publicId:pid,expected:1,revision:1},status:401});
-  await api('approve',{body:{publicId:pid,expected:1,revision:1},auth:owner.token});
+  const reviewFixture={publicId:pid,expected:1,revision:1,decision:'approve'},pinFixture={...env,GALLERY_RENDERER_SHA:'a'.repeat(64)};
+  await api('owner-review',{body:reviewFixture,auth:staff.token,flags:pinFixture,status:403});
+  await api('owner-review',{body:reviewFixture,auth:inactive.token,flags:pinFixture,status:403});
+  await api('owner-review',{body:reviewFixture,flags:pinFixture,status:401});
+  await api('owner-review',{body:reviewFixture,auth:owner.token,flags:pinFixture,status:409});
+  await api('approve',{body:{publicId:pid,expected:1,revision:1},auth:owner.token,status:404});
+  // Historical synthetic proof fixture: use service-only transition, never an HTTP bypass.
+  const fixtureApprove=async(expected,revision)=>{const r=await fetchOrig(cfg.API_URL+'/rest/v1/rpc/gallery_transition',{method:'POST',headers:{apikey:cfg.SERVICE_ROLE_KEY,Authorization:'Bearer '+cfg.SERVICE_ROLE_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_id:pid,p_expected:expected,p_action:'approve',p_revision:revision,p_actor:owner.id,p_management_hash:null,p_enabled:null})});assert(r.ok);};
+  await fixtureApprove(1,1);
   await api('publish',{body:{publicId:pid,expected:2,revision:1},auth:owner.token,status:404});
   const candidate=validateSubmission(i),pkey=pid+'/'+sha+'.webp';
   // A synthetic proof inserted by the isolated test, NOT a production proof writer.
@@ -96,7 +101,7 @@ async function main(){
   await api('design-image',{method:'GET',query:{id:pid,revision:'2'},status:404});
   const edited={...i,requestId:randomUUID(),story:'新故事'};
   await api('revise',{body:{publicId:pid,expected:3,submission:edited}});
-  await api('approve',{body:{publicId:pid,expected:4,revision:2},auth:owner.token});
+  await fixtureApprove(4,2);
   const reuse=await fetchOrig(cfg.API_URL+'/rest/v1/rpc/gallery_transition',{method:'POST',headers:{apikey:cfg.SERVICE_ROLE_KEY,Authorization:'Bearer '+cfg.SERVICE_ROLE_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_id:pid,p_expected:5,p_action:'publish',p_revision:2,p_actor:owner.id,p_management_hash:null,p_enabled:null})});assert(reuse.ok,'reuse publish '+reuse.status);
   assert.equal(sql("select count(distinct object_key) from public.gallery_design_proofs where public_id="+quote(pid)),'1');
   assert.equal((await api('detail',{method:'GET',query:{id:pid}})).story,'新故事');
@@ -104,7 +109,7 @@ async function main(){
   await api('design-image',{method:'GET',query:{id:pid,revision:'1'},status:404});
   const changed={...edited,requestId:randomUUID(),render:{...edited.render,pearls:false}};
   await api('revise',{body:{publicId:pid,expected:6,submission:changed}});
-  await api('approve',{body:{publicId:pid,expected:7,revision:3},auth:owner.token});
+  await fixtureApprove(7,3);
   const denied=await fetchOrig(cfg.API_URL+'/rest/v1/rpc/gallery_transition',{method:'POST',headers:{apikey:cfg.SERVICE_ROLE_KEY,Authorization:'Bearer '+cfg.SERVICE_ROLE_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_id:pid,p_expected:8,p_action:'publish',p_revision:3,p_actor:owner.id,p_management_hash:null,p_enabled:null})});assert(!denied.ok);assert.equal((await denied.json()).message,'unverified_design');
   ok('same-work WebP reuse after story revision; changed render rejected; stale media denied');
   const paused={...env,GALLERY_SUBMISSIONS_ENABLED:'0',GALLERY_PUBLIC_ENABLED:'0'};
@@ -260,6 +265,21 @@ async function main(){
    ok('rotation old credential invalid, exact lost receipt replay, new credential withdrawal during intake pause, public artwork unchanged');
    await api('design-image',{method:'GET',query:{id:wid,revision:'1'},status:404});
    ok('actual original renderer to private WebP, trusted proof, explicit pinned owner publish and withdrawal');
+   const largePre={publicId:largePid,expected:committed.seq+1,revision:1};
+   await api('owner-preview-request',{body:largePre,auth:owner.token,flags:publishEnv});
+   for(let attempt=1;attempt<=3;attempt++){
+    const lease=randomUUID(),job=await workerRpc('preview_claim',{p_lease:lease,p_renderer_sha:rendererSha});
+    assert.equal(job.publicId,largePid);assert.equal(job.attempt,attempt);
+    const result=await workerRpc('preview_fail',{p_id:largePid,p_expected:largePre.expected,p_revision:1,p_lease:lease});
+    assert.equal(result.state,attempt===3?'failed':'queued');
+    sql("update public.gallery_preview_requests set next_attempt=now()-interval '1 second' where public_id="+quote(largePid));
+   }
+   assert.equal(await workerRpc('preview_claim',{p_lease:randomUUID(),p_renderer_sha:rendererSha}),null);
+   assert.deepEqual(await api('owner-preview',{body:largePre,auth:owner.token,flags:publishEnv}),{state:'failed'});
+   assert.deepEqual(await api('owner-preview-request',{body:largePre,auth:owner.token,flags:publishEnv}),{state:'queued'});
+   await api('withdraw',{body:{publicId:largePid,expected:largePre.expected},managementToken:largeNewToken});
+   assert.equal(await workerRpc('preview_claim',{p_lease:randomUUID(),p_renderer_sha:rendererSha}),null);
+   ok('three-attempt retry cap, explicit owner requeue and withdrawn job exclusion');
   }finally{await context.close();await browser.close();}
 
  }finally{globalThis.fetch=fetchOrig;}
