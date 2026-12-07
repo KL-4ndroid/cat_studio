@@ -1,0 +1,70 @@
+// Real loopback-only Supabase REST / Auth / Storage / transaction fixtures.
+// No hosted calls, no real customer data, no public API enabled.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {execFileSync} from 'node:child_process';
+import {randomUUID,randomBytes,createHash} from 'node:crypto';
+import sharp from 'sharp';
+import {credentialHash,validateSubmission,CONSENT_VERSION} from '../cat-gallery-contract.mjs';
+import {normalizeGeometry} from '../cat-calibration-renderer.mjs';
+const cfg=JSON.parse(fs.readFileSync(process.env.CAT_LOCAL_STATUS,'utf8'));
+assert.equal(cfg.API_URL,'http://127.0.0.1:54321');
+assert.match(cfg.DB_URL,/^postgresql:\/\/postgres:[^@]+@127\.0\.0\.1:54322\/postgres$/);
+const hash=b=>createHash('sha256').update(b).digest('hex'),secret=randomBytes(32),token=randomBytes(32).toString('base64url');
+const quote=v=>"'"+String(v).replaceAll("'","''")+"'";
+const sql=q=>execFileSync('psql',[cfg.DB_URL,'-X','-qAt','-v','ON_ERROR_STOP=1','-c',q],{encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
+async function call(path,{method='GET',key=cfg.SERVICE_ROLE_KEY,token=key,body,raw=false,headers={}}={}){return fetch(cfg.API_URL+path,{method,headers:{apikey:key,Authorization:'Bearer '+token,...(body===undefined?{}:{'Content-Type':'application/json'}),...headers},...(body===undefined?{}:{body:raw?body:JSON.stringify(body)}),redirect:'error',signal:AbortSignal.timeout(30000)});}
+async function rpc(name,body,{error,token,key}={}){const r=await call('/rest/v1/rpc/gallery_'+name,{method:'POST',body,token,key});const v=await r.json();if(error){assert(!r.ok,name+' unexpectedly succeeded');if(typeof error==='string')assert.equal(v.message,error);return v;}assert(r.ok,name+' HTTP '+r.status+' '+(v?.message||''));return v;}
+async function user(role){const email=role+'-'+randomUUID()+'@example.test',password=randomBytes(24).toString('hex');let r=await call('/auth/v1/admin/users',{method:'POST',body:{email,password,email_confirm:true}});assert(r.ok);const id=(await r.json()).id;if(role!=='outsider')sql('insert into public.studio_members(user_id,role,active) values('+quote(id)+','+quote(role==='inactive'?'owner':role)+','+(role!=='inactive')+')');r=await call('/auth/v1/token?grant_type=password',{method:'POST',key:cfg.ANON_KEY,body:{email,password}});assert(r.ok);return {id,token:(await r.json()).access_token};}
+const id=randomUUID(),other=randomUUID(),management=credentialHash(id,token,secret),wrong=credentialHash(id,randomBytes(32).toString('base64url'),secret),bucket=hash(randomBytes(32));
+const ear={mode:1,cols:['cream','cream','cream'],zones:Object.fromEntries(['leftEar','rightEar','leftForehead','rightForehead','centerForehead','leftCheek','rightCheek','muzzle'].map(k=>[k,0])),join:'meet',finish:'solid',muzzle:0,stripe:0,unpaintedBase:true,drawing:[]};
+const design={format:'MILUBANBAN-CAT-DESIGN-V4',version:4,revision:'5.0.1',same:true,left:ear,right:ear,geometry:normalizeGeometry({}),palette:[{id:'cream',name:'奶油白',hex:'#E9D9C8',enabled:true,code:'PRIVATE'}]};
+const sub=(story='')=>validateSubmission({requestId:randomUUID(),design,title:'合成作品',story,consent:{version:CONSENT_VERSION,public:true,photo:true,remix:true},render:{renderer:'catlab-2d-v1',pigment:'natural',pearls:true}});
+const fields=s=>({p_request:s.requestId,p_content:s.content,p_content_hash:s.contentHash,p_design_hash:s.content.designHash});
+const ok=s=>console.log('PASS '+s);
+async function main(){
+ let ready=false;for(let i=0;i<40;i++){const r=await call('/rest/v1/rpc/gallery_public_detail',{method:'POST',body:{p_id:id}});if(r.ok){assert.equal(await r.json(),null);ready=true;break;}await r.body?.cancel();await new Promise(r=>setTimeout(r,200));}assert(ready,'REST schema unavailable');
+ const owner=await user('owner'),staff=await user('staff'),inactive=await user('inactive'),outsider=await user('outsider');
+ const first=sub(),args={p_id:id,p_management_hash:management,p_bucket:bucket,...fields(first)};
+ const [x,y]=await Promise.all([rpc('submit',args),rpc('submit',args)]);assert.deepEqual(x,y);assert.equal(x.revision,1);assert.equal(sql('select count(*) from public.gallery_works'),'1');await rpc('submit',{...args,p_management_hash:wrong},{error:'not_found'});await rpc('submit',{...args,p_content_hash:'0'.repeat(64)},{error:'request_conflict'});await rpc('submit',{...args,p_id:other},{error:'not_found'});ok('concurrent replay, scoped credential, request conflict');
+ const detail=()=>rpc('public_detail',{p_id:id});
+ assert.equal(await detail(),null);
+ const move=(action,seq,revision=1,actor=null,mg=management,enabled=null)=>({p_id:id,p_expected:seq,p_action:action,p_revision:revision,p_actor:actor,p_management_hash:mg,p_enabled:enabled});
+ for(const u of [staff,inactive,outsider])await rpc('transition',move('approve',1,1,u.id),{error:'forbidden'});
+ for(const u of [owner,staff,inactive,outsider]){const creds={token:u.token,key:cfg.ANON_KEY};await rpc('public_detail',{p_id:id},{...creds,error:true});await rpc('transition',move('approve',1,1,u.id),{...creds,error:true});const r=await call('/rest/v1/gallery_revisions?select=*',creds);assert(!r.ok);}
+ await rpc('public_detail',{p_id:id},{key:cfg.ANON_KEY,error:true});
+ assert.equal(sql("select count(*) from pg_class where relnamespace='public'::regnamespace and relname in ('gallery_works','gallery_revisions','gallery_events','gallery_design_proofs','gallery_rate') and relrowsecurity"),'5');
+ assert.equal(sql("select count(*) from pg_proc where pronamespace='public'::regnamespace and proname in ('gallery_submit','gallery_revise','gallery_transition','gallery_public_detail') and prosecdef"),'0');
+ ok('real Auth membership, browser RPC/table deny, RLS and invoker');
+ await rpc('transition',move('publish',1,1,owner.id),{error:'invalid_transition'});
+ await rpc('transition',move('approve',1,1,owner.id));assert.equal(await detail(),null);
+ await rpc('transition',move('publish',2,1,owner.id),{error:'unverified_design'});
+ const png=await sharp({create:{width:64,height:64,channels:3,background:'#e9d9c8'}}).png().toBuffer(),sha=hash(png),key=id+'/1/'+sha+'.png';
+ const uploaded=await call('/storage/v1/object/gallery-private/'+key,{method:'POST',body:png,raw:true,headers:{'Content-Type':'image/png','x-upsert':'false'}});assert(uploaded.ok,'fixture media upload '+uploaded.status);
+ const read=await call('/storage/v1/object/authenticated/gallery-private/'+key);assert(read.ok);assert.equal(hash(Buffer.from(await read.arrayBuffer())),sha);
+ for(const credentials of [{key:cfg.ANON_KEY},...([owner,staff,outsider].map(u=>({key:cfg.ANON_KEY,token:u.token})))]){const r=await call('/storage/v1/object/authenticated/gallery-private/'+key,credentials);assert(!r.ok);const put=await call('/storage/v1/object/gallery-private/'+id+'/forbidden.png',{...credentials,method:'POST',body:png,raw:true,headers:{'Content-Type':'image/png'}});assert(!put.ok);}
+ await rpc('transition',move('publish',2,1,owner.id),{error:'unverified_design'});
+ // Synthetic verifier proof fixture ONLY. Production renderer correspondence is not implemented.
+ sql("insert into public.gallery_design_proofs(public_id,revision,design_hash,content_hash,media_hash,object_key,verified_by) values("+[id,1,first.content.designHash,first.contentHash,sha,key,owner.id].map(quote).join(',')+")");
+ await rpc('transition',move('publish',2,1,owner.id));const pub=await detail();assert.equal(pub.title,'合成作品');assert.equal(pub.displayName,'匿名創作者');assert.equal(pub.remixAllowed,true);assert.deepEqual(Object.keys(pub).sort(),['publicId','title','displayName','story','designImage','featured','publishedAt','remixAllowed'].sort());assert(!JSON.stringify(pub).includes('PRIVATE'));
+ ok('private real Storage bytes, raw upload insufficient, owner publication and allowlisted projection');
+ const second=sub('新的故事');const rev={p_id:id,p_management_hash:management,p_expected:3,...fields(second)};
+ await rpc('revise',{...rev,p_management_hash:wrong},{error:'not_found'});const v=await rpc('revise',rev);assert.equal(v.revision,2);assert.deepEqual(await rpc('revise',rev),v);assert.equal((await detail()).story,'');
+ await rpc('transition',move('withdraw',3),{error:'stale_revision'});
+ await rpc('transition',move('revoke_remix',4));assert.equal((await detail()).remixAllowed,false);
+ await rpc('transition',move('approve',5,2,owner.id),{error:'invalid_transition'});
+ await rpc('transition',move('withdraw',5));assert.equal(await detail(),null);
+ await rpc('transition',move('publish',6,2,owner.id),{error:'invalid_transition'});
+ assert.equal(sql('select count(*) from public.gallery_revisions'),'2');assert.equal(sql("select content->>'story' from public.gallery_revisions where revision=1"),'');
+ assert.equal(sql("select count(*) from public.gallery_events where public_id="+quote(id)),'6');
+ const before=sql("select content_hash from public.gallery_revisions where public_id="+quote(id)+" and revision=1");
+ assert.equal(before,first.contentHash);
+ ok('immutable revisions, stale CAS, revoke pending consent, immediate withdraw and audit');
+ const more=()=>{const pid=randomUUID();return {p_id:pid,p_management_hash:credentialHash(pid,token,secret),p_bucket:bucket,...fields(sub())};};
+ await rpc('submit',more());await rpc('submit',more());await rpc('submit',more(),{error:'rate_limited'});
+ assert.equal(sql('select count(*) from public.gallery_works'),'3');assert.equal(sql('select count(*) from public.studio_orders'),'0');
+ assert.equal(sql("select has_table_privilege('service_role','public.gallery_revisions','UPDATE')::text"),'false');
+ assert.equal(sql("select has_table_privilege('service_role','public.gallery_events','DELETE')::text"),'false');
+ ok('bounded submission rate, no order creation, append-only privileges');
+}
+await main();

@@ -1,0 +1,87 @@
+name: CAT GALLERY isolated database
+on:
+  push:
+    branches: [main, feature/cat-gallery]
+    paths:
+      - 'supabase/gallery_*.sql'
+      - 'cat-gallery-*.mjs'
+      - 'tests/gallery-*.mjs'
+      - '.github/workflows/gallery-local-stack.yml'
+  workflow_call:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  local-stack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      SUPABASE_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Install pinned CLI from verified release
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 https://github.com/supabase/cli/releases/download/v2.79.0/supabase_linux_amd64.tar.gz -o "$RUNNER_TEMP/supabase.tar.gz"
+          echo "624dc29c696345dcc4fbe5293925c10c163f99f2952adeaeae892200740a3a27  $RUNNER_TEMP/supabase.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/cat-cli" "$RUNNER_TEMP/cat-local-stack"
+          tar -xzf "$RUNNER_TEMP/supabase.tar.gz" -C "$RUNNER_TEMP/cat-cli" supabase
+          echo "$RUNNER_TEMP/cat-cli" >> "$GITHUB_PATH"
+      - name: Start fresh isolated local stack
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/cat-local-stack"
+          supabase --version
+          supabase init --help
+          supabase start --help
+          supabase status --help
+          supabase stop --help
+          supabase init
+          # Retry only the disposable local stack startup, never schema or test assertions.
+          # CLI output may contain local keys: report categories, not raw output.
+          umask 077
+          for attempt in 1 2; do
+            if supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,postgres-meta > "$RUNNER_TEMP/cat-start.log" 2>&1; then
+              echo "Local stack startup succeeded on attempt $attempt"
+              break
+            fi
+            echo "Local stack startup failed on attempt $attempt"
+            for category in rate_limit network image_pull health_check disk_space port_conflict; do
+              case "$category" in
+                rate_limit) pattern='429|toomanyrequests|rate limit' ;;
+                network) pattern='timeout|connection refused|connection reset|no such host|TLS handshake' ;;
+                image_pull) pattern='pull access denied|manifest unknown|failed to pull|error pulling|failed to resolve' ;;
+                health_check) pattern='unhealthy|health check|healthcheck' ;;
+                disk_space) pattern='no space left|disk quota' ;;
+                port_conflict) pattern='address already in use|port is already allocated' ;;
+              esac
+              if grep -Eqi "$pattern" "$RUNNER_TEMP/cat-start.log"; then echo "Startup diagnostic: $category"; fi
+            done
+            docker ps -a --format '{{.Names}} {{.Status}}' || true
+            if [ "$attempt" -eq 2 ]; then exit 1; fi
+            supabase stop --no-backup >/dev/null 2>&1 || true
+            sleep 5
+          done
+          umask 077
+          supabase status -o json > "$RUNNER_TEMP/cat-local-status.json"
+      - name: Install candidate in isolated loopback database
+        run: |
+          set -euo pipefail
+          node -e 'const s=require(process.env.RUNNER_TEMP+"/cat-local-status.json");if(s.API_URL!=="http://127.0.0.1:54321"||!/^postgresql:\/\/postgres:[^@]+@127\.0\.0\.1:54322\/postgres$/.test(s.DB_URL))process.exit(1)'
+          DB_URL="$(node -p 'require(process.env.RUNNER_TEMP+"/cat-local-status.json").DB_URL')"
+          cd "$RUNNER_TEMP/cat-local-stack"
+          supabase migration new --help
+          supabase migration new gallery_core
+          cp "$GITHUB_WORKSPACE/supabase/gallery_schema_v1.sql" supabase/migrations/*_gallery_core.sql
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/studio_v50.sql" -f "$GITHUB_WORKSPACE/supabase/studio_v501_service_grants.sql" -f supabase/migrations/*_gallery_core.sql
+      - name: Real loopback Auth REST Storage and gallery transactions
+        run: CAT_LOCAL_STATUS="$RUNNER_TEMP/cat-local-status.json" node tests/gallery-local-stack.mjs
+      - name: Stop disposable local stack
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/cat-local-stack"
+          if command -v supabase >/dev/null && test -f supabase/config.toml; then supabase stop --no-backup >/dev/null 2>&1; fi
+          rm -f "$RUNNER_TEMP/cat-local-status.json" "$RUNNER_TEMP/cat-start.log"
