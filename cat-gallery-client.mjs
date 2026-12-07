@@ -55,3 +55,18 @@ export async function submitPending(pending,{largeUpload=false,request=galleryRe
  onProgress({done:total,total,phase:'verify'});
  return receipt(await ask('stage-finish',ids));
 }
+
+export function parseManagementCode(code){
+ if(typeof code!=='string')fail('invalid_code');
+ const parts=code.trim().split('.');
+ if(parts.length!==2||!UUID.test(parts[0])||!TOKEN.test(parts[1]))fail('invalid_code');
+ let raw;try{raw=Uint8Array.from(atob(parts[1].replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0));}catch{fail('invalid_code');}
+ if(raw.length!==32||base64(raw).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')!==parts[1])fail('invalid_code');
+ return Object.freeze({publicId:parts[0],token:parts[1]});
+}
+export function makeStoryRevision({publicId,expected,title,author='',story='',consent,remix=false}){
+ if(!UUID.test(publicId)||!Number.isInteger(expected)||expected<1||expected>2147483646)fail('invalid_pending');
+ const clean=(v,max,required=false)=>{if(typeof v!=='string'||[...v].length>max||/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u202a-\u202e\u2066-\u2069]/u.test(v)||required&&!v.trim())fail('invalid_text');return v.trim();};
+ if(consent!==true||typeof remix!=='boolean')fail('consent_required');
+ return Object.freeze({publicId,expected,requestId:crypto.randomUUID(),title:clean(title,40,true),author:clean(author,24),story:clean(story,500),consent:Object.freeze({version:'gallery-consent-v1',public:true,remix})});
+}

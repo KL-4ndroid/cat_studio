@@ -5,6 +5,8 @@ on:
     paths:
       - 'cat-gallery-client.mjs'
       - 'cat-gallery-share.*'
+      - 'cat-gallery-manage.*'
+      - 'gallery-manage.html'
       - 'index.html'
       - 'tests/gallery-share-browser.mjs'
       - '.github/workflows/gallery-share.yml'

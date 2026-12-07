@@ -378,5 +378,25 @@ revoke all on function public.gallery_render_input(uuid,integer,integer),public.
 grant execute on function public.gallery_render_input(uuid,integer,integer),public.gallery_render_commit(uuid,integer,integer,text,text,text,text),public.gallery_publish_verified(uuid,integer,integer,uuid,text) to service_role;
 
 
+
+-- Metadata-only revisions read the immutable design server-side, never return raw V4 to browser.
+create function public.gallery_metadata_input(p_id uuid,p_management_hash text,p_expected integer,p_request uuid)
+ returns jsonb language plpgsql stable security invoker set search_path='' as $$
+declare w public.gallery_works%rowtype; r public.gallery_revisions%rowtype;
+begin
+ select * into w from public.gallery_works where public_id=p_id;
+ if not found or w.management_hash is distinct from p_management_hash then raise exception 'not_found';end if;
+ select * into r from public.gallery_revisions where request_id=p_request;
+ if found then
+  if r.public_id is distinct from p_id then raise exception 'not_found';end if;
+ else
+  if w.seq is distinct from p_expected then raise exception 'stale_revision';end if;
+  select * into r from public.gallery_revisions where public_id=p_id and revision=w.latest;
+ end if;
+ return jsonb_build_object('design',r.content->'design','render',r.content->'render','designHash',r.design_hash);
+end $$;
+revoke all on function public.gallery_metadata_input(uuid,text,integer,uuid) from public,anon,authenticated,service_role;
+grant execute on function public.gallery_metadata_input(uuid,text,integer,uuid) to service_role;
+
 notify pgrst,'reload schema';
 commit;

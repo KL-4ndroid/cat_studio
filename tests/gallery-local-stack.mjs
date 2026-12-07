@@ -180,7 +180,23 @@ async function main(){
    await api('publish',{body:{publicId:wid,expected:2,revision:1},auth:owner.token,flags:publishEnv});
    const bytes=await api('design-image',{method:'GET',query:{id:wid,revision:'1'}});assert.equal(hash(bytes),proof.mediaHash);
    await assert.rejects(verifyGalleryRender({...opts,rpc:workerRpc}),/stale_revision/);
-   await api('withdraw',{body:{publicId:wid,expected:3}});
+   const edit={publicId:wid,expected:3,requestId:randomUUID(),title:'故事修改測試',author:'',story:'只改故事',consent:{version:CONSENT_VERSION,public:true,remix:false}};
+   await api('revise-story',{body:edit,managementToken:randomBytes(32).toString('base64url'),status:404});
+   await api('revise-story',{body:{...edit,design:wi.design},status:400});
+   assert(!(await directWorker('metadata_input',{p_id:wid,p_management_hash:credentialHash(wid,token,secret),p_expected:3,p_request:edit.requestId},cfg.ANON_KEY,owner.token)).ok);
+   const rev=await api('revise-story',{body:edit});assert.equal(rev.revision,2);
+   assert.deepEqual(await api('revise-story',{body:edit}),rev);
+   await api('revise-story',{body:{...edit,story:'不同故事'},status:409});
+   await api('revise-story',{body:{...edit,requestId:randomUUID()},status:409});
+   assert.equal((await api('detail',{method:'GET',query:{id:wid}})).title,wi.title);
+   assert.equal(sql('select count(distinct design_hash) from public.gallery_revisions where public_id='+quote(wid)),'1');
+   const managed=await api('manage-read',{body:{publicId:wid}});assert.equal(managed.story,'只改故事');assert(!Object.hasOwn(managed,'design'));assert(!Object.hasOwn(managed,'managementHash'));
+   await api('approve',{body:{publicId:wid,expected:4,revision:2},auth:owner.token});
+   await api('publish',{body:{publicId:wid,expected:5,revision:2},auth:owner.token,flags:publishEnv});
+   assert.equal(hash(await api('design-image',{method:'GET',query:{id:wid,revision:'2'}})),proof.mediaHash);
+   assert.equal(sql('select count(distinct object_key) from public.gallery_design_proofs where public_id='+quote(wid)),'1');
+   ok('metadata-only revision, exact replay, cross credential denial, immutable design and trusted WebP reuse');
+   await api('withdraw',{body:{publicId:wid,expected:6},flags:{...publishEnv,GALLERY_SUBMISSIONS_ENABLED:'0'}});
    await api('design-image',{method:'GET',query:{id:wid,revision:'1'},status:404});
    ok('actual original renderer to private WebP, trusted proof, explicit pinned owner publish and withdrawal');
   }finally{await context.close();await browser.close();}

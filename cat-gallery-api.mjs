@@ -57,6 +57,17 @@ export async function galleryHandler(req,res,env=process.env){
     const v=action==='submit'?await rpc(c,'submit',{...args,p_bucket:rate(c,req)}):await rpc(c,'revise',{...args,p_expected:seq(b.expected)});
     return res.status(200).json(v);
    }
+   if(action==='revise-story'){
+    if(!intake||!management)error(404,'not_found');
+    fields(b,['publicId','expected','requestId','title','author','story','consent']);
+    const pid=id(b.publicId),mg=proof(c,req,pid),expected=seq(b.expected),requestId=id(b.requestId);
+    fields(b.consent,['version','public','remix']);
+    if(b.consent.version!=='gallery-consent-v1'||b.consent.public!==true||typeof b.consent.remix!=='boolean'||typeof b.title!=='string'||![...b.title].length||[...b.title].length>40||typeof b.author!=='string'||[...b.author].length>24||typeof b.story!=='string'||[...b.story].length>500)error(400,'invalid_submission');
+    const base=await rpc(c,'metadata_input',{p_id:pid,p_management_hash:mg,p_expected:expected,p_request:requestId});
+    const s=validated({requestId,design:base.design,render:base.render,title:b.title,author:b.author,story:b.story,consent:b.consent});
+    if(s.content.designHash!==base.designHash)error(409,'unverified_design');
+    return res.status(200).json(await rpc(c,'revise',{p_id:pid,p_management_hash:mg,p_expected:expected,...submitArgs(s)}));
+   }
    if(action==='manage-read'){
     if(!management)error(404,'not_found');fields(b,['publicId']);const pid=id(b.publicId);
     const v=await rpc(c,'manage_read',{p_id:pid,p_management_hash:proof(c,req,pid)});return res.status(200).json(v);
