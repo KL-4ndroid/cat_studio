@@ -139,6 +139,14 @@ async function main(){
   const direct=await fetchOrig(cfg.API_URL+'/rest/v1/gallery_stage_chunks?select=part',{headers:{apikey:cfg.ANON_KEY,Authorization:'Bearer '+owner.token}});assert(!direct.ok);
   const directRpc=await fetchOrig(cfg.API_URL+'/rest/v1/rpc/gallery_stage_info',{method:'POST',headers:{apikey:cfg.ANON_KEY,Authorization:'Bearer '+owner.token,'Content-Type':'application/json'},body:JSON.stringify({p_request:largeReq,p_id:largePid,p_management_hash:credentialHash(largePid,token,secret)})});assert(!directRpc.ok);
   ok('large V4 staged upload, out-of-order retry, scoped access, exact hash, atomic commit and temporary cleanup');
+  const largeNewToken=randomBytes(32).toString('base64url');
+  await api('rotate-management',{body:{publicId:largePid,expected:committed.seq,newToken:largeNewToken},flags:largeEnv});
+  for(const action of ['stage-reserve','stage-status','stage-put','stage-finish']){
+   const b=action==='stage-reserve'?reserve:action==='stage-put'?chunks[0]:ids;
+   await api(action,{body:b,flags:largeEnv,status:404});
+  }
+  assert.equal((await api('manage-read',{body:{publicId:largePid},managementToken:largeNewToken})).latest,1);
+  ok('old credential cannot access prior stage reservation or receipt after rotation');
 
   // Real server worker boundary, with actual original renderer in a local isolated browser.
   const {verifyGalleryRender}=await import('../cat-gallery-render-worker.mjs');
