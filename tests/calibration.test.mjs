@@ -77,3 +77,13 @@ test('COLOR-03 saved color audit excludes erasures, deleted rows and missing sam
  const unsampled=calibrationColorAudit({...model,rows:rows.map(r=>({...r,sampleHex:null}))});assert.equal(unsampled.sampled,0);assert.equal(unsampled.mean,null);assert.equal(unsampled.max,null);
  assert.throws(()=>calibrationColorAudit({...model,rows:[{...rows[0],sampleHex:'bad'}]}));
 });
+
+import {productionColorAudit} from '../cat-production-color-audit.mjs';
+test('COLOR-04 order comparison matches stable IDs only, reports changed codes and never substitutes',()=>{
+ const design={palette:[{id:'blue',name:'藍',hex:'#005DFA',code:'571'},{id:'red',name:'紅',hex:'#DE182F',code:'546'},{id:'cream',name:'白',hex:'#FFFFFF',code:''}]};
+ const ears={left:['blue','cream'],right:['blue','red']},live=[{id:'blue',name:'藍',hex:'#0011FA',code:'571',enabled:false},{id:'red',name:'紅',hex:'#DE182F',code:'547'},{id:'other',name:'白',hex:'#FFFFFF',code:'W01'}],before=JSON.stringify({design,ears,live});
+ const snapshot=productionColorAudit(design,ears);assert.equal(snapshot.compared,false);assert.equal(snapshot.needsReview,1);
+ const result=productionColorAudit(design,ears,live);assert.equal(result.compared,true);assert.equal(result.needsReview,3);assert.deepEqual(result.rows[0].ears,['left','right']);assert.equal(result.rows[0].code,'571');assert.equal(result.rows[0].hex,'#005DFA');assert.equal(result.rows[0].difference,delta('#005DFA','#0011FA'));assert.deepEqual(result.rows[0].flags,['目前已停用','模擬色已變更']);
+ assert.equal(result.rows[1].current,null);assert.equal(result.rows[1].code,'');assert(result.rows[2].flags.includes('顏料編號待核對'));assert.equal(result.rows[2].difference,0);assert.equal(JSON.stringify({design,ears,live}),before);
+ assert.throws(()=>productionColorAudit(design,ears,[live[0],live[0]]));assert.throws(()=>productionColorAudit(design,{left:['missing'],right:[]}));
+});
