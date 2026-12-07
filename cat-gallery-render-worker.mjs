@@ -23,3 +23,20 @@ export async function verifyGalleryRender({publicId,expected,revision,rendererSh
  // Recheck DB revision and approval under lock after render and upload. No publication side effect.
  return rpc('render_commit',{...args,p_design_hash:job.designHash,p_content_hash:job.contentHash,p_media_hash:result.mediaHash,p_renderer_sha:rendererSha});
 }
+
+// One bounded job per invocation. Caller must provide an isolated renderer and hard process timeout.
+// No job payloads, tokens or customer designs are returned or logged.
+export async function processGalleryPreview({rendererSha,rpc,render,put,read,lease}){
+ if(!UUID.test(lease||'')||!HASH.test(rendererSha||''))fail();
+ const j=await rpc('preview_claim',{p_lease:lease,p_renderer_sha:rendererSha});
+ if(j===null)return {state:'idle'};
+ if(j.lease!==lease||!UUID.test(j.publicId||'')||!Number.isSafeInteger(j.revision)||!Number.isSafeInteger(j.expected))fail();
+ const args={p_id:j.publicId,p_expected:j.expected,p_revision:j.revision,p_lease:lease};
+ try{
+  await verifyGalleryRender({publicId:j.publicId,expected:j.expected,revision:j.revision,rendererSha,render,put,read,
+   rpc:(name,b)=>rpc(name==='render_commit'?'preview_complete':name,name==='render_commit'?{...b,p_lease:lease}:b)});
+  return {state:'done'};
+ }catch{
+  try{const result=await rpc('preview_fail',args);return {state:result.state==='failed'?'failed':'retry'};}catch{return {state:'stale_or_unconfirmed'};}
+ }
+}

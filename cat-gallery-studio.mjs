@@ -31,7 +31,7 @@ export function mountStudioGallery({getSession,run,ask}){
   try{
    const result=await request(queue?'owner-preview-request':'owner-preview',b,g,s);
    if(result.state==='ready'){const blob=await request('owner-preview-image',b,g,s,true);if(blob.type!=='image/webp'||blob.size>2000000)throw Error('invalid image');const url=URL.createObjectURL(blob);try{const img=new Image();img.src=url;await img.decode();if(!alive(g,s)||selection!==v){URL.revokeObjectURL(url);return;}if(img.naturalWidth!==1024||img.naturalHeight!==512)throw Error('invalid image dimensions');previewUrl=url;$('sgPreviewImage').src=url;$('sgPreviewImage').hidden=false;previewReady=true;$('sgPreviewStatus').textContent='本版本設計圖已核驗。';}catch(e){URL.revokeObjectURL(url);throw e;}}
-   else $('sgPreviewStatus').textContent=result.state==='queued'?'已提出預覽請求，等待可信渲染服務。請稍後更新狀態。':'尚未產生預覽，請準備設計預覽。';
+   else $('sgPreviewStatus').textContent=result.state==='running'?'正在產生設計預覽，請更新狀態。':result.state==='failed'?'預覽處理失敗，可重新準備設計預覽。':result.state==='queued'?'已提出預覽請求，等待可信渲染服務。請稍後更新狀態。':'尚未產生預覽，請準備設計預覽。';
   }catch(e){if(alive(g,s))$('sgPreviewStatus').textContent=e.code==='stale_revision'?'作品版本已變更，請重新整理清單。':'私人預覽暫時無法使用或尚未開放。';}
   if(alive(g,s))controls();
  }

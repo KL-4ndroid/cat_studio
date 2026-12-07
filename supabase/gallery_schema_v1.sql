@@ -326,6 +326,11 @@ grant execute on function public.gallery_stage_info(uuid,uuid,text),public.galle
 create table public.gallery_preview_requests(
  public_id uuid not null,revision integer not null,expected integer not null,
  requested_by uuid not null references auth.users(id),created_at timestamptz not null default now(),
+ renderer_sha text not null check(renderer_sha ~ '^[0-9a-f]{64}$'),
+ state text not null default 'queued' check(state in ('queued','running','failed','done')),
+ attempts integer not null default 0 check(attempts between 0 and 3),
+ lease uuid,lease_until timestamptz,next_attempt timestamptz not null default now(),
+ check((state='running' and lease is not null and lease_until is not null) or (state<>'running' and lease is null and lease_until is null)),
  primary key(public_id,revision),
  foreign key(public_id,revision) references public.gallery_revisions(public_id,revision)
 );
@@ -495,12 +500,12 @@ begin
  if found then return jsonb_build_object('state','ready','hash',v.media_hash,'key',v.object_key);end if;
  if p_request then
   if exists(select 1 from public.gallery_events where public_id=p_id and revision=p_revision and action='reject') then raise exception 'invalid_transition';end if;
-  insert into public.gallery_preview_requests(public_id,revision,expected,requested_by) values(p_id,p_revision,p_expected,p_actor)
-  on conflict(public_id,revision) do update set expected=excluded.expected,requested_by=excluded.requested_by,created_at=now()
-  where gallery_preview_requests.expected<>excluded.expected or gallery_preview_requests.requested_by<>excluded.requested_by;
+  insert into public.gallery_preview_requests(public_id,revision,expected,requested_by,renderer_sha) values(p_id,p_revision,p_expected,p_actor,p_renderer_sha)
+  on conflict(public_id,revision) do update set expected=excluded.expected,requested_by=excluded.requested_by,renderer_sha=excluded.renderer_sha,created_at=now(),state='queued',attempts=0,lease=null,lease_until=null,next_attempt=now()
+  where gallery_preview_requests.expected<>excluded.expected or gallery_preview_requests.renderer_sha<>excluded.renderer_sha or gallery_preview_requests.state='failed' or (gallery_preview_requests.state='running' and gallery_preview_requests.lease_until<=now() and gallery_preview_requests.attempts>=3);
  end if;
  select * into q from public.gallery_preview_requests where public_id=p_id and revision=p_revision and expected=p_expected;
- return jsonb_build_object('state',case when found then 'queued' else 'missing' end);
+ return jsonb_build_object('state',case when not found or q.renderer_sha is distinct from p_renderer_sha then 'missing' when q.state='failed' or (q.state='running' and q.attempts>=3 and q.lease_until<=now()) then 'failed' when q.state='running' and q.lease_until>now() then 'running' else 'queued' end);
 end $$;
 create function public.gallery_review_verified(p_actor uuid,p_id uuid,p_expected integer,p_revision integer,p_action text,p_renderer_sha text)
  returns jsonb language plpgsql security invoker set search_path='' as $$
@@ -513,6 +518,51 @@ begin
 end $$;
 revoke all on function public.gallery_owner_preview(uuid,uuid,integer,integer,text,boolean),public.gallery_review_verified(uuid,uuid,integer,integer,text,text) from public,anon,authenticated,service_role;
 grant execute on function public.gallery_owner_preview(uuid,uuid,integer,integer,text,boolean),public.gallery_review_verified(uuid,uuid,integer,integer,text,text) to service_role;
+
+
+-- Claim one current job; a lease is a fencing token, not a browser credential.
+create function public.gallery_preview_claim(p_lease uuid,p_renderer_sha text)
+ returns jsonb language plpgsql security invoker set search_path='' as $$
+declare q public.gallery_preview_requests%rowtype;
+begin
+ if p_lease is null or coalesce(p_renderer_sha,'') !~ '^[0-9a-f]{64}$' then raise exception 'invalid_submission';end if;
+ select j.* into q from public.gallery_preview_requests j
+ join public.gallery_works w on w.public_id=j.public_id and w.latest=j.revision and w.seq=j.expected and w.latest>w.blocked_through
+ join public.studio_members m on m.user_id=j.requested_by and m.active and m.role='owner'
+ where j.renderer_sha=p_renderer_sha and j.attempts<3 and j.next_attempt<=now()
+ and (j.state='queued' or (j.state='running' and j.lease_until<=now()))
+ and not exists(select 1 from public.gallery_events e where e.public_id=j.public_id and e.revision=j.revision and e.action='reject')
+ and not exists(select 1 from public.gallery_design_proofs p where p.public_id=j.public_id and p.revision=j.revision)
+ order by j.created_at,j.public_id,j.revision limit 1 for update of j skip locked;
+ if not found then return null;end if;
+ update public.gallery_preview_requests set state='running',attempts=q.attempts+1,lease=p_lease,lease_until=now()+interval '3 minutes'
+ where public_id=q.public_id and revision=q.revision;
+ return jsonb_build_object('publicId',q.public_id,'revision',q.revision,'expected',q.expected,'lease',p_lease,'attempt',q.attempts+1);
+end $$;
+create function public.gallery_preview_complete(p_id uuid,p_expected integer,p_revision integer,p_lease uuid,p_design_hash text,p_content_hash text,p_media_hash text,p_renderer_sha text)
+ returns jsonb language plpgsql security invoker set search_path='' as $$
+declare q public.gallery_preview_requests%rowtype; result jsonb;
+begin
+ -- Same lock ordering as owner_preview: work first, then queue.
+ perform 1 from public.gallery_works where public_id=p_id for update;
+ select * into q from public.gallery_preview_requests where public_id=p_id and revision=p_revision for update;
+ if not found or q.expected is distinct from p_expected or q.renderer_sha is distinct from p_renderer_sha or q.state<>'running' or q.lease is distinct from p_lease or q.lease_until<=clock_timestamp() then raise exception 'stale_revision';end if;
+ result:=public.gallery_render_commit(p_id,p_expected,p_revision,p_design_hash,p_content_hash,p_media_hash,p_renderer_sha);
+ update public.gallery_preview_requests set state='done',lease=null,lease_until=null where public_id=p_id and revision=p_revision;
+ return result;
+end $$;
+create function public.gallery_preview_fail(p_id uuid,p_expected integer,p_revision integer,p_lease uuid)
+ returns jsonb language plpgsql security invoker set search_path='' as $$
+declare q public.gallery_preview_requests%rowtype; next_state text;
+begin
+ select * into q from public.gallery_preview_requests where public_id=p_id and revision=p_revision for update;
+ if not found or q.expected is distinct from p_expected or q.state<>'running' or q.lease is distinct from p_lease or q.lease_until<=clock_timestamp() then raise exception 'stale_revision';end if;
+ next_state:=case when q.attempts>=3 then 'failed' else 'queued' end;
+ update public.gallery_preview_requests set state=next_state,lease=null,lease_until=null,next_attempt=now()+make_interval(secs=>30*q.attempts) where public_id=p_id and revision=p_revision;
+ return jsonb_build_object('state',next_state);
+end $$;
+revoke all on function public.gallery_preview_claim(uuid,text),public.gallery_preview_complete(uuid,integer,integer,uuid,text,text,text,text),public.gallery_preview_fail(uuid,integer,integer,uuid) from public,anon,authenticated,service_role;
+grant execute on function public.gallery_preview_claim(uuid,text),public.gallery_preview_complete(uuid,integer,integer,uuid,text,text,text,text),public.gallery_preview_fail(uuid,integer,integer,uuid) to service_role;
 
 notify pgrst,'reload schema';
 commit;

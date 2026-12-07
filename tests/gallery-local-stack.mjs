@@ -149,7 +149,7 @@ async function main(){
   ok('old credential cannot access prior stage reservation or receipt after rotation');
 
   // Real server worker boundary, with actual original renderer in a local isolated browser.
-  const {verifyGalleryRender}=await import('../cat-gallery-render-worker.mjs');
+  const {verifyGalleryRender,processGalleryPreview}=await import('../cat-gallery-render-worker.mjs');
   const {renderGalleryDesign}=await import('../cat-gallery-render-core.mjs');
   const {createRequire}=await import('node:module');
   const {chromium}=createRequire(import.meta.url)(process.env.RUNNER_TEMP+'/cat-qa/node_modules/playwright');
@@ -185,7 +185,23 @@ async function main(){
    assert(!(await directWorker('render_input',{p_id:wid,p_expected:2,p_revision:1},cfg.ANON_KEY,owner.token)).ok);
    // rpc() uses global fetch: fake host adapter expects only fake origin; use the local fetch for this trusted job.
    const workerRpc=async(name,b)=>{const r=await fetchOrig(cfg.API_URL+'/rest/v1/rpc/gallery_'+name,{method:'POST',headers:{apikey:cfg.SERVICE_ROLE_KEY,Authorization:'Bearer '+cfg.SERVICE_ROLE_KEY,'Content-Type':'application/json'},body:JSON.stringify(b)});const v=await r.json();if(!r.ok)throw Error(v.message);return v;};
-   const proof=await verifyGalleryRender({...opts,expected:1,rpc:workerRpc});assert.equal(proof.rendererSha,rendererSha);
+   const claimArgs={p_renderer_sha:rendererSha};
+   assert(!(await directWorker('preview_claim',{...claimArgs,p_lease:randomUUID()},cfg.ANON_KEY,owner.token)).ok);
+   const lease1=randomUUID(),lease2=randomUUID(),claim=await workerRpc('preview_claim',{...claimArgs,p_lease:lease1});assert.equal(claim.publicId,wid);
+   assert.equal(await workerRpc('preview_claim',{...claimArgs,p_lease:lease2}),null);
+   assert.deepEqual(await api('owner-preview',{body:pre,auth:owner.token,flags:publishEnv}),{state:'running'});
+   const failArgs={p_id:wid,p_expected:1,p_revision:1,p_lease:lease1};
+   assert.equal((await workerRpc('preview_fail',failArgs)).state,'queued');
+   assert.equal(await workerRpc('preview_claim',{...claimArgs,p_lease:lease2}),null);
+   sql("update public.gallery_preview_requests set next_attempt=now()-interval '1 second' where public_id="+quote(wid));
+   const second=await workerRpc('preview_claim',{...claimArgs,p_lease:lease2});assert.equal(second.attempt,2);
+   sql("update public.gallery_preview_requests set lease_until=now()-interval '1 second' where public_id="+quote(wid));
+   await assert.rejects(workerRpc('preview_fail',{...failArgs,p_lease:lease2}),/stale_revision/);
+   await assert.rejects(workerRpc('preview_complete',{...failArgs,p_lease:lease2,p_design_hash:'0'.repeat(64),p_content_hash:'0'.repeat(64),p_media_hash:'0'.repeat(64),p_renderer_sha:rendererSha}),/stale_revision/);
+   const job=await processGalleryPreview({...opts,rpc:workerRpc,lease:randomUUID()});assert.deepEqual(job,{state:'done'});
+   const proof={rendererSha,mediaHash:sql('select media_hash from public.gallery_design_proofs where public_id='+quote(wid))};
+   assert.equal(await workerRpc('preview_claim',{...claimArgs,p_lease:randomUUID()}),null);
+   ok('exclusive preview claim, backoff, expired lease fencing and automated original renderer');
    assert.deepEqual(await api('owner-preview',{body:pre,auth:owner.token,flags:publishEnv}),{state:'ready'});
    assert.equal(hash(await api('owner-preview-image',{body:pre,auth:owner.token,flags:publishEnv})),proof.mediaHash);
    await api('owner-preview-image',{body:pre,auth:staff.token,flags:publishEnv,status:403});
