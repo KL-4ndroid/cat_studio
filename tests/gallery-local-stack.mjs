@@ -112,6 +112,33 @@ async function main(){
   await api('withdraw',{body:{publicId:pid,expected:8},flags:paused});
   await api('detail',{method:'GET',query:{id:pid},status:404});await api('design-image',{method:'GET',query:{id:pid,revision:'1'},status:404});
   ok('real gallery handler default off, origin, guest/owner auth, publication disabled, private image hash and withdrawal');
+  // Stage a genuine V4 design exceeding the inline body cap, using a different source bucket.
+  const largePid=randomUUID(),largeReq=randomUUID(),largeDesign=structuredClone(design);
+  largeDesign.same=false;
+  largeDesign.left.drawing=Array.from({length:6},()=>({tool:'brush',color:'cream',width:2,points:Array.from({length:8192},()=>[60.123456789,55.123456789])}));
+  const largeSubmission={...i,requestId:largeReq,design:largeDesign},raw=Buffer.from(JSON.stringify(largeSubmission)),rawHash=hash(raw);
+  assert(raw.length>950000);
+  const largeEnv={...env,GALLERY_LARGE_UPLOAD_ENABLED:'1'},ids={publicId:largePid,requestId:largeReq},reserve={...ids,totalBytes:raw.length,rawHash};
+  await api('submit',{body:{publicId:largePid,submission:largeSubmission},status:413});
+  await api('stage-reserve',{body:reserve,status:404});
+  const reserved=await api('stage-reserve',{body:reserve,flags:largeEnv});assert.deepEqual(reserved.received,[]);
+  await api('stage-status',{body:ids,flags:largeEnv,managementToken:randomBytes(32).toString('base64url'),status:404});
+  await api('stage-finish',{body:ids,flags:largeEnv,status:409});
+  await api('stage-reserve',{body:{...reserve,rawHash:'0'.repeat(64)},flags:largeEnv,status:409});
+  const chunks=Array.from({length:Math.ceil(raw.length/512000)},(_,part)=>{const chunk=raw.subarray(part*512000,(part+1)*512000);return {...ids,part,data:chunk.toString('base64'),hash:hash(chunk)};});
+  await api('stage-put',{body:{...chunks[0],hash:'0'.repeat(64)},flags:largeEnv,status:400});
+  for(const chunk of chunks.slice().reverse())await api('stage-put',{body:chunk,flags:largeEnv});
+  await api('stage-put',{body:chunks[0],flags:largeEnv});
+  const complete=await api('stage-status',{body:ids,flags:largeEnv});assert.deepEqual(complete.received,chunks.map(c=>c.part));
+  const committed=await api('stage-finish',{body:ids,flags:largeEnv});assert.equal(committed.publicId,largePid);
+  assert.deepEqual(await api('stage-finish',{body:ids,flags:largeEnv}),committed);
+  assert.equal(sql('select count(*) from public.gallery_stage_chunks where request_id='+quote(largeReq)),'0');
+  assert.equal(sql('select design_hash from public.gallery_revisions where public_id='+quote(largePid)),validateSubmission(largeSubmission).content.designHash);
+  assert.equal(sql('select count(*) from public.studio_orders'),'0');
+  await api('detail',{method:'GET',query:{id:largePid},status:404});
+  const direct=await fetchOrig(cfg.API_URL+'/rest/v1/gallery_stage_chunks?select=part',{headers:{apikey:cfg.ANON_KEY,Authorization:'Bearer '+owner.token}});assert(!direct.ok);
+  const directRpc=await fetchOrig(cfg.API_URL+'/rest/v1/rpc/gallery_stage_info',{method:'POST',headers:{apikey:cfg.ANON_KEY,Authorization:'Bearer '+owner.token,'Content-Type':'application/json'},body:JSON.stringify({p_request:largeReq,p_id:largePid,p_management_hash:credentialHash(largePid,token,secret)})});assert(!directRpc.ok);
+  ok('large V4 staged upload, out-of-order retry, scoped access, exact hash, atomic commit and temporary cleanup');
  }finally{globalThis.fetch=fetchOrig;}
 
 }

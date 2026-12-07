@@ -209,5 +209,115 @@ create function public.gallery_public_media(p_id uuid,p_revision integer)
 revoke all on function public.gallery_manage_read(uuid,text),public.gallery_public_media(uuid,integer) from public,anon,authenticated,service_role;
 grant execute on function public.gallery_manage_read(uuid,text),public.gallery_public_media(uuid,integer) to service_role;
 
+
+-- GAL-02b-3: bounded, private, append-only temporary JSON chunks; never a public object.
+create table public.gallery_stages (
+ request_id uuid primary key,
+ public_id uuid not null,
+ management_hash text not null check(management_hash ~ '^[0-9a-f]{64}$'),
+ bucket text not null check(bucket ~ '^[0-9a-f]{64}$'),
+ total_bytes integer not null check(total_bytes between 950001 and 64065536),
+ raw_hash text not null check(raw_hash ~ '^[0-9a-f]{64}$'),
+ expected integer check(expected>0),
+ created_at timestamptz not null default now(),
+ expires_at timestamptz not null default now()+interval '24 hours',
+ receipt jsonb
+);
+create table public.gallery_stage_chunks (
+ request_id uuid not null references public.gallery_stages(request_id) on delete cascade,
+ part integer not null check(part>=0 and part<126),
+ bytes bytea not null check(octet_length(bytes) between 1 and 512000),
+ part_hash text not null check(part_hash ~ '^[0-9a-f]{64}$'),
+ primary key(request_id,part),
+ check(encode(pg_catalog.sha256(bytes),'hex')=part_hash)
+);
+create index gallery_stage_bucket_idx on public.gallery_stages(bucket,created_at);
+alter table public.gallery_stages enable row level security;
+alter table public.gallery_stage_chunks enable row level security;
+revoke all on public.gallery_stages,public.gallery_stage_chunks from public,anon,authenticated,service_role;
+grant select,insert,delete on public.gallery_stages,public.gallery_stage_chunks to service_role;
+grant update(receipt) on public.gallery_stages to service_role;
+create function public.gallery_stage_info(p_request uuid,p_id uuid,p_management_hash text)
+ returns jsonb language plpgsql stable security invoker set search_path='' as $$
+declare s public.gallery_stages%rowtype;
+begin
+ select * into s from public.gallery_stages where request_id=p_request;
+ if not found or s.public_id is distinct from p_id or s.management_hash is distinct from p_management_hash or (s.receipt is null and s.expires_at<=now()) then raise exception 'not_found';end if;
+ return jsonb_build_object('requestId',s.request_id,'publicId',s.public_id,'totalBytes',s.total_bytes,'rawHash',s.raw_hash,'expected',s.expected,'receipt',s.receipt,'received',coalesce((select jsonb_agg(part order by part) from public.gallery_stage_chunks where request_id=p_request),'[]'::jsonb));
+end $$;
+create function public.gallery_stage_reserve(p_request uuid,p_id uuid,p_management_hash text,p_bucket text,p_total integer,p_raw_hash text,p_expected integer)
+ returns jsonb language plpgsql security invoker set search_path='' as $$
+declare s public.gallery_stages%rowtype;
+begin
+ if p_request is null or p_id is null or coalesce(p_management_hash,'') !~ '^[0-9a-f]{64}$' or coalesce(p_bucket,'') !~ '^[0-9a-f]{64}$' or coalesce(p_raw_hash,'') !~ '^[0-9a-f]{64}$' or p_total is null or p_total not between 950001 and 64065536 or (p_expected is not null and p_expected<1) then raise exception 'invalid_submission';end if;
+ perform pg_catalog.pg_advisory_xact_lock(202607,2);
+ select * into s from public.gallery_stages where request_id=p_request for update;
+ if found then
+  if s.public_id is distinct from p_id or s.management_hash is distinct from p_management_hash then raise exception 'not_found';end if;
+  if s.total_bytes is distinct from p_total or s.raw_hash is distinct from p_raw_hash or s.expected is distinct from p_expected then raise exception 'request_conflict';end if;
+  return public.gallery_stage_info(p_request,p_id,p_management_hash);
+ end if;
+ -- Only abandoned temporary chunks are deleted, never gallery revisions or committed receipts.
+ delete from public.gallery_stages where receipt is null and expires_at<=now();
+ if p_expected is null then
+  if exists(select 1 from public.gallery_works where public_id=p_id) then raise exception 'not_found';end if;
+ else
+  if not exists(select 1 from public.gallery_works where public_id=p_id and management_hash=p_management_hash and seq=p_expected) then raise exception 'not_found';end if;
+ end if;
+ if exists(select 1 from public.gallery_revisions where request_id=p_request) then raise exception 'request_conflict';end if;
+ if (select count(*) from public.gallery_stages where bucket=p_bucket and created_at>now()-interval '1 day')>=3 then raise exception 'rate_limited';end if;
+ if (select coalesce(sum(total_bytes),0) from public.gallery_stages where receipt is null)+p_total>128131072 then raise exception 'gallery_capacity';end if;
+ insert into public.gallery_stages(request_id,public_id,management_hash,bucket,total_bytes,raw_hash,expected) values(p_request,p_id,p_management_hash,p_bucket,p_total,p_raw_hash,p_expected);
+ return public.gallery_stage_info(p_request,p_id,p_management_hash);
+end $$;
+create function public.gallery_stage_put(p_request uuid,p_id uuid,p_management_hash text,p_part integer,p_data text,p_hash text)
+ returns jsonb language plpgsql security invoker set search_path='' as $$
+declare s public.gallery_stages%rowtype; prior public.gallery_stage_chunks%rowtype; b bytea; want integer;
+begin
+ select * into s from public.gallery_stages where request_id=p_request for update;
+ if not found or s.public_id is distinct from p_id or s.management_hash is distinct from p_management_hash or (s.receipt is null and s.expires_at<=now()) then raise exception 'not_found';end if;
+ if s.receipt is not null then return public.gallery_stage_info(p_request,p_id,p_management_hash);end if;
+ if p_part is null or p_part<0 or p_part>=(s.total_bytes+511999)/512000 or p_data is null or length(p_data)>682668 or coalesce(p_hash,'') !~ '^[0-9a-f]{64}$' then raise exception 'invalid_chunk';end if;
+ want:=least(512000,s.total_bytes-p_part*512000);
+ b:=decode(p_data,'base64');
+ if octet_length(b)<>want or encode(pg_catalog.sha256(b),'hex')<>p_hash then raise exception 'invalid_chunk';end if;
+ select * into prior from public.gallery_stage_chunks where request_id=p_request and part=p_part;
+ if found then
+  if prior.part_hash is distinct from p_hash or prior.bytes is distinct from b then raise exception 'request_conflict';end if;
+ else
+  insert into public.gallery_stage_chunks(request_id,part,bytes,part_hash) values(p_request,p_part,b,p_hash);
+ end if;
+ return public.gallery_stage_info(p_request,p_id,p_management_hash);
+end $$;
+create function public.gallery_stage_part(p_request uuid,p_id uuid,p_management_hash text,p_part integer)
+ returns jsonb language plpgsql stable security invoker set search_path='' as $$
+declare s public.gallery_stages%rowtype; c public.gallery_stage_chunks%rowtype;
+begin
+ select * into s from public.gallery_stages where request_id=p_request;
+ if not found or s.public_id is distinct from p_id or s.management_hash is distinct from p_management_hash or s.receipt is not null or s.expires_at<=now() then raise exception 'not_found';end if;
+ select * into c from public.gallery_stage_chunks where request_id=p_request and part=p_part;
+ if not found then raise exception 'incomplete_upload';end if;
+ return jsonb_build_object('part',c.part,'data',encode(c.bytes,'base64'),'hash',c.part_hash);
+end $$;
+create function public.gallery_stage_finish(p_request uuid,p_id uuid,p_management_hash text,p_raw_hash text,p_content jsonb,p_content_hash text,p_design_hash text)
+ returns jsonb language plpgsql security invoker set search_path='' as $$
+declare s public.gallery_stages%rowtype; result jsonb; n bigint; total bigint;
+begin
+ select * into s from public.gallery_stages where request_id=p_request for update;
+ if not found or s.public_id is distinct from p_id or s.management_hash is distinct from p_management_hash or (s.receipt is null and s.expires_at<=now()) then raise exception 'not_found';end if;
+ if s.raw_hash is distinct from p_raw_hash then raise exception 'request_conflict';end if;
+ if s.receipt is not null then return s.receipt;end if;
+ select count(*),coalesce(sum(octet_length(bytes)),0) into n,total from public.gallery_stage_chunks where request_id=p_request;
+ if n<>(s.total_bytes+511999)/512000 or total<>s.total_bytes then raise exception 'incomplete_upload';end if;
+ -- Server has validated exact staged bytes and full V4 before invoking this service-only transaction.
+ if s.expected is null then result:=public.gallery_submit(p_id,p_request,p_management_hash,p_content,p_content_hash,p_design_hash,s.bucket);
+ else result:=public.gallery_revise(p_id,p_management_hash,s.expected,p_request,p_content,p_content_hash,p_design_hash);end if;
+ update public.gallery_stages set receipt=result where request_id=p_request;
+ delete from public.gallery_stage_chunks where request_id=p_request;
+ return result;
+end $$;
+revoke all on function public.gallery_stage_info(uuid,uuid,text),public.gallery_stage_reserve(uuid,uuid,text,text,integer,text,integer),public.gallery_stage_put(uuid,uuid,text,integer,text,text),public.gallery_stage_part(uuid,uuid,text,integer),public.gallery_stage_finish(uuid,uuid,text,text,jsonb,text,text) from public,anon,authenticated,service_role;
+grant execute on function public.gallery_stage_info(uuid,uuid,text),public.gallery_stage_reserve(uuid,uuid,text,text,integer,text,integer),public.gallery_stage_put(uuid,uuid,text,integer,text,text),public.gallery_stage_part(uuid,uuid,text,integer),public.gallery_stage_finish(uuid,uuid,text,text,jsonb,text,text) to service_role;
+
 notify pgrst,'reload schema';
 commit;

@@ -30,4 +30,18 @@ test('remix consent remains optional and revocable; physical photo and productio
 test('featured requires publication and owner; public ID is not an authorization',()=>{let w=createWork(a,submit(),now);assert.throws(()=>act(w,'feature','owner',{enabled:true}),/invalid_transition/);w=publish(w);assert.throws(()=>act(w,'feature','guest',{enabled:true}),/forbidden/);assert.throws(()=>act(w,'withdraw','staff'),/forbidden/);w=act(w,'feature','owner',{enabled:true});assert.equal(publicProjection(w).featured,true);assert.equal(publicProjection(act(w,'hide','owner')),null);});
 
 test('story and author changes reuse visual identity, render or design changes do not',()=>{const i=input(),a=validateSubmission(i);i.story='新故事';i.author='小夏';i.title='新名字';const b=validateSubmission(i);assert.notEqual(a.contentHash,b.contentHash);assert.equal(renderIdentity(a.content),renderIdentity(b.content));i.render.pearls=false;assert.notEqual(renderIdentity(a.content),renderIdentity(validateSubmission(i).content));i.render.pearls=true;i.design.left.drawing[0].width=8;i.design.right.drawing[0].width=8;assert.notEqual(renderIdentity(a.content),renderIdentity(validateSubmission(i).content));});
-test('SQL RPC delimiters are paired, no single dollar body delimiter',()=>{const sql=readFileSync(new URL('../supabase/gallery_schema_v1.sql',import.meta.url),'utf8');assert.doesNotMatch(sql,/ as \$$|^end \$;$|^ \$;$/m);assert.equal((sql.match(/\$\$/g)||[]).length,12);});
+test('SQL RPC delimiters are paired, no single dollar body delimiter',()=>{const sql=readFileSync(new URL('../supabase/gallery_schema_v1.sql',import.meta.url),'utf8');assert.doesNotMatch(sql,/ as \$$|^end \$;$|^ \$;$/m);assert.equal((sql.match(/\$\$/g)||[]).length,22);});
+
+test('large JSON staging boundaries, canonical chunk bytes and whole-hash mismatch',async()=>{
+ const {manifest,decodeChunk,assembleStage,STAGE}=await import('../cat-gallery-stage.mjs');
+ const {sha256}=await import('../cat-gallery-contract.mjs');
+ assert.equal(manifest(STAGE.maxBytes,'a'.repeat(64)).parts,126);
+ assert.throws(()=>manifest(STAGE.maxBytes+1,'a'.repeat(64)));
+ assert.throws(()=>manifest(950000,'a'.repeat(64)));
+ const b=Buffer.from('貓');assert.deepEqual(decodeChunk(b.toString('base64'),sha256(b)),b);
+ assert.throws(()=>decodeChunk(b.toString('base64'),'0'.repeat(64)));
+ const raw=Buffer.alloc(950001,65),parts=[raw.subarray(0,512000),raw.subarray(512000)];
+ const info={requestId:req,totalBytes:raw.length,rawHash:'0'.repeat(64),received:[0,1]};
+ await assert.rejects(assembleStage(info,i=>({part:i,data:parts[i].toString('base64'),hash:sha256(parts[i])})),/request_conflict/);
+ await assert.rejects(assembleStage({...info,received:[0]},()=>{throw Error('must not read')}),/incomplete_upload/);
+});

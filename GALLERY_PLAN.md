@@ -70,3 +70,6 @@ GAL-02a 71b9326 CI 47782525231/job146504688906 SUCCESS，5/5 groups（完整 log
 - 每個不同設計外觀僅一張靜態雙耳 WebP，候選 1024×512、quality90、alpha100、目標50–150KB（待19款真實2D視覺/大小測試，不保證），不保存中間 PNG；同作品相同 designHash+render 版本重用已核驗圖，故事/作者/名稱修改無需再渲染，仍須新審核與發布。不同作品不做全域去重，避免跨作者存取；舊外觀按歷史版本保留且不可公開讀取。公開只讀靜態圖、12件游標分頁/延遲載入、no-store 撤回保護；不在藝廊即時渲染。
 - GAL-02b-2 改為輕量作品儲存、WebP 預渲染與大型 JSON 私有傳輸；GAL-06 改為圖片重用、19款視覺品質與列表效能驗收，不開發實體照片。現有渲染器必須可信重現或人工核對後才可寫 proof；本批 encoder 只驗位元與尺寸，不宣稱核驗設計一致性。大型 staged upload、可信 renderer proof、公開列表與實際 UI 尚未完成；publish route 仍關閉。
 - 上輪 CI 47784291192/job146510530813 在 schema install 失敗（兩 RPC dollar delimiter 被字串 replacement 轉成單 $）。本批修復四處，新增分隔符回歸；契約/隔離 CI 待查。候選 SQL 未安裝正式 DB，main 不動。
+
+## GAL-02b-3｜大型 JSON 安全傳輸候選
+上一批 189be87 CI 47815385212/job146616137026 完整 log SUCCESS、7/7 groups；19/19 contract CI 47815385191 已確認。新增 private gallery_stages/gallery_stage_chunks 與 service-only invoker RPC，512000 bytes/chunk、950001–64065536 bytes raw submission、SHA256 per chunk/full, 24h TTL、每來源3次/day、128131072 bytes pending reservation cap；大檔旗標 GALLERY_LARGE_UPLOAD_ENABLED default OFF。只清除臨時未完成/已提交 chunk bytes，不刪正式作品；完整 V4 驗證、原 request/credential/CAS 交易式提交、重送同 receipt。新增真實 loopback >950KB V4 測試、負向與 unit bounds；64MB 極限/hosted request/DB memory/timeout 尚未驗證，不能宣稱正式支援；實際可信預渲染 proof 尚未實作，publish route 保持關閉。純設計 WebP、官方19圖鑑與所有 HOLD 不變。新 CI 待核對。

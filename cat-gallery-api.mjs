@@ -2,6 +2,7 @@
 import {createHmac} from 'node:crypto';
 import {isIP} from 'node:net';
 import {credentialHash,validateSubmission,LIMITS,sha256} from './cat-gallery-contract.mjs';
+import {manifest,decodeChunk,assembleStage} from './cat-gallery-stage.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const HASH=/^[0-9a-f]{64}$/;
 const error=(status,code)=>{throw Object.assign(new Error(code),{status,code});};
@@ -15,7 +16,7 @@ function seq(v){if(!Number.isInteger(v)||v<1||v>2147483646)error(400,'invalid_re
 function token(req){const v=req.headers?.['x-gallery-management'];if(typeof v!=='string')error(404,'not_found');return v;}
 function proof(c,req,pid){try{return credentialHash(pid,token(req),c.secret)}catch{error(404,'not_found');}}
 function rate(c,req){const ip=req.headers?.['x-vercel-forwarded-for'];const first=typeof ip==='string'?ip.split(',')[0].trim():'';return createHmac('sha256',c.secret).update('gallery-rate-v1\0'+(isIP(first)?first:'unknown')).digest('hex');}
-const errors={not_found:404,request_conflict:409,stale_revision:409,invalid_transition:409,unverified_design:409,forbidden:403,rate_limited:429,invalid_submission:400,invalid_action:400,revision_limit:429,gallery_capacity:503};
+const errors={not_found:404,request_conflict:409,stale_revision:409,invalid_transition:409,unverified_design:409,forbidden:403,rate_limited:429,invalid_submission:400,invalid_action:400,revision_limit:429,gallery_capacity:503,invalid_chunk:400,incomplete_upload:409};
 async function call(c,path,{method='GET',body,auth=c.service,key=c.service,binary=false}={}){const r=await fetch(c.url+path,{method,headers:{apikey:key,Authorization:'Bearer '+auth,...(body===undefined?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)}),redirect:'error',signal:AbortSignal.timeout(12000)});if(binary){if(!r.ok){await r.body?.cancel();error(404,'not_found');}const max=2000000,reader=r.body?.getReader();if(!reader)error(404,'not_found');const chunks=[];let n=0;try{while(true){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>max)error(404,'not_found');chunks.push(Buffer.from(value));}}finally{await reader.cancel().catch(()=>{});}return Buffer.concat(chunks,n);}
  let v;try{v=await r.json()}catch{error(502,'unavailable');}if(!r.ok){if(path==='/auth/v1/user')error(401,'unauthorized');const code=v?.message;if(Object.hasOwn(errors,code))error(errors[code],code);if(v?.code==='23505')error(404,'not_found');error(502,'unavailable');}return v;}
 const rpc=(c,name,b)=>call(c,'/rest/v1/rpc/gallery_'+name,{method:'POST',body:b});
@@ -27,14 +28,27 @@ export async function galleryHandler(req,res,env=process.env){
  try{
   const action=req.query?.action;if(typeof action!=='string')error(404,'not_found');
   // Management stays available when intake/public reads are disabled; explicit flag is required on first deployment.
-  const intake=on(env,'GALLERY_SUBMISSIONS_ENABLED'),management=on(env,'GALLERY_MANAGEMENT_ENABLED'),publicRead=on(env,'GALLERY_PUBLIC_ENABLED'),moderation=on(env,'GALLERY_MODERATION_ENABLED');
-  if(req.method==='GET'&&action==='capabilities'){let ready=false;try{cfg(env);ready=true}catch{}return res.status(200).json({submissions:ready&&intake&&management,management:ready&&management,publicRead:ready&&publicRead,largeUpload:false,publish:false});}
+  const intake=on(env,'GALLERY_SUBMISSIONS_ENABLED'),management=on(env,'GALLERY_MANAGEMENT_ENABLED'),publicRead=on(env,'GALLERY_PUBLIC_ENABLED'),moderation=on(env,'GALLERY_MODERATION_ENABLED'),large=on(env,'GALLERY_LARGE_UPLOAD_ENABLED');
+  if(req.method==='GET'&&action==='capabilities'){let ready=false;try{cfg(env);ready=true}catch{}return res.status(200).json({submissions:ready&&intake&&management,management:ready&&management,publicRead:ready&&publicRead,largeUpload:ready&&intake&&management&&large,publish:false});}
   if(!intake&&!management&&!publicRead&&!moderation)error(404,'not_found');
   const c=cfg(env);
   if(req.method==='POST'){
    if(req.headers?.origin!==c.origin)error(403,'forbidden');
    if(typeof req.headers?.['content-type']!=='string'||!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']))error(415,'unsupported_media');
    const b=body(req);
+   if(['stage-reserve','stage-status','stage-put','stage-finish'].includes(action)){
+    if(!intake||!management||!large)error(404,'not_found');
+    const required=['publicId','requestId'];
+    fields(b,action==='stage-reserve'?[...required,'totalBytes','rawHash']:action==='stage-put'?[...required,'part','data','hash']:required,action==='stage-reserve'?['expected']:[]);
+    const pid=id(b.publicId),args={p_id:pid,p_request:id(b.requestId),p_management_hash:proof(c,req,pid)};
+    if(action==='stage-reserve'){const m=manifest(b.totalBytes,b.rawHash);return res.status(200).json(await rpc(c,'stage_reserve',{...args,p_bucket:rate(c,req),p_total:m.totalBytes,p_raw_hash:m.rawHash,p_expected:b.expected===undefined?null:seq(b.expected)}));}
+    if(action==='stage-status')return res.status(200).json(await rpc(c,'stage_info',args));
+    if(action==='stage-put'){if(!Number.isInteger(b.part)||b.part<0||b.part>125)error(400,'invalid_chunk');decodeChunk(b.data,b.hash);return res.status(200).json(await rpc(c,'stage_put',{...args,p_part:b.part,p_data:b.data,p_hash:b.hash}));}
+    const info=await rpc(c,'stage_info',args);
+    if(info.receipt)return res.status(200).json(info.receipt);
+    const s=await assembleStage(info,part=>rpc(c,'stage_part',{...args,p_part:part}));
+    return res.status(200).json(await rpc(c,'stage_finish',{...args,p_raw_hash:info.rawHash,p_content:s.content,p_content_hash:s.contentHash,p_design_hash:s.content.designHash}));
+   }
    if(action==='submit'||action==='revise'){
     if(!intake||!management)error(404,'not_found');
     fields(b,action==='submit'?['publicId','submission']:['publicId','submission','expected']);
