@@ -191,6 +191,7 @@ async function main(){
    await api('owner-preview-image',{body:pre,auth:staff.token,flags:publishEnv,status:403});
    await api('design-image',{method:'GET',query:{id:wid,revision:'1'},status:404});
    await api('approve',{body:pre,auth:owner.token,flags:publishEnv,status:404});
+   await api('publish',{body:pre,auth:owner.token,flags:publishEnv,status:409});
    await api('owner-review',{body:{...pre,decision:'approve'},auth:owner.token,flags:publishEnv});
    ok('owner request pre-review trusted private WebP, no public access, verified review gate');
    await api('detail',{method:'GET',query:{id:wid},status:404});
@@ -233,7 +234,13 @@ async function main(){
    await api('withdraw',{body:{publicId:wid,expected:7},flags:pausedRotate,status:404});
    assert.equal((await api('manage-read',{body:{publicId:wid},managementToken:nextToken})).visibility,'published');
    assert.equal(hash(await api('design-image',{method:'GET',query:{id:wid,revision:'2'}})),proof.mediaHash);
-   await api('withdraw',{body:{publicId:wid,expected:7},managementToken:nextToken,flags:pausedRotate});
+   await api('feature',{body:{publicId:wid,expected:7,enabled:true},auth:staff.token,flags:publishEnv,status:403});
+   await api('feature',{body:{publicId:wid,expected:7,enabled:true},auth:owner.token,flags:publishEnv});
+   assert.equal((await api('detail',{method:'GET',query:{id:wid}})).featured,true);
+   await api('feature',{body:{publicId:wid,expected:7,enabled:false},auth:owner.token,flags:publishEnv,status:409});
+   await api('feature',{body:{publicId:wid,expected:8,enabled:false},auth:owner.token,flags:publishEnv});
+   assert.equal((await api('detail',{method:'GET',query:{id:wid}})).featured,false);
+   await api('withdraw',{body:{publicId:wid,expected:9},managementToken:nextToken,flags:pausedRotate});
    ok('rotation old credential invalid, exact lost receipt replay, new credential withdrawal during intake pause, public artwork unchanged');
    await api('design-image',{method:'GET',query:{id:wid,revision:'1'},status:404});
    ok('actual original renderer to private WebP, trusted proof, explicit pinned owner publish and withdrawal');
