@@ -1,0 +1,45 @@
+// Public, static image gallery. No renderer, raw design, credentials or persistent cache.
+const $=id=>document.getElementById(id),UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+const at=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/;
+const query=new URLSearchParams(location.search),id=query.get('id'),invalidId=query.has('id')&&(!UUID.test(id||'')||query.getAll('id').length!==1);
+let generation=0,controller=null,filter='all',next=null,busy=false,seen=new Set(),current=null;
+const say=s=>{$('cgStatus').textContent=s;};
+const node=(tag,t,cls)=>{const n=document.createElement(tag);if(t!==undefined)n.textContent=t;if(cls)n.className=cls;return n;};
+function cursor(v){return v&&UUID.test(v.publicId||'')&&typeof v.publishedAt==='string'&&at.test(v.publishedAt)&&Number.isFinite(Date.parse(v.publishedAt));}
+function valid(v,detail=false){
+ if(!cursor(v)||typeof v.title!=='string'||[...v.title].length>40||typeof v.displayName!=='string'||[...v.displayName].length>24||typeof v.featured!=='boolean'||typeof v.remixAllowed!=='boolean'||(detail&&(typeof v.story!=='string'||[...v.story].length>500)))return false;
+ return typeof v.designImage==='string'&&new RegExp('^/api/gallery\\?action=design-image&id='+v.publicId+'&revision=[1-9][0-9]{0,9}$').test(v.designImage);
+}
+async function request(action,params,signal){const q=new URLSearchParams({action,...params});const r=await fetch('/api/gallery?'+q,{cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.any([signal,AbortSignal.timeout(15000)])});if(!r.ok)throw Object.assign(Error('unavailable'),{status:r.status});return r.json();}
+function clear(){controller?.abort();controller=new AbortController();generation++;busy=false;next=null;seen=new Set();current=null;$('cgGrid').replaceChildren();$('cgImage').removeAttribute('src');$('cgImage').alt='';$('cgImage').hidden=false;$('cgDetail').querySelector('.image-unavailable')?.remove();$('cgDetail').hidden=true;$('cgFeed').hidden=true;$('cgMore').hidden=true;$('cgRetry').hidden=true;$('cgLink').hidden=true;$('cgLink').value='';for(const k of ['cgTitle','cgAuthor','cgStory'])$(k).textContent='';return {g:generation,signal:controller.signal};}
+function imageError(img,art){img.hidden=true;art.querySelector('.image-unavailable')?.remove();art.append(node('span','設計圖暫時無法顯示','image-unavailable'));}
+function card(v){const a=node('a',undefined,'work');a.href='./gallery.html?id='+v.publicId;const art=node('div',undefined,'art'),img=node('img');img.width=1024;img.height=512;img.loading='lazy';img.decoding='async';img.alt=v.title+'的雙耳設計圖';img.addEventListener('error',()=>imageError(img,art),{once:true});img.src=v.designImage;art.append(img);a.append(art);if(v.featured)a.append(node('span','STUDIO PICK','pick'));a.append(node('h2',v.title),node('p',v.displayName,'author'));return a;}
+function buttons(){$('cgAll').setAttribute('aria-pressed',String(filter==='all'));$('cgFeatured').setAttribute('aria-pressed',String(filter==='featured'));$('cgMore').hidden=next===null;$('cgMore').disabled=busy;}
+async function page(g,signal,append=false){
+ if(busy)return;busy=true;buttons();$('cgRetry').hidden=true;say('正在讀取作品…');
+ const old=next;
+ try{const v=await request('list',{filter,...(old?{beforeAt:old.publishedAt,beforeId:old.publicId}:{})},signal);
+  if(g!==generation)return;
+  if(!Array.isArray(v.items)||v.items.length>12||v.items.some(x=>!valid(x))||v.next!==null&&(!cursor(v.next)||v.items.length!==12||v.items.at(-1).publicId!==v.next.publicId||v.items.at(-1).publishedAt!==v.next.publishedAt))throw Error('invalid feed');
+  if(v.next&&old&&v.next.publicId===old.publicId&&v.next.publishedAt===old.publishedAt)throw Error('invalid cursor');
+  for(const item of v.items)if(!seen.has(item.publicId)){seen.add(item.publicId);$('cgGrid').append(card(item));}
+  next=v.next;$('cgFeed').hidden=false;say(seen.size?'':filter==='featured'?'目前還沒有精選作品。':'目前還沒有公開作品，期待你的創作。');
+ }catch(e){if(g===generation){if(e.status===404){clear();say('故事藝廊目前尚未開放。');return;}say('暫時無法讀取作品，請再試一次。');$('cgRetry').hidden=false;}}
+ finally{if(g===generation){busy=false;buttons();}}
+}
+async function load(){
+ const {g,signal}=clear();say('正在確認藝廊服務…');$('cgIntro').hidden=false;
+ if(invalidId){say('這個作品連結無效。');return;}
+ try{const c=await request('capabilities',{},signal);if(g!==generation)return;$('cgManage').hidden=c?.management!==true;
+  if(c?.publicRead!==true){say('故事藝廊目前尚未開放。');return;}
+  if(!id){$('cgFeed').hidden=false;await page(g,signal);return;}
+  const v=await request('detail',{id},signal);if(g!==generation)return;if(!valid(v,true)||v.publicId!==id)throw Error('invalid detail');
+  current=v;$('cgTitle').textContent=v.title;$('cgAuthor').textContent=v.displayName;$('cgStory').textContent=v.story||'（創作者沒有留下文字故事。）';$('cgTag').hidden=!v.featured;
+  const img=$('cgImage');img.alt=v.title+'的雙耳設計圖';img.onerror=()=>{if(g===generation)imageError(img,img.parentElement);};img.src=v.designImage;$('cgIntro').hidden=true;$('cgDetail').hidden=false;say('');document.title=v.title+'｜CAT GALLERY';
+ }catch(e){if(g!==generation)return;clear();say(e.status===404?'這件作品目前未公開或已撤回。':'暫時無法讀取藝廊，請再試一次。');$('cgRetry').hidden=e.status===404;}
+}
+function choose(f){if(id||f===filter&&$('cgFeed').hidden===false)return;filter=f;void load();}
+$('cgAll').onclick=()=>choose('all');$('cgFeatured').onclick=()=>choose('featured');$('cgMore').onclick=()=>{if(next&&!busy&&controller)void page(generation,controller.signal,true);};$('cgRetry').onclick=()=>void load();
+$('cgShare').onclick=async()=>{if(!current)return;const url=new URL('./gallery.html',location.href);url.searchParams.set('id',current.publicId);try{await navigator.clipboard.writeText(url.href);say('已複製公開作品連結。');}catch{$('cgLink').value=url.href;$('cgLink').hidden=false;$('cgLink').focus();$('cgLink').select();say('請複製此公開作品連結。');}};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){clear();say('返回時重新確認作品狀態。');}else void load();});
+window.addEventListener('pageshow',e=>{if(e.persisted)void load();});void load();

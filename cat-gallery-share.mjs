@@ -7,6 +7,8 @@ export function mountGalleryShare({finish,collection,snapshot}){
  finish.append(host);
  const manageLinks=[finish,collection].filter(Boolean).map(section=>{const link=document.createElement('a');link.className='cat-gallery-manage-link';link.href='./gallery-manage.html';link.target='_blank';link.rel='noopener noreferrer';link.textContent='管理已投稿的藝廊作品';link.hidden=true;section.append(link);return link;});
 
+ const publicLinks=[document.getElementById('catGalleryPublicLink'),...([finish,collection].filter(Boolean).map(section=>{const link=document.createElement('a');link.className='cat-gallery-public-link';link.href='./gallery.html';link.target='_blank';link.rel='noopener noreferrer';link.textContent='探索貓咪故事藝廊';link.hidden=true;section.append(link);return link;}))].filter(Boolean);
+ void galleryRequest('capabilities').then(v=>{publicLinks.forEach(link=>{link.hidden=v?.publicRead!==true;});}).catch(()=>{});
  const q=id=>host.querySelector('#'+id),form=q('catGalleryForm'),open=q('catGalleryOpen'),fields=q('catGalleryFields'),backup=q('catGalleryBackup'),status=q('catGalleryStatus'),progress=q('catGalleryProgress'),send=q('catGallerySend'),saved=q('catGallerySaved'),back=q('catGalleryBack');
  let caps=null,pending=null,busy=false,attempted=false,completed=false,checking=false;
  function say(s){status.textContent=s;}

@@ -10,6 +10,9 @@ on:
       - 'cat-gallery-resume.mjs'
       - 'gallery-resume.html'
       - 'index.html'
+      - 'gallery.html'
+      - 'cat-gallery-public.*'
+      - 'tests/gallery-public-browser.mjs'
       - 'tests/gallery-share-browser.mjs'
       - '.github/workflows/gallery-share.yml'
   workflow_call:
@@ -44,3 +47,4 @@ jobs:
             sleep 1
           done
           node tests/gallery-share-browser.mjs
+          node tests/gallery-public-browser.mjs

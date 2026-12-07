@@ -14,3 +14,5 @@
 #catGalleryShare #catGalleryBackup{display:grid;gap:8px;min-width:0}
 #catGalleryShare progress{width:100%;accent-color:#76857a}
 #catGalleryShare .cat-gallery-count{text-align:right;margin:0;color:#686b60}
+
+#catGalleryPublicLink[hidden],.cat-gallery-public-link[hidden]{display:none!important}#catGalleryPublicLink,.cat-gallery-public-link{display:flex;align-items:center;justify-content:center;min-height:44px;color:#53685c;text-decoration:underline;font-size:.85rem;margin:8px auto;overflow-wrap:anywhere}
