@@ -74,6 +74,27 @@ jobs:
                 await page.waitForFunction(()=>!document.querySelector('#save').disabled,{},{timeout:30000});
                 await page.locator('.grid').screenshot({path:'visual-v22-results/'+viewport.width+'-sample-'+sample+'.png'});
               }
+              // V23-02 visual review: the default comparison is locked D vs refined D.
+              // Also capture actual A vs refined D, using the identical legacy background.
+              await page.locator('#bg').selectOption('same');
+              await page.waitForFunction(()=>!document.querySelector('#save').disabled,{},{timeout:30000});
+              await page.locator('#left').selectOption('A');
+              await page.waitForFunction(()=>!document.querySelector('#save').disabled&&document.querySelector('#leftLabel').textContent.startsWith('A｜'),{},{timeout:30000});
+              for(const sample of ['0','2','3','8','10','11','12','13','14']){
+                await page.locator('#sample').selectOption(sample);
+                await page.waitForFunction(()=>!document.querySelector('#save').disabled,{},{timeout:30000});
+                const evidence=await page.evaluate(()=>{
+                  const corner=id=>Array.from(document.getElementById(id).getContext('2d').getImageData(0,0,1,1).data);
+                  const a=corner('leftImage'),d=corner('rightImage');
+                  return {valid:document.getElementById('left').value==='A'&&document.getElementById('bg').value==='same'&&document.getElementById('mode').value==='head'&&Number(document.getElementById('yaw').value)===0&&Number(document.getElementById('pitch').value)===0&&Number(document.getElementById('zoom').value)===1&&document.getElementById('leftLabel').textContent.startsWith('A｜')&&a.join(',')===d.join(',')&&a[3]===255,a,d};
+                });
+                if(!evidence.valid)throw Error('A/D evidence not matched: '+JSON.stringify(evidence));
+                await page.locator('.grid').screenshot({path:'visual-v22-results/'+viewport.width+'-A-vs-D-same-bg-'+sample+'.png'});
+              }
+              await page.locator('#left').selectOption('D');
+              await page.waitForFunction(()=>!document.querySelector('#save').disabled&&document.querySelector('#leftLabel').textContent.startsWith('D｜'),{},{timeout:30000});
+              await page.locator('#bg').selectOption('linen');
+              await page.waitForFunction(()=>!document.querySelector('#save').disabled,{},{timeout:30000});
               await page.locator('#sample').selectOption('2');await page.waitForFunction(()=>!document.querySelector('#save').disabled);
               for(const [label,yaw,pitch] of [['left',-.35,0],['right',.35,0],['up',0,-.22],['down',0,.22]]){
                 for(const [id,value] of [['yaw',yaw],['pitch',pitch]])await page.locator('#'+id).evaluate((e,v)=>{e.value=String(v);e.dispatchEvent(new Event('input',{bubbles:true}))},value);
