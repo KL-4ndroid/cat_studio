@@ -20,3 +20,6 @@
 ## LOG-0005 | 2026-12-07 | PRE-COMMERCE
 PR #20 已於 2026-12-07 13:46 台灣時間合併；main 6c1885df8670ad0338effdff044d13985de1f659，tree e5d8f7f53611434d0e436a1d6f0beefced1ea34a 與封存 head 52df10c 完全一致。合併後 23/23 workflows、24/24 jobs SUCCESS；全部 24 份完整 job logs 已取回核對。Chromium job 的 WebKit-only 安裝步驟為預期 skip，非測試跳過。主 CI 仍保留 hosted smoke/實機未驗的限制。
 0 open PR；19/19 非 main 分支完整祖先比對，無獨有 commit，清單與原始 tip 封存 HANDOVER。未執行 DELETE refs（連線無此能力），未啟動 V5.7。此批僅四份 Markdown 記錄，為避免新增待清分支，採 expected SHA lease 直接提交 main；不變更 runtime/tests/workflows/SQL/assets。
+
+## LOG-0006 | 2026-12-07 | GAL-00
+基準 f4603092e153022f1befbe25d2c5f303ed983d3d，0 open PR，20 branches；唯讀盤點 index.html V4、完成頁、本機收藏、studio nav、API、官方圖鑑、v152、Vercel 與 aggregate。使用者同意公開藝廊構想，其他未完成任務 HOLD；新增 GALLERY_PLAN.md Rev.1 並同步永久文件。無 runtime/SQL/flags/素材/顧客資料變更；純文件直接 main lease，下一批 GAL-01。未完成分支刪除仍保留。

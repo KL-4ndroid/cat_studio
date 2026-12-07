@@ -49,3 +49,6 @@ PR #20 已於 2026-12-07 13:46 台灣時間合併；main 6c1885df8670ad0338effdf
 | `fix/3d-16k-gold-hardware` | `79c471627e8dd5804b46eded1990fb9fc5704380` | 0 |
 
 保留 main、全部 Git 歷史、PR、測試紀錄、素材、正式/測試資料庫及設定。不刪部署或 artifact。
+
+## GAL-00｜CAT GALLERY 立項
+2026-12-07；核對 main f4603092e153022f1befbe25d2c5f303ed983d3d、0 open PR、20分支（19 歷史分支仍在）。使用者批准作品藝廊構想及計畫，其他未完成工作 HOLD。新增 GALLERY_PLAN.md Rev.1：免購買/免會員、故事、公開 opt-in、審核、同作品後補照片、管理權/撤回/授權及獨立交易邊界。GAL-01 下一批，先確認遠端及詳細資料契約；未啟用 flags/DB，未清理舊 refs。前一階段完整回歸證據仍為 6c1885d，純文件不另宣稱新 CI。

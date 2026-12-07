@@ -1,0 +1,53 @@
+# CAT GALLERY｜貓咪故事藝廊 — 開發計畫 Rev.1
+2026-12-07｜GAL-00 規劃已立項；基準 main f4603092e153022f1befbe25d2c5f303ed983d3d。使用者批准公開作品藝廊構想並要求制定開發計畫，不等於批准正式發布、寫入正式 DB 或恢復其他暫緩項目。
+## 1. 範圍、優先級及不變條件
+- CAT GALLERY 是獨立於 QDM、V5.7、V5.8 會員的公開創作功能；無須購買、實體照片或註冊即可提交。公開預設關閉，只有明確同意後才提交，owner 審核與發布分離。保留未購買作品的平等展示，不催購、不承諾永久保存。
+- 保留首頁空白創作、Concept1、NPR 已批准視覺與效能、自然/純色、珍珠、左右耳、歷史色票、本機收藏、PNG/JSON、既有手動訂製、官方19款圖鑑。無 AI、自動描花、公開3D；不重構既有畫布、不改舊顧客作品。
+- 首版包含故事、名稱、匿名/暱稱、設計圖、公開列表/詳情/分享 URL、審核、修訂、撤回、未來同作品追加實拍（含不經 QDM 的人工訂製）、作者可獨立允許複作與補照片。初版採最小互動：不做公開愛心計數、留言、追蹤、排行榜、會員、GA4 漏斗、付費、公開顧客照片上傳。作品複作實作須完成私有設計轉換安全閘門，否則先不開放；不是公開原始 JSON。
+- 其他非交易待辦與 COM-01 全部 HOLD；歷史19分支清理未完成（connector 無 DELETE refs），不假稱已刪除；僅開始規劃及隔離候選，若開發分支需新增，必須先核對 main/PR、不動歷史 refs，使用單一 feature/cat-gallery，後續清理另記。正式部署核對/真機驗收仍作 GAL 自身發布必要閘門，不恢復整站其他專案。
+## 2. 現有程式盤點（GAL-00 唯讀）
+- index.html: designPayload() 回 V4 format/left/right/geometry/palette；fullDesign() 加 title/code/exportedAt/specification/productionColors；validDesign() 為 client 既有驗證，不等於 server validation。v42Finish、v42SaveFinal、v42Share、v42OrderPanel；既有 v42Gallery 是本機收藏，勿改其語意。MVP cloudCustomer50 保留手動 PNG/JSON，不掛 legacy submit；新 gallery 動作不得呼叫 studio_submit。
+- cat-inspiration-v1.mjs 提供官方 01–19 固定範本及入口，與顧客作品分離。新路由建議 /gallery.html、/gallery.html?id=<opaque-public-id>（候選，可依 hosting 盤點調整），首頁次要「貓咪故事」入口，完成頁次要「分享創作故事」；不新增強制步驟。
+- studio.html 既有 nav production/palette/calibration、owner/staff、busy lock/sessionEpoch；加 owner-only 作品藝廊 tab，沿用登入，避免重新登入與隱藏導航競態。api/studio.js 既有 server env、owner 驗權、no-store、display source 路由；原 01–19 照片 API 不支援任意 guest id，不能直接重用其資料表/ID。可重用已驗 decoder/尺寸檢驗/RPC 安全模式，新增 gallery 專屬 server handler/module；檢查 Vercel includeFiles/路由、body limit、環境隔離。
+- supabase v152 既有私有照片/色票快照/審核發布能力，不改現有表語意。新增 additive gallery-only schema/private bucket；用隔離 stack 測試後才另行批准正式 migration。具體 SQL、CLI/migration 命名/版本及實際 API 以 GAL-01 查證為準，不在本批建表。
+## 3. 體驗與資訊架構
+- 創作完成 → 選填故事/暱稱（空白匿名）、必要作品名（1–40字）、故事上限候選 500 Unicode 字元、暱稱 24 字元；顯示預覽及明確同意。條款分離：公開設計/故事（必要 opt-in）、允許以作品為基礎複作（可選，預設關）、允許店家未來補充實體照片（可選，預設關）。品牌 IG/廣告再利用授權另行取得，不能捆綁。顧客可取消且保留原草稿；本機保存原功能不向 gallery 發請求。
+- 設計公開成功之前顯示「待審核」而非「已公開」。管理憑證/復原碼及公開連結有不同權限；送出前讓顧客可保存管理資訊，網路斷線可安全重送，不自動重複作品。
+- gallery：暖米白/暖棕、大面積留白、實際2D設計為主、官方固定 Logo；手機雙欄、桌機三欄、窄屏必要時單欄，分頁/游標、無強迫動畫；全部作品／創作設計／實體作品／精選故事，預設按近期發布非人氣。首屏不載入3D、不取得完整 raw designs；作品故事卡、匿名、空故事不顯示空欄位。
+- 詳情：同一公開 ID、作品名、暱稱/匿名、原始設計圖、故事、發布日期（只顯示必要精度）；有已發布實拍才顯示「實體作品」及設計/實拍切換，無照片則純設計。不用生成照片冒充實體。設計與照片不必同時顯示，也不因購買而替換原設計。
+- 「製作中」為獨立選擇性展示標籤：僅 owner 以真實工單/人工確認並獲創作者另行同意後顯示；預設不公開購買或製作狀態；不從顧客自填或付款推斷、不等於已付款。未購買不貼負面標籤。照片後補不依賴 QDM，無法確定作品來源時不發布。
+- 後台：待審核／已審核未發布／公開／撤回或隱藏／待補照片（僅已授權且有已確認製作關聯）／精選；顯示待審與目前已發布版本差異；拒絕理由私有，owner 可一鍵隱藏，照片上傳→核驗→預覽→明確發布，不默默修改故事。先小批量人工審核，避免營運負擔。
+## 4. 候選資料契約與信任邊界
+邏輯表名僅候選，不是已安裝 schema：
+| 物件 | 職責 |
+|---|---|
+| gallery_works | opaque public id、目前發布版本/可見性、管理權憑證 hash、CAS revision |
+| gallery_revisions | immutable V4 snapshot/hash、展示 renderer/schema 版本、故事/名稱/暱稱、授權版本與時間、私有顏料快照 |
+| gallery_consents / events | 同意/撤回/審核/發布/隱藏/管理權輪替的 append-only audit，最小 actor 資訊 |
+| gallery_media | 私有 source、hash、尺寸、格式、衍生圖、作品/版本關聯、驗證狀態；公開只經 server 授權投影 |
+| gallery_links | 將來私有製作/訂單關聯；首版人工驗證、作品歸屬與來源證據，不能以 public id 自動認領 |
+- 設計來源：server 驗格式/版本/欄位白名單、數值、圖層/筆畫/point count/有限尺寸/色票快照、拒絕額外欄位和過大/畸形資料。候選 limits 在 GAL-01 根據實際 V4 上限與 Vercel 限制鎖定，禁止縮減合法既有作品來過測。canonical JSON hash 及 client 請求冪等鍵；同 key 異 payload 拒絕；不信任 client public status/actor/palette 顏料權威/price。原始設計保持不變，修改作品形成新 revision，已公開原版保持，只有新審核/明確發布才替換；故事編輯同理。
+- 圖片：優先重用既有2D renderer輸出的對應 PNG，候選 server 產生/驗證一致性方案須在 GAL-01 取捨；若無法驗證客戶端 PNG 與 V4 相符，不能宣稱已驗，需 owner 同時核對私有設計與預覽或禁止發布；不得允許 arbitrary HTML/SVG/URL 上傳，解碼/重編碼 bounded PNG/WebP/JPEG，去 EXIF、限制尺寸/像素/bytes、防 decompression bomb、hash/source/derived 分離。公開圖無姓名/訂單號/管理碼；不把顧客參考貓照上傳。使用者可選原有自然/純色及珍珠外觀，渲染設定作獨立快照，不改作品顏料。
+- 訪客管理權：公開 ID 為 random UUID 或等效高熵，不作認證；管理密鑰至少 256-bit CSPRNG，server 僅存 keyed hash/雜湊，不進 URL query、analytics、referrer、日誌、repo；經 HTTPS header/POST 傳送。候選由 client 在提交前產生高熵管理碼與冪等 key，私下保留、可安全重送；server 驗長度/格式/比較，管理碼預設遮蔽、明確複製/備份，不自動跨裝置。恢復碼/管理權輪替與撤銷需持舊憑證或可驗證身份（不做匿名客服猜測）；遺失且無驗證方式不能保證找回，可透過人工隱私下架申請，不可移交管理權。GAL-01 確定同源 storage/CSP/XSS 安全設計；不在瀏覽器存 service_role。
+- Server-only tables/RPC、RLS、revoke PUBLIC/anon/authenticated default grants，security invoker 優先、最小 service role 讀寫；owner 由 active studio_members 在 API/RPC 驗證。訪客 token 對單作品授權，不依賴 ID、暱稱、device 或 user_metadata；匿名公開 GET 只讀白名單投影：publicId/title/displayName/story/designImage/approvedPhoto/featured/publishedAt/optional stage；不輸出 raw V4、內部顏料 ID、order/actor/private media keys/管理 token/審核理由。複作須 source 仍公開且 consent active，經 server 產生僅繪圖用途的相容 payload，保留 attribution，舊色票不自動換色、無訂單/身分資料、套用前確認/可撤銷，不改原作；撤回阻止新的複作，不承諾追回已下載合法副本。
+- 狀態分離：moderation submitted/approved/rejected；visibility private/published/withdrawn/hidden；media none/staged/verified/published/withdrawn；revision pointer + CAS。未審、審核未發布、舊拒絕版、失效授權不得透過列表/詳情/media/分享 metadata 取得。撤回立即使 server projection 與圖片路由 fail closed，移除精選/索引；避免永久公開 bucket/長效簽名，公開圖經檢查後傳輸，no-store 或經證明短快取失效；已被第三方下載/截圖無法追回，發布前明示。重新公開須重新同意與審核；照片授權撤回獨立可隱藏照片而保留設計。
+- 防濫用：限制提交/查詢/圖檔及速率、併發與每日配額；候選 3次提交/日/來源 +全站容量限額，正式值經壓測；採最小化 salted rate bucket 並規劃期限，不收必要之外個資；伺服器 plain-text escape、禁止 HTML/嵌入/自動外鏈，XSS/CSRF/CORS/IDOR/重播/猜測測試。公開故事提示勿放聯絡資料、兒少/第三方可識別資訊、侵權或不適宜內容；owner 審核及檢舉/撤回管道；不使用 AI 審核。發布前核准隱私/保留期、拒絕/撤回後私有資料最小化及合法刪除流程，不能因清理自動改舊客戶資料。
+- 實體補圖：owner 先以顧客私下提供的管理授權/一次性關聯碼 + 真實訂製資料、設計 hash/版次人工比對；public ID 只定位，非證明。建立私有關聯記錄，明確 photo consent、上傳、驗證、預覽、發布；CAS 防撤回/換版後誤發布。圖僅商品，不含手寫名單/收據/人臉/地址；作者撤回照片權限後隱藏。後續 COM-04 可對接獨立 linkage，不寫入正式訂單或模擬付款。
+## 5. 分批執行計畫
+| 批次 | 工作與交付 | 退出閘門 |
+|---|---|---|
+| GAL-00 | 立項、現況盤點、永久開發計畫 | 文件與相對連結核對，無 runtime/SQL 變更 |
+| GAL-01 | V4/renderer/guest credential/資料契約、API/狀態機、UI flow、隔離測試 fixtures、風險清單 | 明確資料白名單、limits、管理權遺失/撤回、原圖一致性方案、API/RLS 矩陣，無正式 DB |
+| GAL-02 | additive schema、私有媒體、server-only RPC、guest 送出/重送/管理、讀投影與 flags | isolated SQL/Auth/Storage/HTTP，跨作品越權、併發/CAS、原作不變、預設 OFF |
+| GAL-03 | 顧客完成頁 opt-in、故事/同意、預覽、管理碼備份、提交狀態、撤回及修訂 | 不購買/免會員/無故事流程、取消、離線/超限、雙擊重送、MVP 不送單、既有畫布回歸 |
+| GAL-04 | Studio owner-only 審核／發布／隱藏／精選／故事修訂與原版 | owner/staff/anon/停用、拒絕、未發布不可讀、撤回/審核競態、原稿不變 |
+| GAL-05 | 公開 gallery 列表、詳情、分享連結、分類、響應式，授權複作若閘門完成 | 九尺寸、Chromium/WebKit、空/弱網/大量作品/撤回，無3D/無私有欄位、可及性與截圖 |
+| GAL-06 | 實體照片延後補充、人工製作關聯、獨立 consent/撤回、photo version | 未購買作品正常，數日後同 id 補圖、錯配/未授權/撤回/重送/錯版拒絕，原始設計/story不變 |
+| GAL-07 | 全隔離 E2E、攻擊/負向、效能、實機與 hosted smoke；發布清單、回退、試用營運政策 | 原23 workflows/24 jobs + gallery 新 suites 全綠，擴充 aggregate 觸發到 gallery branch；正式 SHA/真機驗收另記，不造真實訂單 |
+| GAL-08 | 經使用者批准的正式 migration、備份/restore 演練、分開開啟投稿與公開讀旗標、少量試用與最終驗收 | 明確 owner 授權、privacy/內容審核/照片權利/容量費用/保留政策確認；實際 deploy/flags 查核，禁止自行啟用 |
+旗標候選 GALLERY_SUBMISSIONS_ENABLED / GALLERY_PUBLIC_ENABLED / GALLERY_PHOTOS_ENABLED 等 server default OFF；只有 server 驗證後才向 client 回可用能力，query 不可繞過。故障停投稿/讀/補圖獨立，保留私有管理/撤回安全入口，停止公開讀時媒體同步停止；回退不 drop table/刪原作、不改正式色票/作品。不把暫緩的全站任務列為完成。
+## 6. 驗收、負載與人工批准
+- 測試：純設計未購買→待審→owner approve→explicit publish→公共讀→故事新版→撤回→重新審核；作品 A/B token 不通用、未發布資料/照片/內部字段/長快取不可讀；原設計/顏料快照不重算；實拍跨數日追加、不同設計/撤回 consent/不符 hash 被拒；複作 consent 預設否；官方19圖鑑不變；現有 MVP 不觸發任何未授權 POST，不恢復3D。
+- 性能候選：游標每頁12或18件、縮圖 lazy loading、初頁不載原圖、只取白名單 projection；以100/1000合成作品評估索引/分頁與圖片流量，不承諾未測數值；手機 320/375/390/430、平板/桌機/橫向；44px主要觸控、鍵盤焦點、reduced-motion、文字不溢出；保留現有 NPR 48 strokes stress。不把 Linux WebKit 當 iOS 真機。
+- 需要 owner 最終確認：品牌公開文案/同意與撤回、是否另公開製作中、故事審核準則/客服下架、實拍對應證據、資料保留及刪除政策、合理投稿上限/儲存成本、試用規模、正式發布批准。先用虛構故事及合成設計，禁止公開真實顧客素材、真實付款或無授權照片。
+- 每批記錄 commit/PR/CI log/未驗收與下一步，更新 PROJECT_PLAN/HANDOVER/DEVELOPMENT_LOG，必要時 DECISIONS/ACCEPTANCE/SYSTEM_ARCHITECTURE。GAL-00 完成規劃不代表 GAL-01~08 已實作。

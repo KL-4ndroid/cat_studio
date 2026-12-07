@@ -23,3 +23,6 @@ Rev.1 | 2026-12-07
 ## main 合併後驗收
 PR #20 已於 2026-12-07 13:46 台灣時間合併；main 6c1885df8670ad0338effdff044d13985de1f659，tree e5d8f7f53611434d0e436a1d6f0beefced1ea34a 與封存 head 52df10c 完全一致。合併後 23/23 workflows、24/24 jobs SUCCESS；全部 24 份完整 job logs 已取回核對。Chromium job 的 WebKit-only 安裝步驟為預期 skip，非測試跳過。主 CI 仍保留 hosted smoke/實機未驗的限制。
 Runs: 47758790381, 47758790562, 47758790328, 47758790335, 47758790389, 47758790486, 47758790333, 47758790527, 47758790508, 47758790373, 47758790327, 47758790676, 47758790592, 47758790386, 47758790345, 47758790513, 47758790587, 47758790625, 47758790326, 47758790426, 47758790388, 47758790404, 47758790751。完整 CI 以已驗收程式 tree 為準；清理記錄僅 Markdown，不另宣稱新 SHA 已跑全部測試。分支候選刪除須逐一檢查 tip 與 ancestry，不得將 closed-unmerged 狀態等同未整合或擅自重合併。詳 HANDOVER。
+
+## GAL 額外驗收（規劃）
+依 [GALLERY_PLAN](GALLERY_PLAN.md) GAL-01–08；原24 jobs 不降標，新增 gallery contract/SQL/API/isolated stack/browser、安全與撤回、圖片一致性/錯配、同意/審核/明確發布、guest 管理權、重送與 CAS、無購買/免會員、原設計/官方圖鑑不變。正式 flags default OFF，實機/hosted 與正式 migration 另批准；GAL-00 僅文件驗收，不宣稱新功能已測。

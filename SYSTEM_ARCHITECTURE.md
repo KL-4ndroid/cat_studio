@@ -10,3 +10,6 @@
 
 ## HANDOVER-02 結構比對
 正式/preview 154/154 一致：20 public.studio_* 表各 6 類 fingerprint（欄位、約束、索引、RLS、有效 table/column privileges；anon/authenticated/service_role）、32 studio_* RPC function definition/owner/有效 EXECUTE、1 studio Storage policy 與 1 bucket 設定。限定此範圍，不代表所有 schema、資料內容、DB 組態或部署旗標一致。無寫入。
+
+## CAT GALLERY 候選（尚未實作）
+獨立 gallery data plane、public id 與私有管理憑證分離、immutable revision、owner 審核/發布、獨立照片與授權狀態；僅公開白名單 server projection，private storage、RLS、CAS、rate limit、撤回後讀及媒體 fail closed；不重用 studio_orders 或 01–19 固定圖鑑資料表。依 [GALLERY_PLAN](GALLERY_PLAN.md)；不需 QDM 或會員，後續可接私有訂單 linkage。MVP 現有資料與操作不變。

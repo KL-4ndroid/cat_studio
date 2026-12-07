@@ -1,5 +1,5 @@
-# CAT STUDIO / CAT LAB — 永久開發總計畫 Rev.5
-2026-12-07；實際遠端基準 1631baed0a32f1b5cf489ec17797f01e63dd59f5。本檔統一現行任務順序，既有詳細路線不重寫。
+# CAT STUDIO / CAT LAB — 永久開發總計畫 Rev.6
+2026-12-07；規劃輸入 main f4603092e153022f1befbe25d2c5f303ed983d3d。本檔統一現行任務順序，既有詳細路線不重寫。
 | 階段 | 狀態 | 詳細依據 |
 |---|---|---|
 | V5.0–5.4 雲端、規則、製作工作、範本 | 既有基礎；不得等同正式交易 | [原路線](ROADMAP_V52_V58.md) |
@@ -10,8 +10,11 @@
 | COLOR-FINAL | PR #19 已合併；COLOR CI 通過；main 首次 6/7、同 SHA 重跑後 7/7 | [HANDOVER](HANDOVER.md) |
 | HANDOVER-01 | 八份永久文件已提交、內容及連結核對通過；完整隔離 CI 已通過 | [驗收](ACCEPTANCE.md) |
 | HANDOVER-02 / CI-RECOVERY | schema parity 154/154；登入導覽競態、歷史路由、隔離 DB 修復完整驗收 24/24 PASS；PR #20 已合併，main 合併後 23/23 workflows PASS | [HANDOVER](HANDOVER.md) |
-| V5.7 COMMERCE | 規劃中，未啟用 | [COMMERCE_PLAN](COMMERCE_PLAN.md) |
+| CAT GALLERY | GAL-00 已立項／規劃，GAL-01 待執行；獨立免購買作品藝廊 | [GALLERY_PLAN](GALLERY_PLAN.md) |
+| V5.7 COMMERCE | HOLD，未啟用 | [COMMERCE_PLAN](COMMERCE_PLAN.md) |
 | STUDIO PRODUCTION / V5.6 深化與 V5.8 | 後續；依既有規則與工作單延伸，不自動改既有歷史 | [原路線](ROADMAP_V52_V58.md) |
-順序：完成交接與全站回歸補驗 → COM-01 資料契約與隔離測試 → COM-02 快照與冪等 → COM-03 QDM 對帳能力 → COM-04 製作單與查詢 → COM-05 完整隔離驗收 → COM-06 人工批准正式上線 → STUDIO PRODUCTION。未確認的 QDM 能力採人工對帳 fallback；保留 MVP 下載。
+現行順序（使用者 2026-12-07 批准）：GAL-00 → GAL-01～08；其他未完成項目（V5.7、V5.6、STUDIO PRODUCTION、C07 深化、V5.8、V2.9 營運分析等）全部 HOLD，舊交易順序保留於 COMMERCE_PLAN.md，不自動恢復。GAL 自身安全與發布驗收仍須完成；MVP 下載保留。
 
 PRE-COMMERCE：main CI 全綠、0 open PR、19/19 歷史分支無獨有 commit；實際刪除待有 DELETE refs 的授權介面。清理完成前不啟動 COM-01。參見 HANDOVER.md。
+
+GAL-00 純文件；不啟動正式 DB/公開功能。歷史分支清理尚未完成，不影響規劃，不假稱已清理。
