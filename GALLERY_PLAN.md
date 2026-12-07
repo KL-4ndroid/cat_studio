@@ -51,3 +51,6 @@
 - 性能候選：游標每頁12或18件、縮圖 lazy loading、初頁不載原圖、只取白名單 projection；以100/1000合成作品評估索引/分頁與圖片流量，不承諾未測數值；手機 320/375/390/430、平板/桌機/橫向；44px主要觸控、鍵盤焦點、reduced-motion、文字不溢出；保留現有 NPR 48 strokes stress。不把 Linux WebKit 當 iOS 真機。
 - 需要 owner 最終確認：品牌公開文案/同意與撤回、是否另公開製作中、故事審核準則/客服下架、實拍對應證據、資料保留及刪除政策、合理投稿上限/儲存成本、試用規模、正式發布批准。先用虛構故事及合成設計，禁止公開真實顧客素材、真實付款或無授權照片。
 - 每批記錄 commit/PR/CI log/未驗收與下一步，更新 PROJECT_PLAN/HANDOVER/DEVELOPMENT_LOG，必要時 DECISIONS/ACCEPTANCE/SYSTEM_ARCHITECTURE。GAL-00 完成規劃不代表 GAL-01~08 已實作。
+
+## GAL-01 候選（2026-12-07）
+已核對實際 V4 120 ops/ear、8192 points/op、100 palette、64MB import 與舊 API 950KB；新增獨立 cat-gallery-contract.mjs、tests/gallery-contract.test.mjs、gallery-contract.yml、docs/GALLERY_CONTRACT_V1.md。採 V4 原樣快照、獨立 metadata/render/consent、work-scoped HMAC 管理碼、CAS 與公開投影純函式。大型上傳/可信重現圖片與 DB/Auth/Storage 尚未實作；禁止用純函式測試宣稱端對端完成。候選 feature/cat-gallery，CI 待核對。其他 HOLD、正式資料未改。

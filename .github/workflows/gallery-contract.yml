@@ -1,0 +1,25 @@
+name: CAT GALLERY contract
+on:
+  push:
+    branches: [main, feature/cat-gallery]
+    paths:
+      - 'cat-gallery-*.mjs'
+      - 'tests/gallery-*.mjs'
+      - '.github/workflows/gallery-contract.yml'
+      - 'index.html'
+      - 'api/studio.js'
+  workflow_call:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          node --check cat-gallery-contract.mjs
+          node --test tests/gallery-contract.test.mjs

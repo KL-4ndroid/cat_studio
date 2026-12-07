@@ -26,3 +26,5 @@ Runs: 47758790381, 47758790562, 47758790328, 47758790335, 47758790389, 477587904
 
 ## GAL 額外驗收（規劃）
 依 [GALLERY_PLAN](GALLERY_PLAN.md) GAL-01–08；原24 jobs 不降標，新增 gallery contract/SQL/API/isolated stack/browser、安全與撤回、圖片一致性/錯配、同意/審核/明確發布、guest 管理權、重送與 CAS、無購買/免會員、原設計/官方圖鑑不變。正式 flags default OFF，實機/hosted 與正式 migration 另批准；GAL-00 僅文件驗收，不宣稱新功能已測。
+
+GAL-01 新增純契約測試入口 gallery-contract.yml；完整原24 jobs 仍須在整合前回歸，候選未驗收不得標完成。詳 docs/GALLERY_CONTRACT_V1.md。

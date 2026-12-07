@@ -23,3 +23,8 @@ PR #20 已於 2026-12-07 13:46 台灣時間合併；main 6c1885df8670ad0338effdf
 
 ## LOG-0006 | 2026-12-07 | GAL-00
 基準 f4603092e153022f1befbe25d2c5f303ed983d3d，0 open PR，20 branches；唯讀盤點 index.html V4、完成頁、本機收藏、studio nav、API、官方圖鑑、v152、Vercel 與 aggregate。使用者同意公開藝廊構想，其他未完成任務 HOLD；新增 GALLERY_PLAN.md Rev.1 並同步永久文件。無 runtime/SQL/flags/素材/顧客資料變更；純文件直接 main lease，下一批 GAL-01。未完成分支刪除仍保留。
+
+## LOG-0007 | 2026-12-07 | GAL-01 candidate
+
+## GAL-01 候選（2026-12-07）
+已核對實際 V4 120 ops/ear、8192 points/op、100 palette、64MB import 與舊 API 950KB；新增獨立 cat-gallery-contract.mjs、tests/gallery-contract.test.mjs、gallery-contract.yml、docs/GALLERY_CONTRACT_V1.md。採 V4 原樣快照、獨立 metadata/render/consent、work-scoped HMAC 管理碼、CAS 與公開投影純函式。大型上傳/可信重現圖片與 DB/Auth/Storage 尚未實作；禁止用純函式測試宣稱端對端完成。候選 feature/cat-gallery，CI 待核對。其他 HOLD、正式資料未改。

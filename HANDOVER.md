@@ -52,3 +52,6 @@ PR #20 已於 2026-12-07 13:46 台灣時間合併；main 6c1885df8670ad0338effdf
 
 ## GAL-00｜CAT GALLERY 立項
 2026-12-07；核對 main f4603092e153022f1befbe25d2c5f303ed983d3d、0 open PR、20分支（19 歷史分支仍在）。使用者批准作品藝廊構想及計畫，其他未完成工作 HOLD。新增 GALLERY_PLAN.md Rev.1：免購買/免會員、故事、公開 opt-in、審核、同作品後補照片、管理權/撤回/授權及獨立交易邊界。GAL-01 下一批，先確認遠端及詳細資料契約；未啟用 flags/DB，未清理舊 refs。前一階段完整回歸證據仍為 6c1885d，純文件不另宣稱新 CI。
+
+## GAL-01 候選（2026-12-07）
+已核對實際 V4 120 ops/ear、8192 points/op、100 palette、64MB import 與舊 API 950KB；新增獨立 cat-gallery-contract.mjs、tests/gallery-contract.test.mjs、gallery-contract.yml、docs/GALLERY_CONTRACT_V1.md。採 V4 原樣快照、獨立 metadata/render/consent、work-scoped HMAC 管理碼、CAS 與公開投影純函式。大型上傳/可信重現圖片與 DB/Auth/Storage 尚未實作；禁止用純函式測試宣稱端對端完成。候選 feature/cat-gallery，CI 待核對。其他 HOLD、正式資料未改。
