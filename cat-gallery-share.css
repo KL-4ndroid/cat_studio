@@ -1,0 +1,16 @@
+/* CAT GALLERY isolated finish panel, no existing editor layout overrides. */
+#catGalleryShare[hidden],#catGalleryShare [hidden]{display:none!important}
+#catGalleryShare{margin:16px 0 4px;padding:16px;border:1px solid #dcd4c8;border-radius:14px;background:#faf8f2;color:#504b43;text-align:left;min-width:0;overflow-wrap:anywhere}
+#catGalleryShare h3,#catGalleryShare h4{margin:8px 0;font-size:1rem;color:inherit}
+#catGalleryShare .cat-gallery-intro>span{font-size:.72rem;letter-spacing:.18em;color:#7c8175}
+#catGalleryShare p{font-size:.85rem;line-height:1.6;margin:8px 0}
+#catGalleryShare form{margin-top:12px;display:grid;gap:10px}
+#catGalleryShare fieldset{border:0;min-width:0;padding:0;margin:0;display:grid;gap:8px}
+#catGalleryShare input:not([type=checkbox]),#catGalleryShare textarea{box-sizing:border-box;width:100%;min-width:0;font-size:16px;padding:10px;border:1px solid #cfc6b9;border-radius:9px;background:#fff;color:#504b43}
+#catGalleryShare textarea{resize:vertical}
+#catGalleryShare .cat-gallery-check{display:flex;gap:9px;align-items:flex-start;min-height:44px;line-height:1.5;font-size:.86rem}
+#catGalleryShare .cat-gallery-check input{flex:0 0 20px;width:20px;height:20px;margin:2px 0}
+#catGalleryShare button{min-height:44px;max-width:100%;white-space:normal}
+#catGalleryShare #catGalleryBackup{display:grid;gap:8px;min-width:0}
+#catGalleryShare progress{width:100%;accent-color:#76857a}
+#catGalleryShare .cat-gallery-count{text-align:right;margin:0;color:#686b60}

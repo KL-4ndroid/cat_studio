@@ -1,0 +1,42 @@
+name: CAT GALLERY customer share candidate
+on:
+  push:
+    branches: [main, feature/cat-gallery]
+    paths:
+      - 'cat-gallery-client.mjs'
+      - 'cat-gallery-share.*'
+      - 'index.html'
+      - 'tests/gallery-share-browser.mjs'
+      - '.github/workflows/gallery-share.yml'
+  workflow_call:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: npm install --prefix "$RUNNER_TEMP/cat-qa" --no-audit --no-fund --ignore-scripts playwright@1.51.1
+      - if: matrix.browser == 'webkit'
+        run: node "$RUNNER_TEMP/cat-qa/node_modules/playwright/cli.js" install --with-deps webkit
+      - name: Isolated customer opt-in and retry
+        env:
+          CAT_BROWSER: ${{ matrix.browser }}
+        run: |
+          set -euo pipefail
+          python3 -m http.server 8765 --bind 127.0.0.1 >"$RUNNER_TEMP/gallery-share.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8765/ >/dev/null; then break; fi
+            sleep 1
+          done
+          node tests/gallery-share-browser.mjs

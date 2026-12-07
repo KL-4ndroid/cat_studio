@@ -26,4 +26,4 @@ jobs:
       - run: |
           node --check cat-gallery-contract.mjs
           node --check cat-gallery-api.mjs
-          node --test tests/gallery-contract.test.mjs tests/gallery-preview.test.mjs
+          node --test tests/gallery-contract.test.mjs tests/gallery-preview.test.mjs tests/gallery-client.test.mjs
