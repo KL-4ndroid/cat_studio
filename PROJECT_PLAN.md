@@ -1,4 +1,4 @@
-# CAT STUDIO / CAT LAB — 永久開發總計畫 Rev.7
+# CAT STUDIO / CAT LAB — 永久開發總計畫 Rev.8
 2026-12-07；規劃輸入 main f4603092e153022f1befbe25d2c5f303ed983d3d。本檔統一現行任務順序，既有詳細路線不重寫。
 | 階段 | 狀態 | 詳細依據 |
 |---|---|---|
@@ -10,7 +10,7 @@
 | COLOR-FINAL | PR #19 已合併；COLOR CI 通過；main 首次 6/7、同 SHA 重跑後 7/7 | [HANDOVER](HANDOVER.md) |
 | HANDOVER-01 | 八份永久文件已提交、內容及連結核對通過；完整隔離 CI 已通過 | [驗收](ACCEPTANCE.md) |
 | HANDOVER-02 / CI-RECOVERY | schema parity 154/154；登入導覽競態、歷史路由、隔離 DB 修復完整驗收 24/24 PASS；PR #20 已合併，main 合併後 23/23 workflows PASS | [HANDOVER](HANDOVER.md) |
-| CAT GALLERY | GAL-00 已立項／規劃，GAL-01 契約候選待驗收；獨立免購買作品藝廊 | [GALLERY_PLAN](GALLERY_PLAN.md) |
+| CAT GALLERY | GAL-00 已立項／規劃，GAL-01 純契約 15/15 PASS；GAL-02 待執行；獨立免購買作品藝廊 | [GALLERY_PLAN](GALLERY_PLAN.md) |
 | V5.7 COMMERCE | HOLD，未啟用 | [COMMERCE_PLAN](COMMERCE_PLAN.md) |
 | STUDIO PRODUCTION / V5.6 深化與 V5.8 | 後續；依既有規則與工作單延伸，不自動改既有歷史 | [原路線](ROADMAP_V52_V58.md) |
 現行順序（使用者 2026-12-07 批准）：GAL-00 → GAL-01～08；其他未完成項目（V5.7、V5.6、STUDIO PRODUCTION、C07 深化、V5.8、V2.9 營運分析等）全部 HOLD，舊交易順序保留於 COMMERCE_PLAN.md，不自動恢復。GAL 自身安全與發布驗收仍須完成；MVP 下載保留。
@@ -20,3 +20,7 @@ PRE-COMMERCE：main CI 全綠、0 open PR、19/19 歷史分支無獨有 commit�
 GAL-00 純文件；不啟動正式 DB/公開功能。歷史分支清理尚未完成，不影響規劃，不假稱已清理。
 
 GAL-01 詳見 [契約](docs/GALLERY_CONTRACT_V1.md)；候選隔離分支，未合併。
+
+## GAL-01 純契約驗收紀錄
+GAL-01 候選 699b3dc1f0ee0a15aeca72a826bc2d633a0b379f，CI #47773050096 / job 146473741372 SUCCESS，完整 job log 已取回核對：15 tests、15 pass、0 fail/cancelled/skipped/todo。PR #21 draft，mergeable=true，base ad22108dd1c3a3153c60d4440e6254d4ba20efdf。純契約層驗收完成；無 API/DB/UI、正式 flags、真實媒體核對或大型 upload 驗收，不將 oracle 當實際 Auth/RLS/Storage。原 24 jobs 待整合前重跑，保留 Draft。
+下一批 GAL-02：隔離 additive schema、服務端授權/冪等與 CAS、媒體驗證及投影、預設 OFF；不改正式資料庫，不恢復其他 HOLD 工作。

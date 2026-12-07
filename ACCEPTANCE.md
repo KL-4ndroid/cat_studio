@@ -28,3 +28,7 @@ Runs: 47758790381, 47758790562, 47758790328, 47758790335, 47758790389, 477587904
 依 [GALLERY_PLAN](GALLERY_PLAN.md) GAL-01–08；原24 jobs 不降標，新增 gallery contract/SQL/API/isolated stack/browser、安全與撤回、圖片一致性/錯配、同意/審核/明確發布、guest 管理權、重送與 CAS、無購買/免會員、原設計/官方圖鑑不變。正式 flags default OFF，實機/hosted 與正式 migration 另批准；GAL-00 僅文件驗收，不宣稱新功能已測。
 
 GAL-01 新增純契約測試入口 gallery-contract.yml；完整原24 jobs 仍須在整合前回歸，候選未驗收不得標完成。詳 docs/GALLERY_CONTRACT_V1.md。
+
+## GAL-01 純契約驗收紀錄
+GAL-01 候選 699b3dc1f0ee0a15aeca72a826bc2d633a0b379f，CI #47773050096 / job 146473741372 SUCCESS，完整 job log 已取回核對：15 tests、15 pass、0 fail/cancelled/skipped/todo。PR #21 draft，mergeable=true，base ad22108dd1c3a3153c60d4440e6254d4ba20efdf。純契約層驗收完成；無 API/DB/UI、正式 flags、真實媒體核對或大型 upload 驗收，不將 oracle 當實際 Auth/RLS/Storage。原 24 jobs 待整合前重跑，保留 Draft。
+下一批 GAL-02：隔離 additive schema、服務端授權/冪等與 CAS、媒體驗證及投影、預設 OFF；不改正式資料庫，不恢復其他 HOLD 工作。
