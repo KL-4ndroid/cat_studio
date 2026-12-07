@@ -45,3 +45,15 @@ export function transformPoints(points,{dx=0,dy=0,sx=1,sy=1,angle=0}={}){
  if(!validPoints(out))throw Error('花紋超出可保存範圍');return out;
 }
 export function setPoint(points,index,x,y){if(!validPoints(points)||!Number.isInteger(index)||index<0||index>=points.length||![x,y].every(Number.isFinite))throw Error('invalid control point');const out=structuredClone(points);out[index]=[Math.round(x*10)/10||0,Math.round(y*10)/10||0];if(!validPoints(out))throw Error('控制點超出可保存範圍');return out}
+
+// Audit saved calibration only; one sample per active painted row, never infer
+// an unsampled area from its display hex. Erasures and tombstones are not colors.
+export function calibrationColorAudit(model){
+ if(!model||!Array.isArray(model.rows)||!model.rows.length||model.rows.length>121||!Array.isArray(model.palette)||!Array.isArray(model.originalDesign?.drawing))throw Error('invalid calibration model');
+ const rows=[];for(let i=0;i<model.rows.length;i++){const row=model.rows[i];if(row.deleted||i>0&&rowOp(model.originalDesign,model.rows,i)?.tool==='erase')continue;
+  const pigment=model.palette.find(p=>p.id===row.pigmentId);if(!pigment||!HEX.test(pigment.hex)||!HEX.test(row.displayHex)||row.sampleHex!==null&&!HEX.test(row.sampleHex))throw Error('invalid calibration color');
+  rows.push({index:i,label:row.label,pigmentId:row.pigmentId,pigmentHex:pigment.hex,displayHex:row.displayHex,sampleHex:row.sampleHex,displayError:row.sampleHex===null?null:delta(row.sampleHex,row.displayHex),pigmentDifference:delta(pigment.hex,row.displayHex)});
+ }
+ const sampled=rows.filter(r=>r.displayError!==null),errors=sampled.map(r=>r.displayError);
+ return {rows,total:rows.length,sampled:sampled.length,mean:errors.length?errors.reduce((a,b)=>a+b,0)/errors.length:null,max:errors.length?Math.max(...errors):null};
+}

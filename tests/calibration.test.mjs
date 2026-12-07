@@ -33,3 +33,57 @@ test('public display photos fail closed on invalid or unavailable visibility fee
  for(const feed of [null,{items:[]},{items:[],hiddenIds:['01','01']},{items:[],hiddenIds:['../']},{items:[{id:'02',revision:3,sha256:'a'.repeat(64)}],hiddenIds:['02']}]){const rows=await loadInspirationCatalog(photoFetcher(feed));assert.equal(rows.length,19);assert(rows.every(x=>x.photo===null));}
  const visible=await loadInspirationCatalog(photoFetcher({items:[],hiddenIds:[]}));assert(visible.every(x=>x.photo==='./inspiration-assets/cat-'+x.id+'.png'));
 });
+
+import {reference,colorDifference,photoSpread,paletteChangeReport} from '../cat-palette-reference-v1.mjs';
+test('COLOR-FINAL digital color metrics preserve signed changes and measured reference separation',()=>{
+ const a=colorDifference('#005DFA','#0011FA'),b=colorDifference('#DE182F','#EB0000');
+ assert.deepEqual(a.rgb,[0,-76,0]);assert.deepEqual(b.rgb,[13,-24,-47]);
+ assert.equal(a.deltaE,delta('#005DFA','#0011FA'));assert(a.lab[0]<0);
+ assert.equal(colorDifference('#FFFFFF','#FFFFFF').deltaE,0);
+ assert.throws(()=>colorDifference('#BAD','#FFFFFF'));
+ const ref=reference('571'),spread=photoSpread(ref.photos);
+ assert.equal(spread.count,3);assert(spread.max>=spread.mean&&spread.mean>0);
+ assert.equal(photoSpread(['#FFFFFF','#FFFFFF']).mean,0);assert.equal(photoSpread(['#FFFFFF']),null);assert.equal(photoSpread(['#FFFFFF','bad']),null);
+ assert.equal(reference('unknown'),null);
+});
+test('COLOR-FINAL review excludes structural-only changes from mean, includes disabled color edits and leaves inputs untouched',()=>{
+ const before=[{id:'a',code:'571',name:'藍',hex:'#005DFA',enabled:true},{id:'b',code:'546',name:'紅',hex:'#DE182F',enabled:true},{id:'c',code:'W01',name:'白',hex:'#FFFFFF',enabled:true},{id:'d',code:'080',name:'灰',hex:'#888888',enabled:true}];
+ const palette=[{...before[0]},{...before[1],enabled:false},{...before[3],enabled:false},{id:'e',code:'P01',name:'紫',hex:'#AA99BB',enabled:true}];
+ const draft=new Map([['a','#0011FA'],['b','#EB0000']]),snapshot=JSON.stringify({before,palette,draft:[...draft]});
+ const r=paletteChangeReport(before,palette,draft);assert.equal(r.rows.length,5);assert.equal(r.changedColors,2);
+ assert.deepEqual(r.rows.map(x=>x.kind),['color','disabled','disabled','added','removed']);assert.equal(r.mean,(delta('#005DFA','#0011FA')+delta('#DE182F','#EB0000'))/2);
+ assert.equal(r.rows[2].deltaE,null);assert.equal(r.rows[3].deltaE,null);assert.equal(r.rows[4].deltaE,null);
+ assert.equal(JSON.stringify({before,palette,draft:[...draft]}),snapshot);
+ assert.deepEqual(paletteChangeReport(before,before,new Map()),{rows:[],changedColors:0,mean:null,max:null});
+});
+
+import {comparePhotoSamples} from '../cat-palette-reference-v1.mjs';
+test('COLOR-02 distinct-photo samples, actual medoid and deterministic tie',()=>{
+ const input=[{index:2,hex:'#777777'},{index:0,hex:'#555555'},{index:1,hex:'#666666'}],snapshot=JSON.stringify(input);
+ const result=comparePhotoSamples(input);assert.equal(result.representative.hex,'#666666');assert.equal(result.representative.index,1);assert.equal(result.spread.count,3);assert.equal(JSON.stringify(input),snapshot);
+ assert.equal(comparePhotoSamples(input.slice(0,2)).representative,null);assert.equal(comparePhotoSamples([]).spread,null);
+ assert.equal(comparePhotoSamples(input.map(s=>({...s,hex:'#000000'}))).representative.index,0);
+ assert.throws(()=>comparePhotoSamples([input[0],input[0]]));assert.throws(()=>comparePhotoSamples([{index:3,hex:'#FFFFFF'}]));assert.throws(()=>comparePhotoSamples([{index:0,hex:'#BAD'}]));
+});
+
+import {calibrationColorAudit} from '../cat-calibration-core.mjs';
+test('COLOR-03 saved color audit excludes erasures, deleted rows and missing samples from measured average',()=>{
+ const st=original(inspirationCatalog[0],p),rows=regions(inspirationCatalog[0],st,p);
+ rows[0].sampleHex='#FFFFFF';rows[0].displayHex='#F0E9DA';
+ rows[1].deleted=true;rows[1].sampleHex='#000000';
+ rows.push({...newPattern('erase',[[45,50]],4,p[0],'擦除'),sampleHex:'#000000'},newPattern('brush',[[45,50],[60,60]],6,p[1],'筆畫'));
+ const model={originalDesign:st,rows,palette:p},before=JSON.stringify(model),a=calibrationColorAudit(model);
+ assert.equal(a.total,rows.length-2);assert.equal(a.sampled,1);assert.equal(a.mean,delta('#FFFFFF','#F0E9DA'));assert.equal(a.max,a.mean);assert.equal(a.rows[0].pigmentDifference,delta(p.find(c=>c.id===rows[0].pigmentId).hex,rows[0].displayHex));assert.equal(a.rows.at(-1).displayError,null);assert.equal(JSON.stringify(model),before);
+ const unsampled=calibrationColorAudit({...model,rows:rows.map(r=>({...r,sampleHex:null}))});assert.equal(unsampled.sampled,0);assert.equal(unsampled.mean,null);assert.equal(unsampled.max,null);
+ assert.throws(()=>calibrationColorAudit({...model,rows:[{...rows[0],sampleHex:'bad'}]}));
+});
+
+import {productionColorAudit} from '../cat-production-color-audit.mjs';
+test('COLOR-04 order comparison matches stable IDs only, reports changed codes and never substitutes',()=>{
+ const design={palette:[{id:'blue',name:'藍',hex:'#005DFA',code:'571'},{id:'red',name:'紅',hex:'#DE182F',code:'546'},{id:'cream',name:'白',hex:'#FFFFFF',code:''}]};
+ const ears={left:['blue','cream'],right:['blue','red']},live=[{id:'blue',name:'藍',hex:'#0011FA',code:'571',enabled:false},{id:'red',name:'紅',hex:'#DE182F',code:'547'},{id:'other',name:'白',hex:'#FFFFFF',code:'W01'}],before=JSON.stringify({design,ears,live});
+ const snapshot=productionColorAudit(design,ears);assert.equal(snapshot.compared,false);assert.equal(snapshot.needsReview,1);
+ const result=productionColorAudit(design,ears,live);assert.equal(result.compared,true);assert.equal(result.needsReview,3);assert.deepEqual(result.rows[0].ears,['left','right']);assert.equal(result.rows[0].code,'571');assert.equal(result.rows[0].hex,'#005DFA');assert.equal(result.rows[0].difference,delta('#005DFA','#0011FA'));assert.deepEqual(result.rows[0].flags,['目前已停用','模擬色已變更']);
+ assert.equal(result.rows[1].current,null);assert.equal(result.rows[1].code,'');assert(result.rows[2].flags.includes('顏料編號待核對'));assert.equal(result.rows[2].difference,0);assert.equal(JSON.stringify({design,ears,live}),before);
+ assert.throws(()=>productionColorAudit(design,ears,[live[0],live[0]]));assert.throws(()=>productionColorAudit(design,{left:['missing'],right:[]}));
+});
