@@ -86,6 +86,11 @@ export async function galleryHandler(req,res,env=process.env){
     if(!moderation)error(404,'not_found');fields(b,['publicId','expected','enabled']);if(typeof b.enabled!=='boolean')error(400,'invalid_submission');
     const actor=await owner(c,req);return res.status(200).json(await rpc(c,'transition',{p_id:id(b.publicId),p_expected:seq(b.expected),p_action:'feature',p_revision:null,p_actor:actor,p_management_hash:null,p_enabled:b.enabled}));
    }
+   if(action==='owner-history'){
+    if(!moderation)error(404,'not_found');fields(b,['publicId','expected','kind','before']);
+    const actor=await owner(c,req);if(!['revisions','events'].includes(b.kind)||!Number.isInteger(b.before)||b.before<2||b.before>2147483646)error(400,'invalid_submission');
+    return res.status(200).json(await rpc(c,'owner_history',{p_actor:actor,p_id:id(b.publicId),p_expected:seq(b.expected),p_kind:b.kind,p_before:b.before}));
+   }
    if(action==='owner-list'||action==='owner-detail'){
     if(!moderation)error(404,'not_found');
     const actor=await owner(c,req);

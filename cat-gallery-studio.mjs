@@ -1,7 +1,7 @@
 // Owner review center with private, version-bound preview. Existing Studio session only; no token persistence.
 export function mountStudioGallery({getSession,run,ask}){
  const $=id=>document.getElementById(id),host=$('studioGalleryCenter');
- let generation=0,offset=0,next=null,selection=null,previewUrl=null,previewReady=false,publishEnabled=false;
+ let generation=0,offset=0,next=null,selection=null,previewUrl=null,previewReady=false,publishEnabled=false,historyBefore=null,eventsBefore=null;
  const labels={private:'尚未公開',published:'已公開',withdrawn:'已撤回',hidden:'已隱藏',submitted:'待審核',approve:'已審核',reject:'拒絕',submit:'投稿',revise:'修訂',publish:'發布',withdraw:'撤回',hide:'隱藏',revoke_remix:'撤回複作',feature:'精選',rotate_management:'更新管理碼'};
  const node=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;return el;};
  const status=t=>{$('sgStatus').textContent=t;};
@@ -13,7 +13,7 @@ export function mountStudioGallery({getSession,run,ask}){
  }
  function clearPreview(){if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=null;previewReady=false;$('sgPreviewImage').removeAttribute('src');$('sgPreviewImage').hidden=true;$('sgPreviewStatus').textContent='';$('sgPreviewPanel').hidden=true;controls();}
  function controls(){const v=selection,eligible=!!v&&v.latest>v.blockedThrough,pending=eligible&&v.review==='submitted';$('sgApprove').disabled=!pending||!previewReady;$('sgReject').disabled=!pending;$('sgPublish').disabled=!eligible||!previewReady||v.review!=='approve'||v.published===v.latest||!publishEnabled;$('sgPreviewRequest').disabled=!eligible||previewReady||v.review==='reject';$('sgPreviewRefresh').disabled=!eligible;$('sgHide').hidden=v?.visibility!=='published';$('sgFeature').hidden=v?.visibility!=='published';$('sgFeature').textContent=v?.featured?'取消精選':'設為精選';}
- function clearDetail(){selection=null;clearPreview();$('sgDetail').hidden=true;for(const id of ['sgName','sgMeta','sgStory','sgConsent','sgHistory','sgEvents'])$(id).replaceChildren();}
+ function clearDetail(){selection=null;historyBefore=null;eventsBefore=null;$('sgHistoryMore').hidden=true;$('sgEventsMore').hidden=true;$('sgHistoryStatus').textContent='';clearPreview();$('sgDetail').hidden=true;for(const id of ['sgName','sgMeta','sgStory','sgConsent','sgHistory','sgEvents'])$(id).replaceChildren();}
  function reset(){generation++;offset=0;next=null;clearDetail();host.hidden=true;$('sgList').replaceChildren();status('');}
  function pageControls(){$('sgPrev').disabled=offset===0;$('sgNext').disabled=next===null;}
  async function load(at=0){
@@ -47,16 +47,33 @@ export function mountStudioGallery({getSession,run,ask}){
   try{const receipt=await request(route,body,g,s);if(receipt.publicId!==v.publicId||receipt.seq<=v.seq)throw Error('invalid receipt');await load(offset);status('操作完成，清單已更新。');}
   catch(e){if(alive(g,s)){clearDetail();status('操作尚未確認完成，請重新整理清單核對最新狀態。');}}
  }
+ function historyNode(kind,x){return node('p',kind==='revisions'?'版本 '+x.revision+'｜'+x.title+'｜'+(x.author||'匿名')+'\n'+(x.story||'（無故事）'):'#'+x.seq+'｜'+(labels[x.action]||x.action)+'｜v'+x.revision);}
+ function historyControls(){$('sgHistoryMore').hidden=!Number.isInteger(historyBefore)||historyBefore<2;$('sgEventsMore').hidden=!Number.isInteger(eventsBefore)||eventsBefore<2;}
+ async function more(kind){
+  const v=selection,g=generation,s=getSession(),revisions=kind==='revisions',before=revisions?historyBefore:eventsBefore,key=revisions?'revision':'seq',target=$(revisions?'sgHistory':'sgEvents');
+  if(!v||!alive(g,s)||!Number.isInteger(before)||before<2)return;
+  const label=$('sgHistoryStatus');label.textContent='正在讀取更早紀錄…';
+  try{
+   const result=await request('owner-history',{publicId:v.publicId,expected:v.seq,kind,before},g,s);
+   if(!alive(g,s)||selection!==v)return;
+   if(result.publicId!==v.publicId||result.seq!==v.seq||result.kind!==kind||!Array.isArray(result.items)||result.items.length>(revisions?20:40)||result.items.some((x,i)=>!Number.isInteger(x[key])||x[key]<1||x[key]>=(i?result.items[i-1][key]:before))||result.nextBefore!==null&&(result.items.length===0||result.nextBefore!==result.items.at(-1)[key]||result.nextBefore<2))throw Error('invalid history page');
+   target.append(...result.items.map(x=>historyNode(kind,x)));
+   if(revisions)historyBefore=result.nextBefore;else eventsBefore=result.nextBefore;
+   historyControls();label.textContent=result.nextBefore===null?'已讀取至最早紀錄。':'已載入更早紀錄。';
+  }catch(e){if(alive(g,s)&&selection===v){if(e.code==='stale_revision'||e.status===401||e.status===403){clearDetail();status('作品或權限已變更，請重新整理清單。');}else label.textContent='無法讀取更早紀錄，請重試。';}}
+ }
  async function detail(item){
   const g=++generation,s=getSession();clearDetail();status('正在讀取作品內容…');
   try{const v=await request('owner-detail',{publicId:item.publicId,expected:item.seq},g,s);if(v.publicId!==item.publicId||v.seq!==item.seq||!Array.isArray(v.history)||!Array.isArray(v.events))throw Error('版本不符');selection=v;
    $('sgName').textContent=v.title;$('sgMeta').textContent=(v.author||'匿名')+'｜'+(labels[v.visibility]||'')+' · '+(labels[v.review]||'')+'｜最新版本 '+v.latest+(v.published?'｜公開版本 '+v.published:'');
    $('sgStory').textContent=v.story||'（未填寫故事）';$('sgConsent').textContent='公開授權：'+(v.consent?.public?'同意':'否')+'｜複作：'+(v.consent?.remix&&!v.revokedRemix?'同意':'否');
-   $('sgHistory').replaceChildren(...v.history.map(x=>node('p','版本 '+x.revision+'｜'+x.title+'｜'+(x.author||'匿名')+'\n'+(x.story||'（無故事）'))));$('sgEvents').replaceChildren(...v.events.map(x=>node('p','#'+x.seq+'｜'+(labels[x.action]||x.action)+'｜v'+x.revision)));
+   $('sgHistory').replaceChildren(...v.history.map(x=>historyNode('revisions',x)));$('sgEvents').replaceChildren(...v.events.map(x=>historyNode('events',x)));
+   historyBefore=v.historyLimited===true?v.history.at(-1)?.revision:null;eventsBefore=v.eventsLimited===true?v.events.at(-1)?.seq:null;historyControls();
    $('sgDetail').hidden=false;status('已讀取作品資料。');await preview();
   }catch(e){if(alive(g,s))status(e.code==='stale_revision'?'作品已更新，請重新整理清單。':'無法讀取作品，請重新整理。');}
  }
  $('sgReload').onclick=()=>void run(()=>load(offset));$('sgFilter').onchange=()=>void run(()=>load(0));$('sgPrev').onclick=()=>void run(()=>load(Math.max(0,offset-20)));$('sgNext').onclick=()=>{if(next!==null)void run(()=>load(next));};
+ $('sgHistoryMore').onclick=()=>void run(()=>more('revisions'));$('sgEventsMore').onclick=()=>void run(()=>more('events'));
  $('sgPreviewRequest').onclick=()=>void run(()=>preview(true));$('sgPreviewRefresh').onclick=()=>void run(()=>preview());
  for(const [id,action] of [['sgApprove','approve'],['sgReject','reject'],['sgPublish','publish'],['sgHide','hide'],['sgFeature','feature']])$(id).onclick=()=>void run(()=>operate(action));
  return {reset,open:async()=>{host.hidden=false;publishEnabled=false;try{const r=await fetch('/api/gallery?action=capabilities',{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)});if(r.ok)publishEnabled=(await r.json()).publish===true;}catch{}await load(0);}};

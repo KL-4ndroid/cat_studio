@@ -280,6 +280,18 @@ async function main(){
    await api('withdraw',{body:{publicId:largePid,expected:largePre.expected},managementToken:largeNewToken});
    assert.equal(await workerRpc('preview_claim',{p_lease:randomUUID(),p_renderer_sha:rendererSha}),null);
    ok('three-attempt retry cap, explicit owner requeue and withdrawn job exclusion');
+   // Synthetic long history on withdrawn fixture only. No real data, all original rows preserved.
+   sql("begin; insert into public.gallery_revisions(public_id,revision,request_id,content,content_hash,design_hash) select r.public_id,g,gen_random_uuid(),r.content,r.content_hash,r.design_hash from public.gallery_revisions r cross join generate_series(3,23) g where r.public_id="+quote(wid)+" and r.revision=2; insert into public.gallery_events(public_id,seq,revision,action) select "+quote(wid)+"::uuid,g,23,'rotate_management' from generate_series(11,52) g; update public.gallery_works set seq=52,latest=23 where public_id="+quote(wid)+"; commit;");
+   const long=await api('owner-detail',{body:{publicId:wid,expected:52},auth:owner.token});assert.equal(long.history.length,20);assert.equal(long.events.length,40);assert(long.historyLimited&&long.eventsLimited);
+   const args={publicId:wid,expected:52,kind:'revisions',before:long.history.at(-1).revision};
+   const old=await api('owner-history',{body:args,auth:owner.token});assert.deepEqual(old.items.map(x=>x.revision),[3,2,1]);assert.equal(old.nextBefore,null);
+   const ev=await api('owner-history',{body:{...args,kind:'events',before:long.events.at(-1).seq},auth:owner.token});assert.deepEqual(ev.items.map(x=>x.seq),Array.from({length:12},(_,i)=>12-i));assert.equal(ev.nextBefore,null);
+   assert(!JSON.stringify(old).includes('designHash'));assert(!JSON.stringify(ev).includes(owner.id));
+   for(const u of [staff,inactive,outsider])await api('owner-history',{body:args,auth:u.token,status:403});
+   await api('owner-history',{body:args,status:401});await api('owner-history',{body:{...args,expected:51},auth:owner.token,status:409});
+   await api('owner-history',{body:{...args,before:0},auth:owner.token,status:400});await api('owner-history',{body:{...args,before:24},auth:owner.token,status:400});
+   assert(!(await directWorker('owner_history',{p_actor:owner.id,p_id:wid,p_expected:52,p_kind:'revisions',p_before:4},cfg.ANON_KEY,owner.token)).ok);
+   ok('complete keyset history beyond initial limits, ordered no gaps, stale and role denial');
   }finally{await context.close();await browser.close();}
 
  }finally{globalThis.fetch=fetchOrig;}

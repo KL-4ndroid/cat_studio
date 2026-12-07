@@ -564,5 +564,33 @@ end $$;
 revoke all on function public.gallery_preview_claim(uuid,text),public.gallery_preview_complete(uuid,integer,integer,uuid,text,text,text,text),public.gallery_preview_fail(uuid,integer,integer,uuid) from public,anon,authenticated,service_role;
 grant execute on function public.gallery_preview_claim(uuid,text),public.gallery_preview_complete(uuid,integer,integer,uuid,text,text,text,text),public.gallery_preview_fail(uuid,integer,integer,uuid) to service_role;
 
+
+-- Owner-only keyset pagination. Bind every page to the selected work sequence.
+create function public.gallery_owner_history(p_actor uuid,p_id uuid,p_expected integer,p_kind text,p_before integer)
+ returns jsonb language plpgsql stable security invoker set search_path='' as $$
+declare w public.gallery_works%rowtype; items jsonb; n integer; cap integer; cursor_key text;
+begin
+ if not exists(select 1 from public.studio_members where user_id=p_actor and active and role='owner') then raise exception 'forbidden';end if;
+ if p_kind is null or p_kind not in ('revisions','events') or p_before is null or p_before<2 then raise exception 'invalid_submission';end if;
+ select * into w from public.gallery_works where public_id=p_id;
+ if not found then raise exception 'not_found';end if;
+ if w.seq is distinct from p_expected then raise exception 'stale_revision';end if;
+ if p_kind='revisions' then
+  cap:=20;cursor_key:='revision';
+  if p_before>w.latest then raise exception 'invalid_submission';end if;
+  select coalesce(jsonb_agg(jsonb_build_object('revision',v.revision,'title',v.content->>'title','author',v.content->>'author','story',v.content->>'story','createdAt',v.created_at) order by v.revision desc),'[]'::jsonb),count(*)::integer into items,n
+  from (select revision,content,created_at from public.gallery_revisions where public_id=p_id and revision<p_before order by revision desc limit 21) v;
+ else
+  cap:=40;cursor_key:='seq';
+  if p_before>w.seq then raise exception 'invalid_submission';end if;
+  select coalesce(jsonb_agg(jsonb_build_object('seq',e.seq,'revision',e.revision,'action',e.action,'createdAt',e.created_at) order by e.seq desc),'[]'::jsonb),count(*)::integer into items,n
+  from (select seq,revision,action,created_at from public.gallery_events where public_id=p_id and seq<p_before order by seq desc limit 41) e;
+ end if;
+ if n>cap then items:=items-cap;end if;
+ return jsonb_build_object('publicId',p_id,'seq',w.seq,'kind',p_kind,'items',items,'nextBefore',case when n>cap then (items->(cap-1)->>cursor_key)::integer else null end);
+end $$;
+revoke all on function public.gallery_owner_history(uuid,uuid,integer,text,integer) from public,anon,authenticated,service_role;
+grant execute on function public.gallery_owner_history(uuid,uuid,integer,text,integer) to service_role;
+
 notify pgrst,'reload schema';
 commit;
