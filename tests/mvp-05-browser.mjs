@@ -54,6 +54,63 @@ async function journey(width,height,mobile){
  try{
   await boot(mvpRoute);await button('bucket').filter({hasText:'油漆'}).waitFor();await p.locator('[data-tool=bucket][data-ready=true]').waitFor();
   assert.equal(await p.locator('#cloud50Submit').count(),0);assert.equal((await get(p)).left.drawing.length,0);await shot('editor');
+  const beforeInterrupt=await get(p),beforeArt=await p.locator('#drawSvg').innerHTML();
+  if(pigment){
+   await p.locator('#drawSvg').evaluate(svg=>{window.__uxStableHead=svg.querySelector('[data-cat-nose]');});
+   await pick(1);await button('erase').click();await pick(2);await button('brush').click();
+   assert(await p.locator('#drawSvg').evaluate(svg=>window.__uxStableHead===svg.querySelector('[data-cat-nose]')),'tool/palette selection replaced unchanged SVG');
+   assert.equal(await p.locator('#drawSvg').innerHTML(),beforeArt);assert.deepEqual(await get(p),beforeInterrupt);
+  }
+  const [start,end]=await xy([[47,66],[60,66]]);await p.mouse.move(...start);await p.mouse.down();await p.mouse.move(...end,{steps:8});await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+  await p.evaluate(()=>window.dispatchEvent(new Event('blur')));await p.mouse.up();
+  assert.deepEqual(await get(p),beforeInterrupt);assert.equal(await p.locator('#drawSvg').innerHTML(),beforeArt);assert.equal(await p.locator('#drawUndo').isEnabled(),false);
+  console.log('PASS UX-FINAL interrupted stroke rollback and responsive tool selection '+engine+' '+width);
+  if(mobile&&engine==='chromium'){
+   // CDP dispatches native browser touch input, including a second active finger.
+   const cdp=await ctx.newCDPSession(p);
+   const svg=p.locator('#drawSvg'),initial=await svg.getAttribute('viewBox');
+   const rect=await svg.boundingBox();assert(rect&&rect.width>80&&rect.height>80);
+   const x=rect.x+rect.width/2,y=rect.y+rect.height/2,gap=Math.min(rect.width,rect.height)*.12;
+   const finger=(id,x,y)=>({id,x,y,radiusX:3,radiusY:3,force:1});
+   const send=(type,touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
+   try{
+    await send('touchStart',[finger(1,x-gap,y)]);
+    await send('touchMove',[finger(1,x-gap-3,y+3)]);
+    await send('touchStart',[finger(1,x-gap-3,y+3),finger(2,x+gap,y)]);
+    await send('touchMove',[finger(1,x-gap*1.7,y+3),finger(2,x+gap*1.7,y)]);
+    await p.waitForFunction(v=>document.getElementById('drawSvg').getAttribute('viewBox')!==v,initial);
+    assert.deepEqual(await get(p),beforeInterrupt,'pinch must not save first-finger stroke');
+    await send('touchEnd',[finger(2,x+gap*1.7,y)]);
+    await send('touchMove',[finger(2,x+gap*1.9,y+8)]);
+    await send('touchEnd',[]);
+    assert.deepEqual(await get(p),beforeInterrupt,'remaining finger must not become a stroke');
+    await p.locator('#lab53Reset').click();assert.equal(await svg.getAttribute('viewBox'),initial);
+    await send('touchStart',[finger(3,x-gap,y)]);
+    await send('touchMove',[finger(3,x-gap/2,y+5)]);
+    await send('touchCancel',[]);
+    assert.deepEqual(await get(p),beforeInterrupt,'touchcancel must not save a stroke');
+    await p.locator('#lab53Zoom').click();assert.notEqual(await svg.getAttribute('viewBox'),initial);
+    await p.locator('#lab53Pan').click();assert.equal(await p.locator('#lab53Pan').getAttribute('aria-pressed'),'true');
+    await svg.scrollIntoViewIfNeeded();
+    const panRect=await svg.boundingBox();assert(panRect);
+    const px=panRect.x+panRect.width/2,py=panRect.y+panRect.height/2,dx=Math.min(panRect.width,panRect.height)*.18;
+    assert(await svg.evaluate((el,pt)=>el.contains(document.elementFromPoint(...pt)),[px,py]),'pan start must hit visible canvas');
+    const zoomed=await svg.getAttribute('viewBox');
+    await send('touchStart',[finger(4,px,py)]);
+    for(let i=1;i<=4;i++)await send('touchMove',[finger(4,px-dx*i/4,py+dx*i/8)]);
+    await p.waitForFunction(v=>document.getElementById('drawSvg').getAttribute('viewBox')!==v,zoomed,{timeout:5000});
+    await send('touchEnd',[]);
+    assert.notEqual(await svg.getAttribute('viewBox'),zoomed,'single-finger pan must move zoomed canvas');
+    assert.deepEqual(await get(p),beforeInterrupt);
+    await p.locator('#lab53Pan').click();await p.locator('#lab53Reset').click();
+    assert.equal(await svg.getAttribute('viewBox'),initial);
+    // A normal tap after all gesture cancellations must commit exactly one operation.
+    await tap(53,77);assert.equal((await get(p)).left.drawing.length,1);
+    await p.locator('#drawUndo').click();assert.deepEqual((await get(p)).left.drawing,beforeInterrupt.left.drawing);
+    console.log('PASS UX-FINAL native mobile pinch, remaining finger, touchcancel, pan, reset and recovery '+width);
+   }finally{await cdp.detach();}
+  }
+
   await pick(2);await button('brush').click();await p.locator('#drawSize').evaluate(el=>{el.value='2';el.dispatchEvent(new Event('input',{bubbles:true}))});
   await draw([[47,66],[60,66],[60,88]]);await draw([[60,88],[47,88],[47,66]]);assert.equal((await get(p)).left.drawing.length,2);
   const color=await pick(3);await button('bucket').click();await tap(53,77);let d=await get(p);assert.equal(d.left.drawing.length,3);assert.equal(d.left.drawing[2].color,color);assert.deepEqual(d.left,d.right);
@@ -142,7 +199,8 @@ async function journey(width,height,mobile){
   await p.locator('#v42Mode [data-focus=right]').click();const right=await pick(4);await tap(53,77);d=await get(p);assert.equal(d.same,false);assert.equal(d.right.drawing[2].color,right);assert.equal(d.left.drawing[2].color,color);
   await p.locator('#drawUndo').click();await p.locator('#drawRedo').click();assert.deepEqual((await get(p)).right,d.right);
   await p.locator('#v42DoneTop').click();const finishSw=p.locator('#nprFinishSwitch'),finishArt=p.locator('#v42FinalArt'),beforeFinish=await get(p),beforeFinishArt=await finishArt.innerHTML();assert.equal(await finishSw.getAttribute('aria-checked'),String(pigment));await finishSw.click();assert.equal(await finishSw.getAttribute('aria-checked'),String(!pigment));assert.equal((await finishArt.locator('pattern[data-pigment-profile="npr-02.2"]').count())>0,!pigment);assert.deepEqual(await get(p),beforeFinish);await finishSw.click();assert.equal(await finishArt.innerHTML(),beforeFinishArt);assert.deepEqual(await get(p),beforeFinish);console.log('PASS NPR finish toggle '+engine+' '+width);await p.locator('#v42Name').fill('MVP '+engine);await p.locator('#v42SaveFinal').click();await p.locator('#v42Order').click();await shot('handoff');
-  const image=await download('#v42OrderImage');checkPng(image,1040,640);
+  const handoffState=await get(p),handoffCode=await p.locator('#v42HandoffCode').textContent();assert.match(handoffCode,/^MB-CAT-[0-9A-Z]{7}$/);assert.match(await p.locator('#v42HandoffHint').textContent(),/重新下載兩份檔案/);assert.match(await p.locator('#v42OrderPanel').innerText(),/不會傳送作品或建立訂單/);
+  const image=await download('#v42OrderImage');checkPng(image,1040,640);assert.equal(image.name,handoffCode+'_貓咪耳環.png');
   const imagePath='mvp-05-results/'+engine+'-'+width+'-order-flat.png';
   if(!pigment)await fs.writeFile(imagePath,image.bytes);
   else{
@@ -153,7 +211,7 @@ async function journey(width,height,mobile){
    },[image.bytes.toString('base64'),flat.toString('base64')]);assert(comparison>100,'export must preserve natural pigment pixels: '+comparison);
    await fs.writeFile(dir+'/'+engine+'-'+width+'-order-natural.png',image.bytes);console.log('PASS NPR exported pigment pixels '+engine+' '+width+' changed='+comparison);
   }
-  const json=await download('#v42OrderSpec'),original=JSON.parse(json.bytes);assert.equal(original.title,'MVP '+engine);assert.deepEqual(original.left,d.left);assert.deepEqual(original.right,d.right);
+  const json=await download('#v42OrderSpec'),original=JSON.parse(json.bytes);assert.equal(original.title,'MVP '+engine);assert.deepEqual(original.left,d.left);assert.deepEqual(original.right,d.right);assert.equal(original.code,handoffCode);assert.equal(json.name,handoffCode+'_製作規格.json');assert.deepEqual(await get(p),handoffState);console.log('PASS UX-FINAL manual handoff identifier and exact saved design '+engine+' '+width);
   await p.locator('#v42Share').click();await p.waitForFunction(()=>document.getElementById('cardPreview').naturalWidth===1080&&!document.getElementById('cardDownload').disabled);
   checkPng(await download('#cardDownload'),1080,1920);
   await p.locator('#cardFormat').evaluate(el=>{el.value='feed';el.dispatchEvent(new Event('change',{bubbles:true}))});await p.waitForFunction(()=>document.getElementById('cardPreview').naturalHeight===1350&&!document.getElementById('cardDownload').disabled);
