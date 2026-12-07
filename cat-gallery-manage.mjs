@@ -17,10 +17,10 @@ function show(v){
  $('gmEditOpen').hidden=caps?.submissions!==true;
  $('gmRevoke').hidden=v.revoked?.remix===true||v.consent?.remix!==true;
  $('gmWithdraw').hidden=v.visibility==='withdrawn';
- $('gmEdit').hidden=true;$('gmConfirm').hidden=true;confirmAction=null;pending=null;
+ $('gmEdit').hidden=true;$('gmConfirm').hidden=true;confirmAction=null;pending=null;lockEdit(false);
 }
 async function load(){const v=await request('manage-read',{publicId:credentials.publicId});show(v);}
-function clear(){credentials=null;work=null;pending=null;confirmAction=null;$('gmWork').hidden=true;$('gmLogin').hidden=false;$('gmEdit').hidden=true;$('gmConfirm').hidden=true;for(const id of ['gmCode','gmName','gmStoryView','gmTitle','gmAuthor','gmStory','gmState','gmVersion']){const e=$(id);if('value'in e)e.value='';else e.textContent='';}}
+function clear(){credentials=null;work=null;pending=null;confirmAction=null;lockEdit(false);$('gmWork').hidden=true;$('gmLogin').hidden=false;$('gmEdit').hidden=true;$('gmConfirm').hidden=true;for(const id of ['gmCode','gmName','gmStoryView','gmTitle','gmAuthor','gmStory','gmState','gmVersion']){const e=$(id);if('value'in e)e.value='';else e.textContent='';}}
 $('gmLoginForm').onsubmit=async e=>{e.preventDefault();if(busy)return;try{credentials=parseManagementCode($('gmCode').value);setBusy(true);await load();status('已取得作品狀態。');}catch(e){credentials=null;sayError(e);}finally{setBusy(false);}};
 $('gmLogout').onclick=()=>{if(busy)return;clear();status('已離開私人管理。');$('gmCode').focus();};
 $('gmRefresh').onclick=async()=>{if(busy||!credentials)return;setBusy(true);try{await load();status('已更新作品狀態。');}catch(e){sayError(e);}finally{setBusy(false);}};
