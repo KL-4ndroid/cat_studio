@@ -1,3 +1,4 @@
+import {delta,lab} from './cat-calibration-core.mjs';
 // Measured 27x27 center-patch medians from 1800x1200 camera JPEG previews extracted from Sony DSC04295/6/7.ARW; no RAW profile or calibrated target.
 export const SOURCES=['DSC04295.ARW','DSC04296.ARW','DSC04297.ARW'];
 export const PAPER=['#B7B7B9','#B6B6B8','#B3B4B8'];
@@ -6,3 +7,26 @@ const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),hex=a=>'#'+a.map(v=>Mat
 const linear=v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4},srgb=v=>255*(v<=.0031308?12.92*v:1.055*v**(1/2.4)-.055);
 export function reference(code){const vals=SAMPLES[String(code).toUpperCase()];if(!vals)return null;const a=vals.map(rgb),corrected=a.map((p,i)=>p.map((v,j)=>srgb(linear(v)*linear(235)/linear(rgb(PAPER[i])[j]))));return {photos:vals.slice(),raw:hex([0,1,2].map(j=>median(a.map(p=>p[j])))),neutral:hex([0,1,2].map(j=>median(corrected.map(p=>p[j]))))};}
 export function medianPatch(data,w,h,x,y,r=5){if(!Number.isInteger(x)||!Number.isInteger(y)||x<0||y<0||x>=w||y>=h||data.length!==w*h*4)return null;const channels=[[],[],[]];for(let yy=Math.max(0,y-r);yy<=Math.min(h-1,y+r);yy++)for(let xx=Math.max(0,x-r);xx<=Math.min(w-1,x+r);xx++){const i=(yy*w+xx)*4;if(data[i+3]>=245)for(let j=0;j<3;j++)channels[j].push(data[i+j]);}return channels[0].length>=5?hex(channels.map(median)):null;}
+
+// Digital comparisons only: neither camera previews nor paper compensation are instrument readings.
+export function colorDifference(before,after){
+ if(!/^#[0-9a-f]{6}$/i.test(before)||!/^#[0-9a-f]{6}$/i.test(after))throw Error('invalid hex');
+ const a=lab(before),b=lab(after);
+ return {deltaE:delta(before,after),rgb:rgb(after).map((v,i)=>v-rgb(before)[i]),lab:b.map((v,i)=>v-a[i])};
+}
+export function photoSpread(photos){
+ if(!Array.isArray(photos)||photos.length<2||photos.length>3||!photos.every(h=>/^#[0-9a-f]{6}$/i.test(h)))return null;
+ const pairs=[];for(let i=0;i<photos.length;i++)for(let j=i+1;j<photos.length;j++)pairs.push(delta(photos[i],photos[j]));
+ return {count:photos.length,mean:pairs.reduce((a,b)=>a+b,0)/pairs.length,max:Math.max(...pairs)};
+}
+export function paletteChangeReport(baseline,palette,draft){
+ const old=new Map(baseline.map(p=>[p.id,p])),current=new Set(palette.map(p=>p.id)),rows=[];
+ for(const p of palette){const prev=old.get(p.id),next=(draft.get(p.id)||p.hex).toUpperCase();
+  if(!prev){rows.push({id:p.id,code:p.code,name:p.name,kind:'added',before:null,after:next,deltaE:null});continue;}
+  const before=prev.hex.toUpperCase(),changed=before!==next,enabled=(prev.enabled!==false)!==(p.enabled!==false);
+  if(changed||enabled)rows.push({id:p.id,code:p.code,name:p.name,kind:enabled?(p.enabled===false?'disabled':'enabled'):'color',before,after:next,deltaE:changed?delta(before,next):null});
+ }
+ for(const p of baseline)if(!current.has(p.id))rows.push({id:p.id,code:p.code,name:p.name,kind:'removed',before:p.hex.toUpperCase(),after:null,deltaE:null});
+ const distances=rows.flatMap(r=>r.deltaE===null?[]:[r.deltaE]);
+ return {rows,changedColors:distances.length,mean:distances.length?distances.reduce((a,b)=>a+b,0)/distances.length:null,max:distances.length?Math.max(...distances):null};
+}
