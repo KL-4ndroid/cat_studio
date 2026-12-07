@@ -5,6 +5,8 @@ on:
     paths:
       - 'supabase/gallery_*.sql'
       - 'cat-gallery-*.mjs'
+      - 'cat-gallery-render-bridge.js'
+      - 'index.html'
       - 'api/gallery.js'
       - 'vercel.json'
       - 'tests/gallery-*.mjs'
@@ -79,8 +81,19 @@ jobs:
           supabase migration new gallery_core
           cp "$GITHUB_WORKSPACE/supabase/gallery_schema_v1.sql" supabase/migrations/*_gallery_core.sql
           psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/studio_v50.sql" -f "$GITHUB_WORKSPACE/supabase/studio_v501_service_grants.sql" -f supabase/migrations/*_gallery_core.sql
+      - name: Install pinned browser driver
+        run: npm install --prefix "$RUNNER_TEMP/cat-qa" --no-audit --no-fund --ignore-scripts playwright@1.51.1
       - name: Real loopback Auth REST Storage and gallery transactions
-        run: CAT_LOCAL_STATUS="$RUNNER_TEMP/cat-local-status.json" node tests/gallery-local-stack.mjs
+        run: |
+          set -euo pipefail
+          python3 -m http.server 8765 --bind 127.0.0.1 >"$RUNNER_TEMP/gallery-local-render.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8765/ >/dev/null; then break; fi
+            sleep 1
+          done
+          CAT_LOCAL_STATUS="$RUNNER_TEMP/cat-local-status.json" node tests/gallery-local-stack.mjs
       - name: Stop disposable local stack
         if: always()
         run: |

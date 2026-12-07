@@ -28,8 +28,8 @@ export async function galleryHandler(req,res,env=process.env){
  try{
   const action=req.query?.action;if(typeof action!=='string')error(404,'not_found');
   // Management stays available when intake/public reads are disabled; explicit flag is required on first deployment.
-  const intake=on(env,'GALLERY_SUBMISSIONS_ENABLED'),management=on(env,'GALLERY_MANAGEMENT_ENABLED'),publicRead=on(env,'GALLERY_PUBLIC_ENABLED'),moderation=on(env,'GALLERY_MODERATION_ENABLED'),large=on(env,'GALLERY_LARGE_UPLOAD_ENABLED');
-  if(req.method==='GET'&&action==='capabilities'){let ready=false;try{cfg(env);ready=true}catch{}return res.status(200).json({submissions:ready&&intake&&management,management:ready&&management,publicRead:ready&&publicRead,largeUpload:ready&&intake&&management&&large,publish:false});}
+  const intake=on(env,'GALLERY_SUBMISSIONS_ENABLED'),management=on(env,'GALLERY_MANAGEMENT_ENABLED'),publicRead=on(env,'GALLERY_PUBLIC_ENABLED'),moderation=on(env,'GALLERY_MODERATION_ENABLED'),large=on(env,'GALLERY_LARGE_UPLOAD_ENABLED'),publish=on(env,'GALLERY_PUBLISH_ENABLED')&&HASH.test(env.GALLERY_RENDERER_SHA||'');
+  if(req.method==='GET'&&action==='capabilities'){let ready=false;try{cfg(env);ready=true}catch{}return res.status(200).json({submissions:ready&&intake&&management,management:ready&&management,publicRead:ready&&publicRead,largeUpload:ready&&intake&&management&&large,publish:ready&&moderation&&publish});}
   if(!intake&&!management&&!publicRead&&!moderation)error(404,'not_found');
   const c=cfg(env);
   if(req.method==='POST'){
@@ -64,6 +64,11 @@ export async function galleryHandler(req,res,env=process.env){
    if(['withdraw','revoke-remix'].includes(action)){
     if(!management)error(404,'not_found');fields(b,['publicId','expected']);const pid=id(b.publicId);
     return res.status(200).json(await rpc(c,'transition',{p_id:pid,p_expected:seq(b.expected),p_action:action.replace('-','_'),p_revision:null,p_actor:null,p_management_hash:proof(c,req,pid),p_enabled:null}));
+   }
+   if(action==='publish'){
+    if(!moderation||!publish)error(404,'not_found');
+    fields(b,['publicId','expected','revision']);const actor=await owner(c,req);
+    return res.status(200).json(await rpc(c,'publish_verified',{p_id:id(b.publicId),p_expected:seq(b.expected),p_revision:seq(b.revision),p_actor:actor,p_renderer_sha:env.GALLERY_RENDERER_SHA}));
    }
    if(['approve','reject','hide'].includes(action)){
     if(!moderation)error(404,'not_found');fields(b,action==='hide'?['publicId','expected']:['publicId','expected','revision']);

@@ -139,6 +139,49 @@ async function main(){
   const direct=await fetchOrig(cfg.API_URL+'/rest/v1/gallery_stage_chunks?select=part',{headers:{apikey:cfg.ANON_KEY,Authorization:'Bearer '+owner.token}});assert(!direct.ok);
   const directRpc=await fetchOrig(cfg.API_URL+'/rest/v1/rpc/gallery_stage_info',{method:'POST',headers:{apikey:cfg.ANON_KEY,Authorization:'Bearer '+owner.token,'Content-Type':'application/json'},body:JSON.stringify({p_request:largeReq,p_id:largePid,p_management_hash:credentialHash(largePid,token,secret)})});assert(!directRpc.ok);
   ok('large V4 staged upload, out-of-order retry, scoped access, exact hash, atomic commit and temporary cleanup');
+
+  // Real server worker boundary, with actual original renderer in a local isolated browser.
+  const {verifyGalleryRender}=await import('../cat-gallery-render-worker.mjs');
+  const {renderGalleryDesign}=await import('../cat-gallery-render-core.mjs');
+  const {createRequire}=await import('node:module');
+  const {chromium}=createRequire(import.meta.url)(process.env.RUNNER_TEMP+'/cat-qa/node_modules/playwright');
+  const source=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8'),bridge=fs.readFileSync(new URL('../cat-gallery-render-bridge.js',import.meta.url),'utf8');
+  const rendererSha=hash(Buffer.from(source+'\0'+bridge)),anchor='\ncloudCustomer50();\n})();';
+  assert.equal(source.split(anchor).length,2);
+  const renderHtml=source.replace(anchor,()=>'\n'+bridge+anchor),root='http://127.0.0.1:8765';
+  const browser=await chromium.launch({headless:true,executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim()});
+  const context=await browser.newContext({viewport:{width:1024,height:768},deviceScaleFactor:1,serviceWorkers:'block'});
+  const page=await context.newPage();
+  try{
+   await page.route('**/*',async route=>{const req=route.request(),url=new URL(req.url());if(url.origin!==root||req.method()!=='GET')return route.abort();if(url.pathname.startsWith('/api/'))return route.fulfill({status:503,json:{error:'isolated'}});if(url.pathname==='/')return route.fulfill({contentType:'text/html; charset=utf-8',body:renderHtml});return route.continue();});
+   await page.goto(root+'/?release=mvp');await page.waitForFunction(()=>!!window.__galleryRenderFixture);
+   const wid=randomUUID(),wi={...i,requestId:randomUUID(),design:await page.evaluate(()=>window.__galleryRenderFixture.snapshot())};
+   await api('submit',{body:{publicId:wid,submission:wi}});
+   const opts={publicId:wid,expected:2,revision:1,rendererSha,rpc,render:(d,s)=>renderGalleryDesign(page,d,s),
+    put:async(k,bytes)=>{const r=await fetchOrig(cfg.API_URL+'/storage/v1/object/gallery-private/'+k,{method:'POST',headers:{apikey:cfg.SERVICE_ROLE_KEY,Authorization:'Bearer '+cfg.SERVICE_ROLE_KEY,'Content-Type':'image/webp','x-upsert':'false'},body:bytes});if(!r.ok){const v=await r.json();assert(r.status===409||v?.statusCode==='409'||v?.statusCode==='Duplicate','storage put '+r.status);}},
+    read:async k=>{const r=await fetchOrig(cfg.API_URL+'/storage/v1/object/authenticated/gallery-private/'+k,{headers:{apikey:cfg.SERVICE_ROLE_KEY,Authorization:'Bearer '+cfg.SERVICE_ROLE_KEY}});assert(r.ok);return Buffer.from(await r.arrayBuffer());}};
+   const directWorker=async(name,b,key=cfg.SERVICE_ROLE_KEY,auth=key)=>{const r=await fetchOrig(cfg.API_URL+'/rest/v1/rpc/gallery_'+name,{method:'POST',headers:{apikey:key,Authorization:'Bearer '+auth,'Content-Type':'application/json'},body:JSON.stringify(b)});return {ok:r.ok,value:await r.json()};};
+   const notApproved=await directWorker('render_input',{p_id:wid,p_expected:1,p_revision:1});assert(!notApproved.ok);assert.equal(notApproved.value.message,'forbidden');
+   await api('approve',{body:{publicId:wid,expected:1,revision:1},auth:owner.token});
+   const publishEnv={...env,GALLERY_PUBLISH_ENABLED:'1',GALLERY_RENDERER_SHA:rendererSha};
+   await api('publish',{body:{publicId:wid,expected:2,revision:1},auth:owner.token,flags:publishEnv,status:409});
+   // Guest cannot submit proof or call the privileged RPC, even with an owner browser JWT.
+   await api('render-commit',{body:{publicId:wid,revision:1},auth:owner.token,flags:publishEnv,status:404});
+   assert(!(await directWorker('render_input',{p_id:wid,p_expected:2,p_revision:1},cfg.ANON_KEY,owner.token)).ok);
+   // rpc() uses global fetch: fake host adapter expects only fake origin; use the local fetch for this trusted job.
+   const workerRpc=async(name,b)=>{const r=await fetchOrig(cfg.API_URL+'/rest/v1/rpc/gallery_'+name,{method:'POST',headers:{apikey:cfg.SERVICE_ROLE_KEY,Authorization:'Bearer '+cfg.SERVICE_ROLE_KEY,'Content-Type':'application/json'},body:JSON.stringify(b)});const v=await r.json();if(!r.ok)throw Error(v.message);return v;};
+   const proof=await verifyGalleryRender({...opts,rpc:workerRpc});assert.equal(proof.rendererSha,rendererSha);
+   await api('detail',{method:'GET',query:{id:wid},status:404});
+   await api('publish',{body:{publicId:wid,expected:2,revision:1},auth:owner.token,flags:{...publishEnv,GALLERY_RENDERER_SHA:'0'.repeat(64)},status:409});
+   await api('publish',{body:{publicId:wid,expected:2,revision:1},auth:staff.token,flags:publishEnv,status:403});
+   await api('publish',{body:{publicId:wid,expected:2,revision:1},auth:owner.token,flags:publishEnv});
+   const bytes=await api('design-image',{method:'GET',query:{id:wid,revision:'1'}});assert.equal(hash(bytes),proof.mediaHash);
+   await assert.rejects(verifyGalleryRender({...opts,rpc:workerRpc}),/stale_revision/);
+   await api('withdraw',{body:{publicId:wid,expected:3}});
+   await api('design-image',{method:'GET',query:{id:wid,revision:'1'},status:404});
+   ok('actual original renderer to private WebP, trusted proof, explicit pinned owner publish and withdrawal');
+  }finally{await context.close();await browser.close();}
+
  }finally{globalThis.fetch=fetchOrig;}
 
 }
