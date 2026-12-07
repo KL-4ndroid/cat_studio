@@ -1,4 +1,4 @@
-# CAT STUDIO / CAT LAB — 永久開發總計畫 Rev.10
+# CAT STUDIO / CAT LAB — 永久開發總計畫 Rev.11
 2026-12-07；規劃輸入 main f4603092e153022f1befbe25d2c5f303ed983d3d。本檔統一現行任務順序，既有詳細路線不重寫。
 | 階段 | 狀態 | 詳細依據 |
 |---|---|---|
@@ -10,7 +10,7 @@
 | COLOR-FINAL | PR #19 已合併；COLOR CI 通過；main 首次 6/7、同 SHA 重跑後 7/7 | [HANDOVER](HANDOVER.md) |
 | HANDOVER-01 | 八份永久文件已提交、內容及連結核對通過；完整隔離 CI 已通過 | [驗收](ACCEPTANCE.md) |
 | HANDOVER-02 / CI-RECOVERY | schema parity 154/154；登入導覽競態、歷史路由、隔離 DB 修復完整驗收 24/24 PASS；PR #20 已合併，main 合併後 23/23 workflows PASS | [HANDOVER](HANDOVER.md) |
-| CAT GALLERY | GAL-00 已立項／規劃，GAL-01 純契約 15/15 PASS；GAL-02a PASS；GAL-02b-1 API 候選待驗收；獨立免購買作品藝廊 | [GALLERY_PLAN](GALLERY_PLAN.md) |
+| CAT GALLERY | GAL-00 已立項／規劃，GAL-01 純契約 15/15 PASS；GAL-02a PASS；GAL-02b-2 WebP／純設計候選待驗收；獨立免購買作品藝廊 | [GALLERY_PLAN](GALLERY_PLAN.md) |
 | V5.7 COMMERCE | HOLD，未啟用 | [COMMERCE_PLAN](COMMERCE_PLAN.md) |
 | STUDIO PRODUCTION / V5.6 深化與 V5.8 | 後續；依既有規則與工作單延伸，不自動改既有歷史 | [原路線](ROADMAP_V52_V58.md) |
 現行順序（使用者 2026-12-07 批准）：GAL-00 → GAL-01～08；其他未完成項目（V5.7、V5.6、STUDIO PRODUCTION、C07 深化、V5.8、V2.9 營運分析等）全部 HOLD，舊交易順序保留於 COMMERCE_PLAN.md，不自動恢復。GAL 自身安全與發布驗收仍須完成；MVP 下載保留。
@@ -30,3 +30,9 @@ GAL-01 候選 699b3dc1f0ee0a15aeca72a826bc2d633a0b379f，CI #47773050096 / job 1
 
 ## GAL-02b-1｜API 候選
 GAL-02a 71b9326 CI 47782525231/job146504688906 SUCCESS，5/5 groups（完整 logs 已讀），契約 CI 47782525303/job146504688821 15/15。新增 api/gallery.js / cat-gallery-api.mjs：分離 server flags default OFF、固定同源 JSON POST、guest HMAC、owner Auth + RPC membership、inline submit/revise/manage-read/withdraw/revoke、detail/current media hash read，公開 publish 仍無 HTTP handler；只讀公開媒體再次檢查當前版本。新增 service-only manage_read/public_media RPC；修訂每日20及試用總量1000候選上限。隔離 CI 擴充實際 handler 測試，合成 proof 僅 fixture；大型 staged upload、可信 renderer proof、完整 list、媒體上傳/照片與正式配置尚未實作，GAL-02 未完成。正式 main/DB/flags 不動。
+
+## 2026-12-07 使用者決策｜純設計故事藝廊（優先於本文件舊版條文）
+- 取消公開實體照片、後補照片、製作中/購買標記、照片授權、照片分類、藝廊訂單關聯；不觸碰既有官方19款實照、校正或製作資料。原始 V4 JSON 私有、故事/暱稱/公開及複作授權、同一公開 ID、審核與撤回保留。
+- 每個不同設計外觀僅一張靜態雙耳 WebP，候選 1024×512、quality90、alpha100、目標50–150KB（待19款真實2D視覺/大小測試，不保證），不保存中間 PNG；同作品相同 designHash+render 版本重用已核驗圖，故事/作者/名稱修改無需再渲染，仍須新審核與發布。不同作品不做全域去重，避免跨作者存取；舊外觀按歷史版本保留且不可公開讀取。公開只讀靜態圖、12件游標分頁/延遲載入、no-store 撤回保護；不在藝廊即時渲染。
+- GAL-02b-2 改為輕量作品儲存、WebP 預渲染與大型 JSON 私有傳輸；GAL-06 改為圖片重用、19款視覺品質與列表效能驗收，不開發實體照片。現有渲染器必須可信重現或人工核對後才可寫 proof；本批 encoder 只驗位元與尺寸，不宣稱核驗設計一致性。大型 staged upload、可信 renderer proof、公開列表與實際 UI 尚未完成；publish route 仍關閉。
+- 上輪 CI 47784291192/job146510530813 在 schema install 失敗（兩 RPC dollar delimiter 被字串 replacement 轉成單 $）。本批修復四處，新增分隔符回歸；契約/隔離 CI 待查。候選 SQL 未安裝正式 DB，main 不動。

@@ -28,7 +28,7 @@ export async function galleryHandler(req,res,env=process.env){
   const action=req.query?.action;if(typeof action!=='string')error(404,'not_found');
   // Management stays available when intake/public reads are disabled; explicit flag is required on first deployment.
   const intake=on(env,'GALLERY_SUBMISSIONS_ENABLED'),management=on(env,'GALLERY_MANAGEMENT_ENABLED'),publicRead=on(env,'GALLERY_PUBLIC_ENABLED'),moderation=on(env,'GALLERY_MODERATION_ENABLED');
-  if(req.method==='GET'&&action==='capabilities'){let ready=false;try{cfg(env);ready=true}catch{}return res.status(200).json({submissions:ready&&intake&&management,management:ready&&management,publicRead:ready&&publicRead,largeUpload:false,photoUpload:false,publish:false});}
+  if(req.method==='GET'&&action==='capabilities'){let ready=false;try{cfg(env);ready=true}catch{}return res.status(200).json({submissions:ready&&intake&&management,management:ready&&management,publicRead:ready&&publicRead,largeUpload:false,publish:false});}
   if(!intake&&!management&&!publicRead&&!moderation)error(404,'not_found');
   const c=cfg(env);
   if(req.method==='POST'){
@@ -47,7 +47,7 @@ export async function galleryHandler(req,res,env=process.env){
     if(!management)error(404,'not_found');fields(b,['publicId']);const pid=id(b.publicId);
     const v=await rpc(c,'manage_read',{p_id:pid,p_management_hash:proof(c,req,pid)});return res.status(200).json(v);
    }
-   if(['withdraw','revoke-remix','revoke-photo','revoke-stage'].includes(action)){
+   if(['withdraw','revoke-remix'].includes(action)){
     if(!management)error(404,'not_found');fields(b,['publicId','expected']);const pid=id(b.publicId);
     return res.status(200).json(await rpc(c,'transition',{p_id:pid,p_expected:seq(b.expected),p_action:action.replace('-','_'),p_revision:null,p_actor:null,p_management_hash:proof(c,req,pid),p_enabled:null}));
    }
@@ -63,11 +63,11 @@ export async function galleryHandler(req,res,env=process.env){
   if(req.method==='GET'&&publicRead&&action==='design-image'){
    const pid=id(req.query.id),revision=Number(req.query.revision);if(typeof req.query.revision!=='string'||String(revision)!==req.query.revision)error(400,'invalid_revision');seq(revision);
    const args={p_id:pid,p_revision:revision};
-   const media=await rpc(c,'public_media',args);if(!media||!HASH.test(media.hash||'')||media.key!==pid+'/'+revision+'/'+media.hash+'.png')error(404,'not_found');
+   const media=await rpc(c,'public_media',args);if(!media||!HASH.test(media.hash||'')||media.key!==pid+'/'+media.hash+'.webp')error(404,'not_found');
    const bytes=await call(c,'/storage/v1/object/authenticated/gallery-private/'+media.key,{binary:true});
-   if(sha256(bytes)!==media.hash||!bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])))error(404,'not_found');
+   if(sha256(bytes)!==media.hash||bytes.length<20||bytes.toString('ascii',0,4)!=='RIFF'||bytes.toString('ascii',8,12)!=='WEBP'||bytes.readUInt32LE(4)+8!==bytes.length)error(404,'not_found');
    const current=await rpc(c,'public_media',args);if(!current||current.hash!==media.hash||current.key!==media.key)error(404,'not_found');
-   res.setHeader('Content-Type','image/png');return res.status(200).send(bytes);
+   res.setHeader('Content-Type','image/webp');return res.status(200).send(bytes);
   }
   error(404,'not_found');
  }catch(e){const status=Number.isInteger(e?.status)?e.status:502;return res.status(status).json({error:status===502?'unavailable':e.code||'unavailable'});}

@@ -19,7 +19,7 @@ async function user(role){const email=role+'-'+randomUUID()+'@example.test',pass
 const id=randomUUID(),other=randomUUID(),management=credentialHash(id,token,secret),wrong=credentialHash(id,randomBytes(32).toString('base64url'),secret),bucket=hash(randomBytes(32));
 const ear={mode:1,cols:['cream','cream','cream'],zones:Object.fromEntries(['leftEar','rightEar','leftForehead','rightForehead','centerForehead','leftCheek','rightCheek','muzzle'].map(k=>[k,0])),join:'meet',finish:'solid',muzzle:0,stripe:0,unpaintedBase:true,drawing:[]};
 const design={format:'MILUBANBAN-CAT-DESIGN-V4',version:4,revision:'5.0.1',same:true,left:ear,right:ear,geometry:normalizeGeometry({}),palette:[{id:'cream',name:'奶油白',hex:'#E9D9C8',enabled:true,code:'PRIVATE'}]};
-const sub=(story='')=>validateSubmission({requestId:randomUUID(),design,title:'合成作品',story,consent:{version:CONSENT_VERSION,public:true,photo:true,remix:true},render:{renderer:'catlab-2d-v1',pigment:'natural',pearls:true}});
+const sub=(story='')=>validateSubmission({requestId:randomUUID(),design,title:'合成作品',story,consent:{version:CONSENT_VERSION,public:true,remix:true},render:{renderer:'catlab-2d-v1',pigment:'natural',pearls:true}});
 const fields=s=>({p_request:s.requestId,p_content:s.content,p_content_hash:s.contentHash,p_design_hash:s.content.designHash});
 const ok=s=>console.log('PASS '+s);
 async function main(){
@@ -39,10 +39,10 @@ async function main(){
  await rpc('transition',move('publish',1,1,owner.id),{error:'invalid_transition'});
  await rpc('transition',move('approve',1,1,owner.id));assert.equal(await detail(),null);
  await rpc('transition',move('publish',2,1,owner.id),{error:'unverified_design'});
- const png=await sharp({create:{width:64,height:64,channels:3,background:'#e9d9c8'}}).png().toBuffer(),sha=hash(png),key=id+'/1/'+sha+'.png';
- const uploaded=await call('/storage/v1/object/gallery-private/'+key,{method:'POST',body:png,raw:true,headers:{'Content-Type':'image/png','x-upsert':'false'}});assert(uploaded.ok,'fixture media upload '+uploaded.status);
+ const png=await sharp({create:{width:64,height:64,channels:3,background:'#e9d9c8'}}).webp({quality:90}).toBuffer(),sha=hash(png),key=id+'/'+sha+'.webp';
+ const uploaded=await call('/storage/v1/object/gallery-private/'+key,{method:'POST',body:png,raw:true,headers:{'Content-Type':'image/webp','x-upsert':'false'}});assert(uploaded.ok,'fixture media upload '+uploaded.status);
  const read=await call('/storage/v1/object/authenticated/gallery-private/'+key);assert(read.ok);assert.equal(hash(Buffer.from(await read.arrayBuffer())),sha);
- for(const credentials of [{key:cfg.ANON_KEY},...([owner,staff,outsider].map(u=>({key:cfg.ANON_KEY,token:u.token})))]){const r=await call('/storage/v1/object/authenticated/gallery-private/'+key,credentials);assert(!r.ok);const put=await call('/storage/v1/object/gallery-private/'+id+'/forbidden.png',{...credentials,method:'POST',body:png,raw:true,headers:{'Content-Type':'image/png'}});assert(!put.ok);}
+ for(const credentials of [{key:cfg.ANON_KEY},...([owner,staff,outsider].map(u=>({key:cfg.ANON_KEY,token:u.token})))]){const r=await call('/storage/v1/object/authenticated/gallery-private/'+key,credentials);assert(!r.ok);const put=await call('/storage/v1/object/gallery-private/'+id+'/forbidden.webp',{...credentials,method:'POST',body:png,raw:true,headers:{'Content-Type':'image/webp'}});assert(!put.ok);}
  await rpc('transition',move('publish',2,1,owner.id),{error:'unverified_design'});
  // Synthetic verifier proof fixture ONLY. Production renderer correspondence is not implemented.
  sql("insert into public.gallery_design_proofs(public_id,revision,design_hash,content_hash,media_hash,object_key,verified_by) values("+[id,1,first.content.designHash,first.contentHash,sha,key,owner.id].map(quote).join(',')+")");
@@ -75,7 +75,7 @@ async function main(){
  const api=async(action,{method='POST',body,query={},managementToken=token,auth,flags=env,status=200,requestOrigin=origin}={})=>{const r={code:0,headers:{},value:null,setHeader(k,v){this.headers[k]=v},status(c){this.code=c;return this},json(v){this.value=v;return this},send(v){this.value=v;return this}};await galleryHandler({method,query:{action,...query},headers:{origin:requestOrigin,'content-type':'application/json','x-gallery-management':managementToken,'x-vercel-forwarded-for':'192.0.2.42',...(auth?{authorization:'Bearer '+auth}:{})},body},r,flags);assert.equal(r.code,status,action+' '+JSON.stringify(r.value));assert.match(r.headers['Cache-Control'],/no-store/);return r.value;};
  try{
   const pid=randomUUID(),i={requestId:randomUUID(),design,title:'API 合成作品',consent:{version:CONSENT_VERSION,public:true},render:{renderer:'catlab-2d-v1',pigment:'natural',pearls:true}},b={publicId:pid,submission:i};
-  assert.deepEqual(await api('capabilities',{method:'GET',flags:{}}),{submissions:false,management:false,publicRead:false,largeUpload:false,photoUpload:false,publish:false});
+  assert.deepEqual(await api('capabilities',{method:'GET',flags:{}}),{submissions:false,management:false,publicRead:false,largeUpload:false,publish:false});
   await api('submit',{body:b,flags:{},status:404});await api('submit',{body:b,requestOrigin:'https://foreign.example.test',status:403});await api('submit',{body:{...b,actor:owner.id},status:400});
   const created=await api('submit',{body:b});assert.equal(created.publicId,pid);assert.deepEqual(await api('submit',{body:b}),created);
   await api('manage-read',{body:{publicId:pid},managementToken:randomBytes(32).toString('base64url'),status:404});
@@ -86,17 +86,30 @@ async function main(){
   await api('approve',{body:{publicId:pid,expected:1,revision:1},status:401});
   await api('approve',{body:{publicId:pid,expected:1,revision:1},auth:owner.token});
   await api('publish',{body:{publicId:pid,expected:2,revision:1},auth:owner.token,status:404});
-  const candidate=validateSubmission(i),pkey=pid+'/1/'+sha+'.png';
+  const candidate=validateSubmission(i),pkey=pid+'/'+sha+'.webp';
   // A synthetic proof inserted by the isolated test, NOT a production proof writer.
-  const upload=await fetchOrig(cfg.API_URL+'/storage/v1/object/gallery-private/'+pkey,{method:'POST',headers:{apikey:cfg.SERVICE_ROLE_KEY,Authorization:'Bearer '+cfg.SERVICE_ROLE_KEY,'Content-Type':'image/png','x-upsert':'false'},body:png});assert(upload.ok);
+  const upload=await fetchOrig(cfg.API_URL+'/storage/v1/object/gallery-private/'+pkey,{method:'POST',headers:{apikey:cfg.SERVICE_ROLE_KEY,Authorization:'Bearer '+cfg.SERVICE_ROLE_KEY,'Content-Type':'image/webp','x-upsert':'false'},body:png});assert(upload.ok);
   sql("insert into public.gallery_design_proofs(public_id,revision,design_hash,content_hash,media_hash,object_key,verified_by) values("+[pid,1,candidate.content.designHash,candidate.contentHash,sha,pkey,owner.id].map(quote).join(',')+")");
   const publish=await fetchOrig(cfg.API_URL+'/rest/v1/rpc/gallery_transition',{method:'POST',headers:{apikey:cfg.SERVICE_ROLE_KEY,Authorization:'Bearer '+cfg.SERVICE_ROLE_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_id:pid,p_expected:2,p_action:'publish',p_revision:1,p_actor:owner.id,p_management_hash:null,p_enabled:null})});assert(publish.ok);
   const detail=await api('detail',{method:'GET',query:{id:pid}});assert.equal(detail.title,'API 合成作品');
   const bytes=await api('design-image',{method:'GET',query:{id:pid,revision:'1'}});assert.equal(hash(bytes),sha);
   await api('design-image',{method:'GET',query:{id:pid,revision:'2'},status:404});
+  const edited={...i,requestId:randomUUID(),story:'新故事'};
+  await api('revise',{body:{publicId:pid,expected:3,submission:edited}});
+  await api('approve',{body:{publicId:pid,expected:4,revision:2},auth:owner.token});
+  const reuse=await fetchOrig(cfg.API_URL+'/rest/v1/rpc/gallery_transition',{method:'POST',headers:{apikey:cfg.SERVICE_ROLE_KEY,Authorization:'Bearer '+cfg.SERVICE_ROLE_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_id:pid,p_expected:5,p_action:'publish',p_revision:2,p_actor:owner.id,p_management_hash:null,p_enabled:null})});assert(reuse.ok,'reuse publish '+reuse.status);
+  assert.equal(sql("select count(distinct object_key) from public.gallery_design_proofs where public_id="+quote(pid)),'1');
+  assert.equal((await api('detail',{method:'GET',query:{id:pid}})).story,'新故事');
+  assert.equal(hash(await api('design-image',{method:'GET',query:{id:pid,revision:'2'}})),sha);
+  await api('design-image',{method:'GET',query:{id:pid,revision:'1'},status:404});
+  const changed={...edited,requestId:randomUUID(),render:{...edited.render,pearls:false}};
+  await api('revise',{body:{publicId:pid,expected:6,submission:changed}});
+  await api('approve',{body:{publicId:pid,expected:7,revision:3},auth:owner.token});
+  const denied=await fetchOrig(cfg.API_URL+'/rest/v1/rpc/gallery_transition',{method:'POST',headers:{apikey:cfg.SERVICE_ROLE_KEY,Authorization:'Bearer '+cfg.SERVICE_ROLE_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_id:pid,p_expected:8,p_action:'publish',p_revision:3,p_actor:owner.id,p_management_hash:null,p_enabled:null})});assert(!denied.ok);assert.equal((await denied.json()).message,'unverified_design');
+  ok('same-work WebP reuse after story revision; changed render rejected; stale media denied');
   const paused={...env,GALLERY_SUBMISSIONS_ENABLED:'0',GALLERY_PUBLIC_ENABLED:'0'};
   await api('submit',{body:b,flags:paused,status:404});
-  await api('withdraw',{body:{publicId:pid,expected:3},flags:paused});
+  await api('withdraw',{body:{publicId:pid,expected:8},flags:paused});
   await api('detail',{method:'GET',query:{id:pid},status:404});await api('design-image',{method:'GET',query:{id:pid,revision:'1'},status:404});
   ok('real gallery handler default off, origin, guest/owner auth, publication disabled, private image hash and withdrawal');
  }finally{globalThis.fetch=fetchOrig;}

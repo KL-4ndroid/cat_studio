@@ -4,7 +4,7 @@
       "includeFiles": "{cat-physical-*.mjs,cat-calibration-*.mjs,cat-inspiration-v1.mjs,inspiration-assets/manifest.json}"
     },
     "api/gallery.js": {
-      "includeFiles": "cat-gallery-*.mjs"
+      "includeFiles": "{cat-gallery-*.mjs,cat-physical-image-format.mjs}"
     }
   }
 }

@@ -4,6 +4,8 @@ on:
     branches: [main, feature/cat-gallery]
     paths:
       - 'cat-gallery-*.mjs'
+      - 'supabase/gallery_*.sql'
+      - 'cat-physical-image-format.mjs'
       - 'tests/gallery-*.mjs'
       - '.github/workflows/gallery-contract.yml'
       - 'index.html'
@@ -20,6 +22,8 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: |
           node --check cat-gallery-contract.mjs
-          node --test tests/gallery-contract.test.mjs
+          node --check cat-gallery-api.mjs
+          node --test tests/gallery-contract.test.mjs tests/gallery-preview.test.mjs

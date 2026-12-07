@@ -10,8 +10,6 @@ create table public.gallery_works (
  blocked_through integer not null default 0 check(blocked_through>=0 and blocked_through<=latest),
  featured boolean not null default false,
  revoked_remix boolean not null default false,
- revoked_photo boolean not null default false,
- revoked_stage boolean not null default false,
  published_at timestamptz,
  created_at timestamptz not null default now(),
  check((visibility='published')=(published is not null)),
@@ -39,7 +37,7 @@ create table public.gallery_events (
  public_id uuid not null references public.gallery_works(public_id),
  seq integer not null check(seq>0),
  revision integer not null,
- action text not null check(action in ('submit','revise','approve','reject','publish','withdraw','hide','revoke_remix','revoke_photo','revoke_stage','feature')),
+ action text not null check(action in ('submit','revise','approve','reject','publish','withdraw','hide','revoke_remix','feature')),
  actor uuid references auth.users(id),
  created_at timestamptz not null default now(),
  primary key(public_id,seq),
@@ -52,12 +50,12 @@ create table public.gallery_design_proofs (
  design_hash text not null check(design_hash ~ '^[0-9a-f]{64}$'),
  content_hash text not null check(content_hash ~ '^[0-9a-f]{64}$'),
  media_hash text not null check(media_hash ~ '^[0-9a-f]{64}$'),
- object_key text not null unique,
+ object_key text not null,
  verified_by uuid not null references auth.users(id),
  created_at timestamptz not null default now(),
  primary key(public_id,revision),
  foreign key(public_id,revision) references public.gallery_revisions(public_id,revision),
- check(object_key=public_id::text||'/'||revision::text||'/'||media_hash||'.png')
+ check(object_key=public_id::text||'/'||media_hash||'.webp')
 );
 create index gallery_public_feed_idx on public.gallery_works(published_at desc,public_id desc) where visibility='published';
 create index gallery_events_review_idx on public.gallery_events(public_id,revision,seq desc) where action in ('approve','reject');
@@ -77,7 +75,7 @@ grant select,insert on public.gallery_revisions,public.gallery_events,public.gal
 -- Use the existing active owner membership. No new privileges for browser roles.
 grant select(user_id,role,active) on public.studio_members to service_role;
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
- values('gallery-private','gallery-private',false,64000000,array['application/json','image/png','image/webp','image/jpeg']);
+ values('gallery-private','gallery-private',false,64000000,array['application/json','image/webp']);
 create policy gallery_storage_browser_deny on storage.objects as restrictive for all to anon,authenticated
  using(bucket_id<>'gallery-private') with check(bucket_id<>'gallery-private');
 
@@ -136,12 +134,12 @@ declare w public.gallery_works%rowtype; r public.gallery_revisions%rowtype; revi
 begin
  if p_action in ('approve','reject','publish','hide','feature') then
   if not exists(select 1 from public.studio_members where user_id=p_actor and active and role='owner') then raise exception 'forbidden';end if;
- elsif p_action in ('withdraw','revoke_remix','revoke_photo','revoke_stage') then
+ elsif p_action in ('withdraw','revoke_remix') then
   if p_actor is not null then raise exception 'forbidden';end if;
  else raise exception 'invalid_action';end if;
  select * into w from public.gallery_works where public_id=p_id for update;
  if not found then raise exception 'not_found';end if;
- if p_action in ('withdraw','revoke_remix','revoke_photo','revoke_stage') and w.management_hash is distinct from p_management_hash then raise exception 'not_found';end if;
+ if p_action in ('withdraw','revoke_remix') and w.management_hash is distinct from p_management_hash then raise exception 'not_found';end if;
  if w.seq is distinct from p_expected then raise exception 'stale_revision';end if;
  if p_action in ('approve','reject','publish') then
   if p_revision is distinct from w.latest or w.latest<=w.blocked_through then raise exception 'invalid_transition';end if;
@@ -150,19 +148,27 @@ begin
   if p_action in ('approve','reject') and review is not null then raise exception 'invalid_transition';end if;
   if p_action='publish' then
    if review is distinct from 'approve' or w.published=w.latest then raise exception 'invalid_transition';end if;
+   -- Reuse verified bytes within the same work only for identical design and render settings.
+   -- The new content revision still requires explicit approval and publish.
+   insert into public.gallery_design_proofs(public_id,revision,design_hash,content_hash,media_hash,object_key,verified_by)
+   select p_id,w.latest,r.design_hash,r.content_hash,v.media_hash,v.object_key,v.verified_by
+   from public.gallery_design_proofs v join public.gallery_revisions prior on prior.public_id=v.public_id and prior.revision=v.revision
+   join storage.objects o on o.bucket_id='gallery-private' and o.name=v.object_key
+   where v.public_id=p_id and v.design_hash=r.design_hash and v.design_hash=prior.design_hash and v.content_hash=prior.content_hash
+   and prior.content->'render'=r.content->'render'
+   order by v.revision desc limit 1
+   on conflict(public_id,revision) do nothing;
    if not exists(select 1 from public.gallery_design_proofs v join storage.objects o on o.bucket_id='gallery-private' and o.name=v.object_key where v.public_id=p_id and v.revision=w.latest and v.design_hash=r.design_hash and v.content_hash=r.content_hash) then raise exception 'unverified_design';end if;
-   update public.gallery_works set published=w.latest,visibility='published',published_at=now(),featured=false,revoked_remix=false,revoked_photo=false,revoked_stage=false where public_id=p_id;
+   update public.gallery_works set published=w.latest,visibility='published',published_at=now(),featured=false,revoked_remix=false where public_id=p_id;
   end if;
  elsif p_action in ('withdraw','hide') then
   update public.gallery_works set published=null,published_at=null,visibility=case when p_action='withdraw' then 'withdrawn' else 'hidden' end,blocked_through=w.latest,featured=false,
-   revoked_remix=case when p_action='withdraw' then true else w.revoked_remix end,
-   revoked_photo=case when p_action='withdraw' then true else w.revoked_photo end,
-   revoked_stage=case when p_action='withdraw' then true else w.revoked_stage end where public_id=p_id;
+   revoked_remix=case when p_action='withdraw' then true else w.revoked_remix end where public_id=p_id;
  elsif p_action='feature' then
   if w.visibility<>'published' or p_enabled is null then raise exception 'invalid_transition';end if;
   update public.gallery_works set featured=p_enabled where public_id=p_id;
  else
-  update public.gallery_works set blocked_through=w.latest,revoked_remix=w.revoked_remix or p_action='revoke_remix',revoked_photo=w.revoked_photo or p_action='revoke_photo',revoked_stage=w.revoked_stage or p_action='revoke_stage' where public_id=p_id;
+  update public.gallery_works set blocked_through=w.latest,revoked_remix=w.revoked_remix or p_action='revoke_remix' where public_id=p_id;
  end if;
  update public.gallery_works set seq=w.seq+1 where public_id=p_id;
  insert into public.gallery_events(public_id,seq,revision,action,actor) values(p_id,w.seq+1,w.latest,p_action,p_actor);
@@ -185,21 +191,21 @@ grant execute on function public.gallery_submit(uuid,uuid,text,jsonb,text,text,t
 
 -- GAL-02b: authenticated guest metadata and strictly current public media proof.
 create function public.gallery_manage_read(p_id uuid,p_management_hash text)
- returns jsonb language plpgsql stable security invoker set search_path='' as $
+ returns jsonb language plpgsql stable security invoker set search_path='' as $$
 declare w public.gallery_works%rowtype; r public.gallery_revisions%rowtype; review text;
 begin
  select * into w from public.gallery_works where public_id=p_id;
  if not found or w.management_hash is distinct from p_management_hash then raise exception 'not_found';end if;
  select * into r from public.gallery_revisions where public_id=p_id and revision=w.latest;
  select action into review from public.gallery_events where public_id=p_id and revision=w.latest and action in ('approve','reject') order by seq desc limit 1;
- return jsonb_build_object('publicId',w.public_id,'seq',w.seq,'latest',w.latest,'published',w.published,'visibility',w.visibility,'review',coalesce(review,'submitted'),'title',r.content->>'title','author',r.content->>'author','story',r.content->>'story','consent',r.content->'consent','revoked',jsonb_build_object('remix',w.revoked_remix,'photo',w.revoked_photo,'stage',w.revoked_stage));
-end $;
+ return jsonb_build_object('publicId',w.public_id,'seq',w.seq,'latest',w.latest,'published',w.published,'visibility',w.visibility,'review',coalesce(review,'submitted'),'title',r.content->>'title','author',r.content->>'author','story',r.content->>'story','consent',r.content->'consent','revoked',jsonb_build_object('remix',w.revoked_remix));
+end $$;
 create function public.gallery_public_media(p_id uuid,p_revision integer)
- returns jsonb language sql stable security invoker set search_path='' as $
+ returns jsonb language sql stable security invoker set search_path='' as $$
  select jsonb_build_object('key',v.object_key,'hash',v.media_hash)
  from public.gallery_works w join public.gallery_design_proofs v on v.public_id=w.public_id and v.revision=w.published
  where w.public_id=p_id and w.published=p_revision and public.gallery_public_detail(p_id) is not null
- $;
+ $$;
 revoke all on function public.gallery_manage_read(uuid,text),public.gallery_public_media(uuid,integer) from public,anon,authenticated,service_role;
 grant execute on function public.gallery_manage_read(uuid,text),public.gallery_public_media(uuid,integer) to service_role;
 

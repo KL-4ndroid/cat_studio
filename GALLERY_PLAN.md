@@ -1,4 +1,4 @@
-# CAT GALLERY｜貓咪故事藝廊 — 開發計畫 Rev.1
+# CAT GALLERY｜貓咪故事藝廊 — 開發計畫 Rev.2
 2026-12-07｜GAL-00 規劃已立項；基準 main f4603092e153022f1befbe25d2c5f303ed983d3d。使用者批准公開作品藝廊構想並要求制定開發計畫，不等於批准正式發布、寫入正式 DB 或恢復其他暫緩項目。
 ## 1. 範圍、優先級及不變條件
 - CAT GALLERY 是獨立於 QDM、V5.7、V5.8 會員的公開創作功能；無須購買、實體照片或註冊即可提交。公開預設關閉，只有明確同意後才提交，owner 審核與發布分離。保留未購買作品的平等展示，不催購、不承諾永久保存。
@@ -42,7 +42,7 @@
 | GAL-03 | 顧客完成頁 opt-in、故事/同意、預覽、管理碼備份、提交狀態、撤回及修訂 | 不購買/免會員/無故事流程、取消、離線/超限、雙擊重送、MVP 不送單、既有畫布回歸 |
 | GAL-04 | Studio owner-only 審核／發布／隱藏／精選／故事修訂與原版 | owner/staff/anon/停用、拒絕、未發布不可讀、撤回/審核競態、原稿不變 |
 | GAL-05 | 公開 gallery 列表、詳情、分享連結、分類、響應式，授權複作若閘門完成 | 九尺寸、Chromium/WebKit、空/弱網/大量作品/撤回，無3D/無私有欄位、可及性與截圖 |
-| GAL-06 | 實體照片延後補充、人工製作關聯、獨立 consent/撤回、photo version | 未購買作品正常，數日後同 id 補圖、錯配/未授權/撤回/重送/錯版拒絕，原始設計/story不變 |
+| GAL-06 | 單張 WebP 重用與 19 款視覺、列表效能 | 同外觀不重複存圖、自然紋理/鼻子/珍珠/透明度、延遲載入、撤回與原始資料保護 |
 | GAL-07 | 全隔離 E2E、攻擊/負向、效能、實機與 hosted smoke；發布清單、回退、試用營運政策 | 原23 workflows/24 jobs + gallery 新 suites 全綠，擴充 aggregate 觸發到 gallery branch；正式 SHA/真機驗收另記，不造真實訂單 |
 | GAL-08 | 經使用者批准的正式 migration、備份/restore 演練、分開開啟投稿與公開讀旗標、少量試用與最終驗收 | 明確 owner 授權、privacy/內容審核/照片權利/容量費用/保留政策確認；實際 deploy/flags 查核，禁止自行啟用 |
 旗標候選 GALLERY_SUBMISSIONS_ENABLED / GALLERY_PUBLIC_ENABLED / GALLERY_PHOTOS_ENABLED 等 server default OFF；只有 server 驗證後才向 client 回可用能力，query 不可繞過。故障停投稿/讀/補圖獨立，保留私有管理/撤回安全入口，停止公開讀時媒體同步停止；回退不 drop table/刪原作、不改正式色票/作品。不把暫緩的全站任務列為完成。
@@ -64,3 +64,9 @@ GAL-01 候選 699b3dc1f0ee0a15aeca72a826bc2d633a0b379f，CI #47773050096 / job 1
 
 ## GAL-02b-1｜API 候選
 GAL-02a 71b9326 CI 47782525231/job146504688906 SUCCESS，5/5 groups（完整 logs 已讀），契約 CI 47782525303/job146504688821 15/15。新增 api/gallery.js / cat-gallery-api.mjs：分離 server flags default OFF、固定同源 JSON POST、guest HMAC、owner Auth + RPC membership、inline submit/revise/manage-read/withdraw/revoke、detail/current media hash read，公開 publish 仍無 HTTP handler；只讀公開媒體再次檢查當前版本。新增 service-only manage_read/public_media RPC；修訂每日20及試用總量1000候選上限。隔離 CI 擴充實際 handler 測試，合成 proof 僅 fixture；大型 staged upload、可信 renderer proof、完整 list、媒體上傳/照片與正式配置尚未實作，GAL-02 未完成。正式 main/DB/flags 不動。
+
+## 2026-12-07 使用者決策｜純設計故事藝廊（優先於本文件舊版條文）
+- 取消公開實體照片、後補照片、製作中/購買標記、照片授權、照片分類、藝廊訂單關聯；不觸碰既有官方19款實照、校正或製作資料。原始 V4 JSON 私有、故事/暱稱/公開及複作授權、同一公開 ID、審核與撤回保留。
+- 每個不同設計外觀僅一張靜態雙耳 WebP，候選 1024×512、quality90、alpha100、目標50–150KB（待19款真實2D視覺/大小測試，不保證），不保存中間 PNG；同作品相同 designHash+render 版本重用已核驗圖，故事/作者/名稱修改無需再渲染，仍須新審核與發布。不同作品不做全域去重，避免跨作者存取；舊外觀按歷史版本保留且不可公開讀取。公開只讀靜態圖、12件游標分頁/延遲載入、no-store 撤回保護；不在藝廊即時渲染。
+- GAL-02b-2 改為輕量作品儲存、WebP 預渲染與大型 JSON 私有傳輸；GAL-06 改為圖片重用、19款視覺品質與列表效能驗收，不開發實體照片。現有渲染器必須可信重現或人工核對後才可寫 proof；本批 encoder 只驗位元與尺寸，不宣稱核驗設計一致性。大型 staged upload、可信 renderer proof、公開列表與實際 UI 尚未完成；publish route 仍關閉。
+- 上輪 CI 47784291192/job146510530813 在 schema install 失敗（兩 RPC dollar delimiter 被字串 replacement 轉成單 $）。本批修復四處，新增分隔符回歸；契約/隔離 CI 待查。候選 SQL 未安裝正式 DB，main 不動。
