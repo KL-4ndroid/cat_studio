@@ -7,6 +7,7 @@ on:
       - 'cat-gallery-*.mjs'
       - 'cat-gallery-render-bridge.js'
       - 'index.html'
+      - 'studio.html'
       - 'api/gallery.js'
       - 'vercel.json'
       - 'tests/gallery-*.mjs'

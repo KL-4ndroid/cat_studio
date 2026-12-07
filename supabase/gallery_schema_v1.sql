@@ -419,5 +419,44 @@ end $$;
 revoke all on function public.gallery_rotate_management(uuid,integer,text,text) from public,anon,authenticated,service_role;
 grant execute on function public.gallery_rotate_management(uuid,integer,text,text) to service_role;
 
+
+-- GAL-04a: owner-only, bounded metadata projections; no design JSON or management hash.
+create function public.gallery_owner_list(p_actor uuid,p_offset integer,p_filter text)
+ returns jsonb language plpgsql stable security invoker set search_path='' as $$
+declare result jsonb; n integer;
+begin
+ if not exists(select 1 from public.studio_members where user_id=p_actor and active and role='owner') then raise exception 'forbidden';end if;
+ if p_offset is null or p_offset<0 or p_offset>1000 or p_filter is null or p_filter not in ('all','pending','published','closed') then raise exception 'invalid_submission';end if;
+ with candidates as (
+ select w.public_id,w.seq,w.latest,w.published,w.visibility,w.featured,w.blocked_through,r.created_at,r.content->>'title' as title,r.content->>'author' as author,
+ coalesce((select e.action from public.gallery_events e where e.public_id=w.public_id and e.revision=w.latest and e.action in ('approve','reject') order by e.seq desc limit 1),'submitted') as review
+ from public.gallery_works w join public.gallery_revisions r on r.public_id=w.public_id and r.revision=w.latest
+ ), page as (
+ select * from candidates c where p_filter='all' or (p_filter='pending' and c.latest>c.blocked_through and c.review='submitted') or (p_filter='published' and c.visibility='published') or (p_filter='closed' and c.visibility in ('hidden','withdrawn'))
+ order by created_at desc,public_id desc offset p_offset limit 21
+ )
+ select coalesce(jsonb_agg(jsonb_build_object('publicId',public_id,'seq',seq,'latest',latest,'published',published,'visibility',visibility,'featured',featured,'review',review,'title',title,'author',author,'updatedAt',created_at) order by created_at desc,public_id desc),'[]'::jsonb),count(*)::integer into result,n from page;
+ if n>20 then result:=result-20;end if;
+ return jsonb_build_object('items',result,'next',case when n>20 then p_offset+20 else null end);
+end $$;
+create function public.gallery_owner_detail(p_actor uuid,p_id uuid,p_expected integer)
+ returns jsonb language plpgsql stable security invoker set search_path='' as $$
+declare w public.gallery_works%rowtype; r public.gallery_revisions%rowtype; review text; history jsonb; events jsonb;
+begin
+ if not exists(select 1 from public.studio_members where user_id=p_actor and active and role='owner') then raise exception 'forbidden';end if;
+ select * into w from public.gallery_works where public_id=p_id;
+ if not found then raise exception 'not_found';end if;
+ if w.seq is distinct from p_expected then raise exception 'stale_revision';end if;
+ select * into r from public.gallery_revisions where public_id=p_id and revision=w.latest;
+ select e.action into review from public.gallery_events e where e.public_id=p_id and e.revision=w.latest and e.action in ('approve','reject') order by e.seq desc limit 1;
+ select coalesce(jsonb_agg(jsonb_build_object('revision',v.revision,'title',v.content->>'title','author',v.content->>'author','story',v.content->>'story','createdAt',v.created_at) order by v.revision desc),'[]'::jsonb) into history
+ from (select * from public.gallery_revisions where public_id=p_id order by revision desc limit 20) v;
+ select coalesce(jsonb_agg(jsonb_build_object('seq',e.seq,'revision',e.revision,'action',e.action,'createdAt',e.created_at) order by e.seq desc),'[]'::jsonb) into events
+ from (select * from public.gallery_events where public_id=p_id order by seq desc limit 40) e;
+ return jsonb_build_object('publicId',w.public_id,'seq',w.seq,'latest',w.latest,'published',w.published,'visibility',w.visibility,'featured',w.featured,'blockedThrough',w.blocked_through,'review',coalesce(review,'submitted'),'title',r.content->>'title','author',r.content->>'author','story',r.content->>'story','consent',r.content->'consent','revokedRemix',w.revoked_remix,'render',r.content->'render','history',history,'events',events,'historyLimited',w.latest>20,'eventsLimited',w.seq>40);
+end $$;
+revoke all on function public.gallery_owner_list(uuid,integer,text),public.gallery_owner_detail(uuid,uuid,integer) from public,anon,authenticated,service_role;
+grant execute on function public.gallery_owner_list(uuid,integer,text),public.gallery_owner_detail(uuid,uuid,integer) to service_role;
+
 notify pgrst,'reload schema';
 commit;

@@ -204,6 +204,14 @@ async function main(){
    assert.equal(hash(await api('design-image',{method:'GET',query:{id:wid,revision:'2'}})),proof.mediaHash);
    assert.equal(sql('select count(distinct object_key) from public.gallery_design_proofs where public_id='+quote(wid)),'1');
    ok('metadata-only revision, exact replay, cross credential denial, immutable design and trusted WebP reuse');
+   const listing=await api('owner-list',{body:{offset:0,filter:'published'},auth:owner.token});assert(listing.items.some(x=>x.publicId===wid));assert(listing.items.length<=20);assert(!JSON.stringify(listing).includes('management_hash'));
+   for(const u of [staff,inactive,outsider]){await api('owner-list',{body:{offset:0,filter:'all'},auth:u.token,status:403});await api('owner-detail',{body:{publicId:wid,expected:6},auth:u.token,status:403});}
+   await api('owner-list',{body:{offset:0,filter:'all'},status:401});
+   await api('owner-list',{body:{offset:0,filter:'all',actor:owner.id},auth:owner.token,status:400});
+   await api('owner-detail',{body:{publicId:wid,expected:5},auth:owner.token,status:409});
+   const ownDetail=await api('owner-detail',{body:{publicId:wid,expected:6},auth:owner.token});assert.equal(ownDetail.history.length,2);assert.equal(ownDetail.story,'只改故事');assert.equal(ownDetail.events.length,6);assert(!Object.hasOwn(ownDetail,'design'));assert(!JSON.stringify(ownDetail).includes(credentialHash(wid,token,secret)));
+   assert(!(await directWorker('owner_detail',{p_actor:owner.id,p_id:wid,p_expected:6},cfg.ANON_KEY,owner.token)).ok);
+   ok('owner list and history projection, staff/inactive/anonymous denial, stale CAS, no raw design or credential');
    const nextToken=randomBytes(32).toString('base64url'),rot={publicId:wid,expected:6,newToken:nextToken},pausedRotate={...publishEnv,GALLERY_SUBMISSIONS_ENABLED:'0'};
    await api('rotate-management',{body:rot,managementToken:randomBytes(32).toString('base64url'),flags:pausedRotate,status:404});
    assert(!(await directWorker('rotate_management',{p_id:wid,p_expected:6,p_old_hash:credentialHash(wid,token,secret),p_new_hash:credentialHash(wid,nextToken,secret)},cfg.ANON_KEY,owner.token)).ok);

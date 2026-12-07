@@ -68,6 +68,12 @@ export async function galleryHandler(req,res,env=process.env){
     if(s.content.designHash!==base.designHash)error(409,'unverified_design');
     return res.status(200).json(await rpc(c,'revise',{p_id:pid,p_management_hash:mg,p_expected:expected,...submitArgs(s)}));
    }
+   if(action==='owner-list'||action==='owner-detail'){
+    if(!moderation)error(404,'not_found');
+    const actor=await owner(c,req);
+    if(action==='owner-list'){fields(b,['offset','filter']);if(!Number.isInteger(b.offset)||b.offset<0||b.offset>1000||!['all','pending','published','closed'].includes(b.filter))error(400,'invalid_submission');return res.status(200).json(await rpc(c,'owner_list',{p_actor:actor,p_offset:b.offset,p_filter:b.filter}));}
+    fields(b,['publicId','expected']);return res.status(200).json(await rpc(c,'owner_detail',{p_actor:actor,p_id:id(b.publicId),p_expected:seq(b.expected)}));
+   }
    if(action==='rotate-management'){
     if(!management)error(404,'not_found');fields(b,['publicId','expected','newToken']);
     const pid=id(b.publicId),old=proof(c,req,pid);let next;
