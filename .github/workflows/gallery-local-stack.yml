@@ -5,6 +5,8 @@ on:
     paths:
       - 'supabase/gallery_*.sql'
       - 'cat-gallery-*.mjs'
+      - 'api/gallery.js'
+      - 'vercel.json'
       - 'tests/gallery-*.mjs'
       - '.github/workflows/gallery-local-stack.yml'
   workflow_call:

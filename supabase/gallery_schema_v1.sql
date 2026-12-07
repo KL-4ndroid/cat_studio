@@ -101,6 +101,8 @@ begin
  on conflict(bucket) do update set hits=case when gallery_rate.reset_at<=now() then 1 else gallery_rate.hits+1 end,
  reset_at=case when gallery_rate.reset_at<=now() then now()+interval '1 day' else gallery_rate.reset_at end returning hits into n;
  if n>3 then raise exception 'rate_limited';end if;
+ perform pg_catalog.pg_advisory_xact_lock(202607,1);
+ if (select count(*) from public.gallery_works)>=1000 then raise exception 'gallery_capacity';end if;
  insert into public.gallery_works(public_id,management_hash) values(p_id,p_management_hash);
  insert into public.gallery_revisions(public_id,revision,request_id,content,content_hash,design_hash) values(p_id,1,p_request,p_content,p_content_hash,p_design_hash);
  insert into public.gallery_events(public_id,seq,revision,action) values(p_id,1,1,'submit');
@@ -121,6 +123,7 @@ begin
   return jsonb_build_object('publicId',p_id,'revision',r.revision,'seq',w.seq);
  end if;
  if w.seq is distinct from p_expected then raise exception 'stale_revision';end if;
+ if (select count(*) from public.gallery_revisions where public_id=p_id and created_at>=now()-interval '1 day')>=20 then raise exception 'revision_limit';end if;
  n:=w.latest+1;
  insert into public.gallery_revisions(public_id,revision,request_id,content,content_hash,design_hash) values(p_id,n,p_request,p_content,p_content_hash,p_design_hash);
  update public.gallery_works set latest=n,seq=w.seq+1 where public_id=p_id;
@@ -179,5 +182,26 @@ create function public.gallery_public_detail(p_id uuid)
  $$;
 revoke all on function public.gallery_submit(uuid,uuid,text,jsonb,text,text,text),public.gallery_revise(uuid,text,integer,uuid,jsonb,text,text),public.gallery_transition(uuid,integer,text,integer,uuid,text,boolean),public.gallery_public_detail(uuid) from public,anon,authenticated,service_role;
 grant execute on function public.gallery_submit(uuid,uuid,text,jsonb,text,text,text),public.gallery_revise(uuid,text,integer,uuid,jsonb,text,text),public.gallery_transition(uuid,integer,text,integer,uuid,text,boolean),public.gallery_public_detail(uuid) to service_role;
+
+-- GAL-02b: authenticated guest metadata and strictly current public media proof.
+create function public.gallery_manage_read(p_id uuid,p_management_hash text)
+ returns jsonb language plpgsql stable security invoker set search_path='' as $
+declare w public.gallery_works%rowtype; r public.gallery_revisions%rowtype; review text;
+begin
+ select * into w from public.gallery_works where public_id=p_id;
+ if not found or w.management_hash is distinct from p_management_hash then raise exception 'not_found';end if;
+ select * into r from public.gallery_revisions where public_id=p_id and revision=w.latest;
+ select action into review from public.gallery_events where public_id=p_id and revision=w.latest and action in ('approve','reject') order by seq desc limit 1;
+ return jsonb_build_object('publicId',w.public_id,'seq',w.seq,'latest',w.latest,'published',w.published,'visibility',w.visibility,'review',coalesce(review,'submitted'),'title',r.content->>'title','author',r.content->>'author','story',r.content->>'story','consent',r.content->'consent','revoked',jsonb_build_object('remix',w.revoked_remix,'photo',w.revoked_photo,'stage',w.revoked_stage));
+end $;
+create function public.gallery_public_media(p_id uuid,p_revision integer)
+ returns jsonb language sql stable security invoker set search_path='' as $
+ select jsonb_build_object('key',v.object_key,'hash',v.media_hash)
+ from public.gallery_works w join public.gallery_design_proofs v on v.public_id=w.public_id and v.revision=w.published
+ where w.public_id=p_id and w.published=p_revision and public.gallery_public_detail(p_id) is not null
+ $;
+revoke all on function public.gallery_manage_read(uuid,text),public.gallery_public_media(uuid,integer) from public,anon,authenticated,service_role;
+grant execute on function public.gallery_manage_read(uuid,text),public.gallery_public_media(uuid,integer) to service_role;
+
 notify pgrst,'reload schema';
 commit;
