@@ -9,3 +9,6 @@
 
 ## LOG-0002 | 2026-12-07 | HANDOVER-02 候選
 正式/preview 154 項 metadata fingerprint 全同；未讀寫業務資料。發現 global busy guard 會吞掉初始登入導覽點擊，候選同步鎖住 nav、finally 解鎖，新增 deferred orders fixture 確認；原斷言/逾時未改。23 套隔離 workflow 加 workflow_call；新 aggregate 同 SHA 啟動全站回歸，原 jobs 未改。三套 hosted smoke 獨立，不在本輪假稱已驗。CI 結果須下輪讀完整 logs，通過前 PR #20 不合併。無 migration、顧客 runtime、素材、顏料或交易設定變更。
+
+## LOG-0003 | 2026-12-07 | HANDOVER-FINAL recovery
+基準 96eae7ed74c5dddb09a5c98e6cc2f35546592b0e，aggregate 47746371227 完成22/24；24份完整 logs 已讀，登入競態新測試 PASS。失敗 job 146388989596（9個歷史 UIUX-01 journey 點擊隱藏3D）與 146388989974（local stack 尚未啟動）。改 fixture 至明確 legacy engineering route，增加非 MVP gate，不降低原有3D/硬體/作品斷言；local CLI pin 不改，僅 startup 兩次上限與無密鑰診斷，失敗仍阻擋。更新完整 gate 觸發；尚待新 SHA 完整回歸。無正式寫入、顧客 runtime/顏料或 SQL 變更。下一批核對全部 CI，通過才 merge PR #20。

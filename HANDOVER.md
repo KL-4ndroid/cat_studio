@@ -12,3 +12,9 @@
 - 重新實查 main 1631baed、PR #20 head 85f2f4e、可合併無衝突。正式與 preview 唯讀 catalog fingerprint：154/154 一致（20 tables × 欄位、約束、索引、RLS、table grants、column grants，32 RPC 定義/owner/有效 EXECUTE，1 studio storage policy，1 bucket 設定）；不是資料內容或全 DB parity。未寫 DB。
 - 可能的間歇性根因：studio.html 的全域 run busy guard 在登入初始 production load 期間會忽略已顯示的導航點擊。候選讓 nav 在 run 持鎖時 disabled + aria-busy，finally 恢復；保留既有 guard、資料、角色控制。測試刻意 hold orders fixture、確認鎖定與釋放後 19 cards；未修改 timeout/既有斷言。
 - 新 handover-regression.yml 以 reusable workflow_call 串 23 套原有隔離測試（cross-engine 2 jobs），不複製測試；原本 push/manual 觸發、jobs 不變。三套 hosted smoke 屬部署驗收分開處理。CI 尚待實際結果，不將觸發視作通過。正式交易仍 HOLD。
+
+## HANDOVER-FINAL 回歸修復（2026-12-07）
+- main 1631baed 不變；PR #20 候選 96eae7ed。full isolated CI 47746371227 同 SHA 24 jobs：22 success、2 failure，已讀全部24份 job logs。新增登入導覽延遲測試及19-card全旅程 PASS（146388990116）；release gate、Chromium/WebKit NPR/UX 及 48 筆壓測均 PASS；COLOR 17 unit + 6 browser、API 35 unit、visual V2.2 50+25 與 presentation 75 PASS。
+- UIUX-01 146388989596：9/9 在 3D 隱藏按鈕逾時，舊 fixture mode=true 使用無參數根入口；現行根入口有意採 MVP 2D。修正 fixture 明確使用 ?ui=legacy&preview=visual-v24，新增非 MVP 斷言，原 9 尺寸、3D/耳針/耳夾、資料與下載流程斷言不變，公開入口仍由 release/MVP tests 保護。
+- disposable stack 146388989974：本機 supabase start 失敗，未進入 schema / E2E；原 log 清除，無法確認精確原因。保留 pin CLI v2.79.0/checksum、localhost 安全閘門、全部 schema/tests；新增最多兩次 local start、失敗分類（不印 CLI raw log 或密鑰）、容器狀態診斷、清理後重試，第二次失敗仍 fail closed。未修改正式/preview DB。
+- 更新 aggregate 在交接分支 tests/** 變更時觸發，保留23套。修正 commit CI 尚待，PR #20 不合併。無顧客 runtime / 顏料 / SQL / QDM / 正式部署設定修改。

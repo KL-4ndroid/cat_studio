@@ -43,7 +43,31 @@ jobs:
           supabase status --help
           supabase stop --help
           supabase init
-          supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,postgres-meta > "$RUNNER_TEMP/cat-start.log" 2>&1 || { echo "Local stack startup failed"; exit 1; }
+          # Retry only the disposable local stack startup, never schema or test assertions.
+          # CLI output may contain local keys: report categories, not raw output.
+          umask 077
+          for attempt in 1 2; do
+            if supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,postgres-meta > "$RUNNER_TEMP/cat-start.log" 2>&1; then
+              echo "Local stack startup succeeded on attempt $attempt"
+              break
+            fi
+            echo "Local stack startup failed on attempt $attempt"
+            for category in rate_limit network image_pull health_check disk_space port_conflict; do
+              case "$category" in
+                rate_limit) pattern='429|toomanyrequests|rate limit' ;;
+                network) pattern='timeout|connection refused|connection reset|no such host|TLS handshake' ;;
+                image_pull) pattern='pull access denied|manifest unknown|failed to pull|error pulling|failed to resolve' ;;
+                health_check) pattern='unhealthy|health check|healthcheck' ;;
+                disk_space) pattern='no space left|disk quota' ;;
+                port_conflict) pattern='address already in use|port is already allocated' ;;
+              esac
+              if grep -Eqi "$pattern" "$RUNNER_TEMP/cat-start.log"; then echo "Startup diagnostic: $category"; fi
+            done
+            docker ps -a --format '{{.Names}} {{.Status}}' || true
+            if [ "$attempt" -eq 2 ]; then exit 1; fi
+            supabase stop --no-backup >/dev/null 2>&1 || true
+            sleep 5
+          done
           umask 077
           supabase status -o json > "$RUNNER_TEMP/cat-local-status.json"
       - name: Install schema into loopback DB only

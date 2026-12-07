@@ -12,3 +12,6 @@ Rev.1 | 2026-12-07
 
 ## 完整隔離驗收入口（HANDOVER-02 候選）
 .github/workflows/handover-regression.yml 以同 SHA 重用 23 個既有離線 workflow，保留原本觸發與 jobs；MVP cross-engine 兩 jobs。候選新增登入 orders 延遲→nav disabled/aria-busy→解除→19 款載入測試。CI 不得把 cancelled/skipped 視為 PASS。三個 hosted smoke（mvp-06-hosted / cal-mvp-hosted / uiux-14e-preview-anon）依實際部署另外驗證，preview 可用性不阻塞開發。首次 full gate 結果待核對。
+
+## HANDOVER-FINAL 首輪結果
+47746371227 / 96eae7ed：22/24 success，失敗為 UIUX-01 歷史路由 0/9 與 disposable Supabase startup。工程路由顯式化不改 public 2D；local start 重試只限啟動前，不重試/跳過任何 SQL、Auth、REST、Storage 或測試斷言。最終仍需新 SHA 24/24，保留原 first-attempt failure。參見 HANDOVER.md。
