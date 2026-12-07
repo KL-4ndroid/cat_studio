@@ -8,6 +8,7 @@ on:
       - 'cat-ui-concept1.css'
       - '.github/workflows/uiux-10-performance.yml'
   workflow_dispatch:
+  workflow_call:
 permissions:
   contents: read
 jobs:

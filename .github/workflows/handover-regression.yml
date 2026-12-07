@@ -1,0 +1,61 @@
+name: CAT STUDIO full isolated regression
+# Deliberately excludes three hosted smoke workflows, which depend on actual deployment.
+# Local reusable workflows keep their existing assertions and permissions.
+on:
+  push:
+    branches: [feature/handover-01]
+    paths:
+      - '.github/workflows/handover-regression.yml'
+      - 'studio.html'
+      - 'tests/**'
+      - '.github/workflows/uiux-14e-local-stack.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  uiux-06-release:
+    uses: ./.github/workflows/uiux-06-release.yml
+  mvp-05-browser:
+    uses: ./.github/workflows/mvp-05-browser.yml
+  uiux-10-performance:
+    uses: ./.github/workflows/uiux-10-performance.yml
+  visual-quality-v22:
+    uses: ./.github/workflows/visual-quality-v22.yml
+  visual-v23-customer:
+    uses: ./.github/workflows/visual-v23-customer.yml
+  uiux-14-inspiration:
+    uses: ./.github/workflows/uiux-14-inspiration.yml
+  physical-v19-customer:
+    uses: ./.github/workflows/physical-v19-customer.yml
+  uiux-01-baseline:
+    uses: ./.github/workflows/uiux-01-baseline.yml
+  uiux-02-candidate:
+    uses: ./.github/workflows/uiux-02-candidate.yml
+  uiux-14e-decoder-probe:
+    uses: ./.github/workflows/uiux-14e-decoder-probe.yml
+  uiux-14e-physical-cloud:
+    uses: ./.github/workflows/uiux-14e-physical-cloud.yml
+  color-final:
+    uses: ./.github/workflows/color-final.yml
+  display-photo-source:
+    uses: ./.github/workflows/display-photo-source.yml
+  physical-reference:
+    uses: ./.github/workflows/physical-reference.yml
+  physical-reference-mask:
+    uses: ./.github/workflows/physical-reference-mask.yml
+  physical-reference-natural:
+    uses: ./.github/workflows/physical-reference-natural.yml
+  physical-reference-nose:
+    uses: ./.github/workflows/physical-reference-nose.yml
+  physical-reference-pearls:
+    uses: ./.github/workflows/physical-reference-pearls.yml
+  uiux-14e-calibration:
+    uses: ./.github/workflows/uiux-14e-calibration.yml
+  uiux-14e-local-stack:
+    uses: ./.github/workflows/uiux-14e-local-stack.yml
+  uiux-14e-physical-api:
+    uses: ./.github/workflows/uiux-14e-physical-api.yml
+  uiux-14e-physical-catalog:
+    uses: ./.github/workflows/uiux-14e-physical-catalog.yml
+  uiux-14f-studio-physical:
+    uses: ./.github/workflows/uiux-14f-studio-physical.yml

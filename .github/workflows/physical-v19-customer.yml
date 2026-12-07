@@ -9,6 +9,7 @@ on:
       - 'tests/physical-v19-customer.mjs'
       - '.github/workflows/physical-v19-customer.yml'
   workflow_dispatch:
+  workflow_call:
 permissions:
   contents: read
 jobs:

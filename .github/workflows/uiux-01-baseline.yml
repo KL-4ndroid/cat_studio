@@ -6,6 +6,7 @@ on:
       - 'tests/uiux-01-baseline.mjs'
       - '.github/workflows/uiux-01-baseline.yml'
   workflow_dispatch:
+  workflow_call:
 permissions:
   contents: read
 jobs:

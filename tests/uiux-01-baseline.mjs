@@ -36,7 +36,10 @@ async function setup(mobile,mode,{failCandidate=false,old=null,cloud=null,viewpo
  await page.route(/^http:\/\/127\.0\.0\.1:8765\/(?:\?.*)?$/,r=>r.fulfill({status:200,contentType:'text/html; charset=utf-8',body:instrumented}));
  await page.route('**/api/studio?**',r=>{const u=new URL(r.request().url());return cloud&&u.searchParams.get('action')==='palette'&&r.request().method()==='GET'?r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(cloud)}):r.fulfill({status:503,contentType:'application/json',body:'{"error":"isolated QA; no real backend"}'})});
  if(failCandidate)await page.route('**/cat-preview-3d-visual-v22.js*',r=>r.abort());
- await page.goto(root+(mode==='v23'?'?preview=visual-v23':mode?'':'?preview=legacy'),{waitUntil:'domcontentloaded'});
+ // This historical nine-size 3D/hardware suite must use the explicit engineering route.
+ // The public root is now intentionally 2D MVP and is independently checked by UIUX-06/MVP-05.
+ await page.goto(root+(mode==='v23'?'?preview=visual-v23':mode?'?ui=legacy&preview=visual-v24':'?preview=legacy'),{waitUntil:'domcontentloaded'});
+ assert.equal(await page.evaluate(()=>document.documentElement.classList.contains('cat-mvp')),false,'historical engineering fixture must not mount the public MVP');
  try{await page.waitForFunction(()=>!!window.__catQa&&!document.getElementById('v42Editor').inert&&!!document.getElementById('cloud50Status'));}catch(e){await page.screenshot({path:dir+'/boot-failure.png',fullPage:true}).catch(()=>{});await context.close();throw Error(String(e)+'; page errors: '+errors.join('; '));}
  if(old){await page.locator('#importDesign').setInputFiles({name:'previous-v4.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(old))});await page.waitForFunction(d=>window.__catQa.matches(d),old);}
  return {context,page,errors,requests};
