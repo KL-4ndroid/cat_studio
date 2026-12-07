@@ -56,3 +56,12 @@ test('COLOR-FINAL review excludes structural-only changes from mean, includes di
  assert.equal(JSON.stringify({before,palette,draft:[...draft]}),snapshot);
  assert.deepEqual(paletteChangeReport(before,before,new Map()),{rows:[],changedColors:0,mean:null,max:null});
 });
+
+import {comparePhotoSamples} from '../cat-palette-reference-v1.mjs';
+test('COLOR-02 distinct-photo samples, actual medoid and deterministic tie',()=>{
+ const input=[{index:2,hex:'#777777'},{index:0,hex:'#555555'},{index:1,hex:'#666666'}],snapshot=JSON.stringify(input);
+ const result=comparePhotoSamples(input);assert.equal(result.representative.hex,'#666666');assert.equal(result.representative.index,1);assert.equal(result.spread.count,3);assert.equal(JSON.stringify(input),snapshot);
+ assert.equal(comparePhotoSamples(input.slice(0,2)).representative,null);assert.equal(comparePhotoSamples([]).spread,null);
+ assert.equal(comparePhotoSamples(input.map(s=>({...s,hex:'#000000'}))).representative.index,0);
+ assert.throws(()=>comparePhotoSamples([input[0],input[0]]));assert.throws(()=>comparePhotoSamples([{index:3,hex:'#FFFFFF'}]));assert.throws(()=>comparePhotoSamples([{index:0,hex:'#BAD'}]));
+});
