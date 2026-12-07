@@ -65,3 +65,15 @@ test('COLOR-02 distinct-photo samples, actual medoid and deterministic tie',()=>
  assert.equal(comparePhotoSamples(input.map(s=>({...s,hex:'#000000'}))).representative.index,0);
  assert.throws(()=>comparePhotoSamples([input[0],input[0]]));assert.throws(()=>comparePhotoSamples([{index:3,hex:'#FFFFFF'}]));assert.throws(()=>comparePhotoSamples([{index:0,hex:'#BAD'}]));
 });
+
+import {calibrationColorAudit} from '../cat-calibration-core.mjs';
+test('COLOR-03 saved color audit excludes erasures, deleted rows and missing samples from measured average',()=>{
+ const st=original(inspirationCatalog[0],p),rows=regions(inspirationCatalog[0],st,p);
+ rows[0].sampleHex='#FFFFFF';rows[0].displayHex='#F0E9DA';
+ rows[1].deleted=true;rows[1].sampleHex='#000000';
+ rows.push({...newPattern('erase',[[45,50]],4,p[0],'擦除'),sampleHex:'#000000'},newPattern('brush',[[45,50],[60,60]],6,p[1],'筆畫'));
+ const model={originalDesign:st,rows,palette:p},before=JSON.stringify(model),a=calibrationColorAudit(model);
+ assert.equal(a.total,rows.length-2);assert.equal(a.sampled,1);assert.equal(a.mean,delta('#FFFFFF','#F0E9DA'));assert.equal(a.max,a.mean);assert.equal(a.rows[0].pigmentDifference,delta(p.find(c=>c.id===rows[0].pigmentId).hex,rows[0].displayHex));assert.equal(a.rows.at(-1).displayError,null);assert.equal(JSON.stringify(model),before);
+ const unsampled=calibrationColorAudit({...model,rows:rows.map(r=>({...r,sampleHex:null}))});assert.equal(unsampled.sampled,0);assert.equal(unsampled.mean,null);assert.equal(unsampled.max,null);
+ assert.throws(()=>calibrationColorAudit({...model,rows:[{...rows[0],sampleHex:'bad'}]}));
+});
