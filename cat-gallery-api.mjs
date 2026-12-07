@@ -122,6 +122,13 @@ export async function galleryHandler(req,res,env=process.env){
     return res.status(200).json(await rpc(c,'transition',{p_id:id(b.publicId),p_expected:seq(b.expected),p_action:'hide',p_revision:null,p_actor:actor,p_management_hash:null,p_enabled:null}));
    }
   }
+  if(req.method==='GET'&&publicRead&&action==='list'){
+   const q=req.query;fields(q,['action'],['filter','beforeAt','beforeId']);
+   const filter=q.filter??'all',at=q.beforeAt??null,rawId=q.beforeId??null;
+   if(!['all','featured'].includes(filter)||(at===null)!==(rawId===null))error(400,'invalid_submission');
+   if(at!==null&&(typeof at!=='string'||! /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/.test(at)||!Number.isFinite(Date.parse(at))))error(400,'invalid_submission');
+   return res.status(200).json(await rpc(c,'public_list',{p_filter:filter,p_before_at:at,p_before_id:rawId===null?null:id(rawId)}));
+  }
   if(req.method==='GET'&&publicRead&&action==='detail'){
    const v=await rpc(c,'public_detail',{p_id:id(req.query.id)});if(!v)error(404,'not_found');return res.status(200).json(v);
   }

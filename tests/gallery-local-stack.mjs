@@ -292,6 +292,36 @@ async function main(){
    await api('owner-history',{body:{...args,before:0},auth:owner.token,status:400});await api('owner-history',{body:{...args,before:24},auth:owner.token,status:400});
    assert(!(await directWorker('owner_history',{p_actor:owner.id,p_id:wid,p_expected:52,p_kind:'revisions',p_before:4},cfg.ANON_KEY,owner.token)).ok);
    ok('complete keyset history beyond initial limits, ordered no gaps, stale and role denial');
+   // Synthetic feed fixtures only: real tiny private Storage objects, duplicate timestamps.
+   const feedIds=Array.from({length:25},()=>randomUUID()).sort().reverse();
+   const badIds=Array.from({length:3},()=>randomUUID());
+   const fixtureIds=[...feedIds,...badIds],stamp='2026-01-02T03:04:05.123456+00:00';
+   for(let start=0;start<fixtureIds.length;start+=5)await Promise.all(fixtureIds.slice(start,start+5).map(async fid=>{
+    const r=await fetchOrig(cfg.API_URL+'/storage/v1/object/gallery-private/'+fid+'/'+sha+'.webp',{method:'POST',headers:{apikey:cfg.SERVICE_ROLE_KEY,Authorization:'Bearer '+cfg.SERVICE_ROLE_KEY,'Content-Type':'image/webp','x-upsert':'false'},body:png});assert(r.ok);
+   }));
+   const inserts=fixtureIds.map((fid,i)=>{
+    const q=quote(fid),key=quote(fid+'/'+sha+'.webp'),featured=i<25&&i%3===0;
+    return "insert into public.gallery_works(public_id,management_hash,seq,latest) values("+q+","+quote(credentialHash(fid,token,secret))+",3,1);"+
+     "insert into public.gallery_revisions(public_id,revision,request_id,content,content_hash,design_hash) select "+q+",1,gen_random_uuid(),content,content_hash,design_hash from public.gallery_revisions where public_id="+quote(wid)+" and revision=2;"+
+     (i===25?"":"insert into public.gallery_design_proofs(public_id,revision,design_hash,content_hash,media_hash,object_key,verified_by,renderer_sha) select "+q+",1,design_hash,content_hash,"+quote(sha)+","+key+","+quote(owner.id)+","+quote(rendererSha)+" from public.gallery_revisions where public_id="+q+";")+
+     (i===26?"":"insert into public.gallery_events(public_id,seq,revision,action,actor) values("+q+",2,1,'approve',"+quote(owner.id)+");")+
+     (i===27?"":"update public.gallery_works set published=1,visibility='published',published_at="+quote(stamp)+",featured="+featured+" where public_id="+q+";");
+   });
+   sql('begin;'+inserts.join('')+'commit;');
+   // Filter fixture IDs because earlier tests may leave unrelated published synthetic works.
+   const readFeed=async(filter,flags=env)=>{let next=null,seen=[],round=0;do{const page=await api('list',{method:'GET',query:{filter,...(next?{beforeAt:next.publishedAt,beforeId:next.publicId}:{})},flags});assert(page.items.length<=12);for(const x of page.items){assert.deepEqual(Object.keys(x).sort(),['publicId','title','displayName','designImage','featured','publishedAt','remixAllowed'].sort());assert(!seen.includes(x.publicId));seen.push(x.publicId);}next=page.next;assert(++round<10);}while(next);return seen;};
+   assert.deepEqual((await readFeed('all')).filter(x=>fixtureIds.includes(x)),feedIds);
+   assert.deepEqual((await readFeed('featured')).filter(x=>fixtureIds.includes(x)),feedIds.filter((_,i)=>i%3===0));
+   await api('list',{method:'GET',query:{filter:'invalid'},status:400});
+   await api('list',{method:'GET',query:{beforeId:feedIds[0]},status:400});
+   await api('list',{method:'GET',query:{beforeAt:'invalid',beforeId:feedIds[0]},status:400});
+   await api('list',{method:'GET',query:{filter:'all'},flags:{...env,GALLERY_PUBLIC_ENABLED:'0'},status:404});
+   await api('withdraw',{body:{publicId:feedIds[0],expected:3}});
+   assert(!(await readFeed('all')).includes(feedIds[0]));
+   await api('detail',{method:'GET',query:{id:feedIds[0]},status:404});
+   await api('design-image',{method:'GET',query:{id:feedIds[0],revision:'1'},status:404});
+   assert(!(await directWorker('public_list',{p_filter:'all',p_before_at:null,p_before_id:null},cfg.ANON_KEY,cfg.ANON_KEY)).ok);
+   ok('public feed 25 published fixtures, exact timestamp keyset, featured, invalid proof and consent visibility, withdrawal and direct RPC denial');
   }finally{await context.close();await browser.close();}
 
  }finally{globalThis.fetch=fetchOrig;}

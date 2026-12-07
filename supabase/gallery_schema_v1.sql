@@ -592,5 +592,32 @@ end $$;
 revoke all on function public.gallery_owner_history(uuid,uuid,integer,text,integer) from public,anon,authenticated,service_role;
 grant execute on function public.gallery_owner_history(uuid,uuid,integer,text,integer) to service_role;
 
+
+-- Public feed: exactly the existing publication projection, never private snapshots.
+-- Exclusive timestamp/UUID keyset retains PostgreSQL timestamp precision.
+create function public.gallery_public_list(p_filter text,p_before_at timestamptz,p_before_id uuid)
+ returns jsonb language plpgsql stable security invoker set search_path='' as $$
+declare items jsonb; n integer;
+begin
+ if p_filter is null or p_filter not in ('all','featured') or (p_before_at is null)<>(p_before_id is null) then raise exception 'invalid_submission';end if;
+ with eligible as (
+  select w.public_id,w.published_at
+  from public.gallery_works w
+  join public.gallery_revisions r on r.public_id=w.public_id and r.revision=w.published
+  join public.gallery_design_proofs v on v.public_id=r.public_id and v.revision=r.revision and v.design_hash=r.design_hash and v.content_hash=r.content_hash
+  join storage.objects o on o.bucket_id='gallery-private' and o.name=v.object_key
+  where w.visibility='published' and r.content->'consent'->'public'='true'::jsonb
+   and exists(select 1 from public.gallery_events e where e.public_id=w.public_id and e.revision=r.revision and e.action='approve')
+   and (p_filter='all' or w.featured)
+   and (p_before_at is null or (w.published_at,w.public_id)<(p_before_at,p_before_id))
+  order by w.published_at desc,w.public_id desc limit 13
+ )
+ select coalesce(jsonb_agg(public.gallery_public_detail(public_id)-'story' order by published_at desc,public_id desc),'[]'::jsonb),count(*)::integer into items,n from eligible;
+ if n>12 then items:=items-12;end if;
+ return jsonb_build_object('items',items,'next',case when n>12 then jsonb_build_object('publishedAt',items->11->>'publishedAt','publicId',items->11->>'publicId') else null end);
+end $$;
+revoke all on function public.gallery_public_list(text,timestamptz,uuid) from public,anon,authenticated,service_role;
+grant execute on function public.gallery_public_list(text,timestamptz,uuid) to service_role;
+
 notify pgrst,'reload schema';
 commit;
