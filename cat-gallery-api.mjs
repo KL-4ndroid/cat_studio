@@ -68,6 +68,24 @@ export async function galleryHandler(req,res,env=process.env){
     if(s.content.designHash!==base.designHash)error(409,'unverified_design');
     return res.status(200).json(await rpc(c,'revise',{p_id:pid,p_management_hash:mg,p_expected:expected,...submitArgs(s)}));
    }
+   if(['owner-preview','owner-preview-request','owner-preview-image','owner-review'].includes(action)){
+    if(!moderation||!HASH.test(env.GALLERY_RENDERER_SHA||''))error(404,'not_found');
+    const actor=await owner(c,req),review=action==='owner-review';
+    fields(b,review?['publicId','expected','revision','decision']:['publicId','expected','revision']);
+    const pid=id(b.publicId),args={p_actor:actor,p_id:pid,p_expected:seq(b.expected),p_revision:seq(b.revision),p_renderer_sha:env.GALLERY_RENDERER_SHA};
+    if(review){if(!['approve','reject'].includes(b.decision))error(400,'invalid_action');return res.status(200).json(await rpc(c,'review_verified',{...args,p_action:b.decision}));}
+    const params={...args,p_request:action==='owner-preview-request'},v=await rpc(c,'owner_preview',params);
+    if(action!=='owner-preview-image')return res.status(200).json({state:v.state});
+    if(v.state!=='ready'||!HASH.test(v.hash||'')||v.key!==pid+'/'+v.hash+'.webp')error(404,'not_found');
+    const bytes=await call(c,'/storage/v1/object/authenticated/gallery-private/'+v.key,{binary:true});
+    if(sha256(bytes)!==v.hash||bytes.length<20||bytes.toString('ascii',0,4)!=='RIFF'||bytes.toString('ascii',8,12)!=='WEBP'||bytes.readUInt32LE(4)+8!==bytes.length)error(404,'not_found');
+    const current=await rpc(c,'owner_preview',params);if(current.state!=='ready'||current.hash!==v.hash||current.key!==v.key)error(404,'not_found');
+    res.setHeader('Content-Type','image/webp');return res.status(200).send(bytes);
+   }
+   if(action==='feature'){
+    if(!moderation)error(404,'not_found');fields(b,['publicId','expected','enabled']);if(typeof b.enabled!=='boolean')error(400,'invalid_submission');
+    const actor=await owner(c,req);return res.status(200).json(await rpc(c,'transition',{p_id:id(b.publicId),p_expected:seq(b.expected),p_action:'feature',p_revision:null,p_actor:actor,p_management_hash:null,p_enabled:b.enabled}));
+   }
    if(action==='owner-list'||action==='owner-detail'){
     if(!moderation)error(404,'not_found');
     const actor=await owner(c,req);
@@ -94,6 +112,8 @@ export async function galleryHandler(req,res,env=process.env){
     return res.status(200).json(await rpc(c,'publish_verified',{p_id:id(b.publicId),p_expected:seq(b.expected),p_revision:seq(b.revision),p_actor:actor,p_renderer_sha:env.GALLERY_RENDERER_SHA}));
    }
    if(['approve','reject','hide'].includes(action)){
+    // Legacy candidate approvals cannot bypass a configured trusted renderer.
+    if(action==='approve'&&HASH.test(env.GALLERY_RENDERER_SHA||''))error(404,'not_found');
     if(!moderation)error(404,'not_found');fields(b,action==='hide'?['publicId','expected']:['publicId','expected','revision']);
     const actor=await owner(c,req);
     return res.status(200).json(await rpc(c,'transition',{p_id:id(b.publicId),p_expected:seq(b.expected),p_action:action,p_revision:action==='hide'?null:seq(b.revision),p_actor:actor,p_management_hash:null,p_enabled:null}));

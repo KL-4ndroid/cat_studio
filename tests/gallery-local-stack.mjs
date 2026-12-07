@@ -173,15 +173,26 @@ async function main(){
     read:async k=>{const r=await fetchOrig(cfg.API_URL+'/storage/v1/object/authenticated/gallery-private/'+k,{headers:{apikey:cfg.SERVICE_ROLE_KEY,Authorization:'Bearer '+cfg.SERVICE_ROLE_KEY}});assert(r.ok);return Buffer.from(await r.arrayBuffer());}};
    const directWorker=async(name,b,key=cfg.SERVICE_ROLE_KEY,auth=key)=>{const r=await fetchOrig(cfg.API_URL+'/rest/v1/rpc/gallery_'+name,{method:'POST',headers:{apikey:key,Authorization:'Bearer '+auth,'Content-Type':'application/json'},body:JSON.stringify(b)});return {ok:r.ok,value:await r.json()};};
    const notApproved=await directWorker('render_input',{p_id:wid,p_expected:1,p_revision:1});assert(!notApproved.ok);assert.equal(notApproved.value.message,'forbidden');
-   await api('approve',{body:{publicId:wid,expected:1,revision:1},auth:owner.token});
    const publishEnv={...env,GALLERY_PUBLISH_ENABLED:'1',GALLERY_RENDERER_SHA:rendererSha};
-   await api('publish',{body:{publicId:wid,expected:2,revision:1},auth:owner.token,flags:publishEnv,status:409});
+   const pre={publicId:wid,expected:1,revision:1};
+   await api('owner-review',{body:{...pre,decision:'approve'},auth:owner.token,flags:publishEnv,status:409});
+   await api('owner-preview-request',{body:pre,auth:staff.token,flags:publishEnv,status:403});
+   assert.deepEqual(await api('owner-preview',{body:pre,auth:owner.token,flags:publishEnv}),{state:'missing'});
+   assert.deepEqual(await api('owner-preview-request',{body:pre,auth:owner.token,flags:publishEnv}),{state:'queued'});
+   await api('publish',{body:pre,auth:owner.token,flags:publishEnv,status:409});
    // Guest cannot submit proof or call the privileged RPC, even with an owner browser JWT.
    await api('render-commit',{body:{publicId:wid,revision:1},auth:owner.token,flags:publishEnv,status:404});
    assert(!(await directWorker('render_input',{p_id:wid,p_expected:2,p_revision:1},cfg.ANON_KEY,owner.token)).ok);
    // rpc() uses global fetch: fake host adapter expects only fake origin; use the local fetch for this trusted job.
    const workerRpc=async(name,b)=>{const r=await fetchOrig(cfg.API_URL+'/rest/v1/rpc/gallery_'+name,{method:'POST',headers:{apikey:cfg.SERVICE_ROLE_KEY,Authorization:'Bearer '+cfg.SERVICE_ROLE_KEY,'Content-Type':'application/json'},body:JSON.stringify(b)});const v=await r.json();if(!r.ok)throw Error(v.message);return v;};
-   const proof=await verifyGalleryRender({...opts,rpc:workerRpc});assert.equal(proof.rendererSha,rendererSha);
+   const proof=await verifyGalleryRender({...opts,expected:1,rpc:workerRpc});assert.equal(proof.rendererSha,rendererSha);
+   assert.deepEqual(await api('owner-preview',{body:pre,auth:owner.token,flags:publishEnv}),{state:'ready'});
+   assert.equal(hash(await api('owner-preview-image',{body:pre,auth:owner.token,flags:publishEnv})),proof.mediaHash);
+   await api('owner-preview-image',{body:pre,auth:staff.token,flags:publishEnv,status:403});
+   await api('design-image',{method:'GET',query:{id:wid,revision:'1'},status:404});
+   await api('approve',{body:pre,auth:owner.token,flags:publishEnv,status:404});
+   await api('owner-review',{body:{...pre,decision:'approve'},auth:owner.token,flags:publishEnv});
+   ok('owner request pre-review trusted private WebP, no public access, verified review gate');
    await api('detail',{method:'GET',query:{id:wid},status:404});
    await api('publish',{body:{publicId:wid,expected:2,revision:1},auth:owner.token,flags:{...publishEnv,GALLERY_RENDERER_SHA:'0'.repeat(64)},status:409});
    await api('publish',{body:{publicId:wid,expected:2,revision:1},auth:staff.token,flags:publishEnv,status:403});
@@ -199,7 +210,8 @@ async function main(){
    assert.equal((await api('detail',{method:'GET',query:{id:wid}})).title,wi.title);
    assert.equal(sql('select count(distinct design_hash) from public.gallery_revisions where public_id='+quote(wid)),'1');
    const managed=await api('manage-read',{body:{publicId:wid}});assert.equal(managed.story,'只改故事');assert(!Object.hasOwn(managed,'design'));assert(!Object.hasOwn(managed,'managementHash'));
-   await api('approve',{body:{publicId:wid,expected:4,revision:2},auth:owner.token});
+   assert.deepEqual(await api('owner-preview',{body:{publicId:wid,expected:4,revision:2},auth:owner.token,flags:publishEnv}),{state:'ready'});
+   await api('owner-review',{body:{publicId:wid,expected:4,revision:2,decision:'approve'},auth:owner.token,flags:publishEnv});
    await api('publish',{body:{publicId:wid,expected:5,revision:2},auth:owner.token,flags:publishEnv});
    assert.equal(hash(await api('design-image',{method:'GET',query:{id:wid,revision:'2'}})),proof.mediaHash);
    assert.equal(sql('select count(distinct object_key) from public.gallery_design_proofs where public_id='+quote(wid)),'1');

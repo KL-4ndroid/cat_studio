@@ -321,6 +321,18 @@ revoke all on function public.gallery_stage_info(uuid,uuid,text),public.gallery_
 grant execute on function public.gallery_stage_info(uuid,uuid,text),public.gallery_stage_reserve(uuid,uuid,text,text,integer,text,integer),public.gallery_stage_put(uuid,uuid,text,integer,text,text),public.gallery_stage_part(uuid,uuid,text,integer),public.gallery_stage_finish(uuid,uuid,text,text,jsonb,text,text) to service_role;
 
 -- Trusted server worker boundary. No guest or browser role can fetch the render snapshot or commit evidence.
+
+-- Explicit owner request for private pre-review rendering. One request per revision, no raw bytes.
+create table public.gallery_preview_requests(
+ public_id uuid not null,revision integer not null,expected integer not null,
+ requested_by uuid not null references auth.users(id),created_at timestamptz not null default now(),
+ primary key(public_id,revision),
+ foreign key(public_id,revision) references public.gallery_revisions(public_id,revision)
+);
+alter table public.gallery_preview_requests enable row level security;
+revoke all on public.gallery_preview_requests from public,anon,authenticated,service_role;
+grant select,insert,update on public.gallery_preview_requests to service_role;
+
 create function public.gallery_render_input(p_id uuid,p_expected integer,p_revision integer)
  returns jsonb language plpgsql stable security invoker set search_path='' as $$
 declare w public.gallery_works%rowtype; r public.gallery_revisions%rowtype; reviewer uuid;
@@ -330,6 +342,9 @@ begin
  if w.seq is distinct from p_expected or w.latest is distinct from p_revision then raise exception 'stale_revision';end if;
  if w.latest<=w.blocked_through then raise exception 'invalid_transition';end if;
  select e.actor into reviewer from public.gallery_events e where e.public_id=p_id and e.revision=p_revision and e.action='approve' order by e.seq desc limit 1;
+ if reviewer is null and not exists(select 1 from public.gallery_events where public_id=p_id and revision=p_revision and action='reject') then
+  select requested_by into reviewer from public.gallery_preview_requests where public_id=p_id and revision=p_revision and expected=p_expected;
+ end if;
  if not exists(select 1 from public.studio_members where user_id=reviewer and active and role='owner') then raise exception 'forbidden';end if;
  select * into r from public.gallery_revisions where public_id=p_id and revision=p_revision;
  return jsonb_build_object('publicId',p_id,'revision',p_revision,'seq',w.seq,'design',r.content->'design','render',r.content->'render','designHash',r.design_hash,'contentHash',r.content_hash);
@@ -343,6 +358,9 @@ begin
  snapshot:=public.gallery_render_input(p_id,p_expected,p_revision);
  if snapshot->>'designHash' is distinct from p_design_hash or snapshot->>'contentHash' is distinct from p_content_hash or coalesce(p_media_hash,'') !~ '^[0-9a-f]{64}$' or coalesce(p_renderer_sha,'') !~ '^[0-9a-f]{64}$' then raise exception 'unverified_design';end if;
  select e.actor into reviewer from public.gallery_events e where e.public_id=p_id and e.revision=p_revision and e.action='approve' order by e.seq desc limit 1;
+ if reviewer is null and not exists(select 1 from public.gallery_events where public_id=p_id and revision=p_revision and action='reject') then
+  select requested_by into reviewer from public.gallery_preview_requests where public_id=p_id and revision=p_revision and expected=p_expected;
+ end if;
  k:=p_id::text||'/'||p_media_hash||'.webp';
  if not exists(select 1 from storage.objects where bucket_id='gallery-private' and name=k) then raise exception 'unverified_design';end if;
  insert into public.gallery_design_proofs(public_id,revision,design_hash,content_hash,media_hash,object_key,verified_by,renderer_sha)
@@ -457,6 +475,44 @@ begin
 end $$;
 revoke all on function public.gallery_owner_list(uuid,integer,text),public.gallery_owner_detail(uuid,uuid,integer) from public,anon,authenticated,service_role;
 grant execute on function public.gallery_owner_list(uuid,integer,text),public.gallery_owner_detail(uuid,uuid,integer) to service_role;
+
+
+create function public.gallery_owner_preview(p_actor uuid,p_id uuid,p_expected integer,p_revision integer,p_renderer_sha text,p_request boolean)
+ returns jsonb language plpgsql security invoker set search_path='' as $$
+declare w public.gallery_works%rowtype; r public.gallery_revisions%rowtype; v public.gallery_design_proofs%rowtype; q public.gallery_preview_requests%rowtype;
+begin
+ if not exists(select 1 from public.studio_members where user_id=p_actor and active and role='owner') then raise exception 'forbidden';end if;
+ if coalesce(p_renderer_sha,'') !~ '^[0-9a-f]{64}$' then raise exception 'unverified_design';end if;
+ select * into w from public.gallery_works where public_id=p_id for update;
+ if not found then raise exception 'not_found';end if;
+ if w.seq is distinct from p_expected or w.latest is distinct from p_revision then raise exception 'stale_revision';end if;
+ if w.latest<=w.blocked_through then raise exception 'invalid_transition';end if;
+ select * into r from public.gallery_revisions where public_id=p_id and revision=p_revision;
+ select v0.* into v from public.gallery_design_proofs v0 join public.gallery_revisions prior on prior.public_id=v0.public_id and prior.revision=v0.revision
+ join storage.objects o on o.bucket_id='gallery-private' and o.name=v0.object_key
+ where v0.public_id=p_id and v0.design_hash=r.design_hash and v0.design_hash=prior.design_hash and v0.content_hash=prior.content_hash
+ and prior.content->'render'=r.content->'render' and v0.renderer_sha=p_renderer_sha order by v0.revision desc limit 1;
+ if found then return jsonb_build_object('state','ready','hash',v.media_hash,'key',v.object_key);end if;
+ if p_request then
+  if exists(select 1 from public.gallery_events where public_id=p_id and revision=p_revision and action='reject') then raise exception 'invalid_transition';end if;
+  insert into public.gallery_preview_requests(public_id,revision,expected,requested_by) values(p_id,p_revision,p_expected,p_actor)
+  on conflict(public_id,revision) do update set expected=excluded.expected,requested_by=excluded.requested_by,created_at=now()
+  where gallery_preview_requests.expected<>excluded.expected or gallery_preview_requests.requested_by<>excluded.requested_by;
+ end if;
+ select * into q from public.gallery_preview_requests where public_id=p_id and revision=p_revision and expected=p_expected;
+ return jsonb_build_object('state',case when found then 'queued' else 'missing' end);
+end $$;
+create function public.gallery_review_verified(p_actor uuid,p_id uuid,p_expected integer,p_revision integer,p_action text,p_renderer_sha text)
+ returns jsonb language plpgsql security invoker set search_path='' as $$
+declare preview jsonb;
+begin
+ if p_action not in ('approve','reject') then raise exception 'invalid_action';end if;
+ preview:=public.gallery_owner_preview(p_actor,p_id,p_expected,p_revision,p_renderer_sha,false);
+ if p_action='approve' and preview->>'state'<>'ready' then raise exception 'unverified_design';end if;
+ return public.gallery_transition(p_id,p_expected,p_action,p_revision,p_actor,null,null);
+end $$;
+revoke all on function public.gallery_owner_preview(uuid,uuid,integer,integer,text,boolean),public.gallery_review_verified(uuid,uuid,integer,integer,text,text) from public,anon,authenticated,service_role;
+grant execute on function public.gallery_owner_preview(uuid,uuid,integer,integer,text,boolean),public.gallery_review_verified(uuid,uuid,integer,integer,text,text) to service_role;
 
 notify pgrst,'reload schema';
 commit;
