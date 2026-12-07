@@ -45,3 +45,5 @@ test('large JSON staging boundaries, canonical chunk bytes and whole-hash mismat
  await assert.rejects(assembleStage(info,i=>({part:i,data:parts[i].toString('base64'),hash:sha256(parts[i])})),/request_conflict/);
  await assert.rejects(assembleStage({...info,received:[0]},()=>{throw Error('must not read')}),/incomplete_upload/);
 });
+
+test('SQL functions unique and exactly one transaction; renderer proof column present',()=>{const sql=readFileSync(new URL('../supabase/gallery_schema_v1.sql',import.meta.url),'utf8'),names=sql.match(/create function public\.gallery_\w+/g);assert.equal(names.length,14);assert.equal(new Set(names).size,names.length);assert.equal(sql.match(/^commit;$/gm).length,1);assert.equal(sql.match(/^begin;$/gm).length,1);assert.match(sql,/renderer_sha text check\(renderer_sha ~ '\^\[0-9a-f\]\{64\}\$'\)/);});

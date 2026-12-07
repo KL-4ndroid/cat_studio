@@ -155,7 +155,10 @@ async function main(){
   try{
    await page.route('**/*',async route=>{const req=route.request(),url=new URL(req.url());if(url.origin!==root||req.method()!=='GET')return route.abort();if(url.pathname.startsWith('/api/'))return route.fulfill({status:503,json:{error:'isolated'}});if(url.pathname==='/')return route.fulfill({contentType:'text/html; charset=utf-8',body:renderHtml});return route.continue();});
    await page.goto(root+'/?release=mvp');await page.waitForFunction(()=>!!window.__galleryRenderFixture);
-   const wid=randomUUID(),wi={...i,requestId:randomUUID(),design:await page.evaluate(()=>window.__galleryRenderFixture.snapshot())};
+   const wid=randomUUID(),baseDesign=await page.evaluate(()=>window.__galleryRenderFixture.snapshot());
+   const {inspirationCatalog,makeInspirationState}=await import('../cat-inspiration-v1.mjs');
+   const ear=makeInspirationState(inspirationCatalog[0],baseDesign.palette,baseDesign.left);
+   const wi={...i,requestId:randomUUID(),design:{...baseDesign,same:true,left:ear,right:structuredClone(ear)}};
    await api('submit',{body:{publicId:wid,submission:wi}});
    const opts={publicId:wid,expected:2,revision:1,rendererSha,rpc,render:(d,s)=>renderGalleryDesign(page,d,s),
     put:async(k,bytes)=>{const r=await fetchOrig(cfg.API_URL+'/storage/v1/object/gallery-private/'+k,{method:'POST',headers:{apikey:cfg.SERVICE_ROLE_KEY,Authorization:'Bearer '+cfg.SERVICE_ROLE_KEY,'Content-Type':'image/webp','x-upsert':'false'},body:bytes});if(!r.ok){const v=await r.json();assert(r.status===409||v?.statusCode==='409'||v?.statusCode==='Duplicate','storage put '+r.status);}},
