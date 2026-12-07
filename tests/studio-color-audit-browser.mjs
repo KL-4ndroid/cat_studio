@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {createRequire} from 'node:module';
+import {execFileSync} from 'node:child_process';
+import {initialDraft,buildDraft} from '../cat-studio-physical-snapshot.mjs';
+import {normalizeGeometry} from '../cat-calibration-renderer.mjs';
+const require=createRequire(import.meta.url),{chromium}=require(process.env.RUNNER_TEMP+'/cat-qa/node_modules/playwright'),root='http://127.0.0.1:8765/';
+const html=fs.readFileSync(new URL('../studio.html',import.meta.url),'utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'');
+const works=Array.from({length:19},(_,i)=>({id:'00000000-0000-4000-8000-'+String(i+1).padStart(12,'0'),display_no:i+1,legacy_id:String(i+1).padStart(2,'0'),name:'貓咪 '+(i+1),normalized_sha:'a'.repeat(64),normalized_bytes:100}));
+const publications=works.map((w,i)=>({workId:w.id,id:w.legacy_id,latest:i===0?2:i<3?1:0,event:i===0?1:0,published:i===0?1:null,reviewed:i===0,compatible:true,withinLimit:true,visible:i===0,enabled:i!==1,visibilityEvent:i===1?1:0,history:i===0?[1]:[]}));
+const palette=[{id:'cream',name:'奶油白',hex:'#F3E9DA',enabled:true},{id:'rust',name:'焦糖',hex:'#A36348',enabled:true},{id:'yellow',name:'蜜黃',hex:'#E4B52D',enabled:true}],version='10000000-0000-4000-8000-000000000001';
+const revisions=works.slice(0,2).map((w,i)=>{const draft=initialDraft(w,{version,palette,geometry:normalizeGeometry({})});if(i===0){draft.rows[0].sampleHex='#FFFFFF';draft.rows[0].displayHex='#F0E9DA';}const model=buildDraft(w,draft);const {rows,palette:p,geometry,originalDesign,productionDesign}=model;return {work_id:w.id,revision:1,palette_version:version,photo_sha:w.normalized_sha,calibration:{schema:1,rows,palette:p,geometry,originalDesign,productionDesign}}});
+const browser=await chromium.launch({headless:true,executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim()});
+try{for(const width of [390,1280]){
+ const ctx=await browser.newContext({viewport:{width,height:844}}),p=await ctx.newPage(),errors=[],calls=[];p.on('pageerror',e=>errors.push(e.message));
+ await p.route(root+'studio.html',r=>r.fulfill({contentType:'text/html',body:html}));
+ await p.route('**/api/studio?**',r=>{const u=new URL(r.request().url()),action=u.searchParams.get('action');calls.push({action,method:r.request().method(),id:u.searchParams.get('id'),revision:u.searchParams.get('revision')});if(action==='physical-list')return r.fulfill({json:{works,next:null}});if(action==='physical-publication-status')return r.fulfill({json:{configured:true,works:publications}});if(action==='physical-revision'){const d=revisions.find(d=>d.work_id===u.searchParams.get('id')&&String(d.revision)===u.searchParams.get('revision'));return d?r.fulfill({json:d}):r.fulfill({status:503,json:{error:'fixture unavailable'}})}return r.fulfill({status:400,json:{error:'unexpected'}})});
+ await p.goto(root+'studio.html');await p.evaluate(()=>{const panel=document.querySelector('#physicalCenter');document.querySelector('main').replaceChildren(panel);window.CatStudioPhysicalUploadV1={mount:()=>({reset(){},busy:()=>false,hasPending:()=>false,canClose:()=>true})};window.CatStudioPhysicalEditorV1={mount:()=>({reset(){},active:()=>false,canLeave:()=>true})};});await p.addScriptTag({url:root+'cat-studio-physical-v1.js'});
+ await p.evaluate(()=>{window.fixture={role:'staff',token:'fixture-token'};fixture.app=window.CatStudioPhysicalV1.mount({getToken:()=>fixture.token,getRole:()=>fixture.role,onUnauthorized:()=>{throw Error('unexpected unauthorized')}});fixture.app.start()});assert(await p.locator('#physicalOpen').isDisabled());assert.equal(calls.length,0);
+ await p.evaluate(()=>{fixture.role='owner';fixture.app.start()});await p.waitForFunction(()=>!document.querySelector('#physicalColorAuditRun').disabled);
+ await p.locator('#physicalColorAudit>summary').click();await p.locator('#physicalColorAuditRun').click();await p.waitForFunction(()=>document.querySelector('#physicalColorAuditStatus').textContent.includes('檢查完成 · 19/19'));
+ const rows=p.locator('#physicalColorAuditRows>details');assert.equal(await rows.count(),19);
+ assert.match(await rows.nth(0).locator('summary').innerText(),/v1 · 取樣 1\//);assert.match(await rows.nth(1).locator('summary').innerText(),/尚未取樣/);assert.match(await rows.nth(2).locator('summary').innerText(),/讀取失敗/);assert.match(await rows.nth(3).locator('summary').innerText(),/無校正版本/);
+ assert.match(await p.locator('#physicalColorAuditStatus').innerText(),/有取樣 1 款.*1 款讀取失敗/);
+ await rows.nth(0).locator('summary').click();assert.match(await rows.nth(0).innerText(),/此為已發布版本/);assert.match(await rows.nth(0).innerText(),/原始校正照片取樣/);
+ assert.equal(calls.filter(c=>c.action==='physical-revision').length,3);assert.equal(calls.find(c=>c.action==='physical-revision').revision,'1');assert(calls.every(c=>c.method==='GET'));
+ await p.locator('#physicalPublicationReload').click();await p.waitForFunction(()=>document.querySelector('#physicalColorAuditRows').children.length===0);
+ await p.evaluate(()=>fixture.app.reset());assert.equal(await rows.count(),0);assert.deepEqual(errors,[]);assert.equal(await p.evaluate(()=>Math.max(0,document.documentElement.scrollWidth-innerWidth)),0);
+ console.log('PASS COLOR-03 owner 19-work audit '+width+' published-first, missing samples, partial read failure, read-only and invalidation');await ctx.close();
+}}finally{await browser.close()}
