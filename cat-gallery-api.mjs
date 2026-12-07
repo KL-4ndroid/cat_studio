@@ -68,6 +68,12 @@ export async function galleryHandler(req,res,env=process.env){
     if(s.content.designHash!==base.designHash)error(409,'unverified_design');
     return res.status(200).json(await rpc(c,'revise',{p_id:pid,p_management_hash:mg,p_expected:expected,...submitArgs(s)}));
    }
+   if(action==='rotate-management'){
+    if(!management)error(404,'not_found');fields(b,['publicId','expected','newToken']);
+    const pid=id(b.publicId),old=proof(c,req,pid);let next;
+    try{next=credentialHash(pid,b.newToken,c.secret)}catch{error(400,'invalid_submission');}
+    return res.status(200).json(await rpc(c,'rotate_management',{p_id:pid,p_expected:seq(b.expected),p_old_hash:old,p_new_hash:next}));
+   }
    if(action==='manage-read'){
     if(!management)error(404,'not_found');fields(b,['publicId']);const pid=id(b.publicId);
     const v=await rpc(c,'manage_read',{p_id:pid,p_management_hash:proof(c,req,pid)});return res.status(200).json(v);

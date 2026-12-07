@@ -37,7 +37,7 @@ create table public.gallery_events (
  public_id uuid not null references public.gallery_works(public_id),
  seq integer not null check(seq>0),
  revision integer not null,
- action text not null check(action in ('submit','revise','approve','reject','publish','withdraw','hide','revoke_remix','feature')),
+ action text not null check(action in ('submit','revise','approve','reject','publish','withdraw','hide','revoke_remix','feature','rotate_management')),
  actor uuid references auth.users(id),
  created_at timestamptz not null default now(),
  primary key(public_id,seq),
@@ -243,7 +243,7 @@ create function public.gallery_stage_info(p_request uuid,p_id uuid,p_management_
 declare s public.gallery_stages%rowtype;
 begin
  select * into s from public.gallery_stages where request_id=p_request;
- if not found or s.public_id is distinct from p_id or s.management_hash is distinct from p_management_hash or (s.receipt is null and s.expires_at<=now()) then raise exception 'not_found';end if;
+ if not found or s.public_id is distinct from p_id or s.management_hash is distinct from p_management_hash or exists(select 1 from public.gallery_works where public_id=p_id and management_hash is distinct from p_management_hash) or (s.receipt is null and s.expires_at<=now()) then raise exception 'not_found';end if;
  return jsonb_build_object('requestId',s.request_id,'publicId',s.public_id,'totalBytes',s.total_bytes,'rawHash',s.raw_hash,'expected',s.expected,'receipt',s.receipt,'received',coalesce((select jsonb_agg(part order by part) from public.gallery_stage_chunks where request_id=p_request),'[]'::jsonb));
 end $$;
 create function public.gallery_stage_reserve(p_request uuid,p_id uuid,p_management_hash text,p_bucket text,p_total integer,p_raw_hash text,p_expected integer)
@@ -254,7 +254,7 @@ begin
  perform pg_catalog.pg_advisory_xact_lock(202607,2);
  select * into s from public.gallery_stages where request_id=p_request for update;
  if found then
-  if s.public_id is distinct from p_id or s.management_hash is distinct from p_management_hash then raise exception 'not_found';end if;
+  if s.public_id is distinct from p_id or s.management_hash is distinct from p_management_hash or exists(select 1 from public.gallery_works where public_id=p_id and management_hash is distinct from p_management_hash) then raise exception 'not_found';end if;
   if s.total_bytes is distinct from p_total or s.raw_hash is distinct from p_raw_hash or s.expected is distinct from p_expected then raise exception 'request_conflict';end if;
   return public.gallery_stage_info(p_request,p_id,p_management_hash);
  end if;
@@ -276,7 +276,7 @@ create function public.gallery_stage_put(p_request uuid,p_id uuid,p_management_h
 declare s public.gallery_stages%rowtype; prior public.gallery_stage_chunks%rowtype; b bytea; want integer;
 begin
  select * into s from public.gallery_stages where request_id=p_request for update;
- if not found or s.public_id is distinct from p_id or s.management_hash is distinct from p_management_hash or (s.receipt is null and s.expires_at<=now()) then raise exception 'not_found';end if;
+ if not found or s.public_id is distinct from p_id or s.management_hash is distinct from p_management_hash or exists(select 1 from public.gallery_works where public_id=p_id and management_hash is distinct from p_management_hash) or (s.receipt is null and s.expires_at<=now()) then raise exception 'not_found';end if;
  if s.receipt is not null then return public.gallery_stage_info(p_request,p_id,p_management_hash);end if;
  if p_part is null or p_part<0 or p_part>=(s.total_bytes+511999)/512000 or p_data is null or length(p_data)>682668 or coalesce(p_hash,'') !~ '^[0-9a-f]{64}$' then raise exception 'invalid_chunk';end if;
  want:=least(512000,s.total_bytes-p_part*512000);
@@ -295,7 +295,7 @@ create function public.gallery_stage_part(p_request uuid,p_id uuid,p_management_
 declare s public.gallery_stages%rowtype; c public.gallery_stage_chunks%rowtype;
 begin
  select * into s from public.gallery_stages where request_id=p_request;
- if not found or s.public_id is distinct from p_id or s.management_hash is distinct from p_management_hash or s.receipt is not null or s.expires_at<=now() then raise exception 'not_found';end if;
+ if not found or s.public_id is distinct from p_id or s.management_hash is distinct from p_management_hash or exists(select 1 from public.gallery_works where public_id=p_id and management_hash is distinct from p_management_hash) or s.receipt is not null or s.expires_at<=now() then raise exception 'not_found';end if;
  select * into c from public.gallery_stage_chunks where request_id=p_request and part=p_part;
  if not found then raise exception 'incomplete_upload';end if;
  return jsonb_build_object('part',c.part,'data',encode(c.bytes,'base64'),'hash',c.part_hash);
@@ -305,7 +305,7 @@ create function public.gallery_stage_finish(p_request uuid,p_id uuid,p_managemen
 declare s public.gallery_stages%rowtype; result jsonb; n bigint; total bigint;
 begin
  select * into s from public.gallery_stages where request_id=p_request for update;
- if not found or s.public_id is distinct from p_id or s.management_hash is distinct from p_management_hash or (s.receipt is null and s.expires_at<=now()) then raise exception 'not_found';end if;
+ if not found or s.public_id is distinct from p_id or s.management_hash is distinct from p_management_hash or exists(select 1 from public.gallery_works where public_id=p_id and management_hash is distinct from p_management_hash) or (s.receipt is null and s.expires_at<=now()) then raise exception 'not_found';end if;
  if s.raw_hash is distinct from p_raw_hash then raise exception 'request_conflict';end if;
  if s.receipt is not null then return s.receipt;end if;
  select count(*),coalesce(sum(octet_length(bytes)),0) into n,total from public.gallery_stage_chunks where request_id=p_request;
@@ -397,6 +397,27 @@ begin
 end $$;
 revoke all on function public.gallery_metadata_input(uuid,text,integer,uuid) from public,anon,authenticated,service_role;
 grant execute on function public.gallery_metadata_input(uuid,text,integer,uuid) to service_role;
+
+
+-- Rotation requires old proof and independent new proof. Lost receipt replay requires knowledge of the new proof.
+create function public.gallery_rotate_management(p_id uuid,p_expected integer,p_old_hash text,p_new_hash text)
+ returns jsonb language plpgsql security invoker set search_path='' as $$
+declare w public.gallery_works%rowtype;
+begin
+ if coalesce(p_old_hash,'') !~ '^[0-9a-f]{64}$' or coalesce(p_new_hash,'') !~ '^[0-9a-f]{64}$' or p_old_hash=p_new_hash or p_expected is null or p_expected<1 or p_expected>=2147483647 then raise exception 'invalid_submission';end if;
+ select * into w from public.gallery_works where public_id=p_id for update;
+ if not found then raise exception 'not_found';end if;
+ if w.management_hash=p_new_hash and exists(select 1 from public.gallery_events where public_id=p_id and seq=p_expected+1 and action='rotate_management') then
+  return jsonb_build_object('publicId',p_id,'seq',w.seq);
+ end if;
+ if w.management_hash is distinct from p_old_hash then raise exception 'not_found';end if;
+ if w.seq is distinct from p_expected then raise exception 'stale_revision';end if;
+ update public.gallery_works set management_hash=p_new_hash,seq=w.seq+1 where public_id=p_id;
+ insert into public.gallery_events(public_id,seq,revision,action) values(p_id,w.seq+1,w.latest,'rotate_management');
+ return jsonb_build_object('publicId',p_id,'seq',w.seq+1);
+end $$;
+revoke all on function public.gallery_rotate_management(uuid,integer,text,text) from public,anon,authenticated,service_role;
+grant execute on function public.gallery_rotate_management(uuid,integer,text,text) to service_role;
 
 notify pgrst,'reload schema';
 commit;

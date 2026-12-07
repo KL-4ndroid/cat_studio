@@ -196,7 +196,17 @@ async function main(){
    assert.equal(hash(await api('design-image',{method:'GET',query:{id:wid,revision:'2'}})),proof.mediaHash);
    assert.equal(sql('select count(distinct object_key) from public.gallery_design_proofs where public_id='+quote(wid)),'1');
    ok('metadata-only revision, exact replay, cross credential denial, immutable design and trusted WebP reuse');
-   await api('withdraw',{body:{publicId:wid,expected:6},flags:{...publishEnv,GALLERY_SUBMISSIONS_ENABLED:'0'}});
+   const nextToken=randomBytes(32).toString('base64url'),rot={publicId:wid,expected:6,newToken:nextToken},pausedRotate={...publishEnv,GALLERY_SUBMISSIONS_ENABLED:'0'};
+   await api('rotate-management',{body:rot,managementToken:randomBytes(32).toString('base64url'),flags:pausedRotate,status:404});
+   assert(!(await directWorker('rotate_management',{p_id:wid,p_expected:6,p_old_hash:credentialHash(wid,token,secret),p_new_hash:credentialHash(wid,nextToken,secret)},cfg.ANON_KEY,owner.token)).ok);
+   const rotated=await api('rotate-management',{body:rot,flags:pausedRotate});assert.equal(rotated.seq,7);
+   assert.deepEqual(await api('rotate-management',{body:rot,flags:pausedRotate}),rotated);
+   await api('manage-read',{body:{publicId:wid},status:404});
+   await api('withdraw',{body:{publicId:wid,expected:7},flags:pausedRotate,status:404});
+   assert.equal((await api('manage-read',{body:{publicId:wid},managementToken:nextToken})).visibility,'published');
+   assert.equal(hash(await api('design-image',{method:'GET',query:{id:wid,revision:'2'}})),proof.mediaHash);
+   await api('withdraw',{body:{publicId:wid,expected:7},managementToken:nextToken,flags:pausedRotate});
+   ok('rotation old credential invalid, exact lost receipt replay, new credential withdrawal during intake pause, public artwork unchanged');
    await api('design-image',{method:'GET',query:{id:wid,revision:'1'},status:404});
    ok('actual original renderer to private WebP, trusted proof, explicit pinned owner publish and withdrawal');
   }finally{await context.close();await browser.close();}
