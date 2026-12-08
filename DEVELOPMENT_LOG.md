@@ -181,3 +181,5 @@ Owner 明確要求暫停修改貓咪底色，固定既有2D未上色底材 #E9D9
 
 ## GAL-07b｜獨立可信渲染服務候選（2026-12-09）
 main 已安全 fast-forward 308dab2→1fa7372，8套CI SUCCESS、產品#48091572642 24/24，讀回 exact SHA。GAL-06b #48091572342 1000作品/86 requests/P95 21ms，featured P95 13ms；底材 #E9D9C8、Cozy-only、複作保護已合併。新候選新增獨立 Linux worker CLI、實際 runtime/assets/browser/dependencies fingerprint、固定 origin/4 RPC service adapter、獨立子程序（75s kill、input/output limits、secret-free env、fresh browser、static asset hash/route deny、sandbox正式必須開）、單一序列 poll/既有 lease/retry、create-only/readback。新增隔離 Chromium process CI 與部署安全清單 docs/GALLERY_WORKER_SERVICE.md。尚未驗新CI、real preview transport、OS/container/cgroup/egress/hosted、真機/正式 scheduler/發布；未部署、未寫正式 DB、未開flags，V23-02c/COMMERCE HOLD。現有顧客runtime/schema不改。
+
+GAL-07b 追加真實隔離端到端：固定 Playwright Chromium bundled browser，實際新子程序 + service transport 以僅 loopback 注入（fake HTTPS host映射至127.0.0.1），全流程真 queue/REST/Storage/private proof/pin/owner approve/publish/withdraw/no public read，單次空佇列 idle；不接正式 Supabase。縮小 fingerprint hash 檔案開啟併發至8，修正 file URL path、嚴格 UUIDv4 media key。待 CI。正式 host/sandbox/egress/cgroup/scheduler、restore、64MB實際極限及真機未驗，無正式變更。

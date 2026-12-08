@@ -1,5 +1,5 @@
 // Service-role server adapter; only fixed endpoints and a fixed HTTPS Supabase origin.
-const KEY=/^[a-f0-9-]{36}\/[a-f0-9]{64}\.webp$/;
+const KEY=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}\/[a-f0-9]{64}\.webp$/;
 const RPC=new Set(['preview_claim','render_input','preview_complete','preview_fail']);
 const MAX_JSON=65000000;
 async function bytes(r,cap){

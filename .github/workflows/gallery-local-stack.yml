@@ -84,6 +84,8 @@ jobs:
           psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/studio_v50.sql" -f "$GITHUB_WORKSPACE/supabase/studio_v501_service_grants.sql" -f supabase/migrations/*_gallery_core.sql
       - name: Install pinned browser driver
         run: npm install --prefix "$RUNNER_TEMP/cat-qa" --no-audit --no-fund --ignore-scripts playwright@1.51.1
+      - name: Install pinned Chromium for the isolated independent worker
+        run: node "$RUNNER_TEMP/cat-qa/node_modules/playwright/cli.js" install --with-deps chromium
       - name: Real loopback Auth REST Storage and gallery transactions
         run: |
           set -euo pipefail

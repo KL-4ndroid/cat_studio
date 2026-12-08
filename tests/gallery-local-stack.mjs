@@ -318,6 +318,35 @@ async function main(){
    await api('owner-history',{body:{...args,before:0},auth:owner.token,status:400});await api('owner-history',{body:{...args,before:24},auth:owner.token,status:400});
    assert(!(await directWorker('owner_history',{p_actor:owner.id,p_id:wid,p_expected:52,p_kind:'revisions',p_before:4},cfg.ANON_KEY,owner.token)).ok);
    ok('complete keyset history beyond initial limits, ordered no gaps, stale and role denial');
+
+   // GAL-07b: actual new child process + actual service adapter, on this disposable DB only.
+   const {createRendererPin}=await import('../cat-gallery-render-pin.mjs');
+   const {createProcessRenderer}=await import('../cat-gallery-render-process.mjs');
+   const {createGalleryWorkerTransport}=await import('../cat-gallery-render-transport.mjs');
+   const independentPin=await createRendererPin({playwrightPath:process.env.RUNNER_TEMP+'/cat-qa/node_modules/playwright',imageSha:'b'.repeat(64)});
+   const independentTransport=createGalleryWorkerTransport({url:fake,serviceKey:cfg.SERVICE_ROLE_KEY,fetchImpl:(input,opts)=>{
+    const u=new URL(input);assert.equal(u.origin,fake);return fetchOrig(cfg.API_URL+u.pathname+u.search,opts);
+   }});
+   const independentId=randomUUID(),independentSubmission=sub('worker fixture only'),independentEnv={...publishEnv,GALLERY_RENDERER_SHA:independentPin.rendererSha};
+   await rpc('submit',{p_id:independentId,p_management_hash:credentialHash(independentId,token,secret),p_bucket:hash(randomBytes(32)),...fields(independentSubmission)});
+   const independentPre={publicId:independentId,expected:1,revision:1};
+   assert.deepEqual(await api('owner-preview-request',{body:independentPre,auth:owner.token,flags:independentEnv}),{state:'queued'});
+   const independentOpts={...independentTransport,rendererSha:independentPin.rendererSha,render:createProcessRenderer(independentPin,{sandbox:false,browserPath:process.env.PLAYWRIGHT_BROWSERS_PATH})};
+   assert.deepEqual(await processGalleryPreview({...independentOpts,lease:randomUUID()}),{state:'done'});
+   assert.deepEqual(await processGalleryPreview({...independentOpts,lease:randomUUID()}),{state:'idle'});
+   assert.deepEqual(await api('owner-preview',{body:independentPre,auth:owner.token,flags:independentEnv}),{state:'ready'});
+   const privateImage=await api('owner-preview-image',{body:independentPre,auth:owner.token,flags:independentEnv});
+   const independentProof=sql('select media_hash from public.gallery_design_proofs where public_id='+quote(independentId)+' and renderer_sha='+quote(independentPin.rendererSha));
+   assert.equal(hash(privateImage),independentProof);assert.match(independentProof,/^[a-f0-9]{64}$/);
+   await api('detail',{method:'GET',query:{id:independentId},status:404});
+   await api('publish',{body:independentPre,auth:owner.token,flags:independentEnv,status:409});
+   await api('owner-review',{body:{...independentPre,decision:'approve'},auth:owner.token,flags:independentEnv});
+   await api('publish',{body:{...independentPre,expected:2},auth:owner.token,flags:independentEnv});
+   assert.equal(hash(await api('design-image',{method:'GET',query:{id:independentId,revision:'1'}})),independentProof);
+   await api('withdraw',{body:{publicId:independentId,expected:3}});
+   await api('design-image',{method:'GET',query:{id:independentId,revision:'1'},status:404});
+   ok('GAL-07b real independent child + bounded service adapter + queue lease + verified private WebP + explicit owner publish and withdrawal');
+
    // Synthetic feed fixtures only: real tiny private Storage objects, duplicate timestamps.
    const feedIds=Array.from({length:25},()=>randomUUID()).sort().reverse();
    const badIds=Array.from({length:3},()=>randomUUID());
