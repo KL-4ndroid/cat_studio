@@ -174,6 +174,11 @@ function loadModel() {
 // V23-01 QA-only shader variant: same GPU program for A and D, plus exact metal mask.
 // Preserve the user-approved D exactly as a QA reference; not a new release candidate.
 const referenceDShader=fragmentShader.replace('float diffuse=.89+.26*key+.12*fill;','float diffuse=.92+.23*key+.12*fill;');
+// V23-02 coat-only study: horizontal overhead strip, not a new customer renderer.
+// The default, original D reference, diffuse light, metal and artwork stay intact.
+const coatStudyShader=fragmentShader
+  .replace('vec3(-.59,.72,1.),vec2(.235,.46),.060','vec3(-.18,.82,1.),vec2(.39,.105),.037')
+  .replace('float coatLight=.37*mainPanel+.12*fillPanel+.035*bounce;','float coatLight=.39*mainPanel+.12*fillPanel+.035*bounce;');
 const diagnosticShader=fragmentShader
   .replace('uniform bool hardware;', 'uniform bool hardware;uniform int qaMode;')
   .replace('vec3 glazedEnamel(vec3 albedo,vec3 normal,vec3 ray){', `vec3 originalEnamel(vec3 albedo,vec3 normal,vec3 ray){
@@ -293,7 +298,9 @@ export function createPreview(canvas, onUnavailable, config={}) {
   const currentStud=()=>calibration?{...studSpec,x:placement.studX,y:placement.studY}:studSpec;
   if(enableStud&&config.hardware==='stud')hardware='stud';
   const product=config.product===true||pearls||enableStud;
-  const source=diagnostic?diagnosticShader:(config.referenceD===true?referenceDShader:fragmentShader);
+  const coatStudy=config.coatStudy===true;
+  if(coatStudy&&(!config.fixedSize||config.headOnly!==true||diagnostic||product||config.referenceD===true)){gl.getExtension('WEBGL_lose_context')?.loseContext();throw Error('Coat study requires fixed-size head-only QA')}
+  const source=diagnostic?diagnosticShader:(config.referenceD===true?referenceDShader:coatStudy?coatStudyShader:fragmentShader);
   let program;try{program=linkProgram(gl,product?productShader(source):source)}catch(error){gl.getExtension('WEBGL_lose_context')?.loseContext();throw error}
   const handles = Object.fromEntries(['angle', 'aspect', 'zoom', 'base', 'hardware', 'artwork', 'qaMode','pearl','pearlMask']
     .map(name => [name, gl.getUniformLocation(program, name)]));
