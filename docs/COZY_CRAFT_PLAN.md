@@ -54,3 +54,8 @@ better-ui / better-motion / better-colors / better-accessibility：按壓 .96、
 - 兩引擎各追加獨立390px可靠性 journey：首次 CSS request abort、重試、重開偏好、顯式 classic override、僅偏好 key quota error、進行中畫筆阻擋、完成後切換與 undo/redo、初始 CSS request abort 後重試、legacy 隔離。比對完整 pair / SVG / viewBox / 收藏，原四尺寸及 MVP gates 不刪除。8秒 timeout 實際逾時分支尚未單獨注入測試；真機及真實照片未驗收。未合併 main。
 
 - 同批靜態複核：legacy 不啟用 bucketCandidate，隔離驗收改用既有 MVP 測試的 legacy boot ready 條件而不是等待不存在的 bucket；仍斷言無 cozy class/控制/樣式。初始 CSS 超時/失敗清除後遲到的 error 不應影響新 link；初始失敗後空白畫布提示也回復 classic。未等待前一提交跑完即修正明確測試缺陷，最新提交才是本輪驗收基準。
+
+## COZY-09｜全站回歸／發布候選凍結
+- 636bc096 #47992448048 Chromium job147227680439 / WebKit job147227680749 SUCCESS；#47992448135 calibration SUCCESS。COZY-08b 9項 reliability、四尺寸、原 MVP flat/natural 及 stress 全通過。main 4c2b27072b42605d9bdca661faafda216f14ce2d 未移動；PR22 mergeable=true、draft、head 636bc09625d9a0fc5812ae10b8dee91c19cc3374。PR21 index head/style、footer、末端 share mount，與 Cozy 鄰近且同檔；本次不搬入 gallery、其 root docs 不改，避免平行 append conflict。合併後 #21 必須重新對齊 main 並驗收。
+- 僅測試/文件：原 handover-regression.yml 23 reusable workflows / 24 jobs 新增 feature/cozy-craft trigger，所有原 gate 保留；含仍 HOLD 的 V23-02c coat candidate（已知 67/75 FAIL，絕不改成通過或移除該測試）。3套 hosted smoke 不在 aggregate；真機、正式照片及 BANBAN 素材未驗。若 coat 仍 FAIL，另列已知未發布實驗阻礙，不能稱全綠或逕自合併。另在原 COZY CI 加入真實8秒 lazy CSS request stall、timeout fallback、完整快照不變、重試；不改產品 runtime。
+- 下一批：讀兩套完整 CI logs/artifacts、比對所有 freeze 路徑、重查 PR21/22/main；確保所有適用 release gate 通過。原版仍為預設，未合併、無正式資料庫/顏料/交易/公開 flag 寫入。根目錄總計畫、交接與 log 待合併時和 GAL 並行文件協調，以本文件為本批精確紀錄。

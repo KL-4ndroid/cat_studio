@@ -103,7 +103,12 @@ async function appearanceReliability(){
   await boot('?release=mvp');await active('classic');assert.equal(await p.locator('#catCozyStyle').count(),0);
   const start=await snapshot(),url=p.url();
   await p.route(route,r=>r.abort());await btn('cozy').click();await p.waitForFunction(()=>document.getElementById('catAppearanceStatus').textContent.includes('暫時無法載入'));await active('classic');assert.deepEqual(await snapshot(),start);assert.equal(p.url(),url);assert.equal(await p.locator('#catCozyStyle').count(),0);cases.push('cold stylesheet failure preserves draft');
-  await p.unroute(route);await btn('cozy').click();await active('cozy');assert.deepEqual(await snapshot(),{...start,pref:'cozy'});assert.equal(new URL(p.url()).searchParams.get('theme'),'cozy');cases.push('cold retry and persisted preference');
+  await p.unroute(route);
+  // Keep the stylesheet response unresolved past the actual eight-second deadline.
+  let unblock,entered;const pending=new Promise(r=>unblock=r),seen=new Promise(r=>entered=r);let held;
+  await p.route(route,async r=>{entered();await pending;await r.abort().catch(()=>{});});
+  try{const began=Date.now();await btn('cozy').click();await Promise.race([seen,new Promise((_,reject)=>{held=setTimeout(()=>reject(Error('CSS request not observed')),3000)})]);clearTimeout(held);await p.waitForFunction(()=>document.getElementById('catAppearanceChoices').getAttribute('aria-busy')==='true');await active('classic');assert(Date.now()-began>=7500,'timeout returned before deadline');assert.match(await status.textContent(),/暫時無法載入/);assert.deepEqual(await snapshot(),start);assert.equal(await p.locator('#catCozyStyle').count(),0);assert.equal(p.url(),url);cases.push('real CSS timeout preserves draft');}finally{clearTimeout(held);unblock();await p.unroute(route);}
+  await btn('cozy').click();await active('cozy');assert.deepEqual(await snapshot(),{...start,pref:'cozy'});assert.equal(new URL(p.url()).searchParams.get('theme'),'cozy');cases.push('cold retry and persisted preference');
   // Deliberate page navigation is only used for the new-session preference check.
   await boot('?release=mvp');await active('cozy');await p.waitForFunction(()=>getComputedStyle(document.body).getPropertyValue('--cozy-primary').trim()==='#78614B');cases.push('reopen saved cozy');
   await boot('?release=mvp&theme=classic');await active('classic');assert.equal(await p.evaluate(()=>localStorage.getItem('mb-cat-ui-theme-v1')),'cozy');assert.equal(await p.locator('#catCozyStyle').count(),0);cases.push('explicit classic override');

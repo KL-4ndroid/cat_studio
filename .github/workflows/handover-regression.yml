@@ -3,7 +3,7 @@ name: CAT STUDIO full isolated regression
 # Local reusable workflows keep their existing assertions and permissions.
 on:
   push:
-    branches: [feature/handover-01]
+    branches: [feature/handover-01, feature/cozy-craft]
     paths:
       - '.github/workflows/handover-regression.yml'
       - 'studio.html'
