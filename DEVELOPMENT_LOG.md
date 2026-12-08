@@ -145,3 +145,7 @@ GAL-05b-1 僅純 server-side contract 候選，remixProjection(work,expectedRevi
 
 ## COZY-ONLY-01-R2｜緊湊完成頁首屏修復（2026-12-08）
 R1 f44cd1d4ce65c1536a119eaed3bfc384c5ab4474 Cozy #48065239697 2/2 PASS（草稿 archive/恢復/CSS timeout）；產品 #48065239523 23/24，唯一 UIUX-06 job147473462797 FAIL，30/32 cases，320×568 MVP 收藏/分享在首屏外、844×390 MVP 珍珠/收藏/分享在首屏外。Cozy 提前訂製列＋NPR/珍珠堆疊使小視窗控制高度增大；修正只在 compact viewport 將訂製列放到主要操作之後（DOM/鍵盤順序一致），兩欄切換＋兩欄收藏分享、維持44px、保留正常尺寸訂製優先與提示，極小直向完成預覽略縮。原 UIUX-06 gate 不修改；Cozy test 新增 compact 四控首屏與正常尺寸訂製優先。無畫布/顏料/renderer/DB/flags 修改，PR21 draft，新 CI 待驗。GAL-05b-3 仍待全產品 gate；V23-02c/COMMERCE HOLD。
+
+
+## GAL-BASE-MERGE / GAL-05b-3a｜2026-12-08
+owner 明確要求先合併已驗證部分。main 07759d9388866bb1ad9a7478eb7bc126d11520dd → aac3830eff06c85787a61f0ea2abd02190e42cda 非強制 fast-forward，36 commits、產品 #48045927120 24/24、Cozy #48045927099、contract #48045927106、DB #48045927291、整合 #48045927315 SUCCESS；正式 DB/flags 不改。PR21 保留 e62386a 上的 3 個 Cozy-only commits，R2 完整驗收尚未完成，未納入 main。為不變更畫布 runtime，先獨立實作 GAL-05b-3a browser-safe drawing-only validator/GET transport：精確來源 UUID/版次、嚴格欄位及 remap palette、同耳一致、geometry/筆畫界限、原始外觀資料、950000 bytes streaming cap、no-store/omit credentials/15s abort；與伺服器 projection 對照並測試錯版、私有欄位、撤回/限流、超限。僅新模組與契約測試/文件，尚未接到公開 CTA 或 editor；原 R2 CI 保留，不以新 SHA 取代舊發布基準。待新 CI 驗收與 Cozy-only R2 gate，後續 GAL-05b-3b 草稿保護及持久來源。V23-02c/COMMERCE HOLD。

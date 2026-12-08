@@ -75,3 +75,26 @@ test('remix fails closed on tampered content or design evidence',()=>{
  const i=input();i.consent.remix=true;const w=publish(createWork(a,validateSubmission(i),now));
  for(const edit of [x=>x.revisions[0].content.design.palette[0].hex='#FFFFFF',x=>x.revisions[0].content.title='altered',x=>x.revisions[0].contentHash='0'.repeat(64)]){const x=structuredClone(w);edit(x);assert.throws(()=>remixProjection(x,1),/unverified_design/);}
 });
+
+test('browser remix transport matches server projection and preserves only drawing fields',async()=>{
+ const {parseRemixEnvelope,targetFromImage,fetchRemix}=await import('../cat-gallery-remix-client.mjs');
+ const i=input();i.consent.remix=true;i.design.same=false;i.design.right.drawing[0].tool='erase';i.render.pearls=false;i.render.pigment='flat';
+ const w=publish(createWork(a,validateSubmission(i),now)),projection=remixProjection(w,1),target=targetFromImage(a,publicProjection(w).designImage),calls=[];
+ assert.deepEqual(target,{publicId:a,revision:1});const copy=parseRemixEnvelope(projection,target);assert.deepEqual(copy,projection);copy.design.left.drawing[0].width=11;assert.notEqual(copy.design.left.drawing[0].width,projection.design.left.drawing[0].width);
+ const fetched=await fetchRemix(target,{fetcher:async(url,options)=>{calls.push({url,options});return new Response(JSON.stringify(projection),{headers:{'content-type':'application/json'}});}});
+ assert.deepEqual(fetched,projection);assert.equal(calls[0].url,'/api/gallery?action=remix&id='+a+'&revision=1');for(const [k,v] of Object.entries({method:'GET',cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'}))assert.equal(calls[0].options[k],v);
+});
+test('browser remix rejects wrong source, unknown private fields, invalid geometry and palette, linked ear mismatch',async()=>{
+ const {parseRemixEnvelope,targetFromImage}=await import('../cat-gallery-remix-client.mjs');
+ const i=input();i.consent.remix=true;const p=remixProjection(publish(createWork(a,validateSubmission(i),now)),1),target={publicId:a,revision:1};
+ for(const edit of [v=>v.source.revision=2,v=>v.source.publicId=b,v=>v.source.story='private',v=>v.design.left.name='private',v=>v.design.palette[0].code='private',v=>v.design.palette[0].id='cream',v=>v.design.geometry.top.x=99,v=>v.design.left.drawing[0].points[0][1]=241,v=>v.design.left.drawing[0].width=9,v=>v.render.pearls='false',v=>v.source.title='\u202e'+'bad']){const q=structuredClone(p);edit(q);assert.throws(()=>parseRemixEnvelope(q,target));}
+ for(const tail of ['01','1&token=bad','1.0','0','2147483647'])assert.throws(()=>targetFromImage(a,'/api/gallery?action=design-image&id='+a+'&revision='+tail),/invalid_remix_target/);
+ assert.throws(()=>targetFromImage(a,'https://example.org/api/gallery?action=design-image&id='+a+'&revision=1'));
+});
+test('browser remix transport fails closed for withdrawal, limits, non-JSON and oversized stream',async()=>{
+ const {fetchRemix,REMIX_MAX_BYTES}=await import('../cat-gallery-remix-client.mjs');const target={publicId:a,revision:1};
+ for(const [status,error] of [[404,'not_found'],[429,'rate_limited'],[503,'unavailable']])await assert.rejects(fetchRemix(target,{fetcher:async()=>new Response('',{status})}),new RegExp(error));
+ await assert.rejects(fetchRemix(target,{fetcher:async()=>new Response('<html>',{headers:{'content-type':'text/html'}})}),/invalid_remix/);
+ await assert.rejects(fetchRemix(target,{fetcher:async()=>new Response('{}',{headers:{'content-type':'application/json','content-length':String(REMIX_MAX_BYTES+1)}})}),/design_too_large/);
+ await assert.rejects(fetchRemix(target,{fetcher:async()=>new Response(new Uint8Array(REMIX_MAX_BYTES+1),{headers:{'content-type':'application/json'}})}),/design_too_large/);
+});
