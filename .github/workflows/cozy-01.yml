@@ -41,6 +41,8 @@ jobs:
           # Execute both suites even if one fails; neither gate can be skipped.
           result=0
           node tests/cozy-01-browser.mjs || result=1
+          # Natural export comparison requires the same-engine flat PNG fixture first.
+          CAT_THEME=cozy CAT_PIGMENT=flat node tests/mvp-05-browser.mjs || result=1
           CAT_THEME=cozy CAT_PIGMENT=default node tests/mvp-05-browser.mjs || result=1
           exit "$result"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

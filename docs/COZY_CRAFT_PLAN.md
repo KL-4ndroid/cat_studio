@@ -38,3 +38,7 @@ better-ui / better-motion / better-colors / better-accessibility：按壓 .96、
 - 第五批 7d52f5c #47980949332 artifact16132556344：4/4 PASS；#47980949347 calibration SUCCESS。已實際下載 report.json 及46張 PNG，四尺寸 metrics baseline==cozy（畫布寬高、top、背景、各主工具尺寸、overflow 全等），320/390/844/1280；人工檢視390七張 editor、palette-sheet、finish、order-handoff、saved、collection、inspiration。390 訂製首屏可見；圖鑑是 mock offline 2D 草稿，不能代表正式實品或真機。前兩輪 selector、title 修正已由原完整 assertions 驗證。
 - 封存第五批產品 runtime，僅調整 test/workflow/doc。COZY CI matrix Chromium + WebKit，保留四尺寸 baseline/cozy 全部 assertions，新增 theme CSS 只在 cozy route 載入的檢查；每引擎另跑原 tests/mvp-05-browser.mjs 完整自然顏料 journey + 48 筆畫刷/擦 stress（390/1280），只加 CAT_THEME=cozy opt-in route，既有 assertions/預設 CI 路線不改。兩 suite 即使一個失敗也執行另一個且整體失敗；分引擎上傳原圖/報告。
 - 未宣稱第六批已通過、真機效能提升或 WebKit 等同 iOS 實機；不合併 main。COZY-06 等 CAT GALLERY #21 整合，正式 BANBAN 素材及 theme UI 切換尚未實作。V23-02c HOLD。
+
+## COZY-07b｜跨引擎測試前置修復
+- 第六批 #47981719909 Chromium job147192356360 FAIL：390/1280 已跑至 NPR editor/preview/finish toggle、live normal brush、composed SVG/erase/undo、deterministic render 均 PASS，PNG 比對 ENOENT（缺 chromium-*-order-flat.png）。WebKit job147192356370 查核時仍執行中；未宣稱壓力測試通過。
+- 原 MVP workflow 先純色再自然，COZY-07a 漏掉前置純色 journey。本次只修改專項 CI 與測試路由，先 CAT_THEME=cozy CAT_PIGMENT=flat 再 default；兩者皆顯式 release=mvp&theme=cozy，flat 明示 pigment=flat。保留同引擎 PNG 比對 >100 pixels、所有原 gate、自然 48 筆 stress；所有 suite 執行且任一失敗則整體失敗。無 runtime 改動，待 CI。
