@@ -98,3 +98,27 @@ test('browser remix transport fails closed for withdrawal, limits, non-JSON and 
  await assert.rejects(fetchRemix(target,{fetcher:async()=>new Response('{}',{headers:{'content-type':'application/json','content-length':String(REMIX_MAX_BYTES+1)}})}),/design_too_large/);
  await assert.rejects(fetchRemix(target,{fetcher:async()=>new Response(new Uint8Array(REMIX_MAX_BYTES+1),{headers:{'content-type':'application/json'}})}),/design_too_large/);
 });
+
+test('remix local storage preserves prior draft, current artwork and unique collection identities',async()=>{
+ const {prepareRemixDraft,planRemixStorage,commitRemixStorage,readRemixStorage,sameCollectionIdentity,PAIR_KEY,SAVED_KEY,PRIOR_KEY}=await import('../cat-gallery-remix-draft.mjs');
+ const i=input();i.consent.remix=true;const env=remixProjection(publish(createWork(a,validateSubmission(i),now)),1),id='d8baaab1-f713-4abc-9a00-000000000009',backupId='d8baaab1-f713-4abc-9a00-000000000010';
+ const d=prepareRemixDraft(env,{publicId:a,revision:1},id),current={...design(),code:'MB-CAT-TEST',title:'目前草稿'},existing={...current,title:'另一份收藏'};
+ const mem=new Map([[PAIR_KEY,JSON.stringify({left:current.left})],[SAVED_KEY,JSON.stringify([existing])],[PRIOR_KEY,'prior untouched']]);const storage={getItem:k=>mem.get(k)??null,setItem:(k,v)=>mem.set(k,v)};
+ const validDesign=x=>x?.format==='MILUBANBAN-CAT-DESIGN-V4';
+ const plan=planRemixStorage({snapshot:readRemixStorage(storage),current,design:d,validDesign,newId:()=>backupId});
+ assert.equal(plan.backupAdded,true);assert.equal(plan.saved.length,2);assert.equal(plan.saved[0].localCopyId,backupId);assert.deepEqual(plan.saved[1],existing);assert.equal(sameCollectionIdentity(plan.saved[0],existing),false);
+ const out=commitRemixStorage(storage,plan);assert.equal(mem.get(PRIOR_KEY),'prior untouched');assert.deepEqual(out.pair.remixMeta.source,env.source);assert.equal(out.pair.remixMeta.id,id);assert.deepEqual(out.pair.left,env.design.left);assert.deepEqual(out.pair.right,env.design.right);assert.equal(out.pair.designPalette.some(p=>p.code),false);
+ const sameCode={...d,code:current.code};assert.equal(sameCollectionIdentity(sameCode,current),false);assert.equal(sameCollectionIdentity(sameCode,{...sameCode,code:'changed'}),true);
+ assert.throws(()=>commitRemixStorage(storage,plan),/draft_changed/);
+});
+test('remix draft plan refuses capacity, storage failure, stale state and invalid local attribution',async()=>{
+ const {prepareRemixDraft,planRemixStorage,commitRemixStorage,readRemixStorage,localRemixMeta,PAIR_KEY,SAVED_KEY,PRIOR_KEY}=await import('../cat-gallery-remix-draft.mjs');
+ const i=input();i.consent.remix=true;const env=remixProjection(publish(createWork(a,validateSubmission(i),now)),1),d=prepareRemixDraft(env,{publicId:a,revision:1},req),current={...design(),code:'MB-CAT-TEST',title:'draft'},validDesign=x=>x?.format==='MILUBANBAN-CAT-DESIGN-V4';
+ const mem=new Map([[PAIR_KEY,'original'],[SAVED_KEY,JSON.stringify([])],[PRIOR_KEY,'prior']]);let denied=null;const storage={getItem:k=>mem.get(k)??null,setItem:(k,v)=>{if(k===denied)throw Error('quota');mem.set(k,v);}};
+ const make=()=>planRemixStorage({snapshot:readRemixStorage(storage),current,design:d,validDesign,newId:()=>b});
+ mem.set(SAVED_KEY,JSON.stringify(Array.from({length:30},(_,i)=>({...current,code:'code'+i}))));assert.throws(make,/collection_full/);mem.set(SAVED_KEY,'[]');
+ let plan=make();denied=SAVED_KEY;assert.throws(()=>commitRemixStorage(storage,plan),/storage_unavailable/);assert.equal(mem.get(PAIR_KEY),'original');assert.equal(mem.get(SAVED_KEY),'[]');
+ denied=PAIR_KEY;assert.throws(()=>commitRemixStorage(storage,plan),/storage_unavailable/);assert.equal(mem.get(PAIR_KEY),'original');assert.equal(JSON.parse(mem.get(SAVED_KEY)).length,1);assert.equal(mem.get(PRIOR_KEY),'prior');
+ denied=null;plan=make();mem.set(PRIOR_KEY,'changed');assert.throws(()=>commitRemixStorage(storage,plan),/draft_changed/);assert.equal(mem.get(PAIR_KEY),'original');
+ assert.equal(localRemixMeta({...d.remixMeta,token:'private'}),null);assert.equal(localRemixMeta({...d.remixMeta,source:{...d.remixMeta.source,revision:0}}),null);
+});
