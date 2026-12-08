@@ -2,6 +2,7 @@
 // No hosted calls, no real customer data, no public API enabled.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import path from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {randomUUID,randomBytes,createHash} from 'node:crypto';
 import sharp from 'sharp';
@@ -355,8 +356,50 @@ async function main(){
    await api('owner-review',{body:{...independentPre,decision:'approve'},auth:owner.token,flags:independentEnv});
    await api('publish',{body:{...independentPre,expected:2},auth:owner.token,flags:independentEnv});
    assert.equal(hash(await api('design-image',{method:'GET',query:{id:independentId,revision:'1'}})),independentProof);
-   await api('withdraw',{body:{publicId:independentId,expected:3}});
-   await api('design-image',{method:'GET',query:{id:independentId,revision:'1'},status:404});
+   // GAL-07c-2a recovery rehearsal: synthetic work in disposable loopback CI ONLY.
+   // Back up real media separately from DB metadata; never delete storage metadata with SQL.
+   assert.equal(cfg.API_URL,'http://127.0.0.1:54321');
+   const recoveryKey=independentId+'/'+independentProof+'.webp';
+   const recoveryDir=fs.mkdtempSync(path.join(process.env.RUNNER_TEMP,'cat-gallery-recovery-'));
+   try{
+    const savedMedia=await independentTransport.read(recoveryKey);
+    assert.equal(hash(savedMedia),independentProof);
+    fs.writeFileSync(path.join(recoveryDir,'media.webp'),savedMedia,{mode:0o600});
+    const removed=await fetchOrig(cfg.API_URL+'/storage/v1/object/gallery-private',{method:'DELETE',headers:{apikey:cfg.SERVICE_ROLE_KEY,Authorization:'Bearer '+cfg.SERVICE_ROLE_KEY,'Content-Type':'application/json'},body:JSON.stringify({prefixes:[recoveryKey]}),redirect:'error',signal:AbortSignal.timeout(12000)});
+    assert(removed.ok,'synthetic storage delete HTTP '+removed.status);await removed.body?.cancel();
+    assert.equal(sql('select count(*) from storage.objects where bucket_id=\'gallery-private\' and name='+quote(recoveryKey)),'0');
+    await api('detail',{method:'GET',query:{id:independentId},status:404});
+    await api('design-image',{method:'GET',query:{id:independentId,revision:'1'},status:404});
+    const restoredMedia=fs.readFileSync(path.join(recoveryDir,'media.webp'));
+    assert.equal(hash(restoredMedia),independentProof);
+    await independentTransport.put(recoveryKey,restoredMedia);
+    assert.deepEqual(await independentTransport.read(recoveryKey),savedMedia);
+    assert.equal(hash(await api('design-image',{method:'GET',query:{id:independentId,revision:'1'}})),independentProof);
+    ok('GAL-07c synthetic Storage loss fails closed; separate byte backup restores exact public proof image');
+    await api('withdraw',{body:{publicId:independentId,expected:3}});
+    await api('design-image',{method:'GET',query:{id:independentId,revision:'1'},status:404});
+    // Restore the withdrawn work's immutable rows in an actual constrained DB transaction.
+    // Other works, owner Auth rows, rate buckets, stage uploads, storage metadata untouched.
+    const tables=['gallery_works','gallery_revisions','gallery_events','gallery_design_proofs','gallery_preview_requests'];
+    const rowId=quote(independentId);
+    const snapshot=()=>sql('select jsonb_build_object('+tables.map(t=>quote(t)+",coalesce((select jsonb_agg(to_jsonb(x) order by to_jsonb(x)::text) from public."+t+" x where public_id="+rowId+"),'[]'::jsonb)").join(',')+')');
+    const savedRows=snapshot(),parsed=JSON.parse(savedRows);
+    assert.equal(parsed.gallery_works.length,1);assert.equal(parsed.gallery_works[0].visibility,'withdrawn');assert.equal(parsed.gallery_works[0].published,null);
+    assert(parsed.gallery_revisions.length&&parsed.gallery_events.length&&parsed.gallery_design_proofs.length&&parsed.gallery_preview_requests.length);
+    fs.writeFileSync(path.join(recoveryDir,'rows.json'),savedRows,{mode:0o600});
+    const recovered=fs.readFileSync(path.join(recoveryDir,'rows.json'),'utf8');assert.equal(hash(recovered),hash(savedRows));
+    const restoreJson=quote(recovered)+'::jsonb';
+    const insert=t=>'insert into public.'+t+' select * from jsonb_populate_recordset(null::public.'+t+','+restoreJson+'->'+quote(t)+');';
+    const deletes=tables.slice().reverse().map(t=>'delete from public.'+t+' where public_id='+rowId+';').join('\n');
+    sql('begin; set constraints all deferred; '+deletes+'\n'+tables.map(insert).join('\n')+'\n set constraints all immediate; commit;');
+    assert.equal(snapshot(),savedRows);
+    assert.equal((await api('manage-read',{body:{publicId:independentId}})).visibility,'withdrawn');
+    await api('detail',{method:'GET',query:{id:independentId},status:404});
+    await api('design-image',{method:'GET',query:{id:independentId,revision:'1'},status:404});
+    assert.deepEqual(await independentTransport.read(recoveryKey),savedMedia);
+    assert(!(await directWorker('public_detail',{p_id:independentId},cfg.ANON_KEY,cfg.ANON_KEY)).ok);
+    ok('GAL-07c constrained synthetic work row recovery preserves exact revisions, credential, proof, queue and withdrawal');
+   }finally{fs.rmSync(recoveryDir,{recursive:true,force:true});}
    ok('GAL-07b real independent child + bounded service adapter + queue lease + verified private WebP + explicit owner publish and withdrawal');
 
    // Synthetic feed fixtures only: real tiny private Storage objects, duplicate timestamps.
