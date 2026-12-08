@@ -1,0 +1,62 @@
+/* COZY-01/02/03a: opt-in presentation only. No SVG, pigment, canvas geometry or storage changes. */
+html.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45{
+ --cozy-paper:#F7F3EC;--cozy-panel:#FFFDF9;--cozy-ink:#514638;--cozy-primary:#78614B;
+ --cozy-sage:#DDE8D9;--cozy-sage-edge:#647D65;--cozy-sage-ink:#36503A;
+ --cozy-coral:#E7C6B9;--cozy-honey:#E8D8A8;--cozy-control-edge:#9E8E7C;
+ --cozy-radius:14px;--cozy-card:20px;--cozy-press:150ms;--cozy-ease:cubic-bezier(.2,0,0,1);
+ --c1-paper:var(--cozy-paper);--c1-panel:var(--cozy-panel);--c1-ink:var(--cozy-ink);
+ --c1-primary:var(--cozy-primary);--c1-selected:var(--cozy-sage);
+}
+/* Keep all existing control geometry and artwork background, including the 44px hit areas. */
+html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 :is(#v42Editor .v42-canvas,#v42Editor .v42-controls,#v42Finish,#v42Gallery){
+ border-radius:var(--cozy-card);box-shadow:0 3px 12px #5146380a;
+}
+html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 :is(#v42Editor,#v42Finish,#v42Gallery,.catux-dialog) :is(.quiet-btn,.action,.draw-tools button,.v42-mode button,.lab46-iconbtn,.lab46-tabs button,.catux-action,.catux-close,.catux-choice){
+ border-radius:var(--cozy-radius);
+}
+html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Editor .v42-mode{border-radius:18px;}
+html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Editor .v42-mode button.active{
+ background:var(--cozy-sage);color:var(--cozy-sage-ink);box-shadow:inset 0 0 0 1px var(--cozy-sage-edge);
+}
+html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Editor :is(.draw-tools button.active,.lab46-iconbtn[aria-pressed=true],.lab46-tabs button[aria-selected=true]){
+ background:var(--cozy-sage);color:var(--cozy-sage-ink);border-color:var(--cozy-sage-edge);
+}
+html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Editor #drawPalette button,
+html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Editor #lab46Fullpalette button{
+ border-radius:50%;
+}
+html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Editor :is(#drawPalette,#lab46Fullpalette) button[aria-pressed=true]{
+ outline:2px solid var(--c1-focus);outline-offset:2px;
+}
+html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 :is(#v42Editor,#v42Finish,#v42Gallery,.catux-dialog) :is(input:not([type=checkbox]):not([type=range]):not([type=file]),select,textarea){
+ border-radius:var(--cozy-radius);border-color:var(--cozy-control-edge);
+}
+html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 :is(#v42Finish #v42Order,#v42Editor #v42DoneTop){
+ border-radius:var(--cozy-radius);background:var(--cozy-primary);color:white;
+}
+html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Gallery .v42-gallery-card{
+ border-radius:var(--cozy-card);box-shadow:0 3px 10px #5146380c;
+}
+html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Gallery .v42-gallery-card svg{border-radius:12px;}
+html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 .catux-dialog{border-radius:var(--cozy-card);}
+html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Finish .c1-collection-status{
+ border-radius:10px;
+}
+/* Frequent actions: no entrance animation; press feedback only on controls. */
+@media(prefers-reduced-motion:no-preference){
+ html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 :is(#v42Editor,#v42Finish,#v42Gallery) :is(.quiet-btn,.action,.draw-tools button,.v42-mode button,.lab46-iconbtn){
+  transition:background-color var(--cozy-press) ease-out,border-color var(--cozy-press) ease-out,transform var(--cozy-press) ease-out;
+ }
+ html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 :is(#v42Editor,#v42Finish,#v42Gallery) :is(.quiet-btn,.action,.draw-tools button,.v42-mode button,.lab46-iconbtn):not(:disabled):active{
+  transform:scale(.96);
+ }
+ html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Finish.lab45-reveal .c1-finish-heading{
+  animation:cozy-heading-reveal 380ms var(--cozy-ease) both;
+ }
+}
+@keyframes cozy-heading-reveal{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){
+ html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 :is(#v42Editor,#v42Finish,#v42Gallery) :is(.quiet-btn,.action,.draw-tools button,.v42-mode button,.lab46-iconbtn,.c1-finish-heading){
+  transition:none!important;animation:none!important;transform:none!important;
+ }
+}

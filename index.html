@@ -369,6 +369,7 @@ html.cat-bucket-active #drawSvg{cursor:crosshair}
 <script>{const p=new URLSearchParams(location.search);if(p.get('release')==='mvp'||!['release','ui','preview','candidate','paint','inspiration'].some(k=>p.has(k))){document.documentElement.classList.add('cat-mvp','cat-ui-concept1')}else if(p.get('ui')==='concept1')document.documentElement.classList.add('cat-ui-concept1');}</script>
 <link rel="stylesheet" href="./cat-ui-concept1.css?v=uiux11-2" media="not all" id="concept1Style">
 <script>if(document.documentElement.classList.contains('cat-ui-concept1'))document.getElementById('concept1Style').media='all';</script>
+<script>{const p=new URLSearchParams(location.search);if(p.get('release')==='mvp'&&p.get('theme')==='cozy'&&document.documentElement.classList.contains('cat-mvp')){document.documentElement.classList.add('cat-cozy');const css=document.createElement('link');css.rel='stylesheet';css.href='./cat-cozy-craft.css?v=cozy01';document.head.append(css);}}</script>
 </head>
 <body>
 <header class="site-header"><div class="brand">MILU BANBAN<small>麋鹿斑斑 · CAT COLOR STUDIO</small></div><div class="header-right"><a id="catPhotoLink" class="cat-photo-nav" href="#cat-color-photos" hidden>看成品色號</a><div class="header-note">小小一隻，配成你喜歡的樣子。</div><button id="adminToggle" hidden type="button" class="top-admin" aria-pressed="false"><span>⚙</span> 管理員編輯</button></div></header>

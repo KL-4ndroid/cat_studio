@@ -1,0 +1,42 @@
+import fs from 'node:fs/promises';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {execFileSync} from 'node:child_process';
+const require=createRequire(import.meta.url),{chromium}=require(process.env.RUNNER_TEMP+'/cat-qa/node_modules/playwright');
+const browser=await chromium.launch({headless:true,executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim()});
+const dir='cozy-results';await fs.mkdir(dir,{recursive:true});
+const results=[];
+const pair=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('mb-cat-v4-pair')));
+async function journey(w,h,cozy){
+ const ctx=await browser.newContext({viewport:{width:w,height:h},isMobile:w<=760||h<500,hasTouch:w<=760||h<500,deviceScaleFactor:1,reducedMotion:'reduce',acceptDownloads:true});
+ const p=await ctx.newPage(),errors=[],requests=[];p.on('pageerror',e=>errors.push(e.message));p.on('request',r=>requests.push({url:r.url(),method:r.method()}));
+ await p.route('**/api/studio?**',r=>r.fulfill(new URL(r.request().url()).searchParams.get('action')==='calibrated-inspiration'?{json:{paletteVersion:null,items:[],hiddenIds:[]}}:{status:503,json:{error:'isolated COZY QA'}}));
+ const shot=async n=>p.screenshot({path:dir+'/'+w+'x'+h+'-'+(cozy?'cozy':'baseline')+'-'+n+'.png',animations:'disabled'});
+ try{
+  await p.goto('http://127.0.0.1:8765/?release=mvp'+(cozy?'&theme=cozy':''));
+  await p.waitForFunction(()=>!document.getElementById('v42Editor').inert&&!!document.getElementById('cloud50Status'));
+  await p.locator('[data-tool=bucket][data-ready=true]').waitFor();
+  assert.equal(await p.locator('html.cat-cozy').count(),cozy?1:0);
+  if(cozy)await p.waitForFunction(()=>getComputedStyle(document.body).getPropertyValue('--cozy-primary').trim()==='#78614B');
+  const metrics=await p.evaluate(()=>{const svg=document.getElementById('drawSvg'),r=svg.getBoundingClientRect();return {w:r.width,h:r.height,top:r.top,overflow:document.documentElement.scrollWidth-innerWidth,tool:[...document.querySelectorAll('#drawTool button')].filter(b=>b.getBoundingClientRect().width>0).map(b=>{const q=b.getBoundingClientRect();return [q.width,q.height]}),bg:getComputedStyle(svg.parentElement).backgroundColor}});
+  assert(metrics.overflow<=1);assert(metrics.w>80&&metrics.h>80);assert(metrics.tool.length>=3&&metrics.tool.every(([w,h])=>w>=44&&h>=44));
+  const initial=await pair(p);await shot('editor');
+  const sw=p.locator('#drawPalette [data-draw-color]').nth(2);await sw.click();await p.locator('#drawTool [data-tool=erase]').click();await p.locator('#drawTool [data-tool=brush]').click();assert.deepEqual(await pair(p),initial);
+  if(cozy){
+   const rule=await p.locator('#drawTool [data-tool=brush]').evaluate(e=>({duration:getComputedStyle(e).transitionDuration,radius:getComputedStyle(e).borderRadius}));
+   assert.equal(rule.duration,'0s');assert.equal(rule.radius,'14px');
+   await p.emulateMedia({reducedMotion:'no-preference'});
+   assert(await p.locator('#drawTool [data-tool=brush]').evaluate(e=>getComputedStyle(e).transitionDuration.includes('0.15s')));
+   await p.emulateMedia({reducedMotion:'reduce'});
+  }
+  const svg=p.locator('#drawSvg');await svg.scrollIntoViewIfNeeded();const coords=await svg.evaluate(s=>[[47,66],[60,66],[65,75]].map(([x,y])=>{const q=new DOMPoint(x*1.38,y*1.38+55).matrixTransform(s.getScreenCTM());return [q.x,q.y]}));
+  await p.mouse.move(...coords[0]);await p.mouse.down();for(const q of coords.slice(1))await p.mouse.move(...q,{steps:8});await p.mouse.up();const drawn=await pair(p);assert.equal(drawn.left.drawing.length,1);await shot('drawing');
+  await p.locator('#v42DoneTop').focus();await p.keyboard.press('Enter');await p.waitForFunction(()=>document.activeElement.id==='v42Finish');await shot('finish');
+  await p.locator('#v42Name').fill('Cozy QA');await p.locator('#v42SaveFinal').click();await p.waitForFunction(()=>document.getElementById('c1CollectionStatus').textContent==='已收藏於此裝置');
+  await p.locator('#v42FinishGallery').click();await p.waitForFunction(()=>document.activeElement.id==='v42Gallery');await shot('collection');
+  assert.equal(await p.locator('#v42GalleryGrid [data-open42]').count(),1);
+  assert.deepEqual(errors,[]);assert(!requests.some(r=>r.method==='POST'||/cat-preview-3d.*\.js/.test(r.url)));
+  return {metrics,initial,drawn:drawn.left.drawing.map(({tool,color,width})=>({tool,color,width}))};
+ }finally{await ctx.close();}
+}
+try{for(const [w,h] of [[320,568],[390,844],[844,390],[1280,900]]){try{const a=await journey(w,h,false),b=await journey(w,h,true);for(const k of ['w','h','top'])assert(Math.abs(a.metrics[k]-b.metrics[k])<=1,'canvas geometry changed '+k);assert.equal(a.metrics.bg,b.metrics.bg);assert.deepEqual(a.initial,b.initial);assert.deepEqual(a.drawn,b.drawn);results.push({w,h,status:'pass',baseline:a.metrics,cozy:b.metrics});}catch(e){results.push({w,h,status:'fail',error:e.stack});console.error(e.stack)}}}finally{await browser.close();await fs.writeFile(dir+'/report.json',JSON.stringify({results},null,2));if(results.some(r=>r.status!=='pass'))process.exitCode=1;}
