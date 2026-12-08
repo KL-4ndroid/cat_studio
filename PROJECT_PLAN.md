@@ -18,3 +18,6 @@
 PRE-COMMERCE：main CI 全綠、0 open PR、19/19 歷史分支無獨有 commit；實際刪除待有 DELETE refs 的授權介面。清理完成前不啟動 COM-01。參見 HANDOVER.md。
 
 GAL-00 純文件；不啟動正式 DB/公開功能。歷史分支清理尚未完成，不影響規劃，不假稱已清理。
+
+## 2026-12-08｜COZY-10（D08）
+Cozy Craft UI/UX 候選已完成主要功能；COZY-09 既有產品23 jobs與 frozen visual step通過，V23-02c strict 67/75 FAIL/HOLD。使用者批准分流：COZY-10 產品隔離24 jobs及Cozy雙引擎 → 合併 PR22（原版預設）→ CAT GALLERY #21 對齊及 COZY-06；V23-02c/COMMERCE 保持 HOLD。最新產品 WebKit NPR 取樣失敗仍待同 SHA 重跑及新候選完整驗收，不預先合併。詳 [COZY 計畫](docs/COZY_CRAFT_PLAN.md)；真機/hosted/正式照片獨立未驗。
