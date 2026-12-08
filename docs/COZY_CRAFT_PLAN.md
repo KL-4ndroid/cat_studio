@@ -42,3 +42,8 @@ better-ui / better-motion / better-colors / better-accessibility：按壓 .96、
 ## COZY-07b｜跨引擎測試前置修復
 - 第六批 #47981719909 Chromium job147192356360 FAIL：390/1280 已跑至 NPR editor/preview/finish toggle、live normal brush、composed SVG/erase/undo、deterministic render 均 PASS，PNG 比對 ENOENT（缺 chromium-*-order-flat.png）。WebKit job147192356370 查核時仍執行中；未宣稱壓力測試通過。
 - 原 MVP workflow 先純色再自然，COZY-07a 漏掉前置純色 journey。本次只修改專項 CI 與測試路由，先 CAT_THEME=cozy CAT_PIGMENT=flat 再 default；兩者皆顯式 release=mvp&theme=cozy，flat 明示 pigment=flat。保留同引擎 PNG 比對 >100 pixels、所有原 gate、自然 48 筆 stress；所有 suite 執行且任一失敗則整體失敗。無 runtime 改動，待 CI。
+
+## COZY-08a｜即時外觀切換（第八批）
+- #47982009798 Chromium 147193313728、WebKit 147193313191 均 SUCCESS；四尺寸專項 + 390/1280 純色與自然完整 MVP journey + 48 筆刷/擦壓測通過；PNG 差異 Chromium 3310/3310、WebKit 3518/3463。實驗室模擬非真機。基準 23d18f0，main 4c2b270，PR21/22 open。
+- MVP 保留 classic 預設，URL theme=classic/cozy 顯式覆蓋偏好；獨立 mb-cat-ui-theme-v1 僅保存外觀。工作台下方既有草稿區增加兩個 44px 選項，無彈窗，不佔畫布；既有專注/抽屜時隱藏，繪畫、雙指、dialog、inert 或非 editor 禁止切換，CSS 首次按需載入，失敗留原版。history.replaceState 不導航；不呼叫 renderAll/refresh42/syncPair/new42，不動顏料、配件、筆畫、復原、資料庫。完成頁既有節點可逆搬移，圖鑑已載入及未來卡片即時更新文案，不重載照片或排程。
+- 原專項 gates 保留，新增雙向切換完整 pair、SVG identity/markup/viewBox、色票/NPR、undo/redo、既有 finish/gallery 位置與標題、已掛載圖鑑文字回復及覆寫保護。首批未驗收，尚待冷啟動 classic→cozy/偏好重開、儲存/載入失敗測試和真機；不合併 main，不動 CAT GALLERY #21。未取得 BANBAN master 素材。

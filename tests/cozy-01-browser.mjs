@@ -36,6 +36,11 @@ async function journey(w,h,cozy){
   }
   const svg=p.locator('#drawSvg');await svg.scrollIntoViewIfNeeded();const coords=await svg.evaluate(s=>[[47,66],[60,66],[65,75]].map(([x,y])=>{const q=new DOMPoint(x*1.38,y*1.38+55).matrixTransform(s.getScreenCTM());return [q.x,q.y]}));
   await p.mouse.move(...coords[0]);await p.mouse.down();for(const q of coords.slice(1))await p.mouse.move(...q,{steps:8});await p.mouse.up();const drawn=await pair(p);assert.equal(drawn.left.drawing.length,1);await shot('drawing');
+  if(cozy){
+   const before=await pair(p),snapshot=await svg.innerHTML(),view=await svg.getAttribute('viewBox'),color=await p.locator('#drawPalette [aria-pressed=true]').getAttribute('data-draw-color'),texture=await p.locator('#nprEditorSwitch').getAttribute('aria-checked');await svg.evaluate(e=>{window.__cozyCanvas=e;window.__cozyNose=e.querySelector('[data-cat-nose]')});
+   for(const next of ['classic','cozy']){await p.locator('#catAppearance [data-cat-theme='+next+']').click();await p.waitForFunction(v=>document.documentElement.classList.contains('cat-cozy')===(v==='cozy')&&document.querySelector('#catAppearance [data-cat-theme='+v+']').getAttribute('aria-pressed')==='true',next);assert.equal(await p.evaluate(()=>localStorage.getItem('mb-cat-ui-theme-v1')),next);assert.equal(await p.locator('#v42Order').evaluate(e=>!!e.closest('.cozy-order-entry')),next==='cozy');assert.equal(await p.locator('#v42GalleryTitle').textContent(),next==='cozy'?'我的貓咪手帳':'我的貓咪收藏冊');assert.deepEqual(await pair(p),before);assert.equal(await svg.innerHTML(),snapshot);assert.equal(await svg.getAttribute('viewBox'),view);assert(await svg.evaluate(e=>e===window.__cozyCanvas&&e.querySelector('[data-cat-nose]')===window.__cozyNose));assert.equal(await p.locator('#drawPalette [aria-pressed=true]').getAttribute('data-draw-color'),color);assert.equal(await p.locator('#nprEditorSwitch').getAttribute('aria-checked'),texture);}
+   await p.locator('#drawUndo').click();assert.equal((await pair(p)).left.drawing.length,0);await p.locator('#drawRedo').click();assert.deepEqual(await pair(p),before);await shot('appearance');
+  }
   await p.locator('#v42DoneTop').focus();await p.keyboard.press('Enter');await p.waitForFunction(()=>document.activeElement.id==='v42Finish');await shot('finish');
   await p.locator('#v42Name').fill('Cozy QA');
   if(cozy){
@@ -73,6 +78,7 @@ async function journey(w,h,cozy){
    assert(await gallery.locator('.cat14-use:visible').evaluateAll(bs=>bs.every(b=>b.getBoundingClientRect().height>=44)));
    assert.equal(await gallery.locator('.cat14-photo').first().evaluate(e=>getComputedStyle(e).transitionDuration),'0s');
    await shot('inspiration');
+   await p.locator('#c1InspirationReturn').click();await p.locator('#catAppearance [data-cat-theme=classic]').click();await p.waitForFunction(()=>document.querySelector('#cat14Gallery .cat14-title').textContent==='從畫布到耳環');assert.equal(await gallery.locator('.cat14-use').first().textContent(),'以此花色開始');assert.deepEqual(await pair(p),beforeInspiration);await p.locator('#catAppearance [data-cat-theme=cozy]').click();await p.waitForFunction(()=>document.querySelector('#cat14Gallery .cat14-title').textContent==='貓咪花色靈感簿');assert.deepEqual(await pair(p),beforeInspiration);
    await gallery.locator('.cat14-use').first().click();await p.locator('#catuxDialog .catux-action').filter({hasText:'保留目前作品'}).click();
    assert.deepEqual(await pair(p),beforeInspiration);
    await gallery.locator('.cat14-use').first().click();await p.locator('#catuxDialog .catux-action').filter({hasText:'使用花色'}).click();await p.waitForFunction(()=>document.activeElement.id==='v42Editor'&&JSON.parse(localStorage.getItem('mb-cat-v4-pair')).draftTitle!==''&&JSON.parse(localStorage.getItem('mb-cat-v4-pair')).draftTitle!=='Cozy QA');
