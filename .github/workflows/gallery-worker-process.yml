@@ -1,0 +1,35 @@
+name: CAT GALLERY independent render worker candidate
+on:
+  push:
+    branches: [main, feature/cat-gallery]
+    paths:
+      - 'cat-gallery-render-*'
+      - 'cat-gallery-contract.mjs'
+      - 'cat-gallery-preview.mjs'
+      - 'index.html'
+      - 'package-lock.json'
+      - 'tests/gallery-worker-process.mjs'
+      - '.github/workflows/gallery-worker-process.yml'
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  worker:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm install --prefix "$RUNNER_TEMP/cat-qa" --no-audit --no-fund --ignore-scripts playwright@1.51.1
+      - name: Install pinned Chromium
+        run: node "$RUNNER_TEMP/cat-qa/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Independent renderer and process boundaries (synthetic only)
+        run: |
+          node --check cat-gallery-render-service.mjs
+          node tests/gallery-worker-process.mjs
+      - name: Disabled CLI must fail before claiming a job
+        run: |
+          if GALLERY_WORKER_ENABLED=0 node cat-gallery-render-service.mjs --once; then exit 1; fi
