@@ -47,7 +47,8 @@ async function journey(w,h,oldLink){
   await p.locator('#v42Name').fill('Cozy QA');
   if(cozy){
    const placement=await p.locator('#v42Order').evaluate(e=>{const r=e.getBoundingClientRect();return {early:!!(e.compareDocumentPosition(document.getElementById('v42SaveFinal'))&Node.DOCUMENT_POSITION_FOLLOWING),bottom:r.bottom,top:r.top,h:r.height,unique:document.querySelectorAll('#v42Order').length===1}});
-   assert(placement.early&&placement.unique&&placement.h>=44);
+   const compact=(w<=430&&h<=740)||(w>=600&&w>h&&h<=500);assert.equal(placement.early,!compact);assert(placement.unique&&placement.h>=44);
+   if(compact){await p.evaluate(()=>window.scrollTo(0,0));const controls=await p.locator('#v55Finish3D,#nprFinishSwitch,#v42SaveFinal,#v42Share').evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return {id:e.id,w:r.width,h:r.height,top:r.top,bottom:r.bottom,screen:innerHeight};}));assert.equal(controls.length,4);assert(controls.every(c=>c.w>=44&&c.h>=44&&c.top>=0&&c.bottom<=c.screen+1),JSON.stringify(controls));}
    await p.evaluate(()=>window.scrollTo(0,0));if(w===390&&h===844)assert(await p.locator('#v42Order').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight),'order entry outside first mobile screen');
    assert.equal(await p.locator('#v42Order').getAttribute('aria-expanded'),'false');
    await p.locator('#v42Order').click();await p.waitForFunction(()=>document.activeElement.id==='v42OrderPanel');

@@ -76,3 +76,7 @@ better-ui / better-motion / better-colors / better-accessibility：按壓 .96、
 
 ## COZY-ONLY-01-R1｜草稿恢復驗收修正（2026-12-08）
 基準 db84fa80447e2b25b2f81bdea7dc972bc9d7dbd7；Gallery integration #48064554274、contract #48064554243、DB #48064554347、original renderer #48064554210、calibration #48064554369、share #48064554230 SUCCESS。Cozy Chromium job147471038445 FAIL，完整 log 指向 tests/cozy-01-browser.mjs:110，reload 後 active canvas drawing=[]，原產品啟動機制將未收藏草稿保存至 mb-cat-v43-previous-draft 並開空白畫布，原測試錯把 reload 等同直接恢復。修正測試檢查完整 archive 左右耳/geometry/palette/title、實際點擊恢復後 pair 全等、收藏不變，補真實 CSS 8s timeout 及 archive guard。不更改 runtime 或草稿政策；新候選 CI 待驗，PR21 draft，main/DB/flags 不動。GAL-05b-3 接合盤查已記錄 PR21 comment 7517665700；待所有產品 gate 通過再改 runtime。V23-02c/COMMERCE HOLD。
+
+
+## COZY-ONLY-01-R2｜緊湊完成頁首屏修復（2026-12-08）
+R1 f44cd1d4ce65c1536a119eaed3bfc384c5ab4474 Cozy #48065239697 2/2 PASS（草稿 archive/恢復/CSS timeout）；產品 #48065239523 23/24，唯一 UIUX-06 job147473462797 FAIL，30/32 cases，320×568 MVP 收藏/分享在首屏外、844×390 MVP 珍珠/收藏/分享在首屏外。Cozy 提前訂製列＋NPR/珍珠堆疊使小視窗控制高度增大；修正只在 compact viewport 將訂製列放到主要操作之後（DOM/鍵盤順序一致），兩欄切換＋兩欄收藏分享、維持44px、保留正常尺寸訂製優先與提示，極小直向完成預覽略縮。原 UIUX-06 gate 不修改；Cozy test 新增 compact 四控首屏與正常尺寸訂製優先。無畫布/顏料/renderer/DB/flags 修改，PR21 draft，新 CI 待驗。GAL-05b-3 仍待全產品 gate；V23-02c/COMMERCE HOLD。

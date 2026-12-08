@@ -372,7 +372,7 @@ html.cat-mvp body.lab45 #catCozyLoadStatus[hidden]{display:none!important;}
 <link rel="stylesheet" href="./cat-ui-concept1.css?v=uiux11-2" media="not all" id="concept1Style">
 <link rel="stylesheet" href="./cat-gallery-share.css">
 <script>if(document.documentElement.classList.contains('cat-ui-concept1'))document.getElementById('concept1Style').media='all';</script>
-<script>{const root=document.documentElement;if(root.classList.contains('cat-mvp')){root.classList.add('cat-cozy');const css=document.createElement('link');css.id='catCozyStyle';css.rel='stylesheet';css.href='./cat-cozy-craft.css?v=cozy-only-01';const fail=()=>{clearTimeout(timer);if(!css.isConnected)return;css.remove();root.dataset.catThemeError='true';document.dispatchEvent(new Event('cat-theme-change'));};const timer=setTimeout(fail,8000);css.addEventListener('load',()=>clearTimeout(timer),{once:true});css.addEventListener('error',fail,{once:true});document.head.append(css);}}</script>
+<script>{const root=document.documentElement;if(root.classList.contains('cat-mvp')){root.classList.add('cat-cozy');const css=document.createElement('link');css.id='catCozyStyle';css.rel='stylesheet';css.href='./cat-cozy-craft.css?v=cozy-only-02';const fail=()=>{clearTimeout(timer);if(!css.isConnected)return;css.remove();root.dataset.catThemeError='true';document.dispatchEvent(new Event('cat-theme-change'));};const timer=setTimeout(fail,8000);css.addEventListener('load',()=>clearTimeout(timer),{once:true});css.addEventListener('error',fail,{once:true});document.head.append(css);}}</script>
 </head>
 <body>
 <header class="site-header"><div class="brand">MILU BANBAN<small>麋鹿斑斑 · CAT COLOR STUDIO</small></div><div class="header-right"><a id="catPhotoLink" class="cat-photo-nav" href="#cat-color-photos" hidden>看成品色號</a><div class="header-note">小小一隻，配成你喜歡的樣子。</div><button id="adminToggle" hidden type="button" class="top-admin" aria-pressed="false"><span>⚙</span> 管理員編輯</button></div></header>
@@ -1778,15 +1778,16 @@ function lab45(){
   if(mvpRelease){
    const stamp=document.createElement('span');stamp.className='cozy-finish-stamp';stamp.setAttribute('aria-hidden','true');
    const kicker=finish.querySelector('.v42-kicker'),classicKicker=kicker.textContent,orderRow=order.parentElement,classicDescription=order.getAttribute('aria-describedby');
+   const compactFinish=matchMedia('(max-width:430px) and (max-height:740px), (orientation:landscape) and (max-height:500px) and (min-width:600px)');
    const orderHint=document.createElement('p');orderHint.id='cozyOrderHint';orderHint.className='cozy-order-hint';orderHint.textContent='下載作品圖與設計檔，由工作室確認製作。';
    const galleryTitle=gallery.querySelector('#v42GalleryTitle'),classicTitle=galleryTitle.textContent,intro=gallery.querySelector(':scope > p:not(.c1-action-error)'),classicIntro=intro?.textContent;
    function applyFinishTheme(){
     const cozy=document.documentElement.classList.contains('cat-cozy');
-    if(cozy){heading.prepend(stamp);orderRow.append(orderHint);mainActions.before(orderRow);orderRow.classList.add('cozy-order-entry');order.setAttribute('aria-describedby',orderHint.id);}
+    if(cozy){heading.prepend(stamp);orderRow.append(orderHint);if(compactFinish.matches)mainActions.after(orderRow);else mainActions.before(orderRow);orderRow.classList.add('cozy-order-entry');order.setAttribute('aria-describedby',orderHint.id);}
     else{stamp.remove();orderHint.remove();orderArea.insertBefore(orderRow,$('v42OrderPanel'));orderRow.classList.remove('cozy-order-entry');if(classicDescription===null)order.removeAttribute('aria-describedby');else order.setAttribute('aria-describedby',classicDescription);savedStatus.getAnimations?.().forEach(a=>a.cancel());delete savedStatus.dataset.cozySaved;}
     kicker.textContent=cozy?'MADE WITH LOVE · CAT LAB':classicKicker;galleryTitle.textContent=cozy?'我的貓咪手帳':classicTitle;if(intro)intro.textContent=cozy?'每一隻都是你親手畫的貓咪。收藏在這台裝置，隨時回來繼續創作。':classicIntro;
    }
-   applyFinishTheme();document.addEventListener('cat-theme-change',applyFinishTheme);
+   applyFinishTheme();document.addEventListener('cat-theme-change',applyFinishTheme);compactFinish.addEventListener('change',applyFinishTheme);
    save.addEventListener('cat-collection-result',e=>{if(document.documentElement.classList.contains('cat-cozy')&&e.detail===true&&savedStatus.dataset.cozySaved==='true'&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&typeof savedStatus.animate==='function'){savedStatus.getAnimations().forEach(a=>a.cancel());savedStatus.animate([{opacity:.7,transform:'scale(.98)'},{opacity:1,transform:'scale(1.025)',offset:.6},{opacity:1,transform:'none'}],{duration:280,easing:'ease-out'});}});
   }
   const count=document.createElement('p');count.id='c1GalleryCount';count.className='c1-gallery-count';gallery.querySelector('#v42GalleryGrid').before(count);
