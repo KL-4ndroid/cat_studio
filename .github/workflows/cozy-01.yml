@@ -8,16 +8,25 @@ permissions:
 jobs:
   cozy:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
       - name: Pinned browser driver
         run: npm install --prefix "$RUNNER_TEMP/cat-qa" --no-audit --no-fund --ignore-scripts playwright@1.51.1
+      - name: Install WebKit and system dependencies
+        if: matrix.browser == 'webkit'
+        run: node "$RUNNER_TEMP/cat-qa/node_modules/playwright/cli.js" install --with-deps webkit
       - name: CJK fonts
         run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends fonts-noto-cjk
       - name: Isolated candidate and baseline
+        env:
+          CAT_BROWSER: ${{ matrix.browser }}
         run: |
           set -euo pipefail
           mkdir -p cozy-results
@@ -29,10 +38,16 @@ jobs:
             if curl -fsS http://127.0.0.1:8765/ >/dev/null; then break; fi
             sleep 1
           done
-          node tests/cozy-01-browser.mjs
+          # Execute both suites even if one fails; neither gate can be skipped.
+          result=0
+          node tests/cozy-01-browser.mjs || result=1
+          CAT_THEME=cozy CAT_PIGMENT=default node tests/mvp-05-browser.mjs || result=1
+          exit "$result"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: cat-cozy-craft
-          path: cozy-results/
+          name: cat-cozy-craft-${{ matrix.browser }}
+          path: |
+            cozy-results/
+            mvp-05-results/
           retention-days: 14

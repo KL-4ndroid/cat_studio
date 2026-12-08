@@ -33,3 +33,8 @@ better-ui / better-motion / better-colors / better-accessibility：按壓 .96、
 - 第四批 #47980373739 job147187950017 4/4 在下載後 pair 與 drawn 比較失敗：log 唯一顯示差異 draftTitle ''→'Cozy QA'，命名 input 本就 syncPair。外層製作提醒 selector 及訂製入口 assertions 已通過；後續未跑，不宣稱 4/4 通過。三套實體校正/資料/雲端 API CI #47980373709/#47980373688/#47980373748 SUCCESS。
 - 不略過完整 pair：命名後斷言僅 title 改變；再核對下載前後完整 named snapshot，以及 JSON title/left/right/code；保留所有畫布與覆寫保護。等待套用後實際儲存新作品名，而非只等已在編輯頁的焦點。
 - 空白畫布的畫筆狀態利用既有 v42Hint，文字「先挑個顏色，再畫第一筆。」；不加教學 overlay、按鈕、持久偏好或新高度，不攔截繪圖，非空白/其他工具仍原提示。只在 opt-in cozy 生效。新增初始文案 assertion。未取得正式 BANBAN master 資產，不自行生成替代角色。第五批待新 CI。
+
+## COZY-07a｜候選收斂與跨引擎驗收（第六批，僅測試）
+- 第五批 7d52f5c #47980949332 artifact16132556344：4/4 PASS；#47980949347 calibration SUCCESS。已實際下載 report.json 及46張 PNG，四尺寸 metrics baseline==cozy（畫布寬高、top、背景、各主工具尺寸、overflow 全等），320/390/844/1280；人工檢視390七張 editor、palette-sheet、finish、order-handoff、saved、collection、inspiration。390 訂製首屏可見；圖鑑是 mock offline 2D 草稿，不能代表正式實品或真機。前兩輪 selector、title 修正已由原完整 assertions 驗證。
+- 封存第五批產品 runtime，僅調整 test/workflow/doc。COZY CI matrix Chromium + WebKit，保留四尺寸 baseline/cozy 全部 assertions，新增 theme CSS 只在 cozy route 載入的檢查；每引擎另跑原 tests/mvp-05-browser.mjs 完整自然顏料 journey + 48 筆畫刷/擦 stress（390/1280），只加 CAT_THEME=cozy opt-in route，既有 assertions/預設 CI 路線不改。兩 suite 即使一個失敗也執行另一個且整體失敗；分引擎上傳原圖/報告。
+- 未宣稱第六批已通過、真機效能提升或 WebKit 等同 iOS 實機；不合併 main。COZY-06 等 CAT GALLERY #21 整合，正式 BANBAN 素材及 theme UI 切換尚未實作。V23-02c HOLD。

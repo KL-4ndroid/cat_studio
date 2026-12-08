@@ -2,8 +2,9 @@ import fs from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {execFileSync} from 'node:child_process';
-const require=createRequire(import.meta.url),{chromium}=require(process.env.RUNNER_TEMP+'/cat-qa/node_modules/playwright');
-const browser=await chromium.launch({headless:true,executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim()});
+const require=createRequire(import.meta.url),{chromium,webkit}=require(process.env.RUNNER_TEMP+'/cat-qa/node_modules/playwright');
+const engine=process.env.CAT_BROWSER||'chromium';assert(['chromium','webkit'].includes(engine));
+const browser=await (engine==='webkit'?webkit:chromium).launch(engine==='webkit'?{headless:true}:{headless:true,executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim()});
 const dir='cozy-results';await fs.mkdir(dir,{recursive:true});
 const results=[];
 const pair=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('mb-cat-v4-pair')));
@@ -77,8 +78,8 @@ async function journey(w,h,cozy){
    await gallery.locator('.cat14-use').first().click();await p.locator('#catuxDialog .catux-action').filter({hasText:'使用花色'}).click();await p.waitForFunction(()=>document.activeElement.id==='v42Editor'&&JSON.parse(localStorage.getItem('mb-cat-v4-pair')).draftTitle!==''&&JSON.parse(localStorage.getItem('mb-cat-v4-pair')).draftTitle!=='Cozy QA');
    assert.notDeepEqual(await pair(p),beforeInspiration);
   }
-  assert.deepEqual(errors,[]);assert(!requests.some(r=>r.method==='POST'||/cat-preview-3d.*\.js/.test(r.url)));
+  assert.deepEqual(errors,[]);assert(!requests.some(r=>r.method==='POST'||/cat-preview-3d.*\.js/.test(r.url)));assert.equal(requests.some(r=>r.url.includes('/cat-cozy-craft.css')),cozy,'theme asset isolation');
   return {metrics,initial,drawn:drawn.left.drawing.map(({tool,color,width})=>({tool,color,width}))};
  }finally{await ctx.close();}
 }
-try{for(const [w,h] of [[320,568],[390,844],[844,390],[1280,900]]){try{const a=await journey(w,h,false),b=await journey(w,h,true);for(const k of ['w','h','top'])assert(Math.abs(a.metrics[k]-b.metrics[k])<=1,'canvas geometry changed '+k);assert.equal(a.metrics.bg,b.metrics.bg);assert.deepEqual(a.initial,b.initial);assert.deepEqual(a.drawn,b.drawn);results.push({w,h,status:'pass',baseline:a.metrics,cozy:b.metrics});}catch(e){results.push({w,h,status:'fail',error:e.stack});console.error(e.stack)}}}finally{await browser.close();await fs.writeFile(dir+'/report.json',JSON.stringify({results},null,2));if(results.some(r=>r.status!=='pass'))process.exitCode=1;}
+try{for(const [w,h] of [[320,568],[390,844],[844,390],[1280,900]]){try{const a=await journey(w,h,false),b=await journey(w,h,true);for(const k of ['w','h','top'])assert(Math.abs(a.metrics[k]-b.metrics[k])<=1,'canvas geometry changed '+k);assert.equal(a.metrics.bg,b.metrics.bg);assert.deepEqual(a.initial,b.initial);assert.deepEqual(a.drawn,b.drawn);results.push({w,h,status:'pass',baseline:a.metrics,cozy:b.metrics});}catch(e){results.push({w,h,status:'fail',error:e.stack});console.error(e.stack)}}}finally{await browser.close();await fs.writeFile(dir+'/report.json',JSON.stringify({engine,physicalDevice:false,results},null,2));if(results.some(r=>r.status!=='pass'))process.exitCode=1;}

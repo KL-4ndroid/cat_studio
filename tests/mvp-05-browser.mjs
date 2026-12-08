@@ -3,11 +3,13 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {execFileSync} from 'node:child_process';
 const require=createRequire(import.meta.url),{chromium,webkit}=require(process.env.RUNNER_TEMP+'/cat-qa/node_modules/playwright');
-const pigment=process.env.CAT_PIGMENT==='natural'||process.env.CAT_PIGMENT==='default',mvpRoute=process.env.CAT_PIGMENT==='default'?'':pigment?'?release=mvp&pigment=natural':'?pigment=flat';
+const pigment=process.env.CAT_PIGMENT==='natural'||process.env.CAT_PIGMENT==='default',cozy=process.env.CAT_THEME==='cozy';
+if(cozy&&!pigment)throw Error('COZY stress requires the existing natural-pigment test mode');
+const mvpRoute=cozy?'?release=mvp&theme=cozy':process.env.CAT_PIGMENT==='default'?'':pigment?'?release=mvp&pigment=natural':'?pigment=flat';
 const engine=process.env.CAT_BROWSER||'chromium',browser=await (engine==='webkit'?webkit:chromium).launch(engine==='webkit'?{headless:true}:{headless:true,executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim()});
 const dir=pigment?'mvp-05-results/natural':'mvp-05-results',root='http://127.0.0.1:8765/';await fs.mkdir(dir,{recursive:true});
 const get=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('mb-cat-v4-pair')));
-const report={engine,physicalDevice:false,results:[]};
+const report={engine,theme:cozy?'cozy':'baseline',physicalDevice:false,results:[]};
 
 // Direct helper verification: field spatial correlation and actual pre-encoding channel values.
 // Mock only the PNG encoder, not the production field or pixel generation.
@@ -52,7 +54,7 @@ async function journey(width,height,mobile){
  const decide=t=>p.locator('#catuxDialog .catux-action').filter({hasText:t}).click();
  const selectFile=async d=>p.locator('#importDesign').setInputFiles({name:'mvp.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(d))});
  try{
-  await boot(mvpRoute);await button('bucket').filter({hasText:'油漆'}).waitFor();await p.locator('[data-tool=bucket][data-ready=true]').waitFor();
+  await boot(mvpRoute);assert.equal(await p.locator('html.cat-cozy').count(),cozy?1:0);await button('bucket').filter({hasText:'油漆'}).waitFor();await p.locator('[data-tool=bucket][data-ready=true]').waitFor();
   assert.equal(await p.locator('#cloud50Submit').count(),0);assert.equal((await get(p)).left.drawing.length,0);await shot('editor');
   const beforeInterrupt=await get(p),beforeArt=await p.locator('#drawSvg').innerHTML();
   if(pigment){
@@ -239,7 +241,7 @@ async function stressLive(width,height,mobile){
  p.on('pageerror',e=>errors.push(e.message));
  await p.route('**/api/studio?**',r=>r.fulfill(new URL(r.request().url()).searchParams.get('action')==='calibrated-inspiration'?{json:{paletteVersion:null,items:[],hiddenIds:[]}}:{status:503,json:{error:'isolated NPR QA'}}));
  try{
-  const boot=async()=>{await p.goto(root+mvpRoute);await p.locator('[data-tool=bucket][data-ready=true]').waitFor();};
+  const boot=async()=>{await p.goto(root+mvpRoute);await p.locator('[data-tool=bucket][data-ready=true]').waitFor();assert.equal(await p.locator('html.cat-cozy').count(),cozy?1:0);};
   await boot();
   const fixture=await p.evaluate(()=>{
    const key='mb-cat-v4-pair',d=JSON.parse(localStorage.getItem(key)),colors=[...document.querySelectorAll('#drawPalette [data-draw-color]')].slice(0,12).map(b=>b.dataset.drawColor);
