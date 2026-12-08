@@ -52,3 +52,5 @@ better-ui / better-motion / better-colors / better-accessibility：按壓 .96、
 - #47986111288 Chromium job147206855403、WebKit job147206854972 均 SUCCESS；#47986111289 實品 catalog、#47986111188 cloud API、#47986111093 calibration SUCCESS。上一批 theme 雙向切換與原完整純色/NPR/stress 已驗收。
 - 保留 lazy CSS：首次與初始偏好載入增加8秒超時、失敗清除 link、回復 classic、明確狀態、可重試；載入 listener 在 append 前註冊，清除 timeout/listener，不重新整理。偏好寫入失敗仍可切換，不動作品儲存。既有切換 guard 不變。
 - 兩引擎各追加獨立390px可靠性 journey：首次 CSS request abort、重試、重開偏好、顯式 classic override、僅偏好 key quota error、進行中畫筆阻擋、完成後切換與 undo/redo、初始 CSS request abort 後重試、legacy 隔離。比對完整 pair / SVG / viewBox / 收藏，原四尺寸及 MVP gates 不刪除。8秒 timeout 實際逾時分支尚未單獨注入測試；真機及真實照片未驗收。未合併 main。
+
+- 同批靜態複核：legacy 不啟用 bucketCandidate，隔離驗收改用既有 MVP 測試的 legacy boot ready 條件而不是等待不存在的 bucket；仍斷言無 cozy class/控制/樣式。初始 CSS 超時/失敗清除後遲到的 error 不應影響新 link；初始失敗後空白畫布提示也回復 classic。未等待前一提交跑完即修正明確測試缺陷，最新提交才是本輪驗收基準。

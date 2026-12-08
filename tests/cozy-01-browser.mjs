@@ -117,7 +117,7 @@ async function appearanceReliability(){
   assert.equal((await pair(p)).left.drawing.length,1);cases.push('active drawing cannot switch');
   const drawn=await snapshot();await btn('cozy').click();await active('cozy');assert.deepEqual(await snapshot(),{...drawn,pref:'cozy'});await p.locator('#drawUndo').click();assert.equal((await pair(p)).left.drawing.length,0);await p.locator('#drawRedo').click();assert.deepEqual(await pair(p),drawn.pair);cases.push('switch preserves drawing and undo');
   await p.route(route,r=>r.abort());await boot('?release=mvp&theme=cozy');await active('classic');assert.match(await status.textContent(),/暫時無法載入/);assert.equal(await p.locator('#catCozyStyle').count(),0);await p.unroute(route);await btn('cozy').click();await active('cozy');cases.push('startup CSS failure and recovery');
-  await boot('?ui=legacy&theme=cozy');assert.equal(await p.locator('html.cat-cozy').count(),0);assert.equal(await p.locator('#catAppearance').count(),0);assert.equal(await p.locator('#catCozyStyle').count(),0);cases.push('legacy isolation');
+  await p.goto(base+'?ui=legacy&theme=cozy');await p.waitForFunction(()=>!document.getElementById('v42Editor').inert&&!!document.getElementById('cloud50Status'));assert.equal(await p.locator('html.cat-cozy').count(),0);assert.equal(await p.locator('#catAppearance').count(),0);assert.equal(await p.locator('#catCozyStyle').count(),0);cases.push('legacy isolation');
   assert.deepEqual(errors,[]);return {status:'pass',cases};
  }finally{await ctx.close();}
 }
