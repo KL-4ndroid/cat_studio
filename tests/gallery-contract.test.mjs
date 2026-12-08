@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs';
 import {randomBytes} from 'node:crypto';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {LIMITS,CONSENT_VERSION,validateDesign,validateSubmission,credentialHash,verifyCredential,replayDecision,createWork,transition,publicProjection,renderIdentity} from '../cat-gallery-contract.mjs';
+import {LIMITS,CONSENT_VERSION,validateDesign,validateSubmission,credentialHash,verifyCredential,replayDecision,createWork,transition,publicProjection,renderIdentity,remixProjection} from '../cat-gallery-contract.mjs';
 const source=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const geom=JSON.parse(JSON.stringify({top:{x:70,y:25},mid:{x:70,y:48},bottom:{x:70,y:62},leftInner:{x:51,y:60},leftOuter:{x:22,y:68},rightInner:{x:98,y:60},rightOuter:{x:122,y:68},seamWave:5,gapWidth:11,bridgeWidth:9,leftEarDepth:48,rightEarDepth:48,leftCheek:{x:34,y:87,rx:16,ry:16},rightCheek:{x:106,y:87,rx:16,ry:16},muzzle:{x:70,y:81,rx:36,ry:27},stripeY:29,stripeLength:11,stripeSpread:10,stripeWidth:3.1,softness:4.1}));
 const a='d8baaab1-f713-4abc-9a00-000000000001',b='d8baaab1-f713-4abc-9a00-000000000002',req='d8baaab1-f713-4abc-9a00-000000000003',now='2026-12-07T00:00:00.000Z';
@@ -47,3 +47,31 @@ test('large JSON staging boundaries, canonical chunk bytes and whole-hash mismat
 });
 
 test('SQL functions unique and exactly one transaction; renderer proof column present',()=>{const sql=readFileSync(new URL('../supabase/gallery_schema_v1.sql',import.meta.url),'utf8'),names=sql.match(/create function public\.gallery_\w+/g);assert.equal(names.length,25);assert.equal(new Set(names).size,names.length);assert.equal(sql.match(/^commit;$/gm).length,1);assert.equal(sql.match(/^begin;$/gm).length,1);assert.match(sql,/renderer_sha text check\(renderer_sha ~ '\^\[0-9a-f\]\{64\}\$'\)/);});
+
+test('remix projection is explicit, revision-bound and never exposes unpublished works',()=>{
+ const i=input();i.consent.remix=true;
+ const draft=createWork(a,validateSubmission(i),now),published=publish(draft);
+ for(const work of [draft,act(draft,'approve','owner',{revision:1}),act(published,'withdraw','guest'),act(published,'hide','owner'),act(published,'revoke_remix','guest'),publish(createWork(a,submit(),now))])assert.throws(()=>remixProjection(work,1),/not_found/);
+ for(const revision of [undefined,0,2,'1'])assert.throws(()=>remixProjection(published,revision),/not_found/);
+ assert.equal(remixProjection(published,1).source.publicId,a);
+});
+test('remix projection strips original ids, names, codes, story and private state without mutating source',()=>{
+ const i=input();i.consent.remix=true;i.author='小夏';i.story='private-test-story';i.design.same=false;i.design.right.name='private-ear-right';i.design.right.drawing=[{tool:'erase',color:'cream',width:9,points:[[51,72],[53,74]]}];i.design.left.name='private-ear-left';i.design.palette[0].name='private-color-name';
+ const w=publish(createWork(a,validateSubmission(i),now)),before=structuredClone(w),copy=remixProjection(w,1);
+ assert.deepEqual(w,before);assert.deepEqual(Object.keys(copy).sort(),['design','format','render','source']);assert.deepEqual(copy.source,{publicId:a,revision:1,title:i.title,displayName:'小夏'});
+ const str=JSON.stringify(copy);for(const secret of ['PRIVATE-PIGMENT','private-test-story','private-ear-left','private-ear-right','private-color-name','"cream"','"old"','"managementHash"','"contentHash"','"designHash"','"consent"'])assert(!str.includes(secret),secret);
+ assert.deepEqual(copy.design.palette,[{id:'remix-color-001',name:'色票 1',hex:'#E9D9C8',enabled:true},{id:'remix-color-002',name:'色票 2',hex:'#DE182F',enabled:false}]);
+ assert.deepEqual(copy.design.left.drawing[0].points,i.design.left.drawing[0].points);assert.equal(copy.design.left.drawing[0].color,'remix-color-002');assert.equal(copy.design.right.drawing[0].color,'remix-color-001');assert.equal(copy.design.right.drawing[0].tool,'erase');assert.deepEqual(copy.design.geometry,i.design.geometry);assert.deepEqual(copy.render,i.render);validateDesign(copy.design);
+ copy.design.left.drawing[0].points[0][0]=99;assert.deepEqual(w,before);
+});
+test('remix only current published revision; pending edits cannot leak or grant permission',()=>{
+ const i=input();i.consent.remix=true;let w=publish(createWork(a,validateSubmission(i),now));
+ const changed=input();changed.title='未公開新版';changed.consent.remix=false;
+ w=act(w,'revise','guest',{submission:validateSubmission(changed)});
+ assert.equal(remixProjection(w,1).source.title,i.title);assert.throws(()=>remixProjection(w,2),/not_found/);
+ w=publish(w);assert.throws(()=>remixProjection(w,1),/not_found/);assert.throws(()=>remixProjection(w,2),/not_found/);
+});
+test('remix fails closed on tampered content or design evidence',()=>{
+ const i=input();i.consent.remix=true;const w=publish(createWork(a,validateSubmission(i),now));
+ for(const edit of [x=>x.revisions[0].content.design.palette[0].hex='#FFFFFF',x=>x.revisions[0].content.title='altered',x=>x.revisions[0].contentHash='0'.repeat(64)]){const x=structuredClone(w);edit(x);assert.throws(()=>remixProjection(x,1),/unverified_design/);}
+});

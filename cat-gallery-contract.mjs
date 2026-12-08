@@ -46,3 +46,22 @@ export function publicProjection(w){const r=publishedRevision(w);if(!r)return nu
 
 // Stable visual identity excludes story, title and author; use only within one work.
 export const renderIdentity=content=>sha256(canonical({designHash:content.designHash,render:content.render}));
+
+// GAL-05b-1: drawing-only, revision-bound remix projection. No HTTP or DB access.
+// Only call with a trusted work snapshot; production must separately enforce current publication,
+// proof and consent in the database. Never expose this as a generic raw-design endpoint.
+export function remixProjection(work,expectedRevision){
+ const rev=publishedRevision(work);
+ if(!rev||!Number.isSafeInteger(expectedRevision)||expectedRevision!==work.published||rev.content.consent.remix!==true||work.revoked?.remix!==false||!UUID.test(work.publicId||''))fail('not_found');
+ const original=validateDesign(rev.content.design);
+ if(original.hash!==rev.content.designHash||sha256(canonical(rev.content))!==rev.contentHash)fail('unverified_design');
+ const d=original.snapshot,ids=new Map(d.palette.map((p,i)=>[p.id,'remix-color-'+String(i+1).padStart(3,'0')]));
+ // Preserve palette ordering, display RGB and enabled state; stripe nearest-color depends on
+ // the available palette. No original identifiers, names, or production codes leave the server.
+ const palette=d.palette.map((p,i)=>({id:ids.get(p.id),name:'色票 '+(i+1),hex:p.hex,enabled:p.enabled!==false}));
+ const ear=s=>({mode:s.mode,cols:s.cols.map(id=>ids.get(id)),zones:structuredClone(s.zones),join:s.join,finish:s.finish,muzzle:s.muzzle,stripe:s.stripe,...(own(s,'unpaintedBase')?{unpaintedBase:s.unpaintedBase}:{}),...(own(s,'drawing')?{drawing:s.drawing.map(o=>({tool:o.tool,color:ids.get(o.color),width:o.width,points:structuredClone(o.points)}))}:{})});
+ const design=validateDesign({format:'MILUBANBAN-CAT-DESIGN-V4',version:4,revision:'5.0.1',same:d.same,left:ear(d.left),right:ear(d.right),geometry:structuredClone(d.geometry),palette}).snapshot;
+ const render=rev.content.render;
+ if(render.renderer!=='catlab-2d-v1'||!one(render.pigment,['natural','flat'])||typeof render.pearls!=='boolean')fail('invalid_render');
+ return {format:'CAT-GALLERY-REMIX-V1',source:{publicId:work.publicId,revision:rev.number,title:text(rev.content.title,LIMITS.title,true),displayName:text(rev.content.author||'匿名創作者',LIMITS.author)},design,render:{renderer:render.renderer,pigment:render.pigment,pearls:render.pearls}};
+}
