@@ -35,6 +35,8 @@ jobs:
       - run: npm install --prefix "$RUNNER_TEMP/cat-qa" --no-audit --no-fund --ignore-scripts playwright@1.51.1
       - if: matrix.browser == 'webkit'
         run: node "$RUNNER_TEMP/cat-qa/node_modules/playwright/cli.js" install --with-deps webkit
+      - name: CJK fonts for UI evidence
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends fonts-noto-cjk
       - name: Isolated customer opt-in and retry
         env:
           CAT_BROWSER: ${{ matrix.browser }}
@@ -49,3 +51,11 @@ jobs:
           done
           node tests/gallery-share-browser.mjs
           node tests/gallery-public-browser.mjs
+      - name: Upload gallery UI evidence (synthetic fixtures only)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: cat-gallery-ui-${{ matrix.browser }}
+          path: gallery-ui-results/
+          if-no-files-found: warn
+          retention-days: 14

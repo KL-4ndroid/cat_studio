@@ -16,3 +16,15 @@
 #catGalleryShare .cat-gallery-count{text-align:right;margin:0;color:#686b60}
 
 #catGalleryPublicLink[hidden],.cat-gallery-public-link[hidden]{display:none!important}#catGalleryPublicLink,.cat-gallery-public-link{display:flex;align-items:center;justify-content:center;min-height:44px;color:#53685c;text-decoration:underline;font-size:.85rem;margin:8px auto;overflow-wrap:anywhere}
+
+/* Cozy is opt-in only. Preserve the original panel in Classic and never style artwork. */
+html.cat-cozy.cat-mvp #catGalleryShare{background:var(--cozy-panel,#FFFDF9);border-color:#DED4C7;border-radius:20px;color:#514638;padding:16px;box-shadow:0 3px 12px #5146380a}
+html.cat-cozy.cat-mvp #catGalleryShare .cat-gallery-intro>span{color:#36503A;font-weight:650}
+html.cat-cozy.cat-mvp #catGalleryShare h3{font-size:1.05rem;line-height:1.55}
+html.cat-cozy.cat-mvp #catGalleryShare :is(input:not([type=checkbox]),textarea){background:#FFFDF9;border-color:#9E8E7C;border-radius:14px;color:#514638}
+html.cat-cozy.cat-mvp #catGalleryShare :is(#catGalleryOpen,#catGalleryPrepare,#catGallerySend){background:#DDE8D9;border-color:#647D65;color:#36503A;border-radius:14px;font-weight:600}
+html.cat-cozy.cat-mvp #catGalleryShare #catGalleryBackup:not([hidden]){background:#F7F3EC;border:1px solid #9E8E7C;border-radius:14px;padding:12px}
+html.cat-cozy.cat-mvp #catGalleryShare .cat-gallery-check input{accent-color:#647D65}
+html.cat-cozy.cat-mvp #catGalleryShare :is(button,input,textarea):focus-visible{outline:2px solid #36503A;outline-offset:3px}
+html.cat-cozy.cat-mvp :is(.cat-gallery-public-link,.cat-gallery-manage-link):not([hidden]){display:flex;align-items:center;justify-content:center;min-height:44px;color:#36503A;text-decoration:underline;text-underline-offset:3px;margin:8px auto;font-size:.85rem;overflow-wrap:anywhere}
+.cat-gallery-manage-link[hidden]{display:none!important}

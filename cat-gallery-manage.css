@@ -1,1 +1,14 @@
 :root{font-family:system-ui,sans-serif;color:#504b43;background:#f5f1e9;color-scheme:light}*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0}main{width:min(100% - 32px,620px);margin:24px auto 48px;overflow-wrap:anywhere}header{margin:28px 0 16px}h1{font-size:1.7rem;margin:8px 0}h2{font-size:1.3rem}h3{font-size:1rem}.kicker{font-size:.72rem;letter-spacing:.17em;color:#747d71}p{line-height:1.65;font-size:.9rem}a{color:#536858;text-decoration:underline;display:inline-block;min-height:44px;padding:10px 0}section#gmLogin,section#gmWork{padding:20px;background:#fcfaf5;border:1px solid #ded7cc;border-radius:16px;display:grid;gap:10px}form{display:grid;gap:10px;min-width:0}input:not([type=checkbox]),textarea{font:inherit;font-size:16px;min-width:0;width:100%;padding:12px;border:1px solid #cfc6b9;border-radius:8px;background:#fff;color:inherit}button{min-height:44px;padding:10px 14px;max-width:100%;font:inherit;border:1px solid #9ba89a;border-radius:8px;background:#eef0e8;color:#415347;cursor:pointer}button:disabled{opacity:.5;cursor:default}#gmSave,#gmQuery{background:#627568;color:white}.actions{display:flex;gap:8px;flex-wrap:wrap}.check{display:flex;gap:10px;align-items:flex-start;min-height:44px;font-size:.86rem;line-height:1.5}.check input{flex:none;width:20px;height:20px}.privacy{border-top:1px solid #ded7cc;padding-top:14px;display:grid;gap:8px}.story{white-space:pre-wrap}#gmConfirm{padding:12px;border:1px solid #b9a28b;border-radius:8px}#gmStatus{min-height:24px}button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #596d5b;outline-offset:3px}
+/* Private management and recovery share the gallery palette, not public artwork decoration. */
+:root{background:#F7F3EC;color:#514638}
+.kicker{color:#36503A;font-weight:650}
+section#gmLogin,section#gmWork{background:#FFFDF9;border-color:#DED4C7;border-radius:20px;box-shadow:0 3px 12px #5146380a}
+input:not([type=checkbox]),textarea{background:#FFFDF9;border-color:#9E8E7C;border-radius:14px}
+button{border-color:#647D65;border-radius:14px;background:#DDE8D9;color:#36503A}
+#gmSave,#gmQuery,#grRead,#grSend{background:#78614B;border-color:#78614B;color:white;font-weight:600}
+#gmWithdraw,#gmRevoke,#gmConfirmYes{background:#FFFDF9;border-color:#986553;color:#783D2E}
+#gmConfirm{background:#F7F3EC;border-color:#986553;border-radius:14px}
+#gmRotate:not([hidden]),#grReview:not([hidden]){display:grid;gap:8px;min-width:0}
+.check input{accent-color:#647D65}progress{max-width:100%;accent-color:#647D65}
+a{color:#36503A}button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline-color:#36503A}
+@media(max-width:360px){main{width:calc(100% - 24px)}section#gmLogin,section#gmWork{padding:14px}}
