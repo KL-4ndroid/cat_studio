@@ -171,7 +171,7 @@ async function main(){
    const wid=randomUUID(),baseDesign=await page.evaluate(()=>window.__galleryRenderFixture.snapshot());
    const {inspirationCatalog,makeInspirationState}=await import('../cat-inspiration-v1.mjs');
    const ear=makeInspirationState(inspirationCatalog[0],baseDesign.palette,baseDesign.left);
-   const wi={...i,requestId:randomUUID(),design:{...baseDesign,same:true,left:ear,right:structuredClone(ear)}};
+   const wi={...i,requestId:randomUUID(),consent:{...i.consent,remix:true},design:{...baseDesign,same:true,left:ear,right:structuredClone(ear)}};
    await api('submit',{body:{publicId:wid,submission:wi}});
    const opts={publicId:wid,expected:2,revision:1,rendererSha,rpc,render:(d,s)=>renderGalleryDesign(page,d,s),
     put:async(k,bytes)=>{const r=await fetchOrig(cfg.API_URL+'/storage/v1/object/gallery-private/'+k,{method:'POST',headers:{apikey:cfg.SERVICE_ROLE_KEY,Authorization:'Bearer '+cfg.SERVICE_ROLE_KEY,'Content-Type':'image/webp','x-upsert':'false'},body:bytes});if(!r.ok){const v=await r.json();assert(r.status===409||v?.statusCode==='409'||v?.statusCode==='Duplicate','storage put '+r.status);}},
@@ -220,6 +220,28 @@ async function main(){
    await api('publish',{body:{publicId:wid,expected:2,revision:1},auth:staff.token,flags:publishEnv,status:403});
    await api('publish',{body:{publicId:wid,expected:2,revision:1},auth:owner.token,flags:publishEnv});
    const bytes=await api('design-image',{method:'GET',query:{id:wid,revision:'1'}});assert.equal(hash(bytes),proof.mediaHash);
+   const remixEnv={...publishEnv,GALLERY_REMIX_ENABLED:'1'},rq={id:wid,revision:'1'},rargs={p_id:wid,p_revision:1,p_bucket:hash('remix-test-bucket')};
+   await api('remix',{method:'GET',query:rq,status:404});
+   await api('remix',{method:'GET',query:rq,flags:{...remixEnv,GALLERY_PUBLIC_ENABLED:'0'},status:404});
+   await api('remix',{method:'GET',query:{...rq,revision:'01'},flags:remixEnv,status:400});
+   await api('remix',{method:'GET',query:{...rq,extra:'x'},flags:remixEnv,status:400});
+   await api('remix',{method:'GET',query:{...rq,revision:'2'},flags:remixEnv,status:404});
+   const copy=await api('remix',{method:'GET',query:rq,flags:remixEnv});
+   assert.equal(copy.format,'CAT-GALLERY-REMIX-V1');assert.deepEqual(copy.source,{publicId:wid,revision:1,title:wi.title,displayName:'匿名創作者'});
+   assert(copy.design.palette.every(c=>/^remix-color-\d{3}$/.test(c.id)&&!Object.hasOwn(c,'code')));
+   assert(!Object.hasOwn(copy.design.left,'name'));assert(!Object.hasOwn(copy,'contentHash'));assert(!Object.hasOwn(copy,'consent'));
+   assert.equal((await renderGalleryDesign(page,copy.design,copy.render)).mediaHash,proof.mediaHash);
+   for(const auth of [cfg.ANON_KEY,owner.token,staff.token]){
+    assert(!(await directWorker('remix_input',rargs,cfg.ANON_KEY,auth)).ok);
+    assert(!(await directWorker('remix_current',{p_id:wid,p_revision:1,p_content_hash:'0'.repeat(64)},cfg.ANON_KEY,auth)).ok);
+   }
+   assert.equal(await workerRpc('remix_current',{p_id:wid,p_revision:1,p_content_hash:'0'.repeat(64)}),false);
+   const rateBucket=hash('remix-rate-limit-fixture');
+   sql("insert into public.gallery_rate(bucket,hits,reset_at) values("+quote(rateBucket)+",30,now()+interval '1 hour')");
+   assert.deepEqual(await workerRpc('remix_input',{...rargs,p_bucket:rateBucket}),{limited:true});
+   sql("update public.gallery_rate set reset_at=now()-interval '1 second' where bucket="+quote(rateBucket));
+   assert.equal((await workerRpc('remix_input',{...rargs,p_bucket:rateBucket})).publicId,wid);
+   ok('service-only authorized revision remix, default off, rate limit, private field stripping and original WebP identity');
    await assert.rejects(verifyGalleryRender({...opts,rpc:workerRpc}),/stale_revision/);
    const edit={publicId:wid,expected:3,requestId:randomUUID(),title:'故事修改測試',author:'',story:'只改故事',consent:{version:CONSENT_VERSION,public:true,remix:false}};
    await api('revise-story',{body:edit,managementToken:randomBytes(32).toString('base64url'),status:404});
@@ -230,11 +252,15 @@ async function main(){
    await api('revise-story',{body:{...edit,story:'不同故事'},status:409});
    await api('revise-story',{body:{...edit,requestId:randomUUID()},status:409});
    assert.equal((await api('detail',{method:'GET',query:{id:wid}})).title,wi.title);
+   assert.equal((await api('remix',{method:'GET',query:rq,flags:remixEnv})).source.title,wi.title);
+   await api('remix',{method:'GET',query:{...rq,revision:'2'},flags:remixEnv,status:404});
    assert.equal(sql('select count(distinct design_hash) from public.gallery_revisions where public_id='+quote(wid)),'1');
    const managed=await api('manage-read',{body:{publicId:wid}});assert.equal(managed.story,'只改故事');assert(!Object.hasOwn(managed,'design'));assert(!Object.hasOwn(managed,'managementHash'));
    assert.deepEqual(await api('owner-preview',{body:{publicId:wid,expected:4,revision:2},auth:owner.token,flags:publishEnv}),{state:'ready'});
    await api('owner-review',{body:{publicId:wid,expected:4,revision:2,decision:'approve'},auth:owner.token,flags:publishEnv});
    await api('publish',{body:{publicId:wid,expected:5,revision:2},auth:owner.token,flags:publishEnv});
+   await api('remix',{method:'GET',query:rq,flags:remixEnv,status:404});
+   await api('remix',{method:'GET',query:{...rq,revision:'2'},flags:remixEnv,status:404});
    assert.equal(hash(await api('design-image',{method:'GET',query:{id:wid,revision:'2'}})),proof.mediaHash);
    assert.equal(sql('select count(distinct object_key) from public.gallery_design_proofs where public_id='+quote(wid)),'1');
    ok('metadata-only revision, exact replay, cross credential denial, immutable design and trusted WebP reuse');
@@ -302,7 +328,7 @@ async function main(){
    const inserts=fixtureIds.map((fid,i)=>{
     const q=quote(fid),key=quote(fid+'/'+sha+'.webp'),featured=i<25&&i%3===0;
     return "insert into public.gallery_works(public_id,management_hash,seq,latest) values("+q+","+quote(credentialHash(fid,token,secret))+",3,1);"+
-     "insert into public.gallery_revisions(public_id,revision,request_id,content,content_hash,design_hash) select "+q+",1,gen_random_uuid(),content,content_hash,design_hash from public.gallery_revisions where public_id="+quote(wid)+" and revision=2;"+
+     "insert into public.gallery_revisions(public_id,revision,request_id,content,content_hash,design_hash) select "+q+",1,gen_random_uuid(),content,content_hash,design_hash from public.gallery_revisions where public_id=" +quote(wid)+" and revision="+(i<2?1:2)+";"+
      (i===25?"":"insert into public.gallery_design_proofs(public_id,revision,design_hash,content_hash,media_hash,object_key,verified_by,renderer_sha) select "+q+",1,design_hash,content_hash,"+quote(sha)+","+key+","+quote(owner.id)+","+quote(rendererSha)+" from public.gallery_revisions where public_id="+q+";")+
      (i===26?"":"insert into public.gallery_events(public_id,seq,revision,action,actor) values("+q+",2,1,'approve',"+quote(owner.id)+");")+
      (i===27?"":"update public.gallery_works set published=1,visibility='published',published_at="+quote(stamp)+",featured="+featured+" where public_id="+q+";");
@@ -316,7 +342,14 @@ async function main(){
    await api('list',{method:'GET',query:{beforeId:feedIds[0]},status:400});
    await api('list',{method:'GET',query:{beforeAt:'invalid',beforeId:feedIds[0]},status:400});
    await api('list',{method:'GET',query:{filter:'all'},flags:{...env,GALLERY_PUBLIC_ENABLED:'0'},status:404});
+   const feedRemix=id=>api('remix',{method:'GET',query:{id,revision:'1'},flags:remixEnv});
+   assert.equal((await feedRemix(feedIds[0])).source.publicId,feedIds[0]);
+   assert.equal((await feedRemix(feedIds[1])).source.publicId,feedIds[1]);
+   await api('revoke-remix',{body:{publicId:feedIds[1],expected:3}});
+   await api('remix',{method:'GET',query:{id:feedIds[1],revision:'1'},flags:remixEnv,status:404});
+   assert.equal((await api('detail',{method:'GET',query:{id:feedIds[1]}})).remixAllowed,false);
    await api('withdraw',{body:{publicId:feedIds[0],expected:3}});
+   await api('remix',{method:'GET',query:{id:feedIds[0],revision:'1'},flags:remixEnv,status:404});
    assert(!(await readFeed('all')).includes(feedIds[0]));
    await api('detail',{method:'GET',query:{id:feedIds[0]},status:404});
    await api('design-image',{method:'GET',query:{id:feedIds[0],revision:'1'},status:404});

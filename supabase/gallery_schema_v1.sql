@@ -619,5 +619,38 @@ end $$;
 revoke all on function public.gallery_public_list(text,timestamptz,uuid) from public,anon,authenticated,service_role;
 grant execute on function public.gallery_public_list(text,timestamptz,uuid) to service_role;
 
+-- GAL-05b-2: service-only bounded remix, on unpublished candidate schema.
+create function public.gallery_remix_current(p_id uuid,p_revision integer,p_content_hash text)
+ returns boolean language sql stable security invoker set search_path='' as $
+ select exists(
+  select 1 from public.gallery_works w
+  join public.gallery_revisions r on r.public_id=w.public_id and r.revision=w.published
+  where w.public_id=p_id and w.published=p_revision and w.visibility='published'
+   and not w.revoked_remix and r.content->'consent'->'remix'='true'::jsonb
+   and r.content_hash=p_content_hash and public.gallery_public_detail(p_id) is not null
+ )
+ $;
+create function public.gallery_remix_input(p_id uuid,p_revision integer,p_bucket text)
+ returns jsonb language plpgsql security invoker set search_path='' as $
+declare n integer; result jsonb;
+begin
+ if p_id is null or p_revision is null or p_revision<1 or coalesce(p_bucket,'') !~ '^[0-9a-f]{64}
+ then raise exception 'invalid_submission';end if;
+ insert into public.gallery_rate(bucket,hits,reset_at) values(p_bucket,1,now()+interval '1 hour')
+ on conflict(bucket) do update set hits=case when gallery_rate.reset_at<=now() then 1 else least(31,gallery_rate.hits+1) end,
+ reset_at=case when gallery_rate.reset_at<=now() then now()+interval '1 hour' else gallery_rate.reset_at end
+ returning hits into n;
+ if n>30 then return jsonb_build_object('limited',true);end if;
+ select jsonb_build_object('publicId',w.public_id,'revision',r.revision,'content',r.content,'contentHash',r.content_hash)
+ into result from public.gallery_works w
+ join public.gallery_revisions r on r.public_id=w.public_id and r.revision=w.published
+ where w.public_id=p_id and r.revision=p_revision
+ and public.gallery_remix_current(p_id,p_revision,r.content_hash)
+ and octet_length(r.content::text)<=900000;
+ return result;
+end $;
+revoke all on function public.gallery_remix_current(uuid,integer,text),public.gallery_remix_input(uuid,integer,text) from public,anon,authenticated,service_role;
+grant execute on function public.gallery_remix_current(uuid,integer,text),public.gallery_remix_input(uuid,integer,text) to service_role;
+
 notify pgrst,'reload schema';
 commit;
