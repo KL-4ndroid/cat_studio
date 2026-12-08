@@ -606,7 +606,7 @@ let remixMeta=localRemixMeta(pair.remixMeta),copyIdentity=remixMeta?null:localCo
 delete pair.remixMeta;delete pair.localCopyId;
 function remixFields(){return remixMeta?{remixMeta:clone(remixMeta)}:copyIdentity?{localCopyId:copyIdentity}:{};}
 function syncRemixAttribution(){for(const id of ['catRemixSourceEditor','catRemixSourceFinish']){const el=$(id);if(el){el.hidden=!remixMeta;el.textContent=remixMeta?'靈感來源｜'+remixMeta.source.title+' · '+remixMeta.source.displayName+'（版本 '+remixMeta.source.revision+'）':'';}}}
-function applyRemixMeta(d){const old=remixMeta;remixMeta=localRemixMeta(d?.remixMeta);copyIdentity=remixMeta?null:localCopyId(d?.localCopyId);if(remixMeta){nprDisplayOverride=remixMeta.render.pigment;showPearls2D=remixMeta.render.pearls;}else if(old){nprDisplayOverride=null;showPearls2D=true;}updatePearlSwitches2D();syncRemixAttribution();}
+function applyRemixMeta(d){const old=remixMeta;remixMeta=localRemixMeta(d?.remixMeta);copyIdentity=remixMeta?null:localCopyId(d?.localCopyId);if(remixMeta){nprDisplayOverride=remixMeta.render.pigment;showPearls2D=remixMeta.render.pearls;}else if(old){nprDisplayOverride=null;showPearls2D=true;}if(old||remixMeta)updatePearlSwitches2D();syncRemixAttribution();}
 
 function reportDraftWrite(next){
  const previous=draftWriteState;draftWriteState=next;
@@ -1470,14 +1470,14 @@ let keepCurrent43=false,keepRemixRoute43=false;
 if(priorPairStored){
  try{const raw=JSON.parse(priorPairRaw);if(typeof raw?.draftTitle==='string')$('v42Name').value=raw.draftTitle.slice(0,40);}catch(_){}
  if(meaningfulPair43()){
-  if((remixRouteRequested||remixMeta)&&knownDraftColors43()){keepCurrent43=true;keepRemixRoute43=true;}
+  if((remixRouteRequested||remixMeta)&&knownDraftColors43()){keepCurrent43=true;keepRemixRoute43=true;designGeom=clone(designGeom||publishedGeom);designPalette=normalizedPalette(shownPalette()).map(p=>({...p,code:''}));}
   else if(!knownDraftColors43()){
    rawDraft43=priorPairRaw;
    try{localStorage.setItem('mb-cat-v20-raw-recovery',rawDraft43);}catch(_){draftStorageBlocked=true;}
   }else{
    // Do not adapt historical colors to the current palette before snapshotting.
    designGeom=clone(designGeom||publishedGeom);designPalette=normalizedPalette(shownPalette()).map(p=>({...p,code:''}));
-   try{const old=fullDesign();if(!validDesign(old))throw Error('invalid draft');if(!savedDesigns.some(d=>sameCollectionIdentity(d,old))){localStorage.setItem(priorDraftKey,JSON.stringify(old));previousDraft43=old;}}
+   try{const old=fullDesign();if(!validDesign(old))throw Error('invalid draft');if(!savedDesigns.some(d=>sameCollectionIdentity(d,old)&&d.code===old.code&&(d.title||'')===(old.title||''))){localStorage.setItem(priorDraftKey,JSON.stringify(old));previousDraft43=old;}}
    catch(_){keepCurrent43=true;}
   }
  }
@@ -1778,7 +1778,7 @@ function lab45(){
   if(!conceptFinish||screen42!=='finish')return;
   const status=$('c1CollectionStatus'),saved=savedDesigns.find(d=>sameCollectionIdentity(d,{...remixFields(),code:getDesignCode()})),title=$('v42Name').value.trim();
   if(!status)return;
-  const current=!!saved&&(saved.title||'')===title;
+  const current=!!saved&&saved.code===getDesignCode()&&(saved.title||'')===title&&JSON.stringify(saved.remixMeta?.render||null)===JSON.stringify(remixMeta?.render||null);
   if(!mvpRelease||status.dataset.saveFailed!=='true')status.textContent=current?'已收藏於此裝置':saved?'名稱已修改，請再次收藏':'尚未收藏｜可先保存於此裝置';
   $('v42SaveFinal').textContent=current?'更新收藏':'收藏作品';
   if(document.documentElement.classList.contains('cat-cozy'))status.dataset.cozySaved=String(current&&status.dataset.saveFailed!=='true');

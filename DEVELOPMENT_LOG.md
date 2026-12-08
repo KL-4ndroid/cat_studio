@@ -157,3 +157,7 @@ main 已由 aac3830 非強制 fast-forward 至 e62386a，8 套 CI SUCCESS（產�
 
 ## GAL-05b-3b-2 / 3c｜畫布接合與複作入口候選（2026-12-08）
 3a 308dab2 5 套 CI 全綠，已 fast-forward main；3b-1 1e401fd contract35/36，重試測試固定 UUID 與已成功保留之備份碰撞（預期安全拒絕），改用不同測試 UUID、加保存後快照檢查，保留撞號保護。候選：公開 detail CTA 需獨立 remix capabilities 與作者同意，僅 id/revision URL；editor 明確確認後 GET，保留 current/previous draft，先獨立收藏備份、快照檢查、成功才載入，取消/錯版/撤回/限流/容量不足不得覆寫。local attribution UUID 與製作 code 分離，persist pair/收藏/下載，還原原作者及 render、來源標示，正常原稿保持相容。複作再次投稿暫阻擋（公開 attribution 契約未支援），不改公開旗標、正式 DB、交易、3D、顏料渲染。多分頁 CAS best-effort，非 ACID。新候選尚待 contract、browser、全產品回歸；PR21 draft。GAL-06/07/08 尚待。V23-02c/COMMERCE HOLD。
+
+
+## GAL-05b-3c-R1｜雙引擎使用情境驗收候選
+追加真實畫布操作、公開 CTA 兩旗標/作者授權、取消不 GET、不覆寫草稿、撤回拒絕、localStorage quota 拒絕、獨立備份、左右耳/來源/自然紋理與珍珠、收藏及 JSON 下載、重載及原 archive 保留。修正重試可重用內容/來源/render 完全一致的已備份收藏，收藏狀態比對內容編號/顯示模式，不以 identity 相同誤報已保存。新 CI 尚待；無 production flags/DB/部署。

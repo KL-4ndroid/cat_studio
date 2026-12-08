@@ -119,6 +119,6 @@ test('remix draft plan refuses capacity, storage failure, stale state and invali
  mem.set(SAVED_KEY,JSON.stringify(Array.from({length:30},(_,i)=>({...current,code:'code'+i}))));assert.throws(make,/collection_full/);mem.set(SAVED_KEY,'[]');
  let plan=make();denied=SAVED_KEY;assert.throws(()=>commitRemixStorage(storage,plan),/storage_unavailable/);assert.equal(mem.get(PAIR_KEY),'original');assert.equal(mem.get(SAVED_KEY),'[]');
  denied=PAIR_KEY;assert.throws(()=>commitRemixStorage(storage,plan),/storage_unavailable/);assert.equal(mem.get(PAIR_KEY),'original');assert.equal(JSON.parse(mem.get(SAVED_KEY)).length,1);assert.equal(mem.get(PRIOR_KEY),'prior');
- denied=null;plan=make();mem.set(PRIOR_KEY,'changed');assert.throws(()=>commitRemixStorage(storage,plan),/draft_changed/);assert.equal(mem.get(PAIR_KEY),'original');
+ denied=null;plan=make();assert.equal(plan.backupAdded,false,'retry reuses exact prior backup');assert.equal(plan.saved.length,1);mem.set(PRIOR_KEY,'changed');assert.throws(()=>commitRemixStorage(storage,plan),/draft_changed/);assert.equal(mem.get(PAIR_KEY),'original');
  assert.equal(localRemixMeta({...d.remixMeta,token:'private'}),null);assert.equal(localRemixMeta({...d.remixMeta,source:{...d.remixMeta.source,revision:0}}),null);
 });
