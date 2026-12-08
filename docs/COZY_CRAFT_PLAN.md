@@ -68,3 +68,7 @@ better-ui / better-motion / better-colors / better-accessibility：按壓 .96、
 ## COZY-10｜D08 正式分流（owner 已批准）
 - ee8f05a #47996126376 23/24 jobs PASS，visual job147239780676 frozen render step SUCCESS、strict HOLD FAIL；Cozy #47996126345 Chromium SUCCESS，WebKit job147239779394 1280 natural sample range=0 coverage=0（tile true）FAIL。前序多次通過但不推定根因，已提交同 SHA job rerun，保留 first-attempt。產品失敗仍阻擋。
 - 原 reusable visual workflow 新增 explicit gate=product/strict，預設 strict，既有 main visual push/手動仍 strict。product 仍執行原完整渲染/截圖/報告，並驗證未發布、75 rows、changedRows/金屬core零差；原 strict 75/75 閘門不變，獨立 held-coat-study.yml 同 cozy SHA 執行，保持 FAIL，不計為產品通過。aggregate 24 jobs scope product，Cozy 專項不改。無 runtime 修改、無閾值降低；最新候選 CI 待查，未合併。同步 D08、總計畫、交接、驗收、LOG；PR21 root docs 需後續合併協調。
+
+
+## COZY-ONLY-01｜唯一顧客外觀（2026-12-08，owner 決策 D09）
+正式採用 Cozy Craft 作為 CAT LAB 顧客 MVP 唯一外觀；D09 覆蓋 D08 的 Classic 預設/可選外觀條款，但保留產品與 V23-02c 嚴格 HOLD 分流。基準 aac3830eff06c85787a61f0ea2abd02190e42cda 的產品 #48045927120、Cozy #48045927099、Contract #48045927106（31/31）、DB #48045927291、整合 #48045927315 全 SUCCESS。候選移除外觀選單及偏好讀寫，舊 theme=classic 仍進入 Cozy，CSS 載入失敗保持創作可用並顯示提示；工程 legacy/共用基礎 CSS 不刪。調整 Cozy、MVP、Gallery 投稿測試的外觀假設，保留繪圖/undo/下載/收藏/授權測試。維持 feature/cat-gallery PR21 draft，正式 main/DB/flags 不動；新 SHA 完整 CI 待驗，通過後接 GAL-05b-3。V23-02c/COMMERCE HOLD。

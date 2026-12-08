@@ -1,4 +1,4 @@
-/* COZY-01/02/03a: opt-in presentation only. No SVG, pigment, canvas geometry or storage changes. */
+/* COZY-01/02/03a: sole customer presentation (MVP); shared engineering base retained. No SVG, pigment, canvas geometry or storage changes. */
 html.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45{
  --cozy-paper:#F7F3EC;--cozy-panel:#FFFDF9;--cozy-ink:#514638;--cozy-primary:#78614B;
  --cozy-sage:#DDE8D9;--cozy-sage-edge:#647D65;--cozy-sage-ink:#36503A;

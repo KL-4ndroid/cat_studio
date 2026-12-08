@@ -133,3 +133,7 @@ GAL-05b-1 僅純 server-side contract 候選，remixProjection(work,expectedRevi
 
 ## GAL-05b-2a-R1｜複作 RPC 語法與契約回歸修正（2026-12-08）
 基準 c775b067d44fac6655d24b5ae536d200e8f7de8f。產品 #48035603122、Cozy #48035603079 SUCCESS；contract #48035603046、DB #48035603041、integration #48035603084 FAIL。contract 日誌確認單一 dollar body delimiter、25→27 函式數量；DB job147371450813 在候選 schema 安裝 syntax error at or near "$"（line 632），尚未執行資料庫功能測試。僅修正新增兩個 service-only RPC 的 $$ delimiters、64 hex bucket regex 結尾，更新固定契約 27 函式/54 delimiter 並明確檢查兩個名稱，不降低既有權限、限流、撤回或大小上限；沒有正式 DB/flag/main 變更。待新 SHA CI，通過才接 GAL-05b-3 顧客複作介面。V23-02c/COMMERCE HOLD。
+
+
+## COZY-ONLY-01｜唯一顧客外觀（2026-12-08，owner 決策 D09）
+正式採用 Cozy Craft 作為 CAT LAB 顧客 MVP 唯一外觀；D09 覆蓋 D08 的 Classic 預設/可選外觀條款，但保留產品與 V23-02c 嚴格 HOLD 分流。基準 aac3830eff06c85787a61f0ea2abd02190e42cda 的產品 #48045927120、Cozy #48045927099、Contract #48045927106（31/31）、DB #48045927291、整合 #48045927315 全 SUCCESS。候選移除外觀選單及偏好讀寫，舊 theme=classic 仍進入 Cozy，CSS 載入失敗保持創作可用並顯示提示；工程 legacy/共用基礎 CSS 不刪。調整 Cozy、MVP、Gallery 投稿測試的外觀假設，保留繪圖/undo/下載/收藏/授權測試。維持 feature/cat-gallery PR21 draft，正式 main/DB/flags 不動；新 SHA 完整 CI 待驗，通過後接 GAL-05b-3。V23-02c/COMMERCE HOLD。
