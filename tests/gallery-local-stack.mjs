@@ -334,7 +334,16 @@ async function main(){
    assert.equal(independentCreated.publicId,independentId);assert.equal(independentCreated.revision,1);
    const independentPre={publicId:independentId,expected:1,revision:1};
    assert.deepEqual(await api('owner-preview-request',{body:independentPre,auth:owner.token,flags:independentEnv}),{state:'queued'});
-   const independentOpts={...independentTransport,rendererSha:independentPin.rendererSha,render:createProcessRenderer(independentPin,{sandbox:false,browserPath:process.env.PLAYWRIGHT_BROWSERS_PATH})};
+   // Only fixed stage labels and allowlisted error categories in isolated logs.
+   // No customer payload, URL, credential or raw upstream exception.
+   const workerCodes=new Set(['renderer_failed','renderer_timeout','renderer_protocol','renderer_output_limit','renderer_start','worker_rpc_failed','worker_put_failed','worker_read_failed','worker_response_limit','worker_response','worker_key','unverified_design']);
+   const stage=async(name,fn)=>{try{const result=await fn();console.log('GAL-07b stage '+name+' OK');return result;}catch(e){console.log('GAL-07b stage '+name+' FAILED '+(workerCodes.has(e?.message)?e.message:'unexpected'));throw e;}};
+   const processRender=createProcessRenderer(independentPin,{sandbox:false,browserPath:process.env.PLAYWRIGHT_BROWSERS_PATH});
+   const independentOpts={rendererSha:independentPin.rendererSha,
+    rpc:(name,b)=>stage(name,()=>independentTransport.rpc(name,b)),
+    render:(d,s)=>stage('render',()=>processRender(d,s)),
+    put:(k,b)=>stage('put',()=>independentTransport.put(k,b)),
+    read:k=>stage('read',()=>independentTransport.read(k))};
    assert.deepEqual(await processGalleryPreview({...independentOpts,lease:randomUUID()}),{state:'done'});
    assert.deepEqual(await processGalleryPreview({...independentOpts,lease:randomUUID()}),{state:'idle'});
    assert.deepEqual(await api('owner-preview',{body:independentPre,auth:owner.token,flags:independentEnv}),{state:'ready'});

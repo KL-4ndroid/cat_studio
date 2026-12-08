@@ -4,6 +4,7 @@ import {createProcessRenderer,boundedRendererProcess} from '../cat-gallery-rende
 import {createGalleryWorkerTransport} from '../cat-gallery-render-transport.mjs';
 import {normalizeGeometry} from '../cat-calibration-renderer.mjs';
 import {sha256,validateDesign} from '../cat-gallery-contract.mjs';
+import {expectsPigmentTile} from '../cat-gallery-render-core.mjs';
 const pin=await createRendererPin({playwrightPath:process.env.RUNNER_TEMP+'/cat-qa/node_modules/playwright',imageSha:'a'.repeat(64)});
 assert.match(pin.rendererSha,/^[a-f0-9]{64}$/);
 const ear={mode:1,cols:['cream','cream','cream'],zones:Object.fromEntries(['leftEar','rightEar','leftForehead','rightForehead','centerForehead','leftCheek','rightCheek','muzzle'].map(k=>[k,0])),join:'meet',finish:'solid',muzzle:0,stripe:0,unpaintedBase:true,drawing:[{tool:'brush',color:'cream',width:5,points:[[40,40],[50,50],[60,55]]}]};
@@ -12,6 +13,20 @@ const settings={renderer:'catlab-2d-v1',pigment:'natural',pearls:true},render=cr
 const original=JSON.stringify(design),r=await render(design,settings),repeat=await render(design,settings);
 assert.equal(r.designHash,validateDesign(design).hash);assert.equal(r.mediaHash,sha256(r.webp));assert.equal(repeat.mediaHash,r.mediaHash);assert.equal(JSON.stringify(design),original);
 assert.notEqual((await render(design,{...settings,pearls:false})).mediaHash,r.mediaHash);
+assert.equal(expectsPigmentTile(design),true);
+const flat={...settings,pigment:'flat'};
+for(const [name,ops] of [['blank',[]],['thin brush',[{tool:'brush',color:'cream',width:2,points:[[40,40],[50,50]]}]],['tiny shape',[{tool:'shape',color:'cream',width:5,points:[[40,40],[41,40],[40,41]]}]]]){
+ const st={...ear,drawing:ops},d={...design,left:st,right:structuredClone(st)};
+ assert.equal(expectsPigmentTile(d),false,name);
+ const n=await render(d,settings),f=await render(d,flat);
+ assert.equal(n.mediaHash,f.mediaHash,name+' must not artificially add pigment');
+ assert.equal(n.designHash,validateDesign(d).hash);
+ console.log('PASS natural/flat equality for original '+name);
+}
+const mixed={...design,same:false,left:{...ear,drawing:[]},right:structuredClone(ear)};
+assert.equal(expectsPigmentTile(mixed),true);
+assert.notEqual((await render(mixed,settings)).mediaHash,(await render(mixed,flat)).mediaHash);
+console.log('PASS mixed blank and painted ears retain natural pigment');
 await assert.rejects(createProcessRenderer({...pin,manifest:{...pin.manifest,'index.html':'0'.repeat(64)}},{sandbox:false})(design,settings),/renderer_failed/);
 process.env.SUPABASE_SERVICE_ROLE_KEY='synthetic-not-for-child';
 assert.equal(await boundedRendererProcess({args:['-e','process.stdout.write(String(process.env.SUPABASE_SERVICE_ROLE_KEY))'],input:'',timeoutMs:5000}),'undefined');

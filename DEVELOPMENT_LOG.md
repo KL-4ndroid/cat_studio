@@ -191,3 +191,7 @@ f0ae042 independent worker #48111843074 SUCCESS：實際 Chromium deterministic 
 
 ## GAL-07b 隔離 fixture 網路修復（2026-12-09）
 1e63a4e 的 DB #48116786109/job147656251579 已成功安裝固定 Chromium、通過前18組原有 Auth/RLS/Storage/大型上傳/撤回/複作/歷史/原渲染測試，於 tests/gallery-local-stack.mjs:331 新增獨立 worker fixture 的 submit 呼叫失敗。完整 stack trace 顯示 global fetch guard 預期 https://gallery-fixture.supabase.co，通用 rpc() 卻直接傳 http://127.0.0.1:54321。修正該 fixture 使用同一測試區段既有 workerRpc（fetchOrig 固定 loopback），增加 publicId/revision 斷言，不放寬 global guard，不改正式 transport/runtime/SQL、不跳過任何驗收；獨立 worker 實際 E2E 與後續1000作品仍須本次 CI 完整通過。main 1fa7372；正式 DB/flags 未變動。
+
+
+## GAL-07b 空白底材／極細筆畫驗收修復（2026-12-09）
+7c33be0 DB #48118861280/job147663654559 與 aggregate #48118861059/job147663655456 前18組 PASS，新增 fixture submit/queue 已過，獨立 worker 回 retry 而非 done。原始 renderer naturalPigment2D.fill 明確在 size<3 或未上色底材無可著色筆畫時不產生 pigment tile，舊 render-core 一律要求 natural=true 有 tile，blank fixture 合理不符合此錯誤假設；為有程式碼依據的可能根因，原 run 未暴露 child 失敗類別，不能聲稱已實驗確認。修正 expectsPigmentTile 依原 renderer 未上色條件及實際筆畫尺寸/shape area 門檻判斷，painted/flat 仍嚴格；不改 index.html/顏料/筆畫/底材或 SQL。新增獨立 Chromium blank/2px brush/tiny shape natural/flat hash equal、混合左右耳 natural/flat distinct；真實 E2E 保留 blank fixture，逐段記錄固定 RPC/render/put/read OK 或白名單錯誤碼，無顧客內容/憑證。新 CI 待驗，不將 retry 當 PASS。main 1fa7372 未變，正式 DB/flags 不動。
