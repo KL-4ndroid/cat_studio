@@ -115,3 +115,6 @@ html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #cat14Gallery[data-theme=cozy] 
 html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #cat14Gallery[data-theme=cozy] .cat14-use{background:var(--cozy-sage);color:var(--cozy-sage-ink);border-color:var(--cozy-sage-edge);border-radius:14px;}
 html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #cat14Gallery[data-theme=cozy] :is(.cat14-more,.cat14-pause){border-radius:14px;border-color:var(--cozy-control-edge);}
 @media(max-width:360px){html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #cat14Gallery[data-theme=cozy]{padding:8px;}}
+
+/* COZY-05b: contextual empty-canvas hint in the existing row, no overlay or animation. */
+html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Editor #v42Hint{color:var(--cozy-ink);}

@@ -20,7 +20,7 @@ async function journey(w,h,cozy){
   if(cozy)await p.waitForFunction(()=>getComputedStyle(document.body).getPropertyValue('--cozy-primary').trim()==='#78614B');
   const metrics=await p.evaluate(()=>{const svg=document.getElementById('drawSvg'),r=svg.getBoundingClientRect();return {w:r.width,h:r.height,top:r.top,overflow:document.documentElement.scrollWidth-innerWidth,tool:[...document.querySelectorAll('#drawTool button')].filter(b=>b.getBoundingClientRect().width>0).map(b=>{const q=b.getBoundingClientRect();return [q.width,q.height]}),bg:getComputedStyle(svg.parentElement).backgroundColor}});
   assert(metrics.overflow<=1);assert(metrics.w>80&&metrics.h>80);assert(metrics.tool.length>=3&&metrics.tool.every(([w,h])=>w>=44&&h>=44));
-  const initial=await pair(p);await shot('editor');
+  const initial=await pair(p);if(cozy)assert.equal(await p.locator('#v42Hint').textContent(),'先挑個顏色，再畫第一筆。');await shot('editor');
   const sw=p.locator('#drawPalette [data-draw-color]').nth(2);await sw.click();await p.locator('#drawTool [data-tool=erase]').click();await p.locator('#drawTool [data-tool=brush]').click();assert.deepEqual(await pair(p),initial);
   if(cozy){
    assert.equal(await sw.getAttribute('aria-pressed'),'true');
@@ -46,7 +46,8 @@ async function journey(w,h,cozy){
    assert.equal(await p.locator('#v42Order').getAttribute('aria-expanded'),'true');
    assert(await p.locator('#v42OrderImage').isVisible()&&await p.locator('#v42OrderSpec').isVisible());
    const reminder=p.locator('.c1-finish-order > details');assert.equal(await reminder.count(),1);assert.match(await reminder.locator(':scope > summary').textContent(),/手工製作提醒/);await p.waitForFunction(()=>{const s=document.querySelector('.c1-finish-order > details > summary');return s&&!/讀取規則|初步檢查/.test(s.textContent)});assert.match(await reminder.textContent(),/工作室|提醒/);
-   const download=p.waitForEvent('download');await p.locator('#v42OrderSpec').click();const file=await download;assert(file.suggestedFilename().endsWith('_製作規格.json'));const design=JSON.parse(await fs.readFile(await file.path(),'utf8'));assert(design.code);assert.deepEqual(await pair(p),drawn);
+   const named=await pair(p);assert.equal(named.draftTitle,'Cozy QA');assert.deepEqual(named,{...drawn,draftTitle:'Cozy QA'});
+   const download=p.waitForEvent('download');await p.locator('#v42OrderSpec').click();const file=await download;assert(file.suggestedFilename().endsWith('_製作規格.json'));const design=JSON.parse(await fs.readFile(await file.path(),'utf8'));assert(design.code);assert.equal(design.title,named.draftTitle);assert.deepEqual(design.left,named.left);assert.deepEqual(design.right,named.right);assert.deepEqual(await pair(p),named);
    await shot('order-handoff');
    await p.locator('#v42Name').scrollIntoViewIfNeeded();
    const saved=await p.evaluate(()=>localStorage.getItem('mb-cat-v4-saved'));
@@ -73,7 +74,7 @@ async function journey(w,h,cozy){
    await shot('inspiration');
    await gallery.locator('.cat14-use').first().click();await p.locator('#catuxDialog .catux-action').filter({hasText:'保留目前作品'}).click();
    assert.deepEqual(await pair(p),beforeInspiration);
-   await gallery.locator('.cat14-use').first().click();await p.locator('#catuxDialog .catux-action').filter({hasText:'使用花色'}).click();await p.waitForFunction(()=>document.activeElement.id==='v42Editor');
+   await gallery.locator('.cat14-use').first().click();await p.locator('#catuxDialog .catux-action').filter({hasText:'使用花色'}).click();await p.waitForFunction(()=>document.activeElement.id==='v42Editor'&&JSON.parse(localStorage.getItem('mb-cat-v4-pair')).draftTitle!==''&&JSON.parse(localStorage.getItem('mb-cat-v4-pair')).draftTitle!=='Cozy QA');
    assert.notDeepEqual(await pair(p),beforeInspiration);
   }
   assert.deepEqual(errors,[]);assert(!requests.some(r=>r.method==='POST'||/cat-preview-3d.*\.js/.test(r.url)));

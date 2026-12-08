@@ -28,3 +28,8 @@ better-ui / better-motion / better-colors / better-accessibility：按壓 .96、
 - 修正 assertion 為唯一直接子層 details、summary 的手工製作提醒、等待初步分析完成並確認提醒內容；原 JSON/筆畫/收藏/動效驗收不刪除。此為精準檢查而非移除提醒或降低門檻。
 - COZY-05a：原 shortcut 文案不硬稱19個實品；顯式候選使用「貓咪花色靈感簿」，空白畫布自由創作與使用花色入口清楚區分。以 data-theme=cozy 限定原模組文案、卡片、標籤與按鈕，不改作品、顏料、照片、翻牌排程、供應可見性、拒絕覆寫及原版文案。原 module 版本 cache bust。未添加未核准 BANBAN 圖像、音效、教學覆蓋或新儲存。
 - 新專項測試包含圖鑑 reduced motion、44px、取消覆寫保持 pair、確認套用才變更；其餘 gate 保持。候選未驗收，未合併 main。CAT GALLERY #21 tail mount 鄰近，合併前重新核對。
+
+## COZY-05b（第五批）
+- 第四批 #47980373739 job147187950017 4/4 在下載後 pair 與 drawn 比較失敗：log 唯一顯示差異 draftTitle ''→'Cozy QA'，命名 input 本就 syncPair。外層製作提醒 selector 及訂製入口 assertions 已通過；後續未跑，不宣稱 4/4 通過。三套實體校正/資料/雲端 API CI #47980373709/#47980373688/#47980373748 SUCCESS。
+- 不略過完整 pair：命名後斷言僅 title 改變；再核對下載前後完整 named snapshot，以及 JSON title/left/right/code；保留所有畫布與覆寫保護。等待套用後實際儲存新作品名，而非只等已在編輯頁的焦點。
+- 空白畫布的畫筆狀態利用既有 v42Hint，文字「先挑個顏色，再畫第一筆。」；不加教學 overlay、按鈕、持久偏好或新高度，不攔截繪圖，非空白/其他工具仍原提示。只在 opt-in cozy 生效。新增初始文案 assertion。未取得正式 BANBAN master 資產，不自行生成替代角色。第五批待新 CI。
