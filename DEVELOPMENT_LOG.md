@@ -161,3 +161,7 @@ main 已由 aac3830 非強制 fast-forward 至 e62386a，8 套 CI SUCCESS（產�
 
 ## GAL-05b-3c-R1｜雙引擎使用情境驗收候選
 追加真實畫布操作、公開 CTA 兩旗標/作者授權、取消不 GET、不覆寫草稿、撤回拒絕、localStorage quota 拒絕、獨立備份、左右耳/來源/自然紋理與珍珠、收藏及 JSON 下載、重載及原 archive 保留。修正重試可重用內容/來源/render 完全一致的已備份收藏，收藏狀態比對內容編號/顯示模式，不以 identity 相同誤報已保存。新 CI 尚待；無 production flags/DB/部署。
+
+
+## GAL-05b-3c-R2｜跨頁及 CSP 測試穩定性修復（2026-12-08）
+8730b99 contract #48079559594 SUCCESS、DB #48079559470 SUCCESS、renderer #48079562558 SUCCESS；share Chromium job147523560429 在既有 public image waitForFunction 遇 CSP unsafe-eval 禁止，WebKit job147523561336 已通過既有 public 6尺寸後新 remix 測試第36行跨頁尚未完成即讀取 null editor。保留原 CSP，使用 locator evaluation + 有界輪詢驗證實際1024px解碼，跨頁等精確 URL + DOM loaded + editor/start 可用，成功驗收等 entry 隱藏再讀 storage。沒有降低既有功能門檻，尚待新 SHA CI；main 308dab2、公開 flags 未改。GAL-06 獨立批次可先規劃，不提前宣布完成。

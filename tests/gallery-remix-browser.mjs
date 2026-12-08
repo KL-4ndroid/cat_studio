@@ -11,7 +11,7 @@ const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:tru
 p.on('pageerror',e=>errors.push(e.message));
 const PAIR='mb-cat-v4-pair',SAVED='mb-cat-v4-saved',PRIOR='mb-cat-v43-previous-draft';
 const read=()=>p.evaluate(([a,b,c])=>({pair:localStorage.getItem(a),saved:localStorage.getItem(b),prior:localStorage.getItem(c)}),[PAIR,SAVED,PRIOR]);
-const boot=async path=>{await p.goto(root+path);await p.waitForFunction(()=>!document.getElementById('v42Editor').inert&&!!document.getElementById('cloud50Status'));await p.locator('[data-tool=bucket][data-ready=true]').waitFor();};
+const boot=async path=>{await p.goto(root+path);await p.locator('#cloud50Status').waitFor({state:'attached'});await p.locator('#v42Editor:not([inert])').waitFor({state:'visible'});await p.locator('[data-tool=bucket][data-ready=true]').waitFor();};
 const webp=await sharp({create:{width:1024,height:512,channels:3,background:'#f5f1e8'}}).webp().toBuffer();
 let allowed=false,consent=false,withdrawn=false,projection,detail;
 try{
@@ -33,7 +33,7 @@ try{
  await p.goto(root+detailUrl);await p.locator('#cgDetail').waitFor({state:'visible'});assert.equal(await p.locator('#cgRemix').isVisible(),false);
  allowed=true;await p.reload();await p.locator('#cgDetail').waitFor({state:'visible'});assert.equal(await p.locator('#cgRemix').isVisible(),false);
  consent=true;await p.reload();await p.locator('#cgRemix').waitFor({state:'visible'});assert.equal(new URL(await p.locator('#cgRemix').getAttribute('href')).searchParams.get('revision'),'1');
- await p.locator('#cgRemix').click();await p.waitForFunction(()=>!document.getElementById('v42Editor').inert&&!document.getElementById('catRemixStart').disabled);
+ await Promise.all([p.waitForURL(root+entry,{waitUntil:'domcontentloaded'}),p.locator('#cgRemix').click()]);await p.locator('#v42Editor:not([inert]) #catRemixStart:enabled').waitFor({state:'visible'});
  const before=await read();assert.equal(before.prior,prior);assert.deepEqual(JSON.parse(before.pair).left,original.left);assert.equal(calls.filter(x=>x==='remix').length,0);
  const confirm=async()=>{await p.locator('#catRemixStart').click();await p.locator('#catuxDialog .catux-action').filter({hasText:'開始複作'}).click();};
  await p.locator('#catRemixStart').click();await p.locator('#catuxDialog .catux-action').filter({hasText:'保留目前作品'}).click();assert.deepEqual(await read(),before);assert.equal(calls.filter(x=>x==='remix').length,0);
@@ -41,7 +41,7 @@ try{
  withdrawn=false;
  await p.evaluate(k=>{window.__remixSet=Storage.prototype.setItem;Storage.prototype.setItem=function(a,v){if(a===k)throw new DOMException('QA quota','QuotaExceededError');return window.__remixSet.call(this,a,v)}},SAVED);
  try{await confirm();await p.locator('#catRemixStatus').filter({hasText:'無法安全保存草稿'}).waitFor({state:'visible'});assert.deepEqual(await read(),before);}finally{await p.evaluate(()=>{Storage.prototype.setItem=window.__remixSet;delete window.__remixSet;});}
- await confirm();await p.locator('#catRemixSourceEditor').waitFor({state:'visible'});const after=await read(),pair=JSON.parse(after.pair),backups=JSON.parse(after.saved);assert.equal(after.prior,prior);assert.equal(backups.length,1);assert.deepEqual(backups[0].left,original.left);assert(backups[0].localCopyId);assert.deepEqual(pair.left,projection.design.left);assert.deepEqual(pair.right,projection.design.right);assert.deepEqual(pair.remixMeta.source,projection.source);assert.equal(pair.remixMeta.render.pigment,'flat');assert.equal(pair.remixMeta.render.pearls,false);assert.equal(await p.locator('#nprEditorSwitch').getAttribute('aria-checked'),'false');assert.equal(await p.locator('#catRemixEntry').isVisible(),false);
+ await confirm();await p.locator('#catRemixEntry').waitFor({state:'hidden'});await p.locator('#catRemixSourceEditor').waitFor({state:'visible'});const after=await read(),pair=JSON.parse(after.pair),backups=JSON.parse(after.saved);assert.equal(after.prior,prior);assert.equal(backups.length,1);assert.deepEqual(backups[0].left,original.left);assert(backups[0].localCopyId);assert.deepEqual(pair.left,projection.design.left);assert.deepEqual(pair.right,projection.design.right);assert.deepEqual(pair.remixMeta.source,projection.source);assert.equal(pair.remixMeta.render.pigment,'flat');assert.equal(pair.remixMeta.render.pearls,false);assert.equal(await p.locator('#nprEditorSwitch').getAttribute('aria-checked'),'false');assert.equal(await p.locator('#catRemixEntry').isVisible(),false);
  assert(!p.url().includes('remix='));await fs.mkdir('gallery-ui-results',{recursive:true});await p.screenshot({path:'gallery-ui-results/'+engine+'-remix-editor.png'});
  await p.locator('#v42DoneTop').click();await p.locator('#catRemixSourceFinish').waitFor({state:'visible'});assert.equal(await p.locator('#v55Finish3D').getAttribute('aria-checked'),'false');
  await p.locator('#v42Name').fill('我的新創作');await p.locator('#v42SaveFinal').click();await p.locator('#c1CollectionStatus').filter({hasText:'已收藏'}).waitFor({state:'visible'});
