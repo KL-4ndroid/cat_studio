@@ -62,6 +62,7 @@ jobs:
             const all=[...report.rows,...(report.stressRows||[])];
             console.log(JSON.stringify({bottomRows:report.bottomRows}));
             console.log(JSON.stringify({presentation:{recorded:all.filter(r=>r.presentation).length,passed:all.filter(r=>r.presentation&&!r.presentation.issues.length).length,issues:all.filter(r=>r.presentation?.issues.length).map(r=>({id:r.id,...r.presentation})),front:all.filter(r=>r.id.endsWith(':front')).map(r=>({id:r.id,pearl:r.presentation?.pearl}))}}));
+            console.log(JSON.stringify({coatStudy:{expected:report.coatStudy?.expected,recorded:report.coatStudy?.recorded,passed:report.coatStudy?.passed,technicalPass:report.coatStudy?.technicalPass,issues:report.coatStudy?.rows?.filter(r=>r.issues.length).map(r=>({id:r.id,issues:r.issues,metrics:r.metrics,metal:r.metal,edge:r.edge}))}}));
             const rows=report.rows;
             const mean=fn=>rows.length?rows.reduce((s,r)=>s+fn(r),0)/rows.length:null;
             console.log(JSON.stringify({meanA:mean(r=>r.ad.a.p50),meanB:mean(r=>r.bd.a.p50),meanD:mean(r=>r.ad.b.p50),meanDeltaA:mean(r=>r.ad.deltaY50),meanDeltaB:mean(r=>r.bd.deltaY50),maxNoseDelta:rows.length?Math.max(...rows.map(r=>r.nose.maxChannelDelta)):null,issues:rows.filter(r=>r.status!=='pass').map(r=>({id:r.id,issues:r.issues})),fatal:report.fatal}));
@@ -127,7 +128,24 @@ jobs:
               await page.locator('#bg').selectOption('linen');await page.waitForFunction(()=>!document.querySelector('#save').disabled);
               await page.screenshot({path:'visual-v22-results/'+viewport.width+'-linen.png',fullPage:true});
               if(!await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2))throw Error('viewport overflow');
+              await page.goto('http://127.0.0.1:8765/visual-quality-v22.html?coat=study',{waitUntil:'domcontentloaded'});
+              await page.waitForFunction(()=>!document.querySelector('#save').disabled,{},{timeout:30000});
+              if(!await page.evaluate(()=>document.querySelector('#rightImage').nextElementSibling.textContent.includes('橫向封層')&&document.querySelector('#leftLabel').textContent==='D｜目前微調基準'&&document.querySelector('#bg').value==='same'&&document.querySelector('#mode').value==='head'))throw Error('coat study configuration mismatch');
+              for(const sample of ['0','2','3','8','10','11','12','13','14']){
+                await page.locator('#sample').selectOption(sample);
+                await page.waitForFunction(()=>!document.querySelector('#save').disabled,{},{timeout:30000});
+                await page.locator('.grid').screenshot({path:'visual-v22-results/'+viewport.width+'-coat-study-'+sample+'.png'});
+              }
+              await page.locator('#sample').selectOption('2');
+              await page.waitForFunction(()=>!document.querySelector('#save').disabled,{},{timeout:30000});
+              for(const [label,yaw,pitch] of [['left',-.35,0],['right',.35,0],['up',0,-.22],['down',0,.22]]){
+                for(const [id,value] of [['yaw',yaw],['pitch',pitch]])await page.locator('#'+id).evaluate((e,v)=>{e.value=String(v);e.dispatchEvent(new Event('input',{bubbles:true}))},value);
+                await page.waitForFunction(([y,p])=>document.querySelector('#status').textContent.includes(y.toFixed(2)+' / '+p.toFixed(2)),[yaw,pitch]);
+                await page.locator('.grid').screenshot({path:'visual-v22-results/'+viewport.width+'-coat-study-'+label+'.png'});
+              }
+              if(!await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2))throw Error('coat study viewport overflow');
             }
+            if(report.coatStudy?.recorded!==75||report.coatStudy?.passed!==75||report.coatStudy?.technicalPass!==true||report.coatStudy?.releaseEligible!==false)throw Error('Coat study technical guard failed or incomplete; see batch.json.');
             if(report?.summary?.expected!==50||report?.summary?.recorded!==50||!report.summary.technicalPass||report.stress?.recorded!==25||report.stress?.passed!==25||report.bottomRows?.length!==15||report.bottomRows.some(r=>r.issues.length)||all.length!==75||all.some(r=>!r.presentation||r.presentation.issues.length)||report.summary.releaseEligible!==false||logs.some(l=>l.startsWith('pageerror:')))throw Error('Technical regression gate failed or incomplete; see batch.json.');
           } finally {
             await fs.writeFile('visual-v22-results/browser.log',logs.join('\n'));
