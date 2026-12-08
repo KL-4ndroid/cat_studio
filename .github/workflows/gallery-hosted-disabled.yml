@@ -1,0 +1,29 @@
+name: CAT GALLERY hosted disabled preflight
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, feature/cat-gallery]
+    paths:
+      - 'tests/gallery-hosted-disabled*.mjs'
+      - '.github/workflows/gallery-hosted-disabled.yml'
+permissions:
+  contents: read
+jobs:
+  fixture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: node tests/gallery-hosted-disabled.test.mjs
+  public-read-only:
+    if: github.event_name == 'workflow_dispatch'
+    needs: fixture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: node tests/gallery-hosted-disabled.mjs
