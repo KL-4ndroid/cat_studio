@@ -118,3 +118,7 @@ GAL-05b-1 僅純 server-side contract 候選，remixProjection(work,expectedRevi
 
 ## GAL-05b-2a｜伺服器指定版本複作授權（2026-12-08）
 88b039e756678dde6f569ff0c988935e8417c20e contract #48034838411 SUCCESS、original renderer #48034838081 Chromium147368851587 / WebKit147368851910 SUCCESS，其他全站回歸首次查仍執行中。main 07759d9、PR21 draft。Supabase changelog 及 Data API security docs 已核對，沿用 service-only grants、security invoker、固定 search_path、既有 RLS；無依賴升級或正式 DB 操作。未安裝的 candidate gallery_schema_v1.sql 加兩個 RPC；HTTP GET remix 要 GALLERY_PUBLIC_ENABLED=1 和獨立 GALLERY_REMIX_ENABLED=1（預設關）、精確 id/revision/欄位、30次/小時獨立 HMAC IP bucket（Vercel IP 信任待 hosted 驗證、缺失共用桶），不可用作品也計次；DB 900000 bytes、API 950000 bytes 上限，超限暫不支援，no-store，回傳前 recheck 相同公開版本/內容 hash/授權/證據。無 capabilities/UI/正式旗標寫入。最後 recheck 後至傳輸之間的競態及已下載副本不能追回。隔離 CI 新增 flags off/錯版/多欄位/anon/auth RPC denial/限流與重置、原始 renderer hash相等、pending新版/發布新版/撤回與撤銷複作。新 CI 待查；大型複作、全域防濫用、hosted IP、前端安全確認/持久 attribution 仍待，禁止正式啟用。V23-02c/COMMERCE HOLD。
+
+
+## GAL-05b-2a-R1｜複作 RPC 語法與契約回歸修正（2026-12-08）
+基準 c775b067d44fac6655d24b5ae536d200e8f7de8f。產品 #48035603122、Cozy #48035603079 SUCCESS；contract #48035603046、DB #48035603041、integration #48035603084 FAIL。contract 日誌確認單一 dollar body delimiter、25→27 函式數量；DB job147371450813 在候選 schema 安裝 syntax error at or near "$"（line 632），尚未執行資料庫功能測試。僅修正新增兩個 service-only RPC 的 $$ delimiters、64 hex bucket regex 結尾，更新固定契約 27 函式/54 delimiter 並明確檢查兩個名稱，不降低既有權限、限流、撤回或大小上限；沒有正式 DB/flag/main 變更。待新 SHA CI，通過才接 GAL-05b-3 顧客複作介面。V23-02c/COMMERCE HOLD。
