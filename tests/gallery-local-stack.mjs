@@ -75,7 +75,7 @@ async function main(){
  const api=async(action,{method='POST',body,query={},managementToken=token,auth,flags=env,status=200,requestOrigin=origin}={})=>{const r={code:0,headers:{},value:null,setHeader(k,v){this.headers[k]=v},status(c){this.code=c;return this},json(v){this.value=v;return this},send(v){this.value=v;return this}};await galleryHandler({method,query:{action,...query},headers:{origin:requestOrigin,'content-type':'application/json','x-gallery-management':managementToken,'x-vercel-forwarded-for':'192.0.2.42',...(auth?{authorization:'Bearer '+auth}:{})},body},r,flags);assert.equal(r.code,status,action+' '+JSON.stringify(r.value));assert.match(r.headers['Cache-Control'],/no-store/);return r.value;};
  try{
   const pid=randomUUID(),i={requestId:randomUUID(),design,title:'API 合成作品',consent:{version:CONSENT_VERSION,public:true},render:{renderer:'catlab-2d-v1',pigment:'natural',pearls:true}},b={publicId:pid,submission:i};
-  assert.deepEqual(await api('capabilities',{method:'GET',flags:{}}),{submissions:false,management:false,publicRead:false,largeUpload:false,publish:false});
+  assert.deepEqual(await api('capabilities',{method:'GET',flags:{}}),{submissions:false,management:false,publicRead:false,largeUpload:false,publish:false,remix:false});
   await api('submit',{body:b,flags:{},status:404});await api('submit',{body:b,requestOrigin:'https://foreign.example.test',status:403});await api('submit',{body:{...b,actor:owner.id},status:400});
   const created=await api('submit',{body:b});assert.equal(created.publicId,pid);assert.deepEqual(await api('submit',{body:b}),created);
   await api('manage-read',{body:{publicId:pid},managementToken:randomBytes(32).toString('base64url'),status:404});

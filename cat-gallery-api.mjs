@@ -29,7 +29,7 @@ export async function galleryHandler(req,res,env=process.env){
   const action=req.query?.action;if(typeof action!=='string')error(404,'not_found');
   // Management stays available when intake/public reads are disabled; explicit flag is required on first deployment.
   const intake=on(env,'GALLERY_SUBMISSIONS_ENABLED'),management=on(env,'GALLERY_MANAGEMENT_ENABLED'),publicRead=on(env,'GALLERY_PUBLIC_ENABLED'),moderation=on(env,'GALLERY_MODERATION_ENABLED'),large=on(env,'GALLERY_LARGE_UPLOAD_ENABLED'),publish=on(env,'GALLERY_PUBLISH_ENABLED')&&HASH.test(env.GALLERY_RENDERER_SHA||'');
-  if(req.method==='GET'&&action==='capabilities'){let ready=false;try{cfg(env);ready=true}catch{}return res.status(200).json({submissions:ready&&intake&&management,management:ready&&management,publicRead:ready&&publicRead,largeUpload:ready&&intake&&management&&large,publish:ready&&moderation&&publish});}
+  if(req.method==='GET'&&action==='capabilities'){let ready=false;try{cfg(env);ready=true}catch{}return res.status(200).json({submissions:ready&&intake&&management,management:ready&&management,publicRead:ready&&publicRead,largeUpload:ready&&intake&&management&&large,publish:ready&&moderation&&publish,remix:ready&&publicRead&&on(env,'GALLERY_REMIX_ENABLED')});}
   if(!intake&&!management&&!publicRead&&!moderation)error(404,'not_found');
   const c=cfg(env);
   if(req.method==='POST'){

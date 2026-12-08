@@ -137,3 +137,6 @@ html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Editor #v42Hint{color:var(-
  html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Finish.c1-finish .c1-finish-info>p{margin-block:3px;}
  html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Finish.c1-finish .c1-finish-layout{gap:8px;}
 }
+
+/* GAL-05b-3: only present on an attributed draft or explicit remix route. */
+.cat-remix-attribution{font-size:12px;line-height:1.5;overflow-wrap:anywhere;color:#36503A;padding:6px 9px;background:#DDE8D9;border-radius:10px;margin:6px 0}.cat-remix-attribution[hidden],.cat-remix-entry[hidden]{display:none!important}.cat-remix-entry{min-width:0;box-sizing:border-box;background:#FFFDF9;border:1px solid #9E8E7C;border-radius:14px;padding:10px;margin:8px 0;overflow-wrap:anywhere}.cat-remix-entry h3{font-size:15px;margin:0 0 5px;color:#514638}.cat-remix-entry p{font-size:12px;line-height:1.5;margin:4px 0;color:#514638}.cat-remix-actions{display:flex;flex-wrap:wrap;gap:6px}.cat-remix-actions button{flex:1 1 120px;min-height:44px}.cat-remix-actions #catRemixStart{background:#DDE8D9;color:#36503A;border:1px solid #647D65}.cat-remix-actions button:disabled{opacity:.6}

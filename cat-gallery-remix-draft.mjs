@@ -37,6 +37,7 @@ export function planRemixStorage({snapshot,current,design,validDesign,newId=()=>
  let saved;try{saved=snapshot.saved===null?[]:JSON.parse(snapshot.saved);}catch{fail('storage_unavailable');}
  if(!Array.isArray(saved)||saved.length>30||saved.some(d=>!validDesign(d)))fail('storage_unavailable');
  const matches=existing=>sameCollectionIdentity(existing,current)&&JSON.stringify(existing.left)===JSON.stringify(current.left)&&JSON.stringify(existing.right)===JSON.stringify(current.right)&&JSON.stringify(existing.geometry)===JSON.stringify(current.geometry)&&JSON.stringify(existing.palette)===JSON.stringify(current.palette)&&(existing.title||'')===(current.title||'')&&existing.same===current.same&&JSON.stringify(existing.remixMeta||null)===JSON.stringify(current.remixMeta||null);
+ if(saved.some(x=>localRemixMeta(x.remixMeta)?.id===design.remixMeta.id||localCopyId(x.localCopyId)===design.remixMeta.id)||localRemixMeta(current?.remixMeta)?.id===design.remixMeta.id||localCopyId(current?.localCopyId)===design.remixMeta.id)fail('invalid_local_identity');
  let backupAdded=false;
  if(current!==null){
   if(!validDesign(current))fail('invalid_current_draft');
@@ -59,7 +60,7 @@ export function commitRemixStorage(storage,plan){
  // collection backup remain intact; do not try to rollback by overwriting storage.
  try{
   if(plan.backupAdded)storage.setItem(SAVED_KEY,JSON.stringify(plan.saved));
-  if(storage.getItem(PAIR_KEY)!==plan.snapshot.pair||storage.getItem(PRIOR_KEY)!==plan.snapshot.prior)fail('draft_changed');
+  if(storage.getItem(PAIR_KEY)!==plan.snapshot.pair||storage.getItem(PRIOR_KEY)!==plan.snapshot.prior||storage.getItem(SAVED_KEY)!==(plan.backupAdded?JSON.stringify(plan.saved):plan.snapshot.saved))fail('draft_changed');
   storage.setItem(PAIR_KEY,JSON.stringify(plan.nextPair));
  }catch(e){if(e?.code==='draft_changed')throw e;fail('storage_unavailable');}
  return {saved:structuredClone(plan.saved),pair:structuredClone(plan.nextPair)};

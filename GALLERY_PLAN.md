@@ -130,3 +130,7 @@ owner 明確要求先合併已驗證部分。main 07759d9388866bb1ad9a7478eb7bc1
 
 ## COZY-ONLY RELEASE / GAL-05b-3b-1｜本機草稿安全交易（2026-12-08）
 main 已由 aac3830 非強制 fast-forward 至 e62386a，8 套 CI SUCCESS（產品 #48072268400 24/24、Cozy #48072268755 2/2、整合 #48072268289 6/6），D09 已合併；正式 DB/flags 不改，未主動部署。308dab2 contract #48073034434 34/34 PASS、整合 #48073034474 及 DB #48073034451 SUCCESS，產品/Cozy 初次查仍執行中。新增純 browser module cat-gallery-remix-draft.mjs：獨立 UUID、嚴格 attribution whitelist、與製作 code 分離之收藏識別、先備份 current 至獨立收藏再寫 pair、已有 archive 不改、容量/配額/多分頁 storage 快照變更 fail closed；第二次寫失敗保留 active 和已存備份，不做危險 rollback。新增 contract tests。仍未接 UI/editor，尚待 CI；本機儲存 CAS 是 best-effort，非跨分頁 ACID。下一步 GAL-05b-3b-2 接合 editor/render/收藏/恢復，再 3c CTA，旗標預設關。V23-02c/COMMERCE HOLD。
+
+
+## GAL-05b-3b-2 / 3c｜畫布接合與複作入口候選（2026-12-08）
+3a 308dab2 5 套 CI 全綠，已 fast-forward main；3b-1 1e401fd contract35/36，重試測試固定 UUID 與已成功保留之備份碰撞（預期安全拒絕），改用不同測試 UUID、加保存後快照檢查，保留撞號保護。候選：公開 detail CTA 需獨立 remix capabilities 與作者同意，僅 id/revision URL；editor 明確確認後 GET，保留 current/previous draft，先獨立收藏備份、快照檢查、成功才載入，取消/錯版/撤回/限流/容量不足不得覆寫。local attribution UUID 與製作 code 分離，persist pair/收藏/下載，還原原作者及 render、來源標示，正常原稿保持相容。複作再次投稿暫阻擋（公開 attribution 契約未支援），不改公開旗標、正式 DB、交易、3D、顏料渲染。多分頁 CAS best-effort，非 ACID。新候選尚待 contract、browser、全產品回歸；PR21 draft。GAL-06/07/08 尚待。V23-02c/COMMERCE HOLD。

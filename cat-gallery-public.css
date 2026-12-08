@@ -17,3 +17,5 @@ h1{letter-spacing:.035em;color:var(--ink);font-weight:600}.eyebrow{font-weight:6
 a:focus-visible,button:focus-visible,input:focus-visible{outline-color:var(--green)}
 @media(max-width:700px){#cgIntro{padding:22px 14px;border-radius:20px}.work{padding:7px;border-radius:14px}.work .art{border-radius:9px}.grid{gap:12px}.work h2{font-size:.92rem;line-height:1.55}.work .author{font-size:.78rem}.pick{font-size:.62rem;padding:3px 6px;letter-spacing:.025em}#cgDetail{padding:14px;border-radius:20px}#cgStory{padding:16px 0}}
 @media(prefers-reduced-motion:no-preference){button,.detail-actions a{transition:background-color 150ms ease-out,border-color 150ms ease-out,transform 150ms ease-out}button:not(:disabled):active,.detail-actions a:active{transform:scale(.98)}}
+
+#cgRemixEntry{margin-top:16px;padding:14px;border:1px solid var(--sage-edge);border-radius:14px;background:var(--sage);color:var(--green)}#cgRemixEntry p{margin:0 0 8px;font-size:.86rem;line-height:1.5}#cgRemix{display:flex;align-items:center;justify-content:center;min-height:44px;background:var(--primary);color:white;border-radius:14px;padding:8px 12px;font-weight:600;text-align:center}

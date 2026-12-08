@@ -1,5 +1,5 @@
 import {makePending,submitPending,galleryRequest,recoveryFile} from './cat-gallery-client.mjs';
-const LABELS={network_error:'連線中斷或逾時。請使用下方按鈕重試，同一份投稿不會重複建立。',unavailable:'服務暫時無法使用，請保留原始設計及管理碼。',rate_limited:'今天的投稿次數已達上限，請稍後再試。',staged_upload_required:'這件作品較大，目前大型投稿尚未開放。請保留原始設計檔。',design_too_large:'作品超出目前傳輸上限，請保留原始設計檔。',invalid_submission:'作品格式暫時無法接受，請保留原始設計檔。',request_conflict:'這份投稿的內容或版本不符，請保留原稿及管理碼。',invalid_text:'請確認作品名稱、暱稱與故事的字數。',consent_required:'請先確認公開授權。',invalid_render:'目前顯示模式不支援投稿，請使用自然紋理或純色。',secure_context_required:'此瀏覽器無法建立安全管理碼，請先下載設計檔。'};
+const LABELS={remix_attribution_pending:'複作作品目前可收藏、下載及繼續創作；公開投稿需待來源標示功能開放。',network_error:'連線中斷或逾時。請使用下方按鈕重試，同一份投稿不會重複建立。',unavailable:'服務暫時無法使用，請保留原始設計及管理碼。',rate_limited:'今天的投稿次數已達上限，請稍後再試。',staged_upload_required:'這件作品較大，目前大型投稿尚未開放。請保留原始設計檔。',design_too_large:'作品超出目前傳輸上限，請保留原始設計檔。',invalid_submission:'作品格式暫時無法接受，請保留原始設計檔。',request_conflict:'這份投稿的內容或版本不符，請保留原稿及管理碼。',invalid_text:'請確認作品名稱、暱稱與故事的字數。',consent_required:'請先確認公開授權。',invalid_render:'目前顯示模式不支援投稿，請使用自然紋理或純色。',secure_context_required:'此瀏覽器無法建立安全管理碼，請先下載設計檔。'};
 export function mountGalleryShare({finish,collection,snapshot}){
  if(!finish||finish.querySelector('#catGalleryShare'))return;
  const host=document.createElement('section');host.id='catGalleryShare';host.hidden=true;host.className='cat-gallery-share';

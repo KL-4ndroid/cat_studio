@@ -115,7 +115,7 @@ test('remix draft plan refuses capacity, storage failure, stale state and invali
  const {prepareRemixDraft,planRemixStorage,commitRemixStorage,readRemixStorage,localRemixMeta,PAIR_KEY,SAVED_KEY,PRIOR_KEY}=await import('../cat-gallery-remix-draft.mjs');
  const i=input();i.consent.remix=true;const env=remixProjection(publish(createWork(a,validateSubmission(i),now)),1),d=prepareRemixDraft(env,{publicId:a,revision:1},req),current={...design(),code:'MB-CAT-TEST',title:'draft'},validDesign=x=>x?.format==='MILUBANBAN-CAT-DESIGN-V4';
  const mem=new Map([[PAIR_KEY,'original'],[SAVED_KEY,JSON.stringify([])],[PRIOR_KEY,'prior']]);let denied=null;const storage={getItem:k=>mem.get(k)??null,setItem:(k,v)=>{if(k===denied)throw Error('quota');mem.set(k,v);}};
- const make=()=>planRemixStorage({snapshot:readRemixStorage(storage),current,design:d,validDesign,newId:()=>b});
+ let serial=20;const make=()=>planRemixStorage({snapshot:readRemixStorage(storage),current,design:d,validDesign,newId:()=> 'd8baaab1-f713-4abc-9a00-'+String(serial++).padStart(12,'0')});
  mem.set(SAVED_KEY,JSON.stringify(Array.from({length:30},(_,i)=>({...current,code:'code'+i}))));assert.throws(make,/collection_full/);mem.set(SAVED_KEY,'[]');
  let plan=make();denied=SAVED_KEY;assert.throws(()=>commitRemixStorage(storage,plan),/storage_unavailable/);assert.equal(mem.get(PAIR_KEY),'original');assert.equal(mem.get(SAVED_KEY),'[]');
  denied=PAIR_KEY;assert.throws(()=>commitRemixStorage(storage,plan),/storage_unavailable/);assert.equal(mem.get(PAIR_KEY),'original');assert.equal(JSON.parse(mem.get(SAVED_KEY)).length,1);assert.equal(mem.get(PRIOR_KEY),'prior');
