@@ -425,3 +425,7 @@ html.cat-ui-concept1 body.lab45{
 @media(prefers-reduced-motion:reduce){
  .cat-ui-concept1 body.lab45 .toast{transition:none}
 }
+
+/* JAKUB-05A: stable live regions; empty feedback occupies no space. */
+.cat-mvp .c1-action-error{color:#934c55;font-size:13px;line-height:1.5;overflow-wrap:anywhere;margin:0;}
+.cat-mvp .c1-action-error:not(:empty){margin:6px 0;padding:8px 10px;border-inline-start:3px solid #934c55;background:#FFFDF9;}

@@ -1,4 +1,4 @@
-# CAT STUDIO / CAT LAB — 永久開發總計畫 Rev.22
+# CAT STUDIO / CAT LAB — 永久開發總計畫 Rev.23
 2026-12-07；規劃輸入 main f4603092e153022f1befbe25d2c5f303ed983d3d。本檔統一現行任務順序，既有詳細路線不重寫。
 | 階段 | 狀態 | 詳細依據 |
 |---|---|---|
@@ -68,3 +68,9 @@ GAL-04c 249b9a0：contract 47887814404/job146869566007 27/27、local 47887814463
 
 ## GAL-05a｜公開藝廊列表、詳情及入口候選（2026-12-08）
 GAL-04 最終 cba5600：contract 47889457919/job146875403964 27/27；local 47889457912/job146875404154 17/17 groups，另 47889277637/job146874767029 SUCCESS；Studio 47889457842/job146875403683 SUCCESS，完整 logs 已核對。此前 port_conflict 已通過完整重驗，不省略三次重試上限/完整歷史；GAL-04 隔離驗收完成，worker 正式部署仍 HOLD。b20ef70 新增 gallery_public_list service-only RPC、GET list public flag、12/page、精確 timestamp+UUID keyset、all/featured；沿用 existing public_detail whitelist（列表除 story），拒絕無 proof/未 approve/未發布與撤回，no-store、direct anon RPC deny。CI 47890970784/job146880796308 SUCCESS 18/18 groups，25件已發布＋3件無效 synthetic fixtures，重複時間戳、分頁、精選、撤回、安全，contract 47890970850/job146880796786 27/27。bed852f 新增 gallery.html、cat-gallery-public.css/mjs、公開詳情/分享 URL、手機2欄桌面3欄、lazy WebP、固定 aspect ratio、空/錯誤/關閉旗標、literal text/no raw JSON，隱藏→重新驗證；既有 footer/完成/收藏入口依 publicRead 顯示，另開頁避免中斷創作。新增 Chromium/WebKit 320/375/390/430/768/1280 viewport mock 測試及 25作品/分頁/精選/撤回/安全，補真 WebP decode、缺圖、弱網與空狀態；最新 CI 待查。暫時 noindex、未開複作（GAL-05b 安全投影及確認/撤回閘門）及大規模 100/1000、9尺寸/真機/目視（GAL-06/07），不加入照片/訂單/3D/AI。正式 main/DB/flags 不動；changelog.md 無法讀取，已核對官方 Data API grants/RLS 文件 https://supabase.com/docs/guides/api/securing-your-api，維持 service-only 權限與 CLI pin。其他 HOLD。
+
+## 2026-12-08｜COZY-10（D08）
+Cozy Craft UI/UX 候選已完成主要功能；COZY-09 既有產品23 jobs與 frozen visual step通過，V23-02c strict 67/75 FAIL/HOLD。使用者批准分流：COZY-10 產品隔離24 jobs及Cozy雙引擎 → 合併 PR22（原版預設）→ CAT GALLERY #21 對齊及 COZY-06；V23-02c/COMMERCE 保持 HOLD。最新產品 WebKit NPR 取樣失敗仍待同 SHA 重跑及新候選完整驗收，不預先合併。詳 [COZY 計畫](docs/COZY_CRAFT_PLAN.md)；真機/hosted/正式照片獨立未驗。
+
+## GAL-SYNC-01｜2026-12-08｜Cozy Craft 已合併，作品牆重新對齊
+正式 main 07759d9388866bb1ad9a7478eb7bc126d11520dd，PR22 已合併，tree 1972190c572e82b7228f73071ad5d54e9b0c24af 等於驗收候選 5e756c6；產品 #47997156258 24/24、Cozy #47997156238 2/2 PASS；main push 12套中11 PASS、visual #48000580049 唯一 strict HOLD failure。V23-02c 67/75 未發布；D08 生效。Gallery 來源 eacdc3f6c2c6123002d6026c053fef8533ed2699（共同基準 ad22108dd1c3a3153c60d4440e6254d4ba20efdf），前次 contract #47891682387、share #47891682431、isolated DB #47891682140 SUCCESS；不將舊 SHA 結果冒充整合後驗收。保留 gallery 48 個非重疊 blob、四份 append 歷史完整及 PROJECT_PLAN 的 GAL 最新修訂，合併 index 三處原 gallery patch 至 main，保留 Cozy 全部邏輯。雙 parent merge 只更新 feature/cat-gallery，PR21 draft；無正式 DB/migration/flag/交易/發布寫入。整合後 CI 尚待核對；須再次驗收產品/Cozy/作品牆，舊 release freeze gate 對新 gallery API/SQL 的適用範圍須獨立審核，不得放寬既有資料或渲染門檻。下一批 GAL-SYNC-02/03、COZY-06，之後 GAL-05b。真機、worker/scheduler、正式照片/公開授權仍未驗。

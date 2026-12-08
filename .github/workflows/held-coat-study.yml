@@ -1,0 +1,15 @@
+name: CAT LAB V23-02c experiment (HOLD - not product release)
+# The owner approved a separate, strictly failing experiment gate.
+# Every Cozy candidate receives the original strict assessment on the same SHA.
+# Main visual changes continue to use the existing visual-quality-v22 strict push workflow.
+on:
+  push:
+    branches: [feature/cozy-craft]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  held-coat-study:
+    uses: ./.github/workflows/visual-quality-v22.yml
+    with:
+      gate: strict

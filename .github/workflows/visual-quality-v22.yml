@@ -8,6 +8,7 @@ on:
       - 'cat-preview-3d.js'
       - 'cat-preview-3d-reference-b.js'
       - 'cat-preview-3d-visual-v22.js'
+      - 'cat-coat-study-qa.mjs'
       - 'assets/cat6-preview.glb'
       - '.github/workflows/visual-quality-v22.yml'
       - '.github/workflows/uiux-06-release.yml'
@@ -15,6 +16,11 @@ on:
       - 'docs/UIUX_12_RELEASE_CHECKLIST.md'
   workflow_dispatch:
   workflow_call:
+    inputs:
+      gate:
+        description: 'product = frozen baseline and unpublished isolation; strict = also enforce V23-02c candidate thresholds'
+        type: string
+        default: strict
 permissions:
   contents: read
 jobs:
@@ -27,6 +33,12 @@ jobs:
           persist-credentials: false
       - name: Install pinned browser driver
         run: npm install --prefix "$RUNNER_TEMP/cat-qa" --no-audit --no-fund --ignore-scripts playwright@1.51.1
+      - name: Validate gate scope
+        env:
+          VISUAL_GATE: ${{ inputs.gate || 'strict' }}
+        run: |
+          case "$VISUAL_GATE" in product|strict) ;; *) exit 1 ;; esac
+          echo "Visual gate scope: $VISUAL_GATE"
       - name: Render on local checkout
         shell: bash
         run: |
@@ -55,6 +67,9 @@ jobs:
             await page.goto('http://127.0.0.1:8765/visual-quality-v22.html?autorun=1',{waitUntil:'domcontentloaded'});
             await page.waitForFunction(()=>document.documentElement.dataset.batchComplete==='true',{},{timeout:600000});
             const report=await page.evaluate(()=>window.__catReferenceReport);
+            const batchStatus=await page.locator('#batchStatus').textContent();
+            const coat=report.coatStudy;
+            if(!coat||!batchStatus.includes('封層精修：'+coat.passed+'/75（已執行 '+coat.recorded+'/75）')||!batchStatus.includes(coat.technicalPass?'技術通過':'未通過或未完成')||!batchStatus.includes('候選未發布'))throw Error('Coat study result is not disclosed correctly');
             await fs.writeFile('visual-v22-results/batch.json',JSON.stringify(report,null,2));
             await page.screenshot({path:'visual-v22-results/workbench.png',fullPage:true});
             console.log(JSON.stringify(report.summary));
@@ -62,6 +77,7 @@ jobs:
             const all=[...report.rows,...(report.stressRows||[])];
             console.log(JSON.stringify({bottomRows:report.bottomRows}));
             console.log(JSON.stringify({presentation:{recorded:all.filter(r=>r.presentation).length,passed:all.filter(r=>r.presentation&&!r.presentation.issues.length).length,issues:all.filter(r=>r.presentation?.issues.length).map(r=>({id:r.id,...r.presentation})),front:all.filter(r=>r.id.endsWith(':front')).map(r=>({id:r.id,pearl:r.presentation?.pearl}))}}));
+            console.log(JSON.stringify({coatStudy:{expected:report.coatStudy?.expected,recorded:report.coatStudy?.recorded,passed:report.coatStudy?.passed,technicalPass:report.coatStudy?.technicalPass,issues:report.coatStudy?.rows?.filter(r=>r.issues.length).map(r=>({id:r.id,issues:r.issues,metrics:r.metrics,metal:r.metal,edge:r.edge}))}}));
             const rows=report.rows;
             const mean=fn=>rows.length?rows.reduce((s,r)=>s+fn(r),0)/rows.length:null;
             console.log(JSON.stringify({meanA:mean(r=>r.ad.a.p50),meanB:mean(r=>r.bd.a.p50),meanD:mean(r=>r.ad.b.p50),meanDeltaA:mean(r=>r.ad.deltaY50),meanDeltaB:mean(r=>r.bd.deltaY50),maxNoseDelta:rows.length?Math.max(...rows.map(r=>r.nose.maxChannelDelta)):null,issues:rows.filter(r=>r.status!=='pass').map(r=>({id:r.id,issues:r.issues})),fatal:report.fatal}));
@@ -74,6 +90,27 @@ jobs:
                 await page.waitForFunction(()=>!document.querySelector('#save').disabled,{},{timeout:30000});
                 await page.locator('.grid').screenshot({path:'visual-v22-results/'+viewport.width+'-sample-'+sample+'.png'});
               }
+              // V23-02 visual review: the default comparison is locked D vs refined D.
+              // Also capture actual A vs refined D, using the identical legacy background.
+              await page.locator('#bg').selectOption('same');
+              await page.waitForFunction(()=>!document.querySelector('#save').disabled,{},{timeout:30000});
+              await page.locator('#left').selectOption('A');
+              await page.waitForFunction(()=>!document.querySelector('#save').disabled&&document.querySelector('#leftLabel').textContent.startsWith('A｜'),{},{timeout:30000});
+              for(const sample of ['0','2','3','8','10','11','12','13','14']){
+                await page.locator('#sample').selectOption(sample);
+                await page.waitForFunction(()=>!document.querySelector('#save').disabled,{},{timeout:30000});
+                const evidence=await page.evaluate(()=>{
+                  const corner=id=>Array.from(document.getElementById(id).getContext('2d').getImageData(0,0,1,1).data);
+                  const a=corner('leftImage'),d=corner('rightImage');
+                  return {valid:document.getElementById('left').value==='A'&&document.getElementById('bg').value==='same'&&document.getElementById('mode').value==='head'&&Number(document.getElementById('yaw').value)===0&&Number(document.getElementById('pitch').value)===0&&Number(document.getElementById('zoom').value)===1&&document.getElementById('leftLabel').textContent.startsWith('A｜')&&a.join(',')===d.join(',')&&a[3]===255,a,d};
+                });
+                if(!evidence.valid)throw Error('A/D evidence not matched: '+JSON.stringify(evidence));
+                await page.locator('.grid').screenshot({path:'visual-v22-results/'+viewport.width+'-A-vs-D-same-bg-'+sample+'.png'});
+              }
+              await page.locator('#left').selectOption('D');
+              await page.waitForFunction(()=>!document.querySelector('#save').disabled&&document.querySelector('#leftLabel').textContent.startsWith('D｜'),{},{timeout:30000});
+              await page.locator('#bg').selectOption('linen');
+              await page.waitForFunction(()=>!document.querySelector('#save').disabled,{},{timeout:30000});
               await page.locator('#sample').selectOption('2');await page.waitForFunction(()=>!document.querySelector('#save').disabled);
               for(const [label,yaw,pitch] of [['left',-.35,0],['right',.35,0],['up',0,-.22],['down',0,.22]]){
                 for(const [id,value] of [['yaw',yaw],['pitch',pitch]])await page.locator('#'+id).evaluate((e,v)=>{e.value=String(v);e.dispatchEvent(new Event('input',{bubbles:true}))},value);
@@ -106,12 +143,41 @@ jobs:
               await page.locator('#bg').selectOption('linen');await page.waitForFunction(()=>!document.querySelector('#save').disabled);
               await page.screenshot({path:'visual-v22-results/'+viewport.width+'-linen.png',fullPage:true});
               if(!await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2))throw Error('viewport overflow');
+              await page.goto('http://127.0.0.1:8765/visual-quality-v22.html?coat=study',{waitUntil:'domcontentloaded'});
+              await page.waitForFunction(()=>!document.querySelector('#save').disabled,{},{timeout:30000});
+              if(!await page.evaluate(()=>document.querySelector('#rightImage').nextElementSibling.textContent.includes('橫向封層')&&document.querySelector('#leftLabel').textContent==='D｜目前微調基準'&&document.querySelector('#bg').value==='same'&&document.querySelector('#mode').value==='head'))throw Error('coat study configuration mismatch');
+              for(const sample of ['0','2','3','8','10','11','12','13','14']){
+                await page.locator('#sample').selectOption(sample);
+                await page.waitForFunction(()=>!document.querySelector('#save').disabled,{},{timeout:30000});
+                await page.locator('.grid').screenshot({path:'visual-v22-results/'+viewport.width+'-coat-study-'+sample+'.png'});
+              }
+              await page.locator('#sample').selectOption('2');
+              await page.waitForFunction(()=>!document.querySelector('#save').disabled,{},{timeout:30000});
+              for(const [label,yaw,pitch] of [['left',-.35,0],['right',.35,0],['up',0,-.22],['down',0,.22]]){
+                for(const [id,value] of [['yaw',yaw],['pitch',pitch]])await page.locator('#'+id).evaluate((e,v)=>{e.value=String(v);e.dispatchEvent(new Event('input',{bubbles:true}))},value);
+                await page.waitForFunction(([y,p])=>document.querySelector('#status').textContent.includes(y.toFixed(2)+' / '+p.toFixed(2)),[yaw,pitch]);
+                await page.locator('.grid').screenshot({path:'visual-v22-results/'+viewport.width+'-coat-study-'+label+'.png'});
+              }
+              if(!await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2))throw Error('coat study viewport overflow');
             }
             if(report?.summary?.expected!==50||report?.summary?.recorded!==50||!report.summary.technicalPass||report.stress?.recorded!==25||report.stress?.passed!==25||report.bottomRows?.length!==15||report.bottomRows.some(r=>r.issues.length)||all.length!==75||all.some(r=>!r.presentation||r.presentation.issues.length)||report.summary.releaseEligible!==false||logs.some(l=>l.startsWith('pageerror:')))throw Error('Technical regression gate failed or incomplete; see batch.json.');
+            if(report.coatStudy?.releaseEligible!==false||report.coatStudy?.recorded!==75||!report.coatStudy?.changedRows||report.coatStudy.rows.some(r=>!r.core?.pixels||r.core.maxChannelDelta!==0))throw Error('Unpublished study isolation, completeness or metal core guard failed');
+            console.log('PASS frozen visual baseline: 50/50 technical, 25/25 stress, 75/75 presentation, 15/15 bottom; releaseEligible=false');
+            console.log('Held experiment (not a product quality pass): '+report.coatStudy.passed+'/75; technicalPass='+report.coatStudy.technicalPass);
           } finally {
             await fs.writeFile('visual-v22-results/browser.log',logs.join('\n'));
             await browser.close();
           }
+          JS
+      - name: Strict unpublished V23-02c coat study gate (HOLD)
+        if: ${{ always() && inputs.gate != 'product' }}
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs/promises';
+          const report=JSON.parse(await fs.readFile('visual-v22-results/batch.json','utf8'));
+          console.log(JSON.stringify({stage:'V23-02c',state:'HOLD',recorded:report.coatStudy?.recorded,passed:report.coatStudy?.passed,technicalPass:report.coatStudy?.technicalPass,releaseEligible:report.coatStudy?.releaseEligible}));
+          if(!report.coatStudy?.changedRows||report.coatStudy.rows.some(r=>!r.core?.pixels||r.core.maxChannelDelta!==0))throw Error('Coat study is identical or failed eroded nose core guard');
+          if(report.coatStudy?.recorded!==75||report.coatStudy?.passed!==75||report.coatStudy?.technicalPass!==true||report.coatStudy?.releaseEligible!==false)throw Error('Coat study technical guard failed or incomplete; see batch.json.');
           JS
       - name: Upload evidence
         if: always()

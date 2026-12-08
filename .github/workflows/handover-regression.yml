@@ -1,14 +1,17 @@
-name: CAT STUDIO full isolated regression
+name: CAT STUDIO product isolated regression
 # Deliberately excludes three hosted smoke workflows, which depend on actual deployment.
-# Local reusable workflows keep their existing assertions and permissions.
+# Local reusable workflows keep existing product assertions and permissions.
+# D08: V23-02c strict experimental thresholds run in the separate HOLD workflow.
+# Product visual scope still renders all 75 study rows and enforces unpublished/core isolation.
 on:
   push:
-    branches: [feature/handover-01]
+    branches: [feature/handover-01, feature/cozy-craft]
     paths:
       - '.github/workflows/handover-regression.yml'
       - 'studio.html'
       - 'tests/**'
       - '.github/workflows/uiux-14e-local-stack.yml'
+      - '.github/workflows/visual-quality-v22.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,6 +24,8 @@ jobs:
     uses: ./.github/workflows/uiux-10-performance.yml
   visual-quality-v22:
     uses: ./.github/workflows/visual-quality-v22.yml
+    with:
+      gate: product
   visual-v23-customer:
     uses: ./.github/workflows/visual-v23-customer.yml
   uiux-14-inspiration:

@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {execFileSync} from 'node:child_process';
 const require=createRequire(import.meta.url),{chromium,webkit}=require(process.env.RUNNER_TEMP+'/cat-qa/node_modules/playwright');
-const pigment=process.env.CAT_PIGMENT==='natural'||process.env.CAT_PIGMENT==='default',mvpRoute=process.env.CAT_PIGMENT==='default'?'':pigment?'?release=mvp&pigment=natural':'?pigment=flat';
+const pigment=process.env.CAT_PIGMENT==='natural'||process.env.CAT_PIGMENT==='default',cozy=process.env.CAT_THEME==='cozy';
+const mvpRoute=cozy?('?release=mvp&theme=cozy'+(pigment?'':'&pigment=flat')):process.env.CAT_PIGMENT==='default'?'':pigment?'?release=mvp&pigment=natural':'?pigment=flat';
 const engine=process.env.CAT_BROWSER||'chromium',browser=await (engine==='webkit'?webkit:chromium).launch(engine==='webkit'?{headless:true}:{headless:true,executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim()});
 const dir=pigment?'mvp-05-results/natural':'mvp-05-results',root='http://127.0.0.1:8765/';await fs.mkdir(dir,{recursive:true});
 const get=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('mb-cat-v4-pair')));
-const report={engine,physicalDevice:false,results:[]};
+const report={engine,theme:cozy?'cozy':'baseline',physicalDevice:false,results:[]};
 
 // Direct helper verification: field spatial correlation and actual pre-encoding channel values.
 // Mock only the PNG encoder, not the production field or pixel generation.
@@ -52,7 +53,7 @@ async function journey(width,height,mobile){
  const decide=t=>p.locator('#catuxDialog .catux-action').filter({hasText:t}).click();
  const selectFile=async d=>p.locator('#importDesign').setInputFiles({name:'mvp.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(d))});
  try{
-  await boot(mvpRoute);await button('bucket').filter({hasText:'油漆'}).waitFor();await p.locator('[data-tool=bucket][data-ready=true]').waitFor();
+  await boot(mvpRoute);assert.equal(await p.locator('html.cat-cozy').count(),cozy?1:0);await button('bucket').filter({hasText:'油漆'}).waitFor();await p.locator('[data-tool=bucket][data-ready=true]').waitFor();
   assert.equal(await p.locator('#cloud50Submit').count(),0);assert.equal((await get(p)).left.drawing.length,0);await shot('editor');
   const beforeInterrupt=await get(p),beforeArt=await p.locator('#drawSvg').innerHTML();
   if(pigment){
@@ -198,7 +199,7 @@ async function journey(width,height,mobile){
   }else assert.equal(await p.locator('#drawSvg pattern[data-pigment-tone]').count(),0);
   await p.locator('#v42Mode [data-focus=right]').click();const right=await pick(4);await tap(53,77);d=await get(p);assert.equal(d.same,false);assert.equal(d.right.drawing[2].color,right);assert.equal(d.left.drawing[2].color,color);
   await p.locator('#drawUndo').click();await p.locator('#drawRedo').click();assert.deepEqual((await get(p)).right,d.right);
-  await p.locator('#v42DoneTop').click();const finishSw=p.locator('#nprFinishSwitch'),finishArt=p.locator('#v42FinalArt'),beforeFinish=await get(p),beforeFinishArt=await finishArt.innerHTML();assert.equal(await finishSw.getAttribute('aria-checked'),String(pigment));await finishSw.click();assert.equal(await finishSw.getAttribute('aria-checked'),String(!pigment));assert.equal((await finishArt.locator('pattern[data-pigment-profile="npr-02.2"]').count())>0,!pigment);assert.deepEqual(await get(p),beforeFinish);await finishSw.click();assert.equal(await finishArt.innerHTML(),beforeFinishArt);assert.deepEqual(await get(p),beforeFinish);console.log('PASS NPR finish toggle '+engine+' '+width);await p.locator('#v42Name').fill('MVP '+engine);await p.locator('#v42SaveFinal').click();await p.locator('#v42Order').click();await shot('handoff');
+  await p.locator('#v42DoneTop').focus();await p.keyboard.press('Enter');await p.waitForFunction(()=>document.activeElement.id==='v42Finish');const finishSw=p.locator('#nprFinishSwitch'),finishArt=p.locator('#v42FinalArt'),beforeFinish=await get(p),beforeFinishArt=await finishArt.innerHTML();assert.equal(await finishSw.getAttribute('aria-checked'),String(pigment));await finishSw.click();assert.equal(await finishSw.getAttribute('aria-checked'),String(!pigment));assert.equal((await finishArt.locator('pattern[data-pigment-profile="npr-02.2"]').count())>0,!pigment);assert.deepEqual(await get(p),beforeFinish);await finishSw.click();assert.equal(await finishArt.innerHTML(),beforeFinishArt);assert.deepEqual(await get(p),beforeFinish);console.log('PASS NPR finish toggle '+engine+' '+width);await p.locator('#v42Name').fill('MVP '+engine);const saveBefore=await p.evaluate(()=>localStorage.getItem('mb-cat-v4-saved'));await p.evaluate(()=>{const original=Storage.prototype.setItem;window.__jakubSetItem=original;Storage.prototype.setItem=function(k,v){if(k==='mb-cat-v4-saved')throw new DOMException('QA quota','QuotaExceededError');return original.call(this,k,v)}});try{await p.locator('#v42SaveFinal').click();await p.waitForFunction(()=>document.getElementById('c1CollectionStatus').textContent.includes('本次未能收藏'));await p.locator('#v42Name').fill('MVP '+engine+' retry');assert.match(await p.locator('#c1CollectionStatus').textContent(),/本次未能收藏/);assert.equal(await p.evaluate(()=>localStorage.getItem('mb-cat-v4-saved')),saveBefore);assert.deepEqual((await get(p)).left,beforeFinish.left);await shot('jakub-storage-error');}finally{await p.evaluate(()=>{Storage.prototype.setItem=window.__jakubSetItem;delete window.__jakubSetItem});}await p.locator('#v42Name').fill('MVP '+engine);await p.locator('#v42SaveFinal').click();await p.waitForFunction(()=>document.getElementById('c1CollectionStatus').textContent==='已收藏於此裝置');await p.locator('#v42Order').click();await shot('handoff');
   const handoffState=await get(p),handoffCode=await p.locator('#v42HandoffCode').textContent();assert.match(handoffCode,/^MB-CAT-[0-9A-Z]{7}$/);assert.match(await p.locator('#v42HandoffHint').textContent(),/重新下載兩份檔案/);assert.match(await p.locator('#v42OrderPanel').innerText(),/不會傳送作品或建立訂單/);
   const image=await download('#v42OrderImage');checkPng(image,1040,640);assert.equal(image.name,handoffCode+'_貓咪耳環.png');
   const imagePath='mvp-05-results/'+engine+'-'+width+'-order-flat.png';
@@ -216,9 +217,10 @@ async function journey(width,height,mobile){
   checkPng(await download('#cardDownload'),1080,1920);
   await p.locator('#cardFormat').evaluate(el=>{el.value='feed';el.dispatchEvent(new Event('change',{bubbles:true}))});await p.waitForFunction(()=>document.getElementById('cardPreview').naturalHeight===1350&&!document.getElementById('cardDownload').disabled);
   checkPng(await download('#cardDownload'),1080,1350);await shot('share');await p.locator('#cardClose').click();
-  await p.locator('#v42EditAgain').click();await p.locator('#v42Back').click();const before=await get(p);
+  await p.locator('#v42EditAgain').focus();await p.keyboard.press('Enter');await p.waitForFunction(()=>document.activeElement.id==='v42Editor');await p.locator('#v42Back').focus();await p.keyboard.press('Enter');await p.waitForFunction(()=>document.activeElement.id==='v42Gallery');const before=await get(p),savedBeforeImport=await p.evaluate(()=>localStorage.getItem('mb-cat-v4-saved'));
+  await p.locator('#importDesign').setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('{invalid')});await p.waitForFunction(()=>document.getElementById('v42GalleryActionError').textContent.includes('JSON 設計檔'));await p.waitForFunction(()=>!document.getElementById('toast').classList.contains('show'));assert.match(await p.locator('#v42GalleryActionError').innerText(),/重新選擇/);assert.deepEqual(await get(p),before);assert.equal(await p.evaluate(()=>localStorage.getItem('mb-cat-v4-saved')),savedBeforeImport);await shot('jakub-import-error');console.log('PASS JAKUB-05A focus and persistent import/storage recovery '+engine+' '+width);
   const alternative={...original,title:'Imported QA',left:{...original.left,drawing:[]},right:{...original.right,drawing:[]}};
-  await selectFile(alternative);await decide('保留目前作品');assert.deepEqual(await get(p),before);
+  await selectFile(alternative);await decide('保留目前作品');assert.deepEqual(await get(p),before);assert.equal(await p.locator('#v42GalleryActionError').textContent(),'');
   await selectFile(alternative);await decide('匯入設計');await p.waitForFunction(()=>JSON.parse(localStorage.getItem('mb-cat-v4-pair')).left.drawing.length===0);
   const altered=await get(p);await p.locator('#v42Back').click();await p.locator('#v42GalleryGrid [data-open42]').first().click();await decide('保留目前作品');assert.deepEqual(await get(p),altered);
   await p.locator('#v42GalleryGrid [data-open42]').first().click();await decide('開啟作品');await p.waitForFunction(()=>JSON.parse(localStorage.getItem('mb-cat-v4-pair')).left.drawing.length===3);assert.deepEqual((await get(p)).right,original.right);
@@ -238,7 +240,7 @@ async function stressLive(width,height,mobile){
  p.on('pageerror',e=>errors.push(e.message));
  await p.route('**/api/studio?**',r=>r.fulfill(new URL(r.request().url()).searchParams.get('action')==='calibrated-inspiration'?{json:{paletteVersion:null,items:[],hiddenIds:[]}}:{status:503,json:{error:'isolated NPR QA'}}));
  try{
-  const boot=async()=>{await p.goto(root+mvpRoute);await p.locator('[data-tool=bucket][data-ready=true]').waitFor();};
+  const boot=async()=>{await p.goto(root+mvpRoute);await p.locator('[data-tool=bucket][data-ready=true]').waitFor();assert.equal(await p.locator('html.cat-cozy').count(),cozy?1:0);};
   await boot();
   const fixture=await p.evaluate(()=>{
    const key='mb-cat-v4-pair',d=JSON.parse(localStorage.getItem(key)),colors=[...document.querySelectorAll('#drawPalette [data-draw-color]')].slice(0,12).map(b=>b.dataset.drawColor);

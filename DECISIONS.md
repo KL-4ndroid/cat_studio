@@ -11,3 +11,8 @@
 
 ## GAL-02b-2｜純設計藝廊決策與候選驗收（2026-12-07）
 使用者批准取消藝廊實體照片、製作中／訂單展示、照片及製作狀態授權，改為私有 V4 JSON＋單張雙耳 WebP＋故事。此決策優先於上述歷史規格，官方19款實照、校色與製作資料不變。候選 189be871d7b08c31267285becdaa18bab6318510 修復前一輪 CI 47784291192 SQL delimiter 失敗，移除 gallery-only photo/stage 欄位與 API，新增 WebP encoder（1024×512 quality90，僅驗 raster bytes）、同作品相同 designHash+render 的核驗證據重用、版本與撤回圖片保護。CI 47815385191/job146616136573 完整 log 19/19 PASS、0 fail/skipped；隔離 CI 47815385212 尚待確認。大型 JSON staging、可信 renderer correspondence、19款實際視覺與列表效能仍待驗收；不開 publish route，不啟用正式 flags/DB，PR21 draft，main 不動。GAL-06 改為 WebP 重用、品質及效能驗收；其他 HOLD 不變。
+
+- D08（2026-12-08 owner 明確同意）Cozy Craft 與 V23-02c 材質實驗發布分流：原始 Concept1 為預設、Cozy Craft 為可逆選用外觀；既有產品全站24 jobs + Cozy雙引擎必須通過，保留 frozen visual 50/25/75/15、75筆候選完整性、金屬 core 零差及候選 releaseEligible=false。V23-02c HOLD 原完整75/75嚴格門檻獨立 workflow，紅燈如實記錄，不再阻擋無關產品發布；不允許把未通過實驗發布，不改閾值或3D顧客政策。若產品隔離/基準失敗仍阻擋。CAT GALLERY #21 後續對齊整合，公開 flags/DB 另批准。任何本輪 WebKit NPR 等產品失敗仍阻擋。
+
+## GAL-SYNC-01｜2026-12-08
+Cozy Craft 已合併 main 07759d9388866bb1ad9a7478eb7bc126d11520dd；產品 CI #47997156258 24/24、Cozy #47997156238 2/2 PASS，main 合併後 11/12 workflows SUCCESS，唯一失敗為 D08 獨立 V23-02c HOLD。Gallery 原分支 eacdc3f6c2c6123002d6026c053fef8533ed2699，與 main 共同基準 ad22108d。保留雙方歷史及功能、正式公開/DB/flags 不啟用。整合後須重驗，不能以舊 CI 替代。V23-02c、COMMERCE 仍 HOLD。

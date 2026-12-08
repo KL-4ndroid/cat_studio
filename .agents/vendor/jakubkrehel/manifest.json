@@ -1,0 +1,350 @@
+{
+  "upstream": "https://github.com/jakubkrehel/skills",
+  "commit": "102958398bc713f27ac352d84c0d3efce0544e95",
+  "license": "MIT",
+  "skills": [
+    "better-interface",
+    "better-ui",
+    "better-motion",
+    "better-typography",
+    "better-colors",
+    "better-accessibility",
+    "better-layout",
+    "better-writing",
+    "interface-review",
+    "break",
+    "state-machine"
+  ],
+  "files": [
+    {
+      "source": "LICENSE",
+      "path": ".agents/vendor/jakubkrehel/LICENSE",
+      "blob": "6a067e906e1346e640a0cda6ed37c5fb793104e4"
+    },
+    {
+      "source": "README.md",
+      "path": ".agents/vendor/jakubkrehel/README.md",
+      "blob": "3943cdc43b24510d15f6d10e68b08c8be2418cfd"
+    },
+    {
+      "source": "skills/better-accessibility/SKILL.md",
+      "path": ".agents/skills/better-accessibility/SKILL.md",
+      "blob": "e882d3cb0aee1ed4beb2f8f85a03b8ed79aedd9b"
+    },
+    {
+      "source": "skills/better-accessibility/agents/openai.yaml",
+      "path": ".agents/skills/better-accessibility/agents/openai.yaml",
+      "blob": "36b942fb8e5b86916b006c2fe4e07fdbde24a112"
+    },
+    {
+      "source": "skills/better-accessibility/focus-and-keyboard.md",
+      "path": ".agents/skills/better-accessibility/focus-and-keyboard.md",
+      "blob": "361ad8e51c83249d9dc16a97b4ae01883de08131"
+    },
+    {
+      "source": "skills/better-accessibility/forms.md",
+      "path": ".agents/skills/better-accessibility/forms.md",
+      "blob": "8f960cbb59f6dfd27cb47f6a962198659ff66dcd"
+    },
+    {
+      "source": "skills/better-accessibility/hit-areas.md",
+      "path": ".agents/skills/better-accessibility/hit-areas.md",
+      "blob": "9f9aa538683a0ba68b6164a8508164dd6109ca42"
+    },
+    {
+      "source": "skills/better-accessibility/motion-and-zoom.md",
+      "path": ".agents/skills/better-accessibility/motion-and-zoom.md",
+      "blob": "e184315a5060f86107d4fb2951e884bf697cc399"
+    },
+    {
+      "source": "skills/better-accessibility/reporting.md",
+      "path": ".agents/skills/better-accessibility/reporting.md",
+      "blob": "46d221bad48a6e0992d13377a285ed6f9002f794"
+    },
+    {
+      "source": "skills/better-accessibility/screen-readers.md",
+      "path": ".agents/skills/better-accessibility/screen-readers.md",
+      "blob": "7da1b74995ee8bb6374e2aa17e694e7d55dc21bd"
+    },
+    {
+      "source": "skills/better-accessibility/semantics-and-aria.md",
+      "path": ".agents/skills/better-accessibility/semantics-and-aria.md",
+      "blob": "24ab05c1d7fbdbd5900b5e7758bae23d06e91866"
+    },
+    {
+      "source": "skills/better-colors/SKILL.md",
+      "path": ".agents/skills/better-colors/SKILL.md",
+      "blob": "75c7d18a22e8c467fc9e181f32b82932d1a52f8c"
+    },
+    {
+      "source": "skills/better-colors/agents/openai.yaml",
+      "path": ".agents/skills/better-colors/agents/openai.yaml",
+      "blob": "27c2e70131abce32fd35a453a33747b26d2bc045"
+    },
+    {
+      "source": "skills/better-colors/color-formats.md",
+      "path": ".agents/skills/better-colors/color-formats.md",
+      "blob": "e3ab1d8985929585726c98a628b430821c385eb9"
+    },
+    {
+      "source": "skills/better-colors/color-usage.md",
+      "path": ".agents/skills/better-colors/color-usage.md",
+      "blob": "3e3fa19de1cf3b246d5f696b6c150bbdd77e72cf"
+    },
+    {
+      "source": "skills/better-colors/contrast.md",
+      "path": ".agents/skills/better-colors/contrast.md",
+      "blob": "b00abf672fe1a9433caa021cd03c542ef068d0f2"
+    },
+    {
+      "source": "skills/better-colors/palette-generation.md",
+      "path": ".agents/skills/better-colors/palette-generation.md",
+      "blob": "cb4898c0017af56fbc47840ffbec741c27b2daa3"
+    },
+    {
+      "source": "skills/better-colors/palette-structure.md",
+      "path": ".agents/skills/better-colors/palette-structure.md",
+      "blob": "7ad23b1e97868d3371ac0d7563876dab1a1c52a1"
+    },
+    {
+      "source": "skills/better-colors/reporting.md",
+      "path": ".agents/skills/better-colors/reporting.md",
+      "blob": "4a09ce64da7c6a5da92e86f45aa4cb4124938a19"
+    },
+    {
+      "source": "skills/better-colors/token-naming.md",
+      "path": ".agents/skills/better-colors/token-naming.md",
+      "blob": "3e223635c6c65d9f9d578132a883f3fd56ad9b09"
+    },
+    {
+      "source": "skills/better-interface/SKILL.md",
+      "path": ".agents/skills/better-interface/SKILL.md",
+      "blob": "64095eb409214878d78b809d14ac67e01b3556d3"
+    },
+    {
+      "source": "skills/better-interface/agents/openai.yaml",
+      "path": ".agents/skills/better-interface/agents/openai.yaml",
+      "blob": "0dcd6987ffdec27825147b33ff3c7c1462fe4805"
+    },
+    {
+      "source": "skills/better-interface/review-format.md",
+      "path": ".agents/skills/better-interface/review-format.md",
+      "blob": "10da82dfabf13456eb5dbbf3bb290234fb6a190e"
+    },
+    {
+      "source": "skills/better-layout/SKILL.md",
+      "path": ".agents/skills/better-layout/SKILL.md",
+      "blob": "fdb7c2a9772fa7935a8c9fca8c43eef98f643e68"
+    },
+    {
+      "source": "skills/better-layout/agents/openai.yaml",
+      "path": ".agents/skills/better-layout/agents/openai.yaml",
+      "blob": "34531649df1a7af9638b3497e162124630fed965"
+    },
+    {
+      "source": "skills/better-layout/grouping-and-alignment.md",
+      "path": ".agents/skills/better-layout/grouping-and-alignment.md",
+      "blob": "848d886ecd10454ce2dfd4a60009868156ef9443"
+    },
+    {
+      "source": "skills/better-layout/reporting.md",
+      "path": ".agents/skills/better-layout/reporting.md",
+      "blob": "57ae18482a88f6c21992f3471b3fa9e867263d92"
+    },
+    {
+      "source": "skills/better-layout/spacing-and-adaptivity.md",
+      "path": ".agents/skills/better-layout/spacing-and-adaptivity.md",
+      "blob": "dbd977c831d711583b1c1198a0be5bdd476d2802"
+    },
+    {
+      "source": "skills/better-motion/SKILL.md",
+      "path": ".agents/skills/better-motion/SKILL.md",
+      "blob": "dff8e63fd5a90909e356454ecdd08a247bf994e2"
+    },
+    {
+      "source": "skills/better-motion/agents/openai.yaml",
+      "path": ".agents/skills/better-motion/agents/openai.yaml",
+      "blob": "b8406b74ba0f5ea65a0d03ef524831304b8ddfa3"
+    },
+    {
+      "source": "skills/better-motion/drag.md",
+      "path": ".agents/skills/better-motion/drag.md",
+      "blob": "ad2dde5acb0ec67a49257eff7f18033df31de1d2"
+    },
+    {
+      "source": "skills/better-motion/enter-exit.md",
+      "path": ".agents/skills/better-motion/enter-exit.md",
+      "blob": "8f59dbfe76f35b21acb13c3bb914dbfdec546667"
+    },
+    {
+      "source": "skills/better-motion/icon-transitions.md",
+      "path": ".agents/skills/better-motion/icon-transitions.md",
+      "blob": "fc120cffc046b551811a05f75f22040280101a81"
+    },
+    {
+      "source": "skills/better-motion/layout-animation.md",
+      "path": ".agents/skills/better-motion/layout-animation.md",
+      "blob": "6881b8cd2a63830997ffe5aa25fa49ba9577a70f"
+    },
+    {
+      "source": "skills/better-motion/performance.md",
+      "path": ".agents/skills/better-motion/performance.md",
+      "blob": "18ecb4be4a2389f73aa4b918fc1208b652cf7bac"
+    },
+    {
+      "source": "skills/better-motion/reporting.md",
+      "path": ".agents/skills/better-motion/reporting.md",
+      "blob": "61236d29069819663cc2398dec1b39155174259d"
+    },
+    {
+      "source": "skills/better-motion/slow-motion.md",
+      "path": ".agents/skills/better-motion/slow-motion.md",
+      "blob": "9b6509f4c159c573006be8ad02fb66aa4d333839"
+    },
+    {
+      "source": "skills/better-motion/transitions.md",
+      "path": ".agents/skills/better-motion/transitions.md",
+      "blob": "a473c7645c382dd82a49208fe125bcb2266ebad3"
+    },
+    {
+      "source": "skills/better-typography/SKILL.md",
+      "path": ".agents/skills/better-typography/SKILL.md",
+      "blob": "0939acbcb1bac9b3e2b6fedb708a848758b5aeaa"
+    },
+    {
+      "source": "skills/better-typography/agents/openai.yaml",
+      "path": ".agents/skills/better-typography/agents/openai.yaml",
+      "blob": "3baec7d2a846fd811bfa3bf0d41d37de931ad9f0"
+    },
+    {
+      "source": "skills/better-typography/choosing-fonts.md",
+      "path": ".agents/skills/better-typography/choosing-fonts.md",
+      "blob": "6fa00127499d868bb14c55e58e45f60ec9a54705"
+    },
+    {
+      "source": "skills/better-typography/css-cheat-sheet.md",
+      "path": ".agents/skills/better-typography/css-cheat-sheet.md",
+      "blob": "c9ec90c955d645f139e78f7f0df4c22de9928ea4"
+    },
+    {
+      "source": "skills/better-typography/details-and-accessibility.md",
+      "path": ".agents/skills/better-typography/details-and-accessibility.md",
+      "blob": "bf12e53d65e5e0f07eb67c2dbcf00713754d247c"
+    },
+    {
+      "source": "skills/better-typography/reporting.md",
+      "path": ".agents/skills/better-typography/reporting.md",
+      "blob": "cc6b4cf0ad7a0a397aab578fb481125b9f55833d"
+    },
+    {
+      "source": "skills/better-typography/spacing-and-sizing.md",
+      "path": ".agents/skills/better-typography/spacing-and-sizing.md",
+      "blob": "c267aeec1bf9bd78dcbcc29f64e463a8b4101f14"
+    },
+    {
+      "source": "skills/better-typography/variable-fonts-and-opentype.md",
+      "path": ".agents/skills/better-typography/variable-fonts-and-opentype.md",
+      "blob": "98e57b65a500cc0d959478dbacbc9806e4c08882"
+    },
+    {
+      "source": "skills/better-typography/wrapping-and-punctuation.md",
+      "path": ".agents/skills/better-typography/wrapping-and-punctuation.md",
+      "blob": "b16bcf6900ed6ce7d3dade58d28977925019b862"
+    },
+    {
+      "source": "skills/better-ui/SKILL.md",
+      "path": ".agents/skills/better-ui/SKILL.md",
+      "blob": "b8bcea2a025607627c987f5db8c975178d3f5ab4"
+    },
+    {
+      "source": "skills/better-ui/agents/openai.yaml",
+      "path": ".agents/skills/better-ui/agents/openai.yaml",
+      "blob": "913f2004ff9dca87bedbf9c6da8922ca8b8b2d79"
+    },
+    {
+      "source": "skills/better-ui/icons.md",
+      "path": ".agents/skills/better-ui/icons.md",
+      "blob": "272c89a003f8088975e2d60493603b33aa8c6398"
+    },
+    {
+      "source": "skills/better-ui/reporting.md",
+      "path": ".agents/skills/better-ui/reporting.md",
+      "blob": "a7755419c48e6cf2a4c293997a93686d00abb98e"
+    },
+    {
+      "source": "skills/better-ui/surfaces.md",
+      "path": ".agents/skills/better-ui/surfaces.md",
+      "blob": "47a607ef0adf44a322c9855d9697ad132406510e"
+    },
+    {
+      "source": "skills/better-writing/SKILL.md",
+      "path": ".agents/skills/better-writing/SKILL.md",
+      "blob": "f52f9afef8d6a001beb9bccf26e921aeb4873587"
+    },
+    {
+      "source": "skills/better-writing/agents/openai.yaml",
+      "path": ".agents/skills/better-writing/agents/openai.yaml",
+      "blob": "92fca236728b3ff434cf2419968dcc22d67c9f0a"
+    },
+    {
+      "source": "skills/better-writing/patterns.md",
+      "path": ".agents/skills/better-writing/patterns.md",
+      "blob": "7b4ca5577bdd58d4da3fb7446654ac57dfb3083c"
+    },
+    {
+      "source": "skills/better-writing/reporting.md",
+      "path": ".agents/skills/better-writing/reporting.md",
+      "blob": "ed141316930e0d8f9d56e3544b8fa977848df2d8"
+    },
+    {
+      "source": "skills/break/SKILL.md",
+      "path": ".agents/skills/break/SKILL.md",
+      "blob": "ff466ed48f3beb9b9adb54250320fa3cec9c95ba"
+    },
+    {
+      "source": "skills/break/agents/openai.yaml",
+      "path": ".agents/skills/break/agents/openai.yaml",
+      "blob": "00a29ecdafae3f2f443d0798c41b2c483eb2d9a1"
+    },
+    {
+      "source": "skills/break/scenarios.md",
+      "path": ".agents/skills/break/scenarios.md",
+      "blob": "9042346559a6d6467567cc532a1982a898fa2aed"
+    },
+    {
+      "source": "skills/interface-review/SKILL.md",
+      "path": ".agents/skills/interface-review/SKILL.md",
+      "blob": "5430aa6f297faca3c61cf85feac9475dded515e0"
+    },
+    {
+      "source": "skills/interface-review/agents/openai.yaml",
+      "path": ".agents/skills/interface-review/agents/openai.yaml",
+      "blob": "496d63d47b88eef476ccf3c2cfdeb74d62701e78"
+    },
+    {
+      "source": "skills/interface-review/removed-signals.md",
+      "path": ".agents/skills/interface-review/removed-signals.md",
+      "blob": "b13f03c01b27d4aba6d00b52ca474101bdfb5f25"
+    },
+    {
+      "source": "skills/interface-review/scope-resolution.md",
+      "path": ".agents/skills/interface-review/scope-resolution.md",
+      "blob": "93e51f98538e8cfeae29939ae626c1de03eb1155"
+    },
+    {
+      "source": "skills/state-machine/SKILL.md",
+      "path": ".agents/skills/state-machine/SKILL.md",
+      "blob": "22ebdfd7168be129464b99d4e4dfba88211fdfba"
+    },
+    {
+      "source": "skills/state-machine/agents/openai.yaml",
+      "path": ".agents/skills/state-machine/agents/openai.yaml",
+      "blob": "34ee7c74a5674aab55062f80999806e2c9b82171"
+    },
+    {
+      "source": "skills/state-machine/switcher.md",
+      "path": ".agents/skills/state-machine/switcher.md",
+      "blob": "06b5bf7cefaf4182e6e46757b7e903d1d59cb4f2"
+    }
+  ]
+}

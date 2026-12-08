@@ -49,6 +49,7 @@ export function mountInspiration(host,{makeDesign,render,load,catalog=inspiratio
  const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
  const btn=(label,cls)=>{const b=el('button',cls,label);b.type='button';return b};
  const title=el('h3','cat14-title','從畫布到耳環'),intro=el('p','cat14-intro','每一隻貓咪，都可以有自己的花色。'),note=el('p','cat14-note',catalog.some(c=>c.photo)?'實體與 2D 花色對照。2D 為近似設計，實際手工製作的顏色與花紋會有些微差異。':'候選預覽：照片尚未接入；目前只展示依實品參考重建的近似 2D 花色。');
+ const cozy=()=>host.dataset.theme==='cozy';function syncTheme(){title.textContent=cozy()?'貓咪花色靈感簿':'從畫布到耳環';intro.textContent=cozy()?'挑一款喜歡的花色，當作你的創作起點。也可以從空白畫布自由上色。':'每一隻貓咪，都可以有自己的花色。';for(const b of host.querySelectorAll('.cat14-use'))b.textContent=cozy()?'用這款開始畫':'以此花色開始';}syncTheme();host.addEventListener('cat-theme-change',syncTheme);
  const grid=el('div','cat14-grid'),controls=el('div','cat14-controls'),more=btn('探索更多花色','cat14-more'),pause=btn('暫停翻牌','cat14-pause');pause.setAttribute('aria-pressed','false');pause.hidden=true;
  if(catalog.some(c=>c.calibrated))note.textContent='已校正款展示工作室確認的實品近似色；套用時使用對應的實際顏料色，仍可自由修改。其餘為原參考花色。';controls.append(more,pause);host.append(title,intro,note,grid,controls);
  const mobile=matchMedia('(max-width:760px)'),reduced=matchMedia('(prefers-reduced-motion:reduce)');
@@ -60,7 +61,7 @@ export function mountInspiration(host,{makeDesign,render,load,catalog=inspiratio
  const observer=new IntersectionObserver(entries=>{for(const entry of entries){const c=cards.find(c=>c.node===entry.target);if(c){c.inView=entry.isIntersecting;if(c.inView)c.due=performance.now()+6000+c.index*900}else visible=entry.isIntersecting}schedule()},{threshold:.15});
  observer.observe(host);
  function addCard(item,index){
-  const node=el('article','cat14-card'),toggle=btn('','cat14-toggle'),art=el('span','cat14-art'),front=el('span','cat14-photo'),back=el('span','cat14-svg'),label=el('span','cat14-label','2D 設計'),name=el('h4','cat14-name',item.name),use=btn('以此花色開始','cat14-use');
+  const node=el('article','cat14-card'),toggle=btn('','cat14-toggle'),art=el('span','cat14-art'),front=el('span','cat14-photo'),back=el('span','cat14-svg'),label=el('span','cat14-label','2D 設計'),name=el('h4','cat14-name',item.name),use=btn(cozy()?'用這款開始畫':'以此花色開始','cat14-use');
   const d=makeDesign(item);back.innerHTML=render(d,'cat14-'+item.id,item);
   if(item.calibrated){node.dataset.calibrated=String(item.calibrated.revision);name.textContent=item.name+' · 已校正';}
   front.setAttribute('aria-hidden','true');back.setAttribute('aria-hidden','true');art.append(front,back);toggle.append(art,label);node.append(toggle,name,use);
@@ -76,5 +77,5 @@ export function mountInspiration(host,{makeDesign,render,load,catalog=inspiratio
  pause.addEventListener('click',()=>{paused=!paused;pause.setAttribute('aria-pressed',String(paused));pause.textContent=paused?'繼續翻牌':'暫停翻牌';if(!paused)for(const c of cards){c.manual=false;c.due=performance.now()+6000+c.index*900}schedule()});
  mobile.addEventListener('change',layout);reduced.addEventListener('change',schedule);document.addEventListener('visibilitychange',schedule);
  if(!catalog.length)note.textContent='目前沒有上架的實體花色，仍可自由繪製。';layout();
- return ()=>{disposed=true;stop();observer.disconnect();mobile.removeEventListener('change',layout);reduced.removeEventListener('change',schedule);document.removeEventListener('visibilitychange',schedule)};
+ return ()=>{host.removeEventListener('cat-theme-change',syncTheme);disposed=true;stop();observer.disconnect();mobile.removeEventListener('change',layout);reduced.removeEventListener('change',schedule);document.removeEventListener('visibilitychange',schedule)};
 }
