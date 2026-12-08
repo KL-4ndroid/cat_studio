@@ -18,7 +18,8 @@ jobs:
           persist-credentials: false
       - run: node tests/gallery-hosted-disabled.test.mjs
   public-read-only:
-    if: github.event_name == 'workflow_dispatch'
+    # Both configured push branches and manual dispatch may run these five public GETs.
+    # No credentials, writes, deployment, or production flag changes.
     needs: fixture
     runs-on: ubuntu-24.04
     timeout-minutes: 4

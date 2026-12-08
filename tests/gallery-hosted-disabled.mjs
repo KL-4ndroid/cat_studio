@@ -12,20 +12,27 @@ async function body(r){
 export async function smoke(fetchImpl=globalThis.fetch){
  const read=async(action,params={},status=200)=>{
   const u=new URL('/api/gallery',ORIGIN);u.search=new URLSearchParams({action,...params});
-  const r=await fetchImpl(u.href,{method:'GET',redirect:'error',cache:'no-store',headers:{Accept:'application/json'},signal:AbortSignal.timeout(15000)});
-  assert.equal(r.status,status,action+' unexpected status');
-  assert.match(r.headers.get('cache-control')??'',/\bno-store\b/i,action+' must not cache');
-  assert.match(r.headers.get('content-type')??'',/application\/json/i);
-  assert.equal(r.headers.get('x-content-type-options'),'nosniff');
-  assert.equal(r.headers.get('referrer-policy'),'no-referrer');
-  return body(r);
+  let r;try{r=await fetchImpl(u.href,{method:'GET',redirect:'error',cache:'no-store',headers:{Accept:'application/json'},signal:AbortSignal.timeout(15000)});}catch{throw Error(action+':network_or_redirect');}
+  if(r.status!==status)throw Error(action+':unexpected_http_'+r.status);
+  if(!/\bno-store\b/i.test(r.headers.get('cache-control')??''))throw Error(action+':cache_control');
+  if(!/application\/json/i.test(r.headers.get('content-type')??''))throw Error(action+':content_type');
+  if(r.headers.get('x-content-type-options')!=='nosniff')throw Error(action+':nosniff');
+  if(r.headers.get('referrer-policy')!=='no-referrer')throw Error(action+':referrer_policy');
+  let value;try{value=await body(r);}catch{throw Error(action+':invalid_or_oversized_json');}
+  console.log('GAL-07c '+action+' HTTP '+status+' headers OK');
+  return value;
  };
- assert.deepEqual(await read('capabilities'),EXPECTED,'gallery capability must remain disabled before launch');
+ const caps=await read('capabilities');
+ try{assert.deepEqual(caps,EXPECTED);}catch{throw Error('capabilities:not_all_disabled');}
  for(const [action,params] of [['list',{filter:'all'}],['detail',{id:PROBE_ID}],['design-image',{id:PROBE_ID,revision:'1'}],['remix',{id:PROBE_ID,revision:'1'}]]){
   await read(action,params,404);
  }
  console.log('PASS GAL-07c disabled public capabilities and all four public read endpoints; no-store and security headers');
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- try{await smoke();}catch{console.error('GAL-07c smoke failed; no response payload or credentials logged');process.exitCode=1;}
+ try{await smoke();}catch(e){
+  const safe=/^(?:capabilities|list|detail|design-image|remix):(?:network_or_redirect|unexpected_http_[1-5][0-9]{2}|cache_control|content_type|nosniff|referrer_policy|invalid_or_oversized_json|not_all_disabled)$/;
+  console.error('GAL-07c smoke failed: '+(safe.test(e?.message||'')?e.message:'unexpected'));
+  process.exitCode=1;
+ }
 }
