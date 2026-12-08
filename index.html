@@ -369,7 +369,7 @@ html.cat-bucket-active #drawSvg{cursor:crosshair}
 <script>{const p=new URLSearchParams(location.search);if(p.get('release')==='mvp'||!['release','ui','preview','candidate','paint','inspiration'].some(k=>p.has(k))){document.documentElement.classList.add('cat-mvp','cat-ui-concept1')}else if(p.get('ui')==='concept1')document.documentElement.classList.add('cat-ui-concept1');}</script>
 <link rel="stylesheet" href="./cat-ui-concept1.css?v=uiux11-2" media="not all" id="concept1Style">
 <script>if(document.documentElement.classList.contains('cat-ui-concept1'))document.getElementById('concept1Style').media='all';</script>
-<script>{const p=new URLSearchParams(location.search);if(p.get('release')==='mvp'&&p.get('theme')==='cozy'&&document.documentElement.classList.contains('cat-mvp')){document.documentElement.classList.add('cat-cozy');const css=document.createElement('link');css.rel='stylesheet';css.href='./cat-cozy-craft.css?v=cozy01';document.head.append(css);}}</script>
+<script>{const p=new URLSearchParams(location.search);if(p.get('release')==='mvp'&&p.get('theme')==='cozy'&&document.documentElement.classList.contains('cat-mvp')){document.documentElement.classList.add('cat-cozy');const css=document.createElement('link');css.rel='stylesheet';css.href='./cat-cozy-craft.css?v=cozy04a';document.head.append(css);}}</script>
 </head>
 <body>
 <header class="site-header"><div class="brand">MILU BANBAN<small>麋鹿斑斑 · CAT COLOR STUDIO</small></div><div class="header-right"><a id="catPhotoLink" class="cat-photo-nav" href="#cat-color-photos" hidden>看成品色號</a><div class="header-note">小小一隻，配成你喜歡的樣子。</div><button id="adminToggle" hidden type="button" class="top-admin" aria-pressed="false"><span>⚙</span> 管理員編輯</button></div></header>
@@ -1750,6 +1750,7 @@ function lab45(){
   const current=!!saved&&(saved.title||'')===title;
   if(!mvpRelease||status.dataset.saveFailed!=='true')status.textContent=current?'已收藏於此裝置':saved?'名稱已修改，請再次收藏':'尚未收藏｜可先保存於此裝置';
   $('v42SaveFinal').textContent=current?'更新收藏':'收藏作品';
+  if(document.documentElement.classList.contains('cat-cozy'))status.dataset.cozySaved=String(current&&status.dataset.saveFailed!=='true');
  }
  if(conceptFinish){
   const finish=$('v42Finish'),gallery=$('v42Gallery'),art=$('v42FinalArt'),name=$('v42Name'),order=$('v42Order'),save=$('v42SaveFinal');
@@ -1771,6 +1772,13 @@ function lab45(){
   subtitle.textContent=customer2DOnly?'珍珠開關僅供外觀預覽，實際配件由工作室確認。':'設計完成圖・可查看 3D 商品質感';
   caption.textContent='作品卡可下載為限時動態或貼文尺寸。';
   name.addEventListener('input',syncFinishCollection);save.addEventListener('cat-collection-result',e=>{if(mvpRelease){if(e.detail)delete savedStatus.dataset.saveFailed;else savedStatus.dataset.saveFailed='true';}syncFinishCollection();if(!e.detail)savedStatus.textContent='本次未能收藏｜請確認收藏容量或瀏覽器儲存空間，可下載設計檔備份後重試。';});
+  if(document.documentElement.classList.contains('cat-cozy')){
+   const stamp=document.createElement('span');stamp.className='cozy-finish-stamp';stamp.setAttribute('aria-hidden','true');heading.prepend(stamp);
+   finish.querySelector('.v42-kicker').textContent='MADE WITH LOVE · CAT LAB';
+   gallery.querySelector('#v42GalleryTitle').textContent='我的貓咪手帳';
+   const intro=gallery.querySelector(':scope > p:not(.c1-action-error)');if(intro)intro.textContent='每一隻都是你親手畫的貓咪。收藏在這台裝置，隨時回來繼續創作。';
+   save.addEventListener('cat-collection-result',e=>{if(e.detail===true&&savedStatus.dataset.cozySaved==='true'&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&typeof savedStatus.animate==='function'){savedStatus.getAnimations().forEach(a=>a.cancel());savedStatus.animate([{opacity:.7,transform:'scale(.98)'},{opacity:1,transform:'scale(1.025)',offset:.6},{opacity:1,transform:'none'}],{duration:280,easing:'ease-out'});}});
+  }
   const count=document.createElement('p');count.id='c1GalleryCount';count.className='c1-gallery-count';gallery.querySelector('#v42GalleryGrid').before(count);
   gallery.classList.add('c1-gallery');
   const draftRow=$('v43DraftRow'),draftInfo=document.createElement('p');draftInfo.id='c1PreviousDraftInfo';draftInfo.className='c1-draft-info';

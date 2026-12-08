@@ -32,9 +32,19 @@ async function journey(w,h,cozy){
   const svg=p.locator('#drawSvg');await svg.scrollIntoViewIfNeeded();const coords=await svg.evaluate(s=>[[47,66],[60,66],[65,75]].map(([x,y])=>{const q=new DOMPoint(x*1.38,y*1.38+55).matrixTransform(s.getScreenCTM());return [q.x,q.y]}));
   await p.mouse.move(...coords[0]);await p.mouse.down();for(const q of coords.slice(1))await p.mouse.move(...q,{steps:8});await p.mouse.up();const drawn=await pair(p);assert.equal(drawn.left.drawing.length,1);await shot('drawing');
   await p.locator('#v42DoneTop').focus();await p.keyboard.press('Enter');await p.waitForFunction(()=>document.activeElement.id==='v42Finish');await shot('finish');
-  await p.locator('#v42Name').fill('Cozy QA');await p.locator('#v42SaveFinal').click();await p.waitForFunction(()=>document.getElementById('c1CollectionStatus').textContent==='已收藏於此裝置');
+  await p.locator('#v42Name').fill('Cozy QA');
+  if(cozy){
+   const saved=await p.evaluate(()=>localStorage.getItem('mb-cat-v4-saved'));
+   await p.evaluate(()=>{window.__cozySetItem=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==='mb-cat-v4-saved')throw new DOMException('QA quota','QuotaExceededError');return window.__cozySetItem.call(this,k,v)}});
+   try{await p.locator('#v42SaveFinal').click();await p.waitForFunction(()=>document.getElementById('c1CollectionStatus').textContent.includes('本次未能收藏'));assert.equal(await p.locator('#c1CollectionStatus').getAttribute('data-cozy-saved'),'false');assert.equal(await p.evaluate(()=>localStorage.getItem('mb-cat-v4-saved')),saved);}finally{await p.evaluate(()=>{Storage.prototype.setItem=window.__cozySetItem;delete window.__cozySetItem});}
+  }
+  await p.locator('#v42SaveFinal').click();await p.waitForFunction(()=>document.getElementById('c1CollectionStatus').textContent==='已收藏於此裝置');
+  if(cozy){assert.equal(await p.locator('#c1CollectionStatus').getAttribute('data-cozy-saved'),'true');assert.equal(await p.locator('#c1CollectionStatus').evaluate(e=>e.getAnimations().length),0);await shot('saved');await p.emulateMedia({reducedMotion:'no-preference'});await p.locator('#v42SaveFinal').click();await p.waitForFunction(()=>document.getElementById('c1CollectionStatus').getAnimations().some(a=>a.playState==='running'));await p.waitForFunction(()=>document.getElementById('c1CollectionStatus').getAnimations().length===0);await p.emulateMedia({reducedMotion:'reduce'});}
+
   await p.locator('#v42FinishGallery').click();await p.waitForFunction(()=>document.activeElement.id==='v42Gallery');await shot('collection');
   assert.equal(await p.locator('#v42GalleryGrid [data-open42]').count(),1);
+  if(cozy){assert.equal(await p.locator('#v42GalleryTitle').textContent(),'我的貓咪手帳');const layout=await p.locator('#v42GalleryGrid').evaluate(e=>({cols:getComputedStyle(e).gridTemplateColumns,grid:e.getBoundingClientRect().width,card:e.firstElementChild.getBoundingClientRect().width}));if(w<=430)assert(Math.abs(layout.grid-layout.card)<2,'journal mobile card should fill grid');assert(await p.locator('#v42GalleryGrid button').evaluateAll(bs=>bs.every(b=>{const r=b.getBoundingClientRect();return r.width>=44&&r.height>=44})));}
+  assert((await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth))<=1);
   assert.deepEqual(errors,[]);assert(!requests.some(r=>r.method==='POST'||/cat-preview-3d.*\.js/.test(r.url)));
   return {metrics,initial,drawn:drawn.left.drawing.map(({tool,color,width})=>({tool,color,width}))};
  }finally{await ctx.close();}

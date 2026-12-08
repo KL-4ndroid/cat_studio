@@ -60,3 +60,26 @@ html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Finish .c1-collection-statu
   transition:none!important;animation:none!important;transform:none!important;
  }
 }
+
+/* COZY-03b/04a: quiet completion ritual and a more legible collection journal.
+   Decoration is outside the rendered artwork, never in exports. */
+html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 :is(#v42Finish,#v42Gallery,#v42Editor):focus-visible{outline:2px solid var(--c1-focus);outline-offset:-2px;}
+html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Finish .c1-finish-heading{position:relative;}
+html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Finish .cozy-finish-stamp{display:inline-block;width:20px;height:20px;background:#A88A4D;clip-path:polygon(50% 0,62% 37%,100% 50%,62% 63%,50% 100%,38% 63%,0 50%,38% 37%);vertical-align:middle;margin-inline-end:6px;}
+html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Finish.c1-finish #v42Share{background:var(--cozy-panel);border-color:var(--cozy-control-edge);color:var(--cozy-ink);}
+html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Finish.c1-finish #v42SaveFinal{background:var(--cozy-sage);border-color:var(--cozy-sage-edge);color:var(--cozy-sage-ink);}
+html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Finish .c1-collection-status[data-cozy-saved=true]{background:var(--cozy-sage);color:var(--cozy-sage-ink);padding:6px 8px;}
+html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Finish .c1-collection-status[data-cozy-saved=true]::before{content:"";display:inline-block;width:5px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin-inline-end:8px;vertical-align:1px;}
+html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Gallery .c1-gallery-count{display:inline-block;border-radius:999px;background:var(--cozy-sage);color:var(--cozy-sage-ink);padding:5px 10px;}
+html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Gallery.c1-gallery .v42-gallery-card{display:flex;flex-direction:column;gap:8px;border-radius:18px;padding:12px;background:var(--cozy-panel);border-color:var(--c1-line);box-shadow:0 2px 8px #5146380b;}
+html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Gallery.c1-gallery .v42-gallery-card b{font-size:15px;font-weight:600;padding:0;}
+html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Gallery.c1-gallery .v42-gallery-card .v42-quick{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:6px;margin-top:auto;}
+html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Gallery.c1-gallery .v42-gallery-card .v42-quick button{min-width:44px;min-height:44px;margin:0;}
+html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Gallery.c1-gallery [data-open42]{background:var(--cozy-sage);color:var(--cozy-sage-ink);border-color:var(--cozy-sage-edge);}
+@media(max-width:430px){
+ html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Gallery.c1-gallery .v42-gallery-grid{grid-template-columns:minmax(0,1fr);}
+}
+@media(prefers-reduced-motion:no-preference){
+ html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Finish.lab45-reveal .cozy-finish-stamp{animation:cozy-stamp 650ms ease-out both;}
+}
+@keyframes cozy-stamp{0%{opacity:0;transform:scale(.6)}45%{opacity:1;transform:scale(1.12)}100%{opacity:1;transform:none}}
