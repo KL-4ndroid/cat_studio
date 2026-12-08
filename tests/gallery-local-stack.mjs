@@ -328,7 +328,10 @@ async function main(){
     const u=new URL(input);assert.equal(u.origin,fake);return fetchOrig(cfg.API_URL+u.pathname+u.search,opts);
    }});
    const independentId=randomUUID(),independentSubmission=sub('worker fixture only'),independentEnv={...publishEnv,GALLERY_RENDERER_SHA:independentPin.rendererSha};
-   await rpc('submit',{p_id:independentId,p_management_hash:credentialHash(independentId,token,secret),p_bucket:hash(randomBytes(32)),...fields(independentSubmission)});
+   // The global fetch guard is deliberately restricted to the fake HTTPS API host.
+   // Direct fixture setup must use the existing loopback-only worker RPC adapter.
+   const independentCreated=await workerRpc('submit',{p_id:independentId,p_management_hash:credentialHash(independentId,token,secret),p_bucket:hash(randomBytes(32)),...fields(independentSubmission)});
+   assert.equal(independentCreated.publicId,independentId);assert.equal(independentCreated.revision,1);
    const independentPre={publicId:independentId,expected:1,revision:1};
    assert.deepEqual(await api('owner-preview-request',{body:independentPre,auth:owner.token,flags:independentEnv}),{state:'queued'});
    const independentOpts={...independentTransport,rendererSha:independentPin.rendererSha,render:createProcessRenderer(independentPin,{sandbox:false,browserPath:process.env.PLAYWRIGHT_BROWSERS_PATH})};

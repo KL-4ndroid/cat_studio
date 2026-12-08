@@ -187,3 +187,7 @@ GAL-07b 追加真實隔離端到端：固定 Playwright Chromium bundled browser
 
 ## GAL-07b CI runner 修復（2026-12-09）
 f0ae042 independent worker #48111843074 SUCCESS：實際 Chromium deterministic WebP、manifest tamper、child secret isolation、hard timeout/output limit、fixed transport/create-only retry、CLI default off PASS。產品 #48111843058、contract #48111843102、original renderer #48111843017 SUCCESS。DB #48111843110/job147638690990 FAIL 在安裝 Playwright Chromium，ubuntu-latest 已為 ubuntu26.04-x64，Playwright 1.51.1 不支援，未執行新增 E2E；固定既有 DB workflow runner 為已通過獨立 worker/原渲染 CI 的 ubuntu-24.04，不更換依賴、不跳過測試、不改 runtime/schema。新 CI 待驗；main 1fa7372 不動，正式 DB/flags/worker 尚未啟用。
+
+
+## GAL-07b 隔離 fixture 網路修復（2026-12-09）
+1e63a4e 的 DB #48116786109/job147656251579 已成功安裝固定 Chromium、通過前18組原有 Auth/RLS/Storage/大型上傳/撤回/複作/歷史/原渲染測試，於 tests/gallery-local-stack.mjs:331 新增獨立 worker fixture 的 submit 呼叫失敗。完整 stack trace 顯示 global fetch guard 預期 https://gallery-fixture.supabase.co，通用 rpc() 卻直接傳 http://127.0.0.1:54321。修正該 fixture 使用同一測試區段既有 workerRpc（fetchOrig 固定 loopback），增加 publicId/revision 斷言，不放寬 global guard，不改正式 transport/runtime/SQL、不跳過任何驗收；獨立 worker 實際 E2E 與後續1000作品仍須本次 CI 完整通過。main 1fa7372；正式 DB/flags 未變動。
