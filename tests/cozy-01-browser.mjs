@@ -12,6 +12,7 @@ async function journey(w,h,cozy){
  const ctx=await browser.newContext({viewport:{width:w,height:h},isMobile:w<=760||h<500,hasTouch:w<=760||h<500,deviceScaleFactor:1,reducedMotion:'reduce',acceptDownloads:true});
  const p=await ctx.newPage(),errors=[],requests=[];p.on('pageerror',e=>errors.push(e.message));p.on('request',r=>requests.push({url:r.url(),method:r.method()}));
  await p.route('**/api/studio?**',r=>r.fulfill(new URL(r.request().url()).searchParams.get('action')==='calibrated-inspiration'?{json:{paletteVersion:null,items:[],hiddenIds:[]}}:{status:503,json:{error:'isolated COZY QA'}}));
+ await p.route('**/api/gallery?**',r=>{const req=r.request();assert.equal(req.method(),'GET','disabled gallery must never POST');assert.equal(new URL(req.url()).searchParams.get('action'),'capabilities');return r.fulfill({json:{submissions:false,management:false,publicRead:false,largeUpload:false,publish:false}});});
  const shot=async n=>p.screenshot({path:dir+'/'+w+'x'+h+'-'+(cozy?'cozy':'baseline')+'-'+n+'.png',animations:'disabled'});
  try{
   await p.goto('http://127.0.0.1:8765/?release=mvp'+(cozy?'&theme=cozy':''));
@@ -41,7 +42,7 @@ async function journey(w,h,cozy){
    for(const next of ['classic','cozy']){await p.locator('#catAppearance [data-cat-theme='+next+']').click();await p.waitForFunction(v=>document.documentElement.classList.contains('cat-cozy')===(v==='cozy')&&document.querySelector('#catAppearance [data-cat-theme='+v+']').getAttribute('aria-pressed')==='true',next);assert.equal(await p.evaluate(()=>localStorage.getItem('mb-cat-ui-theme-v1')),next);assert.equal(await p.locator('#v42Order').evaluate(e=>!!e.closest('.cozy-order-entry')),next==='cozy');assert.equal(await p.locator('#v42GalleryTitle').textContent(),next==='cozy'?'我的貓咪手帳':'我的貓咪收藏冊');assert.deepEqual(await pair(p),before);assert.equal(await svg.innerHTML(),snapshot);assert.equal(await svg.getAttribute('viewBox'),view);assert(await svg.evaluate(e=>e===window.__cozyCanvas&&e.querySelector('[data-cat-nose]')===window.__cozyNose));assert.equal(await p.locator('#drawPalette [aria-pressed=true]').getAttribute('data-draw-color'),color);assert.equal(await p.locator('#nprEditorSwitch').getAttribute('aria-checked'),texture);}
    await p.locator('#drawUndo').click();assert.equal((await pair(p)).left.drawing.length,0);await p.locator('#drawRedo').click();assert.deepEqual(await pair(p),before);await shot('appearance');
   }
-  await p.locator('#v42DoneTop').focus();await p.keyboard.press('Enter');await p.waitForFunction(()=>document.activeElement.id==='v42Finish');await shot('finish');
+  await p.locator('#v42DoneTop').focus();await p.keyboard.press('Enter');await p.waitForFunction(()=>document.activeElement.id==='v42Finish');if(await p.locator('#catGalleryPublicLink').count()){await p.locator('#catGalleryShare').waitFor({state:'attached'});assert.equal(await p.locator('#catGalleryShare').isVisible(),false);assert.equal(await p.locator('#catGalleryOpen').isVisible(),false);assert.equal(await p.locator('#catGalleryPublicLink').isVisible(),false);assert.equal(await p.locator('.cat-gallery-manage-link:visible,.cat-gallery-public-link:visible').count(),0);}await shot('finish');
   await p.locator('#v42Name').fill('Cozy QA');
   if(cozy){
    const placement=await p.locator('#v42Order').evaluate(e=>{const r=e.getBoundingClientRect();return {early:!!(e.compareDocumentPosition(document.getElementById('v42SaveFinal'))&Node.DOCUMENT_POSITION_FOLLOWING),bottom:r.bottom,top:r.top,h:r.height,unique:document.querySelectorAll('#v42Order').length===1}});
@@ -63,7 +64,7 @@ async function journey(w,h,cozy){
   await p.locator('#v42SaveFinal').click();await p.waitForFunction(()=>document.getElementById('c1CollectionStatus').textContent==='已收藏於此裝置');
   if(cozy){assert.equal(await p.locator('#c1CollectionStatus').getAttribute('data-cozy-saved'),'true');assert.equal(await p.locator('#c1CollectionStatus').evaluate(e=>e.getAnimations().length),0);await shot('saved');await p.emulateMedia({reducedMotion:'no-preference'});await p.locator('#v42SaveFinal').click();await p.waitForFunction(()=>document.getElementById('c1CollectionStatus').getAnimations().some(a=>a.playState==='running'));await p.waitForFunction(()=>document.getElementById('c1CollectionStatus').getAnimations().length===0);await p.emulateMedia({reducedMotion:'reduce'});}
 
-  await p.locator('#v42FinishGallery').click();await p.waitForFunction(()=>document.activeElement.id==='v42Gallery');await shot('collection');
+  await p.locator('#v42FinishGallery').click();await p.waitForFunction(()=>document.activeElement.id==='v42Gallery');assert.equal(await p.locator('.cat-gallery-manage-link:visible,.cat-gallery-public-link:visible').count(),0);await shot('collection');
   assert.equal(await p.locator('#v42GalleryGrid [data-open42]').count(),1);
   if(cozy){assert.equal(await p.locator('#v42GalleryTitle').textContent(),'我的貓咪手帳');const layout=await p.locator('#v42GalleryGrid').evaluate(e=>({cols:getComputedStyle(e).gridTemplateColumns,grid:e.getBoundingClientRect().width,card:e.firstElementChild.getBoundingClientRect().width}));if(w<=430)assert(Math.abs(layout.grid-layout.card)<2,'journal mobile card should fill grid');assert(await p.locator('#v42GalleryGrid button').evaluateAll(bs=>bs.every(b=>{const r=b.getBoundingClientRect();return r.width>=44&&r.height>=44})));}
   assert((await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth))<=1);
@@ -93,6 +94,7 @@ async function appearanceReliability(){
  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1,reducedMotion:'reduce'}),p=await ctx.newPage(),errors=[],cases=[];
  p.on('pageerror',e=>errors.push(e.message));
  await p.route('**/api/studio?**',r=>r.fulfill(new URL(r.request().url()).searchParams.get('action')==='calibrated-inspiration'?{json:{paletteVersion:null,items:[],hiddenIds:[]}}:{status:503,json:{error:'isolated COZY QA'}}));
+ await p.route('**/api/gallery?**',r=>{const req=r.request();assert.equal(req.method(),'GET','disabled gallery must never POST');assert.equal(new URL(req.url()).searchParams.get('action'),'capabilities');return r.fulfill({json:{submissions:false,management:false,publicRead:false,largeUpload:false,publish:false}});});
  const base='http://127.0.0.1:8765/',route='**/cat-cozy-craft.css*';
  const boot=async query=>{await p.goto(base+query);await p.locator('[data-tool=bucket][data-ready=true]').waitFor();await p.waitForFunction(()=>!document.getElementById('v42Editor').inert&&!!document.getElementById('cloud50Status'));};
  const btn=value=>p.locator('#catAppearance [data-cat-theme='+value+']');

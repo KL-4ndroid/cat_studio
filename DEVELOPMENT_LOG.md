@@ -113,3 +113,6 @@ GAL-04 最終 cba5600：contract 47889457919/job146875403964 27/27；local 47889
 
 ## GAL-SYNC-01｜2026-12-08
 Cozy Craft 已合併 main 07759d9388866bb1ad9a7478eb7bc126d11520dd；產品 CI #47997156258 24/24、Cozy #47997156238 2/2 PASS，main 合併後 11/12 workflows SUCCESS，唯一失敗為 D08 獨立 V23-02c HOLD。Gallery 原分支 eacdc3f6c2c6123002d6026c053fef8533ed2699，與 main 共同基準 ad22108d。保留雙方歷史及功能、正式公開/DB/flags 不啟用。整合後須重驗，不能以舊 CI 替代。V23-02c、COMMERCE 仍 HOLD。
+
+## GAL-SYNC-03｜整合後產品與藝廊完整驗收（2026-12-08）
+已核對 1a22f7f294b45a69a9391c799923e1b014e81410：main 07759d9388866bb1ad9a7478eb7bc126d11520dd 不變，PR21 draft/mergeable=true/behind=0。七套觸發 CI 全 SUCCESS：contract #48002579053、DB #48002578914、renderer #48002578904、share/public #48002578948、physical API #48002579081、catalog #48002578894、calibration #48002578978。這是同步後第一批證據，非全站24 jobs。唯讀 compare 既有 backend 僅新增 api/gallery.js + supabase/gallery_schema_v1.sql（均 A）；既有 studio API、原 migration、physical modules、依賴不改。UIUX-06 新增精確雙路徑 add-only 檢查，以已驗收 main 07759d9388866bb1ad9a7478eb7bc126d11520dd 鎖定其他 backend bytes，原歷史 diff 門檻僅排除這兩個具名新增檔，無 wildcard、無放寬 frozen renderer/assets，藝廊權限另由原真實隔離 DB/contract gate 驗證（已有 default flags OFF 測試）。啟動同 SHA 產品24 jobs、Cozy 2 jobs、gallery integration 6 jobs；Cozy 額外 mock capabilities OFF、禁止 POST、完成/收藏頁無公開/管理/投稿入口。未修改產品 runtime/SQL/flags、無正式資料庫寫入。新候選仍待 CI；V23-02c 獨立 HOLD、COMMERCE HOLD、真機/hosted/worker正式部署未驗。下一批先處理任何產品/藝廊失敗，再 COZY-06。

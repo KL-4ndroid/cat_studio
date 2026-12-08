@@ -1,0 +1,26 @@
+name: CAT GALLERY integrated feature regression
+# Revalidate all gallery-specific gates on the exact integrated candidate.
+# Product 24 jobs and Cozy dual-engine jobs run in their existing separate workflows.
+on:
+  push:
+    branches: [feature/cat-gallery]
+    paths:
+      - '.github/workflows/gallery-integration.yml'
+      - '.github/workflows/uiux-06-release.yml'
+      - 'index.html'
+      - 'cat-gallery-*'
+      - 'api/gallery.js'
+      - 'supabase/gallery_schema_v1.sql'
+      - 'tests/gallery-*.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contract:
+    uses: ./.github/workflows/gallery-contract.yml
+  database:
+    uses: ./.github/workflows/gallery-local-stack.yml
+  original-renderer:
+    uses: ./.github/workflows/gallery-render.yml
+  customer-share-public:
+    uses: ./.github/workflows/gallery-share.yml

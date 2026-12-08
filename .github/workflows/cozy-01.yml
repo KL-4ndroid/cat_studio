@@ -1,7 +1,7 @@
 name: CAT LAB Cozy Craft isolated candidate
 on:
   push:
-    branches: [feature/cozy-craft]
+    branches: [feature/cozy-craft, feature/cat-gallery]
   workflow_dispatch:
 permissions:
   contents: read

@@ -5,13 +5,19 @@ name: CAT STUDIO product isolated regression
 # Product visual scope still renders all 75 study rows and enforces unpublished/core isolation.
 on:
   push:
-    branches: [feature/handover-01, feature/cozy-craft]
+    branches: [feature/handover-01, feature/cozy-craft, feature/cat-gallery]
     paths:
       - '.github/workflows/handover-regression.yml'
       - 'studio.html'
       - 'tests/**'
       - '.github/workflows/uiux-14e-local-stack.yml'
       - '.github/workflows/visual-quality-v22.yml'
+      - '.github/workflows/uiux-06-release.yml'
+      - '.github/workflows/gallery-integration.yml'
+      - 'index.html'
+      - 'cat-gallery-*'
+      - 'api/gallery.js'
+      - 'supabase/gallery_schema_v1.sql'
   workflow_dispatch:
 permissions:
   contents: read
