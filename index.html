@@ -376,7 +376,7 @@ html.cat-mvp body.lab45 #catAppearanceChoices button:focus-visible{outline:2px s
 <script>{const p=new URLSearchParams(location.search);if(p.get('release')==='mvp'||!['release','ui','preview','candidate','paint','inspiration'].some(k=>p.has(k))){document.documentElement.classList.add('cat-mvp','cat-ui-concept1')}else if(p.get('ui')==='concept1')document.documentElement.classList.add('cat-ui-concept1');}</script>
 <link rel="stylesheet" href="./cat-ui-concept1.css?v=uiux11-2" media="not all" id="concept1Style">
 <script>if(document.documentElement.classList.contains('cat-ui-concept1'))document.getElementById('concept1Style').media='all';</script>
-<script>{const p=new URLSearchParams(location.search),root=document.documentElement;if(root.classList.contains('cat-mvp')){let chosen=p.get('theme');if(!['classic','cozy'].includes(chosen)){try{chosen=localStorage.getItem('mb-cat-ui-theme-v1')}catch(_){chosen=null}}if(chosen==='cozy'){root.classList.add('cat-cozy');const css=document.createElement('link');css.id='catCozyStyle';css.rel='stylesheet';css.href='./cat-cozy-craft.css?v=cozy05b';css.addEventListener('error',()=>{css.remove();root.classList.remove('cat-cozy');document.dispatchEvent(new Event('cat-theme-change'));},{once:true});document.head.append(css);}}}</script>
+<script>{const p=new URLSearchParams(location.search),root=document.documentElement;if(root.classList.contains('cat-mvp')){let chosen=p.get('theme');if(!['classic','cozy'].includes(chosen)){try{chosen=localStorage.getItem('mb-cat-ui-theme-v1')}catch(_){chosen=null}}if(chosen==='cozy'){root.classList.add('cat-cozy');const css=document.createElement('link');css.id='catCozyStyle';css.rel='stylesheet';css.href='./cat-cozy-craft.css?v=cozy05b';const fail=()=>{clearTimeout(timer);css.remove();root.classList.remove('cat-cozy');root.dataset.catThemeError='true';document.dispatchEvent(new Event('cat-theme-change'));};const timer=setTimeout(fail,8000);css.addEventListener('load',()=>clearTimeout(timer),{once:true});css.addEventListener('error',fail,{once:true});document.head.append(css);}}}</script>
 </head>
 <body>
 <header class="site-header"><div class="brand">MILU BANBAN<small>麋鹿斑斑 · CAT COLOR STUDIO</small></div><div class="header-right"><a id="catPhotoLink" class="cat-photo-nav" href="#cat-color-photos" hidden>看成品色號</a><div class="header-note">小小一隻，配成你喜歡的樣子。</div><button id="adminToggle" hidden type="button" class="top-admin" aria-pressed="false"><span>⚙</span> 管理員編輯</button></div></header>
@@ -1814,14 +1814,14 @@ function lab45(){
    const sync=()=>options.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.catTheme===current())));
    const safe=()=>!adminMode&&screen42==='editor'&&!editor.inert&&drawPointer===null&&!editor.classList.contains('lab46-sheet-open')&&!document.querySelector('dialog[open]')&&editor.dispatchEvent(new Event('cat-theme-before-change',{cancelable:true}));
    let changing=false;
-   function ensureStyle(){return new Promise((resolve,reject)=>{let link=$('catCozyStyle');if(link?.sheet){resolve();return;}if(!link){link=document.createElement('link');link.id='catCozyStyle';link.rel='stylesheet';link.href='./cat-cozy-craft.css?v=cozy05b';document.head.append(link);}link.addEventListener('load',resolve,{once:true});link.addEventListener('error',()=>{link.remove();reject(Error('stylesheet unavailable'));},{once:true});});}
+   function ensureStyle(){return new Promise((resolve,reject)=>{let link=$('catCozyStyle');if(link?.sheet){resolve();return;}const fresh=!link;if(fresh){link=document.createElement('link');link.id='catCozyStyle';link.rel='stylesheet';link.href='./cat-cozy-craft.css?v=cozy05b';}const cleanup=()=>{clearTimeout(timer);link.removeEventListener('load',loaded);link.removeEventListener('error',failed);};const loaded=()=>{cleanup();resolve();};const failed=()=>{cleanup();link.remove();reject(Error('stylesheet unavailable'));};const timer=setTimeout(failed,8000);link.addEventListener('load',loaded,{once:true});link.addEventListener('error',failed,{once:true});if(fresh)document.head.append(link);});}
    async function choose(value){
     if(changing||value===current()||!safe())return;
     changing=true;choices.setAttribute('aria-busy','true');
     try{
      if(value==='cozy')await ensureStyle();
      if(!safe()){status.textContent='請完成目前操作後再切換外觀。';return;}
-     root.classList.toggle('cat-cozy',value==='cozy');
+     delete root.dataset.catThemeError;root.classList.toggle('cat-cozy',value==='cozy');
      if(drawTool==='brush'&&state.unpaintedBase&&!(state.drawing||[]).length)$('v42Hint').textContent=value==='cozy'?'先挑個顏色，再畫第一筆。':'選個顏色，直接在貓咪上畫。';
      document.dispatchEvent(new Event('cat-theme-change'));
      let stored=true;try{localStorage.setItem('mb-cat-ui-theme-v1',value)}catch(_){stored=false;}
@@ -1830,7 +1830,8 @@ function lab45(){
     }catch(_){status.textContent='外觀暫時無法載入，已保留原本介面。';}
     finally{changing=false;choices.removeAttribute('aria-busy');sync();}
    }
-   options.forEach(b=>b.addEventListener('click',()=>void choose(b.dataset.catTheme)));document.addEventListener('cat-theme-change',sync);sync();
+   const syncAppearance=()=>{sync();if(root.dataset.catThemeError==='true')status.textContent='外觀暫時無法載入，已保留原本介面。';};
+   options.forEach(b=>b.addEventListener('click',()=>void choose(b.dataset.catTheme)));document.addEventListener('cat-theme-change',syncAppearance);syncAppearance();
   }
   reportDraftWrite(draftStorageBlocked?'blocked':draftWriteState);
   const oldRenderGallery=renderGallery42;renderGallery42=function(){oldRenderGallery();count.textContent='此裝置收藏 '+savedDesigns.length+' / 30 份作品';draftInfo.hidden=!previousDraft43;draftInfo.textContent=previousDraft43?'上次未收藏的創作｜'+(previousDraft43.title||'未命名作品')+'（與收藏作品分開保存）':'';};

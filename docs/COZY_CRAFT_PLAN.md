@@ -47,3 +47,8 @@ better-ui / better-motion / better-colors / better-accessibility：按壓 .96、
 - #47982009798 Chromium 147193313728、WebKit 147193313191 均 SUCCESS；四尺寸專項 + 390/1280 純色與自然完整 MVP journey + 48 筆刷/擦壓測通過；PNG 差異 Chromium 3310/3310、WebKit 3518/3463。實驗室模擬非真機。基準 23d18f0，main 4c2b270，PR21/22 open。
 - MVP 保留 classic 預設，URL theme=classic/cozy 顯式覆蓋偏好；獨立 mb-cat-ui-theme-v1 僅保存外觀。工作台下方既有草稿區增加兩個 44px 選項，無彈窗，不佔畫布；既有專注/抽屜時隱藏，繪畫、雙指、dialog、inert 或非 editor 禁止切換，CSS 首次按需載入，失敗留原版。history.replaceState 不導航；不呼叫 renderAll/refresh42/syncPair/new42，不動顏料、配件、筆畫、復原、資料庫。完成頁既有節點可逆搬移，圖鑑已載入及未來卡片即時更新文案，不重載照片或排程。
 - 原專項 gates 保留，新增雙向切換完整 pair、SVG identity/markup/viewBox、色票/NPR、undo/redo、既有 finish/gallery 位置與標題、已掛載圖鑑文字回復及覆寫保護。首批未驗收，尚待冷啟動 classic→cozy/偏好重開、儲存/載入失敗測試和真機；不合併 main，不動 CAT GALLERY #21。未取得 BANBAN master 素材。
+
+## COZY-08b｜例外保護與冷啟動回歸
+- #47986111288 Chromium job147206855403、WebKit job147206854972 均 SUCCESS；#47986111289 實品 catalog、#47986111188 cloud API、#47986111093 calibration SUCCESS。上一批 theme 雙向切換與原完整純色/NPR/stress 已驗收。
+- 保留 lazy CSS：首次與初始偏好載入增加8秒超時、失敗清除 link、回復 classic、明確狀態、可重試；載入 listener 在 append 前註冊，清除 timeout/listener，不重新整理。偏好寫入失敗仍可切換，不動作品儲存。既有切換 guard 不變。
+- 兩引擎各追加獨立390px可靠性 journey：首次 CSS request abort、重試、重開偏好、顯式 classic override、僅偏好 key quota error、進行中畫筆阻擋、完成後切換與 undo/redo、初始 CSS request abort 後重試、legacy 隔離。比對完整 pair / SVG / viewBox / 收藏，原四尺寸及 MVP gates 不刪除。8秒 timeout 實際逾時分支尚未單獨注入測試；真機及真實照片未驗收。未合併 main。

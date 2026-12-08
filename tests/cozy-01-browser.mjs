@@ -88,4 +88,39 @@ async function journey(w,h,cozy){
   return {metrics,initial,drawn:drawn.left.drawing.map(({tool,color,width})=>({tool,color,width}))};
  }finally{await ctx.close();}
 }
-try{for(const [w,h] of [[320,568],[390,844],[844,390],[1280,900]]){try{const a=await journey(w,h,false),b=await journey(w,h,true);for(const k of ['w','h','top'])assert(Math.abs(a.metrics[k]-b.metrics[k])<=1,'canvas geometry changed '+k);assert.equal(a.metrics.bg,b.metrics.bg);assert.deepEqual(a.initial,b.initial);assert.deepEqual(a.drawn,b.drawn);results.push({w,h,status:'pass',baseline:a.metrics,cozy:b.metrics});}catch(e){results.push({w,h,status:'fail',error:e.stack});console.error(e.stack)}}}finally{await browser.close();await fs.writeFile(dir+'/report.json',JSON.stringify({engine,physicalDevice:false,results},null,2));if(results.some(r=>r.status!=='pass'))process.exitCode=1;}
+
+async function appearanceReliability(){
+ const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1,reducedMotion:'reduce'}),p=await ctx.newPage(),errors=[],cases=[];
+ p.on('pageerror',e=>errors.push(e.message));
+ await p.route('**/api/studio?**',r=>r.fulfill(new URL(r.request().url()).searchParams.get('action')==='calibrated-inspiration'?{json:{paletteVersion:null,items:[],hiddenIds:[]}}:{status:503,json:{error:'isolated COZY QA'}}));
+ const base='http://127.0.0.1:8765/',route='**/cat-cozy-craft.css*';
+ const boot=async query=>{await p.goto(base+query);await p.locator('[data-tool=bucket][data-ready=true]').waitFor();await p.waitForFunction(()=>!document.getElementById('v42Editor').inert&&!!document.getElementById('cloud50Status'));};
+ const btn=value=>p.locator('#catAppearance [data-cat-theme='+value+']');
+ const active=async value=>{await p.waitForFunction(v=>document.documentElement.classList.contains('cat-cozy')===(v==='cozy')&&document.querySelector('#catAppearance [data-cat-theme='+v+']').getAttribute('aria-pressed')==='true'&&!document.getElementById('catAppearanceChoices').hasAttribute('aria-busy'),value);};
+ const svg=p.locator('#drawSvg'),status=p.locator('#catAppearanceStatus');
+ const snapshot=async()=>({pair:await pair(p),svg:await svg.innerHTML(),view:await svg.getAttribute('viewBox'),saved:await p.evaluate(()=>localStorage.getItem('mb-cat-v4-saved')),pref:await p.evaluate(()=>localStorage.getItem('mb-cat-ui-theme-v1'))});
+ try{
+  await boot('?release=mvp');await active('classic');assert.equal(await p.locator('#catCozyStyle').count(),0);
+  const start=await snapshot(),url=p.url();
+  await p.route(route,r=>r.abort());await btn('cozy').click();await p.waitForFunction(()=>document.getElementById('catAppearanceStatus').textContent.includes('暫時無法載入'));await active('classic');assert.deepEqual(await snapshot(),start);assert.equal(p.url(),url);assert.equal(await p.locator('#catCozyStyle').count(),0);cases.push('cold stylesheet failure preserves draft');
+  await p.unroute(route);await btn('cozy').click();await active('cozy');assert.deepEqual(await snapshot(),{...start,pref:'cozy'});assert.equal(new URL(p.url()).searchParams.get('theme'),'cozy');cases.push('cold retry and persisted preference');
+  // Deliberate page navigation is only used for the new-session preference check.
+  await boot('?release=mvp');await active('cozy');await p.waitForFunction(()=>getComputedStyle(document.body).getPropertyValue('--cozy-primary').trim()==='#78614B');cases.push('reopen saved cozy');
+  await boot('?release=mvp&theme=classic');await active('classic');assert.equal(await p.evaluate(()=>localStorage.getItem('mb-cat-ui-theme-v1')),'cozy');assert.equal(await p.locator('#catCozyStyle').count(),0);cases.push('explicit classic override');
+  await p.evaluate(()=>{window.__themeSet=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==='mb-cat-ui-theme-v1')throw new DOMException('QA denied','QuotaExceededError');return window.__themeSet.call(this,k,v)}});
+  const denied=await snapshot();
+  try{await btn('cozy').click();await active('cozy');assert.match(await status.textContent(),/無法記住偏好/);assert.deepEqual(await snapshot(),denied);}finally{await p.evaluate(()=>{Storage.prototype.setItem=window.__themeSet;delete window.__themeSet});}cases.push('preference storage denied');
+  await btn('classic').click();await active('classic');
+  await svg.scrollIntoViewIfNeeded();const pts=await svg.evaluate(e=>[[47,66],[60,66]].map(([x,y])=>{const p=new DOMPoint(x*1.38,y*1.38+55).matrixTransform(e.getScreenCTM());return [p.x,p.y]}));
+  await p.mouse.move(...pts[0]);await p.mouse.down();
+  try{await p.mouse.move(...pts[1],{steps:8});await btn('cozy').evaluate(e=>e.click());assert.equal(await p.locator('html.cat-cozy').count(),0);assert.equal(await p.evaluate(()=>localStorage.getItem('mb-cat-ui-theme-v1')),'classic');}finally{await p.mouse.up();}
+  assert.equal((await pair(p)).left.drawing.length,1);cases.push('active drawing cannot switch');
+  const drawn=await snapshot();await btn('cozy').click();await active('cozy');assert.deepEqual(await snapshot(),{...drawn,pref:'cozy'});await p.locator('#drawUndo').click();assert.equal((await pair(p)).left.drawing.length,0);await p.locator('#drawRedo').click();assert.deepEqual(await pair(p),drawn.pair);cases.push('switch preserves drawing and undo');
+  await p.route(route,r=>r.abort());await boot('?release=mvp&theme=cozy');await active('classic');assert.match(await status.textContent(),/暫時無法載入/);assert.equal(await p.locator('#catCozyStyle').count(),0);await p.unroute(route);await btn('cozy').click();await active('cozy');cases.push('startup CSS failure and recovery');
+  await boot('?ui=legacy&theme=cozy');assert.equal(await p.locator('html.cat-cozy').count(),0);assert.equal(await p.locator('#catAppearance').count(),0);assert.equal(await p.locator('#catCozyStyle').count(),0);cases.push('legacy isolation');
+  assert.deepEqual(errors,[]);return {status:'pass',cases};
+ }finally{await ctx.close();}
+}
+
+let reliability;
+try{for(const [w,h] of [[320,568],[390,844],[844,390],[1280,900]]){try{const a=await journey(w,h,false),b=await journey(w,h,true);for(const k of ['w','h','top'])assert(Math.abs(a.metrics[k]-b.metrics[k])<=1,'canvas geometry changed '+k);assert.equal(a.metrics.bg,b.metrics.bg);assert.deepEqual(a.initial,b.initial);assert.deepEqual(a.drawn,b.drawn);results.push({w,h,status:'pass',baseline:a.metrics,cozy:b.metrics});}catch(e){results.push({w,h,status:'fail',error:e.stack});console.error(e.stack)}}try{reliability=await appearanceReliability();}catch(e){reliability={status:'fail',error:e.stack};console.error(e.stack);}}finally{await browser.close();await fs.writeFile(dir+'/report.json',JSON.stringify({engine,physicalDevice:false,results,reliability},null,2));if(results.some(r=>r.status!=='pass')||reliability?.status!=='pass')process.exitCode=1;}
