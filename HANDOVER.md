@@ -52,3 +52,6 @@ PR #20 已於 2026-12-07 13:46 台灣時間合併；main 6c1885df8670ad0338effdf
 
 ## GAL-00｜CAT GALLERY 立項
 2026-12-07；核對 main f4603092e153022f1befbe25d2c5f303ed983d3d、0 open PR、20分支（19 歷史分支仍在）。使用者批准作品藝廊構想及計畫，其他未完成工作 HOLD。新增 GALLERY_PLAN.md Rev.1：免購買/免會員、故事、公開 opt-in、審核、同作品後補照片、管理權/撤回/授權及獨立交易邊界。GAL-01 下一批，先確認遠端及詳細資料契約；未啟用 flags/DB，未清理舊 refs。前一階段完整回歸證據仍為 6c1885d，純文件不另宣稱新 CI。
+
+## COZY-10｜發布與實驗分流（D08，2026-12-08）
+main 4c2b27072b42605d9bdca661faafda216f14ce2d；候選來源 ee8f05a59aa85809c9faa3720c17356ea9da66a0，PR22 draft/mergeable，PR21 獨立。同 SHA aggregate #47996126376 23/24 PASS，job147239780676 frozen visual Render SUCCESS，strict HOLD FAIL 67/75；Cozy #47996126345 Chromium job147239779101 PASS、WebKit job147239779394 desktop natural swatch range=0/coverage=0 FAIL（前幾輪 PASS，根因未定），已要求同 SHA 重跑。最新候選僅 workflow/docs 分流，不改 runtime。新 aggregate product scope 保留所有原產品閘門、study完整性/core/未發布；獨立 held-coat-study strict run 保留原75/75閘門。新 CI 待查，產品失敗不豁免。下一批查遠端最新 SHA / jobs / artifacts / PR21 overlap，成功才發布。真機、hosted、正式照片、BANBAN 素材仍未驗；不寫正式 DB/flags/交易、不解除材質 HOLD。

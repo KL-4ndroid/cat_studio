@@ -23,3 +23,6 @@ PR #20 已於 2026-12-07 13:46 台灣時間合併；main 6c1885df8670ad0338effdf
 
 ## LOG-0006 | 2026-12-07 | GAL-00
 基準 f4603092e153022f1befbe25d2c5f303ed983d3d，0 open PR，20 branches；唯讀盤點 index.html V4、完成頁、本機收藏、studio nav、API、官方圖鑑、v152、Vercel 與 aggregate。使用者同意公開藝廊構想，其他未完成任務 HOLD；新增 GALLERY_PLAN.md Rev.1 並同步永久文件。無 runtime/SQL/flags/素材/顧客資料變更；純文件直接 main lease，下一批 GAL-01。未完成分支刪除仍保留。
+
+## LOG-0007 | 2026-12-08 | COZY-10 product/experiment split
+使用者批准 D08。來源 ee8f05a59aa85809c9faa3720c17356ea9da66a0，#47996126376 23/24 PASS；既有 frozen visual step PASS，V23-02c 67/75 FAIL。#47996126345 Chromium PASS；WebKit 1280 natural probe range=0/coverage=0，job147239779394 同 SHA 已要求重跑，不宣稱根因或通過。新增 product gate scope + separate strict HOLD workflow；原實驗門檻不改，產品仍核對完整75 study rows、core zero、releaseEligible=false。所有產品 gates 必須成功，最新候選待 CI，不合併 main。更新永久文件供交接，PR21 同檔/文件需後續協調。無 runtime/DB/pigment 變更。

@@ -26,3 +26,6 @@ Runs: 47758790381, 47758790562, 47758790328, 47758790335, 47758790389, 477587904
 
 ## GAL 額外驗收（規劃）
 依 [GALLERY_PLAN](GALLERY_PLAN.md) GAL-01–08；原24 jobs 不降標，新增 gallery contract/SQL/API/isolated stack/browser、安全與撤回、圖片一致性/錯配、同意/審核/明確發布、guest 管理權、重送與 CAS、無購買/免會員、原設計/官方圖鑑不變。正式 flags default OFF，實機/hosted 與正式 migration 另批准；GAL-00 僅文件驗收，不宣稱新功能已測。
+
+## D08｜產品與未發布實驗分流（owner 2026-12-08 批准）
+本段優先於前文「既有紅燈仍阻擋合併」的範圍：僅 V23-02c 明確 HOLD 的實驗品質門檻獨立處理，其他產品紅燈仍阻擋。handover-regression product scope 必跑24 jobs；visual-quality-v22 product scope 保留 frozen50/25/75/15、study75完整、changedRows/core零差、releaseEligible=false；strict step 在 product scope 明示不適用，不能算作通過。獨立 held-coat-study workflow 在相同候選 SHA 實跑 strict 全部原閘門，維持紅燈及原始報告，不使用 continue-on-error，不省略實驗測試。Cozy 雙引擎 full journey/timeout/NPR stress 也須通過。實驗未過禁止發布實驗；產品/隔離失敗仍禁止產品發布。真機及 hosted 仍獨立記錄，不以 CI 取代。

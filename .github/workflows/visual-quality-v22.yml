@@ -16,6 +16,11 @@ on:
       - 'docs/UIUX_12_RELEASE_CHECKLIST.md'
   workflow_dispatch:
   workflow_call:
+    inputs:
+      gate:
+        description: 'product = frozen baseline and unpublished isolation; strict = also enforce V23-02c candidate thresholds'
+        type: string
+        default: strict
 permissions:
   contents: read
 jobs:
@@ -28,6 +33,12 @@ jobs:
           persist-credentials: false
       - name: Install pinned browser driver
         run: npm install --prefix "$RUNNER_TEMP/cat-qa" --no-audit --no-fund --ignore-scripts playwright@1.51.1
+      - name: Validate gate scope
+        env:
+          VISUAL_GATE: ${{ inputs.gate || 'strict' }}
+        run: |
+          case "$VISUAL_GATE" in product|strict) ;; *) exit 1 ;; esac
+          echo "Visual gate scope: $VISUAL_GATE"
       - name: Render on local checkout
         shell: bash
         run: |
@@ -150,14 +161,16 @@ jobs:
               if(!await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2))throw Error('coat study viewport overflow');
             }
             if(report?.summary?.expected!==50||report?.summary?.recorded!==50||!report.summary.technicalPass||report.stress?.recorded!==25||report.stress?.passed!==25||report.bottomRows?.length!==15||report.bottomRows.some(r=>r.issues.length)||all.length!==75||all.some(r=>!r.presentation||r.presentation.issues.length)||report.summary.releaseEligible!==false||logs.some(l=>l.startsWith('pageerror:')))throw Error('Technical regression gate failed or incomplete; see batch.json.');
+            if(report.coatStudy?.releaseEligible!==false||report.coatStudy?.recorded!==75||!report.coatStudy?.changedRows||report.coatStudy.rows.some(r=>!r.core?.pixels||r.core.maxChannelDelta!==0))throw Error('Unpublished study isolation, completeness or metal core guard failed');
             console.log('PASS frozen visual baseline: 50/50 technical, 25/25 stress, 75/75 presentation, 15/15 bottom; releaseEligible=false');
+            console.log('Held experiment (not a product quality pass): '+report.coatStudy.passed+'/75; technicalPass='+report.coatStudy.technicalPass);
           } finally {
             await fs.writeFile('visual-v22-results/browser.log',logs.join('\n'));
             await browser.close();
           }
           JS
       - name: Strict unpublished V23-02c coat study gate (HOLD)
-        if: always()
+        if: ${{ always() && inputs.gate != 'product' }}
         run: |
           node --input-type=module <<'JS'
           import fs from 'node:fs/promises';
