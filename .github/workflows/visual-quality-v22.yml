@@ -55,6 +55,9 @@ jobs:
             await page.goto('http://127.0.0.1:8765/visual-quality-v22.html?autorun=1',{waitUntil:'domcontentloaded'});
             await page.waitForFunction(()=>document.documentElement.dataset.batchComplete==='true',{},{timeout:600000});
             const report=await page.evaluate(()=>window.__catReferenceReport);
+            const batchStatus=await page.locator('#batchStatus').textContent();
+            const coat=report.coatStudy;
+            if(!coat||!batchStatus.includes('封層精修：'+coat.passed+'/75（已執行 '+coat.recorded+'/75）')||!batchStatus.includes(coat.technicalPass?'技術通過':'未通過或未完成')||!batchStatus.includes('候選未發布'))throw Error('Coat study result is not disclosed correctly');
             await fs.writeFile('visual-v22-results/batch.json',JSON.stringify(report,null,2));
             await page.screenshot({path:'visual-v22-results/workbench.png',fullPage:true});
             console.log(JSON.stringify(report.summary));
@@ -145,6 +148,7 @@ jobs:
               }
               if(!await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2))throw Error('coat study viewport overflow');
             }
+            if(!report.coatStudy?.changedRows||report.coatStudy.rows.some(r=>!r.core?.pixels||r.core.maxChannelDelta!==0))throw Error('Coat study is identical or failed eroded nose core guard');
             if(report.coatStudy?.recorded!==75||report.coatStudy?.passed!==75||report.coatStudy?.technicalPass!==true||report.coatStudy?.releaseEligible!==false)throw Error('Coat study technical guard failed or incomplete; see batch.json.');
             if(report?.summary?.expected!==50||report?.summary?.recorded!==50||!report.summary.technicalPass||report.stress?.recorded!==25||report.stress?.passed!==25||report.bottomRows?.length!==15||report.bottomRows.some(r=>r.issues.length)||all.length!==75||all.some(r=>!r.presentation||r.presentation.issues.length)||report.summary.releaseEligible!==false||logs.some(l=>l.startsWith('pageerror:')))throw Error('Technical regression gate failed or incomplete; see batch.json.');
           } finally {
