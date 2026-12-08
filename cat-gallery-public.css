@@ -19,3 +19,6 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline-color:var(--gre
 @media(prefers-reduced-motion:no-preference){button,.detail-actions a{transition:background-color 150ms ease-out,border-color 150ms ease-out,transform 150ms ease-out}button:not(:disabled):active,.detail-actions a:active{transform:scale(.98)}}
 
 #cgRemixEntry{margin-top:16px;padding:14px;border:1px solid var(--sage-edge);border-radius:14px;background:var(--sage);color:var(--green)}#cgRemixEntry p{margin:0 0 8px;font-size:.86rem;line-height:1.5}#cgRemix{display:flex;align-items:center;justify-content:center;min-height:44px;background:var(--primary);color:white;border-radius:14px;padding:8px 12px;font-weight:600;text-align:center}
+
+/* GAL-06a: capped, cursor-based browsing windows; no persistent image cache. */
+.cg-batch-note{text-align:center;color:var(--muted);font-size:.8rem;margin:24px 0 0;min-height:1.4em}.cg-batch-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:8px 0 0}.cg-batch-actions #cgMore,.cg-batch-actions #cgPrevBatch{margin:0;min-width:132px;min-height:44px}#cgGrid:focus-visible{outline:2px solid var(--green);outline-offset:5px}#cgGrid{scroll-margin-top:12px}

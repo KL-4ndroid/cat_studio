@@ -20,6 +20,7 @@ on:
       - 'cat-inspiration-v1.mjs'
       - 'tests/gallery-share-browser.mjs'
       - 'tests/gallery-remix-browser.mjs'
+      - 'tests/gallery-scale-browser.mjs'
       - 'cat-gallery-remix-*.mjs'
       - '.github/workflows/gallery-share.yml'
   workflow_call:
@@ -59,6 +60,7 @@ jobs:
           node tests/gallery-share-browser.mjs
           node tests/gallery-public-browser.mjs
           node tests/gallery-remix-browser.mjs
+          node tests/gallery-scale-browser.mjs
           # Use the actual pinned editor renderer, not fabricated or customer images.
           node cat-gallery-render-runner.mjs
           node tests/gallery-artwork-ui-browser.mjs

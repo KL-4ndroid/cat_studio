@@ -165,3 +165,7 @@ main 已由 aac3830 非強制 fast-forward 至 e62386a，8 套 CI SUCCESS（產�
 
 ## GAL-05b-3c-R2｜跨頁及 CSP 測試穩定性修復（2026-12-08）
 8730b99 contract #48079559594 SUCCESS、DB #48079559470 SUCCESS、renderer #48079562558 SUCCESS；share Chromium job147523560429 在既有 public image waitForFunction 遇 CSP unsafe-eval 禁止，WebKit job147523561336 已通過既有 public 6尺寸後新 remix 測試第36行跨頁尚未完成即讀取 null editor。保留原 CSP，使用 locator evaluation + 有界輪詢驗證實際1024px解碼，跨頁等精確 URL + DOM loaded + editor/start 可用，成功驗收等 entry 隱藏再讀 storage。沒有降低既有功能門檻，尚待新 SHA CI；main 308dab2、公開 flags 未改。GAL-06 獨立批次可先規劃，不提前宣布完成。
+
+
+## GAL-06a｜大量作品有界瀏覽候選（2026-12-08）
+基準 f3aa580：3c 瀏覽器測試修復已提交、尚未全綠；為縮短開發時程獨立推進 GAL-06a。現有 API keyset 12件/頁不變，每批最多5頁/60個 DOM cards，下一批替換 DOM 而非累積；上一批以 cursor anchor 重新查詢，切換分類/背景回前景重置；網路錯誤保留當前批次與 cursor、重試同一頁，避免舊影像長期累積。仍 lazy/async WebP 1024×512/no-store/no persistent cache、不載 renderer/3D、無 API/schema/flags/既有畫布變更。新增 Chromium/WebKit 100/1000 synthetic 全頁遍歷、60 cap、順序/唯一、跨批次503重試、上一批及 filter reset、零 storage/renderer、記錄首批/總時間與 request counts；不是正式資料庫/行動裝置效能實測，仍需 CI 與 GAL-06b hosted/DB 觀測。PR21 draft，main 308dab2，未合併未啟用。
