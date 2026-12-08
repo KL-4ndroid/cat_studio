@@ -45,7 +45,7 @@ async function journey(w,h,cozy){
    await p.locator('#v42Order').click();await p.waitForFunction(()=>document.activeElement.id==='v42OrderPanel');
    assert.equal(await p.locator('#v42Order').getAttribute('aria-expanded'),'true');
    assert(await p.locator('#v42OrderImage').isVisible()&&await p.locator('#v42OrderSpec').isVisible());
-   assert(await p.locator('.c1-finish-order details').count()===1);
+   const reminder=p.locator('.c1-finish-order > details');assert.equal(await reminder.count(),1);assert.match(await reminder.locator(':scope > summary').textContent(),/手工製作提醒/);await p.waitForFunction(()=>{const s=document.querySelector('.c1-finish-order > details > summary');return s&&!/讀取規則|初步檢查/.test(s.textContent)});assert.match(await reminder.textContent(),/工作室|提醒/);
    const download=p.waitForEvent('download');await p.locator('#v42OrderSpec').click();const file=await download;assert(file.suggestedFilename().endsWith('_製作規格.json'));const design=JSON.parse(await fs.readFile(await file.path(),'utf8'));assert(design.code);assert.deepEqual(await pair(p),drawn);
    await shot('order-handoff');
    await p.locator('#v42Name').scrollIntoViewIfNeeded();
@@ -60,6 +60,22 @@ async function journey(w,h,cozy){
   assert.equal(await p.locator('#v42GalleryGrid [data-open42]').count(),1);
   if(cozy){assert.equal(await p.locator('#v42GalleryTitle').textContent(),'我的貓咪手帳');const layout=await p.locator('#v42GalleryGrid').evaluate(e=>({cols:getComputedStyle(e).gridTemplateColumns,grid:e.getBoundingClientRect().width,card:e.firstElementChild.getBoundingClientRect().width}));if(w<=430)assert(Math.abs(layout.grid-layout.card)<2,'journal mobile card should fill grid');assert(await p.locator('#v42GalleryGrid button').evaluateAll(bs=>bs.every(b=>{const r=b.getBoundingClientRect();return r.width>=44&&r.height>=44})));}
   assert((await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth))<=1);
+  if(cozy){
+   await p.locator('#v42GalleryBack').click();await p.waitForFunction(()=>document.activeElement.id==='v42Finish');
+   await p.locator('#v42EditAgain').click();await p.waitForFunction(()=>document.activeElement.id==='v42Editor');
+   const beforeInspiration=await pair(p);
+   await p.locator('#catPhotoLink').click();const gallery=p.locator('#cat14Gallery');await gallery.locator('.cat14-card').first().waitFor({state:'visible'});
+   assert.equal(await gallery.locator('.cat14-title').textContent(),'貓咪花色靈感簿');
+   assert.match(await gallery.locator('.cat14-intro').textContent(),/空白畫布/);
+   assert.equal(await gallery.locator('.cat14-use').first().textContent(),'用這款開始畫');
+   assert(await gallery.locator('.cat14-use:visible').evaluateAll(bs=>bs.every(b=>b.getBoundingClientRect().height>=44)));
+   assert.equal(await gallery.locator('.cat14-photo').first().evaluate(e=>getComputedStyle(e).transitionDuration),'0s');
+   await shot('inspiration');
+   await gallery.locator('.cat14-use').first().click();await p.locator('#catuxDialog .catux-action').filter({hasText:'保留目前作品'}).click();
+   assert.deepEqual(await pair(p),beforeInspiration);
+   await gallery.locator('.cat14-use').first().click();await p.locator('#catuxDialog .catux-action').filter({hasText:'使用花色'}).click();await p.waitForFunction(()=>document.activeElement.id==='v42Editor');
+   assert.notDeepEqual(await pair(p),beforeInspiration);
+  }
   assert.deepEqual(errors,[]);assert(!requests.some(r=>r.method==='POST'||/cat-preview-3d.*\.js/.test(r.url)));
   return {metrics,initial,drawn:drawn.left.drawing.map(({tool,color,width})=>({tool,color,width}))};
  }finally{await ctx.close();}

@@ -369,7 +369,7 @@ html.cat-bucket-active #drawSvg{cursor:crosshair}
 <script>{const p=new URLSearchParams(location.search);if(p.get('release')==='mvp'||!['release','ui','preview','candidate','paint','inspiration'].some(k=>p.has(k))){document.documentElement.classList.add('cat-mvp','cat-ui-concept1')}else if(p.get('ui')==='concept1')document.documentElement.classList.add('cat-ui-concept1');}</script>
 <link rel="stylesheet" href="./cat-ui-concept1.css?v=uiux11-2" media="not all" id="concept1Style">
 <script>if(document.documentElement.classList.contains('cat-ui-concept1'))document.getElementById('concept1Style').media='all';</script>
-<script>{const p=new URLSearchParams(location.search);if(p.get('release')==='mvp'&&p.get('theme')==='cozy'&&document.documentElement.classList.contains('cat-mvp')){document.documentElement.classList.add('cat-cozy');const css=document.createElement('link');css.rel='stylesheet';css.href='./cat-cozy-craft.css?v=cozy04b';document.head.append(css);}}</script>
+<script>{const p=new URLSearchParams(location.search);if(p.get('release')==='mvp'&&p.get('theme')==='cozy'&&document.documentElement.classList.contains('cat-mvp')){document.documentElement.classList.add('cat-cozy');const css=document.createElement('link');css.rel='stylesheet';css.href='./cat-cozy-craft.css?v=cozy05a';document.head.append(css);}}</script>
 </head>
 <body>
 <header class="site-header"><div class="brand">MILU BANBAN<small>麋鹿斑斑 · CAT COLOR STUDIO</small></div><div class="header-right"><a id="catPhotoLink" class="cat-photo-nav" href="#cat-color-photos" hidden>看成品色號</a><div class="header-note">小小一隻，配成你喜歡的樣子。</div><button id="adminToggle" hidden type="button" class="top-admin" aria-pressed="false"><span>⚙</span> 管理員編輯</button></div></header>
@@ -2155,16 +2155,16 @@ creative54();
 
 // MVP uses the existing candidate bundle; legacy, engineering and opt-in candidate routes remain isolated.
 if(inspirationCandidate){
- const shortcut=document.createElement('button');shortcut.id='catCandidateInspiration';shortcut.type='button';shortcut.className='quiet-btn';shortcut.textContent='看看 19 款實體花色';shortcut.style.cssText='width:100%;min-height:44px;margin:8px 0';
+ const shortcut=document.createElement('button');shortcut.id='catCandidateInspiration';shortcut.type='button';shortcut.className='quiet-btn';shortcut.textContent=document.documentElement.classList.contains('cat-cozy')?'找找花色靈感':'看看 19 款實體花色';shortcut.style.cssText='width:100%;min-height:44px;margin:8px 0';
  $('v42Patterns').before(shortcut);
  shortcut.addEventListener('click',()=>{if(drawPointer===null&&!adminMode&&screen42==='editor')$('catPhotoLink').click()});
 
- const host=document.createElement('section');host.id='cat14Gallery';host.setAttribute('aria-label','從畫布到耳環');host.hidden=true;
+ const host=document.createElement('section');host.id='cat14Gallery';host.setAttribute('aria-label','從畫布到耳環');if(document.documentElement.classList.contains('cat-cozy')){host.dataset.theme='cozy';host.setAttribute('aria-label','貓咪花色靈感簿');}host.hidden=true;
  const gallery=$('cat-color-photos');gallery.querySelector('.c1-inspiration-head').after(host);
  const observe=new IntersectionObserver(async entries=>{
   if(!entries.some(e=>e.isIntersecting))return;observe.disconnect();
   try{
-   const {mountInspiration,makeInspirationState,loadInspirationCatalog}=await import('./cat-inspiration-v1.mjs?v=cal-display-photo-2');
+   const {mountInspiration,makeInspirationState,loadInspirationCatalog}=await import('./cat-inspiration-v1.mjs?v=cal-display-photo-3');
    let catalog=await loadInspirationCatalog();
    const style=document.createElement('link');style.rel='stylesheet';style.href='./cat-inspiration-v1.css?v=14b';document.head.append(style);
    const ready=()=>!$('v42Editor').inert&&screen42==='editor'&&!adminMode;

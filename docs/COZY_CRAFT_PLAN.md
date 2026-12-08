@@ -22,3 +22,9 @@ better-ui / better-motion / better-colors / better-accessibility：按壓 .96、
 - 根據畫面觀察，工具圖示加粗、選中工具底部細緻陰影；真實色票以局部非互動勾選標記補強選中色（不改 RGB、無圖示覆蓋整色票）。全色票抽屜亦一致；保留鍵盤、aria-pressed、原拖曳/繪圖，無新動畫。
 - 顯式 cozy 候選內將既有訂製按鈕移到作品命名之後、收藏分享之前；附下載及人工確認簡短指引。原手工製作提醒及下載 panel 仍在原 orderArea，保留原 aria/focus/下載處理，不新增送單，不重複按鈕。390×844 首屏能否完整顯示 CTA 由 CI 檢查；320 短螢幕允許自然捲動。
 - 增加實際色票背景/選中狀態、手機抽屜、CTA DOM 順序/觸控/首屏/焦點、原 JSON 下載與 pair 不變測試；原測試不刪除。新 CI 尚未驗收。PR#21 核對，新增區段未碰觸 share mount；合併前須重查 main 與 draft。未使用 BANBAN 非正式素材。
+
+## COZY-04b 驗收修正 / COZY-05a（第四批）
+- 第三批 #47979885754 job147186334417 四尺寸均在新測試的 .c1-finish-order details count===1 停止；實際 production check 包含原本就存在的巢狀「原始筆畫提醒」details（index refreshProductionCheck），故 selector 不正確。此前色票、抽屜、CTA 唯一、390 首屏、展開焦點等 assertions 已跑過，但後續下載/收藏未執行，不算通過。#47979885738 校正 SUCCESS。
+- 修正 assertion 為唯一直接子層 details、summary 的手工製作提醒、等待初步分析完成並確認提醒內容；原 JSON/筆畫/收藏/動效驗收不刪除。此為精準檢查而非移除提醒或降低門檻。
+- COZY-05a：原 shortcut 文案不硬稱19個實品；顯式候選使用「貓咪花色靈感簿」，空白畫布自由創作與使用花色入口清楚區分。以 data-theme=cozy 限定原模組文案、卡片、標籤與按鈕，不改作品、顏料、照片、翻牌排程、供應可見性、拒絕覆寫及原版文案。原 module 版本 cache bust。未添加未核准 BANBAN 圖像、音效、教學覆蓋或新儲存。
+- 新專項測試包含圖鑑 reduced motion、44px、取消覆寫保持 pair、確認套用才變更；其餘 gate 保持。候選未驗收，未合併 main。CAT GALLERY #21 tail mount 鄰近，合併前重新核對。

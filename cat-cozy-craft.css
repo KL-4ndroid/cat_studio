@@ -107,3 +107,11 @@ html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Finish .cozy-order-hint{fon
  html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Editor :is(#drawPalette,#lab46Fullpalette) button[aria-pressed=true]::after{border:1px solid CanvasText;}
  html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Editor :is(#drawPalette,#lab46Fullpalette) button[aria-pressed=true]::before{border-color:CanvasText;}
 }
+
+/* COZY-05a: optional inspiration journal, never recolor photo or 2D artwork. */
+html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #cat14Gallery[data-theme=cozy]{border-radius:20px;background:var(--cozy-panel);padding:14px;border:1px solid var(--c1-line);}
+html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #cat14Gallery[data-theme=cozy] .cat14-card{border-radius:16px;box-shadow:0 2px 8px #5146380b;}
+html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #cat14Gallery[data-theme=cozy] .cat14-label{justify-self:center;border-radius:999px;padding:3px 8px;background:var(--cozy-paper);color:var(--cozy-ink);}
+html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #cat14Gallery[data-theme=cozy] .cat14-use{background:var(--cozy-sage);color:var(--cozy-sage-ink);border-color:var(--cozy-sage-edge);border-radius:14px;}
+html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #cat14Gallery[data-theme=cozy] :is(.cat14-more,.cat14-pause){border-radius:14px;border-color:var(--cozy-control-edge);}
+@media(max-width:360px){html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #cat14Gallery[data-theme=cozy]{padding:8px;}}
