@@ -149,13 +149,22 @@ jobs:
               }
               if(!await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2))throw Error('coat study viewport overflow');
             }
-            if(!report.coatStudy?.changedRows||report.coatStudy.rows.some(r=>!r.core?.pixels||r.core.maxChannelDelta!==0))throw Error('Coat study is identical or failed eroded nose core guard');
-            if(report.coatStudy?.recorded!==75||report.coatStudy?.passed!==75||report.coatStudy?.technicalPass!==true||report.coatStudy?.releaseEligible!==false)throw Error('Coat study technical guard failed or incomplete; see batch.json.');
             if(report?.summary?.expected!==50||report?.summary?.recorded!==50||!report.summary.technicalPass||report.stress?.recorded!==25||report.stress?.passed!==25||report.bottomRows?.length!==15||report.bottomRows.some(r=>r.issues.length)||all.length!==75||all.some(r=>!r.presentation||r.presentation.issues.length)||report.summary.releaseEligible!==false||logs.some(l=>l.startsWith('pageerror:')))throw Error('Technical regression gate failed or incomplete; see batch.json.');
+            console.log('PASS frozen visual baseline: 50/50 technical, 25/25 stress, 75/75 presentation, 15/15 bottom; releaseEligible=false');
           } finally {
             await fs.writeFile('visual-v22-results/browser.log',logs.join('\n'));
             await browser.close();
           }
+          JS
+      - name: Strict unpublished V23-02c coat study gate (HOLD)
+        if: always()
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs/promises';
+          const report=JSON.parse(await fs.readFile('visual-v22-results/batch.json','utf8'));
+          console.log(JSON.stringify({stage:'V23-02c',state:'HOLD',recorded:report.coatStudy?.recorded,passed:report.coatStudy?.passed,technicalPass:report.coatStudy?.technicalPass,releaseEligible:report.coatStudy?.releaseEligible}));
+          if(!report.coatStudy?.changedRows||report.coatStudy.rows.some(r=>!r.core?.pixels||r.core.maxChannelDelta!==0))throw Error('Coat study is identical or failed eroded nose core guard');
+          if(report.coatStudy?.recorded!==75||report.coatStudy?.passed!==75||report.coatStudy?.technicalPass!==true||report.coatStudy?.releaseEligible!==false)throw Error('Coat study technical guard failed or incomplete; see batch.json.');
           JS
       - name: Upload evidence
         if: always()

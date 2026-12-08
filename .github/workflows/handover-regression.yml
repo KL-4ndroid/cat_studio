@@ -9,6 +9,7 @@ on:
       - 'studio.html'
       - 'tests/**'
       - '.github/workflows/uiux-14e-local-stack.yml'
+      - '.github/workflows/visual-quality-v22.yml'
   workflow_dispatch:
 permissions:
   contents: read
