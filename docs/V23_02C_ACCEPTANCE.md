@@ -9,3 +9,10 @@
 - .agents/skills/cat-lab-ui-quality/SKILL.md 將已 pin Jakub skills 納入 CAT LAB UI 開發及驗收；不得自動執行 user-invoked skills 或外部腳本。
 
 下一個 gate：最新相關 CI 實際成功、75 筆 coat rows、無 nose/brightness/saturation 問題、完整 26 張精修比較圖及實品視覺審查；不以數字自動鎖定 D。原實品資料不需要重傳。
+
+## V23-02c 補充獨立公式探測（2026-12-08）
+- 本次基準 62b384101b6198e00e89be42f4b03079cbebff21，實際查詢 CI #47961904162 / #47962840718 / #47963624236 仍 queued；後者 job 147131951199。未取得新 coatStudy artifact。Production deployment 已確認 READY 且對應此 SHA（非瀏覽器驗收）。
+- 本機無法下載完整 CAT6 GLB；Chromium 144 在五種 WebGL2 啟動配置均無法建立 context。此為本機限制，不推論正式網站或 GitHub runner 故障原因。
+- 另以 NumPy 轉寫同 SHA 的 studioPanel/glazedEnamel 公式，512×512 投影半球（每色 205,892 個內部樣本）、相同 D diffuse/shoulder/Fresnel/填光；只替換既有 coatStudy 的主光源方向、半尺寸、feather 與強度。以 8-bit RGB 近似及相同線性亮度統計。五種色 blank #E9D9C8、black #22201D、white #F0F3EF、yellow #E7B838、blue #005DFA 的 P50/P10 差值皆 0；近飽和比例差依次 0、0、-0.00052455、0、-0.01674179；5/5 通過對應的代理亮度/暗部/飽和門檻。
+- 半強度主反光樣本數 6250→2451（可見半球 3.03557%→1.19043%，減少約 60.8%）；包圍盒 78×111→101×29 px。實際變色樣本比例約 4.42–4.91%。這是合成曲面公式探測，不是 GPU/真實模型、鼻部隔離、花色或實品驗收。需特別檢查反光縮小是否削弱透潤感。不調參、不增加候選、不降低門檻。
+- 本輪僅封存紀錄，沒有 runtime / shader / workflow / DB 修改；不再觸發額外重複 CI。原 D 保持預設；V23-02c-2/3 尚未通過，releaseEligible=false。取得最新 CI 原始 75 筆、26 張截圖後才能繼續。實機及螢幕閱讀器仍待驗。
