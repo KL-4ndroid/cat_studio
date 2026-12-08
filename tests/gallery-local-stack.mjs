@@ -355,6 +355,67 @@ async function main(){
    await api('design-image',{method:'GET',query:{id:feedIds[0],revision:'1'},status:404});
    assert(!(await directWorker('public_list',{p_filter:'all',p_before_at:null,p_before_id:null},cfg.ANON_KEY,cfg.ANON_KEY)).ok);
    ok('public feed 25 published fixtures, exact timestamp keyset, featured, invalid proof and consent visibility, withdrawal and direct RPC denial');
+
+   // GAL-06b: scale the real loopback DB and Storage, not the browser's mocked list.
+   // All media are synthetic tiny fixtures uploaded through the Storage API; never edit storage.objects.
+   const scaleCount=1000,scaleIds=Array.from({length:scaleCount+8},()=>randomUUID()).sort().reverse();
+   const scaleStamp='2026-01-03T03:04:05.123456+00:00';
+   const tUpload=performance.now();
+   for(let start=0;start<scaleIds.length;start+=12)await Promise.all(scaleIds.slice(start,start+12).map(async fid=>{
+    const r=await fetchOrig(cfg.API_URL+'/storage/v1/object/gallery-private/'+fid+'/'+sha+'.webp',{method:'POST',headers:{apikey:cfg.SERVICE_ROLE_KEY,Authorization:'Bearer '+cfg.SERVICE_ROLE_KEY,'Content-Type':'image/webp','x-upsert':'false'},body:png,signal:AbortSignal.timeout(30000)});
+    assert(r.ok,'scale fixture Storage upload '+r.status);await r.body?.cancel();
+   }));
+   const uploadMs=Math.round(performance.now()-tUpload);
+   // One transaction, set-based insert; test only, disposable database, no customer data.
+   const tSeed=performance.now();
+   sql(`begin;
+     create temporary table gal_scale_fixture on commit drop as
+      select value::uuid as id, ord::integer-1 as i from jsonb_array_elements_text(${quote(JSON.stringify(scaleIds))}::jsonb) with ordinality as x(value,ord);
+     insert into public.gallery_works(public_id,management_hash,seq,latest)
+      select id,${quote(hash('synthetic-scale-fixture'))},3,1 from gal_scale_fixture;
+     insert into public.gallery_revisions(public_id,revision,request_id,content,content_hash,design_hash)
+      select f.id,1,gen_random_uuid(),r.content,r.content_hash,r.design_hash from gal_scale_fixture f
+       cross join public.gallery_revisions r where r.public_id=${quote(wid)} and r.revision=2;
+     insert into public.gallery_design_proofs(public_id,revision,design_hash,content_hash,media_hash,object_key,verified_by,renderer_sha)
+      select f.id,1,r.design_hash,r.content_hash,${quote(sha)},f.id::text||'/'||${quote(sha)}||'.webp',${quote(owner.id)},${quote(rendererSha)}
+       from gal_scale_fixture f join public.gallery_revisions r on r.public_id=f.id and r.revision=1 where f.i not in (1000,1001);
+     insert into public.gallery_events(public_id,seq,revision,action,actor)
+      select id,2,1,'approve',${quote(owner.id)} from gal_scale_fixture where i not in (1002,1003);
+     update public.gallery_works w set published=1,visibility='published',published_at=${quote(scaleStamp)},featured=(f.i%10=0)
+       from gal_scale_fixture f where w.public_id=f.id and f.i not in (1004,1005,1006,1007);
+     commit; analyze public.gallery_works; analyze public.gallery_revisions; analyze public.gallery_design_proofs; analyze public.gallery_events;`);
+   const seedMs=Math.round(performance.now()-tSeed),scaleSet=new Set(scaleIds),expected=scaleIds.slice(0,scaleCount),report={count:scaleCount,uploadMs,seedMs,filters:[]};
+   const timedFeed=async(filter,expectedIds)=>{
+    let cursor=null,rounds=0;const seen=new Set(),actual=[],latencies=[],started=performance.now();
+    do{
+     const t=performance.now(),v=await api('list',{method:'GET',query:{filter,...(cursor?{beforeAt:cursor.publishedAt,beforeId:cursor.publicId}:{})}});
+     latencies.push(performance.now()-t);assert(v.items.length<=12);
+     for(const row of v.items){
+      assert(!seen.has(row.publicId),'duplicate scale cursor row');seen.add(row.publicId);
+      assert.deepEqual(Object.keys(row).sort(),['publicId','title','displayName','designImage','featured','publishedAt','remixAllowed'].sort());
+      assert(!JSON.stringify(row).includes('PRIVATE'));
+      if(scaleSet.has(row.publicId))actual.push(row.publicId);
+     }
+     if(v.next){assert.equal(v.items.length,12);assert.equal(v.next.publicId,v.items.at(-1).publicId);assert.equal(v.next.publishedAt,v.items.at(-1).publishedAt);}
+     cursor=v.next;assert(++rounds<=Math.ceil((scaleCount+100)/12)+1,'unbounded cursor');
+    }while(cursor);
+    assert.deepEqual(actual,expectedIds,'complete scale keyset order and publication exclusion');
+    const sorted=latencies.slice().sort((a,b)=>a-b);
+    report.filters.push({filter,eligible:actual.length,requests:rounds,totalMs:Math.round(performance.now()-started),p50Ms:Math.round(sorted[Math.ceil(sorted.length*.5)-1]),p95Ms:Math.round(sorted[Math.ceil(sorted.length*.95)-1]),maxMs:Math.round(sorted.at(-1))});
+   };
+   await timedFeed('all',expected);await timedFeed('featured',expected.filter((_,i)=>i%10===0));
+   // Validate a deep cursor and exact public detail parity on real data.
+   const row=(await api('list',{method:'GET',query:{filter:'all',beforeAt:scaleStamp,beforeId:expected[899]}})).items[0];
+   assert.equal(row.publicId,expected[900]);const detailScale=await api('detail',{method:'GET',query:{id:row.publicId}});const {story:unusedStory,...projected}=detailScale;assert.deepEqual(row,projected);
+   for(const hiddenId of scaleIds.slice(scaleCount))await api('detail',{method:'GET',query:{id:hiddenId},status:404});
+   assert(!(await directWorker('public_list',{p_filter:'all',p_before_at:scaleStamp,p_before_id:expected[899]},cfg.ANON_KEY,cfg.ANON_KEY)).ok);
+   // Capture an actual planner result for the indexed keyset lookup, not a claimed plan for the full RPC.
+   const plan=JSON.parse(sql(`explain (analyze,buffers,format json) select public_id,published_at from public.gallery_works where visibility='published' and (published_at,public_id)<(${quote(scaleStamp)}::timestamptz,${quote(expected[899])}::uuid) order by published_at desc,public_id desc limit 13`));
+   report.keysetPlan=plan[0];report.scope='isolated loopback DB + REST + real synthetic Storage objects; not hosted timing';
+   fs.mkdirSync('gallery-db-results',{recursive:true});fs.writeFileSync('gallery-db-results/scale-report.json',JSON.stringify(report,null,2));
+   console.log('GAL-06b scale metrics '+JSON.stringify({count:report.count,uploadMs,seedMs,filters:report.filters}));
+   ok('GAL-06b real loopback 1000 works, full keyset, featured, invalid proof/approval/private exclusion, deep detail parity, browser role denial');
+
   }finally{await context.close();await browser.close();}
 
  }finally{globalThis.fetch=fetchOrig;}

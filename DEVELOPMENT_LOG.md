@@ -169,3 +169,7 @@ main 已由 aac3830 非強制 fast-forward 至 e62386a，8 套 CI SUCCESS（產�
 
 ## GAL-06a｜大量作品有界瀏覽候選（2026-12-08）
 基準 f3aa580：3c 瀏覽器測試修復已提交、尚未全綠；為縮短開發時程獨立推進 GAL-06a。現有 API keyset 12件/頁不變，每批最多5頁/60個 DOM cards，下一批替換 DOM 而非累積；上一批以 cursor anchor 重新查詢，切換分類/背景回前景重置；網路錯誤保留當前批次與 cursor、重試同一頁，避免舊影像長期累積。仍 lazy/async WebP 1024×512/no-store/no persistent cache、不載 renderer/3D、無 API/schema/flags/既有畫布變更。新增 Chromium/WebKit 100/1000 synthetic 全頁遍歷、60 cap、順序/唯一、跨批次503重試、上一批及 filter reset、零 storage/renderer、記錄首批/總時間與 request counts；不是正式資料庫/行動裝置效能實測，仍需 CI 與 GAL-06b hosted/DB 觀測。PR21 draft，main 308dab2，未合併未啟用。
+
+
+## GAL-06b｜真實隔離資料庫千件效能候選（2026-12-08）
+a657e42 Gallery share #48082551044 2/2 PASS（Chromium147534213952 / WebKit147534213608；皆通過 3b/3c 取消、撤回、quota、備份、來源/appearance/收藏/export/reload；100/1000作品 60卡片上限、跨批重試/返回/分類 PASS），整合 #48082551256 6/6、Cozy #48082551072 2/2、contract #48082551259、DB #48082551221 SUCCESS。產品 #48082551211 22 PASS + 2 CANCELLED（MVP WebKit、UIUX-14），已要求 rerun failed jobs，非 FAIL；待補跑才合併此基準。GAL-06b 新增隔離 local-stack 1000有效+8無效 synthetic rows、所有1008小型fixture經真 Storage API 上傳（不寫 storage.objects），set-based transaction seed，完整 all/featured cursor、同時間戳 UUID順序、無重複/遺漏、無效證據/審核/私有排除、深分頁 detail parity、anon RPC deny，記錄 RPC wall p50/p95/max/總時間、seed/upload時間、keyset EXPLAIN ANALYZE BUFFERS JSON（非完整RPC內部plan）；CI artifact只測試資料及統計，不含真客資或密鑰。依 Supabase query optimization/Storage schema 官方文件，先量測現有 partial index，不盲加索引；changelog.md 本輪 web無法讀取，未引入新 Supabase feature/依賴或修改正式 schema。待 CI，真機/hosted/正式 flags/worker未驗、V23-02c/COMMERCE HOLD。main 308dab2。

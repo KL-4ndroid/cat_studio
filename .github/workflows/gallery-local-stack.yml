@@ -95,6 +95,14 @@ jobs:
             sleep 1
           done
           CAT_LOCAL_STATUS="$RUNNER_TEMP/cat-local-status.json" node tests/gallery-local-stack.mjs
+      - name: Upload isolated scale metrics (synthetic only)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: cat-gallery-db-scale
+          path: gallery-db-results/
+          if-no-files-found: warn
+          retention-days: 14
       - name: Stop disposable local stack
         if: always()
         run: |
