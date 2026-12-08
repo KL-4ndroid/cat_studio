@@ -23,6 +23,10 @@ async function journey(w,h,cozy){
   const initial=await pair(p);await shot('editor');
   const sw=p.locator('#drawPalette [data-draw-color]').nth(2);await sw.click();await p.locator('#drawTool [data-tool=erase]').click();await p.locator('#drawTool [data-tool=brush]').click();assert.deepEqual(await pair(p),initial);
   if(cozy){
+   assert.equal(await sw.getAttribute('aria-pressed'),'true');
+   assert.equal(await sw.evaluate(e=>getComputedStyle(e,'::after').width),'16px');
+   assert.equal(await sw.evaluate(e=>getComputedStyle(e).backgroundColor),await sw.evaluate(e=>e.style.backgroundColor));
+   if(w<=760){await p.locator('#lab46Colors').click();await p.waitForFunction(()=>document.getElementById('v42Editor').classList.contains('lab46-sheet-open'));assert.equal(await p.locator('#lab46Fullpalette button[aria-pressed=true]').count(),1);await shot('palette-sheet');await p.locator('#lab46Close').click();assert.equal(await p.locator('#v42Editor').evaluate(e=>e.classList.contains('lab46-sheet-open')),false);assert.deepEqual(await pair(p),initial);}
    const rule=await p.locator('#drawTool [data-tool=brush]').evaluate(e=>({duration:getComputedStyle(e).transitionDuration,radius:getComputedStyle(e).borderRadius}));
    assert.equal(rule.duration,'0s');assert.equal(rule.radius,'14px');
    await p.emulateMedia({reducedMotion:'no-preference'});
@@ -34,6 +38,17 @@ async function journey(w,h,cozy){
   await p.locator('#v42DoneTop').focus();await p.keyboard.press('Enter');await p.waitForFunction(()=>document.activeElement.id==='v42Finish');await shot('finish');
   await p.locator('#v42Name').fill('Cozy QA');
   if(cozy){
+   const placement=await p.locator('#v42Order').evaluate(e=>{const r=e.getBoundingClientRect();return {early:!!(e.compareDocumentPosition(document.getElementById('v42SaveFinal'))&Node.DOCUMENT_POSITION_FOLLOWING),bottom:r.bottom,top:r.top,h:r.height,unique:document.querySelectorAll('#v42Order').length===1}});
+   assert(placement.early&&placement.unique&&placement.h>=44);
+   await p.evaluate(()=>window.scrollTo(0,0));if(w===390&&h===844)assert(await p.locator('#v42Order').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight),'order entry outside first mobile screen');
+   assert.equal(await p.locator('#v42Order').getAttribute('aria-expanded'),'false');
+   await p.locator('#v42Order').click();await p.waitForFunction(()=>document.activeElement.id==='v42OrderPanel');
+   assert.equal(await p.locator('#v42Order').getAttribute('aria-expanded'),'true');
+   assert(await p.locator('#v42OrderImage').isVisible()&&await p.locator('#v42OrderSpec').isVisible());
+   assert(await p.locator('.c1-finish-order details').count()===1);
+   const download=p.waitForEvent('download');await p.locator('#v42OrderSpec').click();const file=await download;assert(file.suggestedFilename().endsWith('_製作規格.json'));const design=JSON.parse(await fs.readFile(await file.path(),'utf8'));assert(design.code);assert.deepEqual(await pair(p),drawn);
+   await shot('order-handoff');
+   await p.locator('#v42Name').scrollIntoViewIfNeeded();
    const saved=await p.evaluate(()=>localStorage.getItem('mb-cat-v4-saved'));
    await p.evaluate(()=>{window.__cozySetItem=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==='mb-cat-v4-saved')throw new DOMException('QA quota','QuotaExceededError');return window.__cozySetItem.call(this,k,v)}});
    try{await p.locator('#v42SaveFinal').click();await p.waitForFunction(()=>document.getElementById('c1CollectionStatus').textContent.includes('本次未能收藏'));assert.equal(await p.locator('#c1CollectionStatus').getAttribute('data-cozy-saved'),'false');assert.equal(await p.evaluate(()=>localStorage.getItem('mb-cat-v4-saved')),saved);}finally{await p.evaluate(()=>{Storage.prototype.setItem=window.__cozySetItem;delete window.__cozySetItem});}

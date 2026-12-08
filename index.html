@@ -369,7 +369,7 @@ html.cat-bucket-active #drawSvg{cursor:crosshair}
 <script>{const p=new URLSearchParams(location.search);if(p.get('release')==='mvp'||!['release','ui','preview','candidate','paint','inspiration'].some(k=>p.has(k))){document.documentElement.classList.add('cat-mvp','cat-ui-concept1')}else if(p.get('ui')==='concept1')document.documentElement.classList.add('cat-ui-concept1');}</script>
 <link rel="stylesheet" href="./cat-ui-concept1.css?v=uiux11-2" media="not all" id="concept1Style">
 <script>if(document.documentElement.classList.contains('cat-ui-concept1'))document.getElementById('concept1Style').media='all';</script>
-<script>{const p=new URLSearchParams(location.search);if(p.get('release')==='mvp'&&p.get('theme')==='cozy'&&document.documentElement.classList.contains('cat-mvp')){document.documentElement.classList.add('cat-cozy');const css=document.createElement('link');css.rel='stylesheet';css.href='./cat-cozy-craft.css?v=cozy04a';document.head.append(css);}}</script>
+<script>{const p=new URLSearchParams(location.search);if(p.get('release')==='mvp'&&p.get('theme')==='cozy'&&document.documentElement.classList.contains('cat-mvp')){document.documentElement.classList.add('cat-cozy');const css=document.createElement('link');css.rel='stylesheet';css.href='./cat-cozy-craft.css?v=cozy04b';document.head.append(css);}}</script>
 </head>
 <body>
 <header class="site-header"><div class="brand">MILU BANBAN<small>麋鹿斑斑 · CAT COLOR STUDIO</small></div><div class="header-right"><a id="catPhotoLink" class="cat-photo-nav" href="#cat-color-photos" hidden>看成品色號</a><div class="header-note">小小一隻，配成你喜歡的樣子。</div><button id="adminToggle" hidden type="button" class="top-admin" aria-pressed="false"><span>⚙</span> 管理員編輯</button></div></header>
@@ -1775,6 +1775,9 @@ function lab45(){
   if(document.documentElement.classList.contains('cat-cozy')){
    const stamp=document.createElement('span');stamp.className='cozy-finish-stamp';stamp.setAttribute('aria-hidden','true');heading.prepend(stamp);
    finish.querySelector('.v42-kicker').textContent='MADE WITH LOVE · CAT LAB';
+   const orderRow=order.parentElement;orderRow.classList.add('cozy-order-entry');
+   const orderHint=document.createElement('p');orderHint.id='cozyOrderHint';orderHint.className='cozy-order-hint';orderHint.textContent='下載作品圖與設計檔，由工作室確認製作。';order.setAttribute('aria-describedby',orderHint.id);
+   orderRow.append(orderHint);mainActions.before(orderRow);
    gallery.querySelector('#v42GalleryTitle').textContent='我的貓咪手帳';
    const intro=gallery.querySelector(':scope > p:not(.c1-action-error)');if(intro)intro.textContent='每一隻都是你親手畫的貓咪。收藏在這台裝置，隨時回來繼續創作。';
    save.addEventListener('cat-collection-result',e=>{if(e.detail===true&&savedStatus.dataset.cozySaved==='true'&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&typeof savedStatus.animate==='function'){savedStatus.getAnimations().forEach(a=>a.cancel());savedStatus.animate([{opacity:.7,transform:'scale(.98)'},{opacity:1,transform:'scale(1.025)',offset:.6},{opacity:1,transform:'none'}],{duration:280,easing:'ease-out'});}});
