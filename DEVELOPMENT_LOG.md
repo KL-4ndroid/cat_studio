@@ -137,3 +137,7 @@ GAL-05b-1 僅純 server-side contract 候選，remixProjection(work,expectedRevi
 
 ## COZY-ONLY-01｜唯一顧客外觀（2026-12-08，owner 決策 D09）
 正式採用 Cozy Craft 作為 CAT LAB 顧客 MVP 唯一外觀；D09 覆蓋 D08 的 Classic 預設/可選外觀條款，但保留產品與 V23-02c 嚴格 HOLD 分流。基準 aac3830eff06c85787a61f0ea2abd02190e42cda 的產品 #48045927120、Cozy #48045927099、Contract #48045927106（31/31）、DB #48045927291、整合 #48045927315 全 SUCCESS。候選移除外觀選單及偏好讀寫，舊 theme=classic 仍進入 Cozy，CSS 載入失敗保持創作可用並顯示提示；工程 legacy/共用基礎 CSS 不刪。調整 Cozy、MVP、Gallery 投稿測試的外觀假設，保留繪圖/undo/下載/收藏/授權測試。維持 feature/cat-gallery PR21 draft，正式 main/DB/flags 不動；新 SHA 完整 CI 待驗，通過後接 GAL-05b-3。V23-02c/COMMERCE HOLD。
+
+
+## COZY-ONLY-01-R1｜草稿恢復驗收修正（2026-12-08）
+基準 db84fa80447e2b25b2f81bdea7dc972bc9d7dbd7；Gallery integration #48064554274、contract #48064554243、DB #48064554347、original renderer #48064554210、calibration #48064554369、share #48064554230 SUCCESS。Cozy Chromium job147471038445 FAIL，完整 log 指向 tests/cozy-01-browser.mjs:110，reload 後 active canvas drawing=[]，原產品啟動機制將未收藏草稿保存至 mb-cat-v43-previous-draft 並開空白畫布，原測試錯把 reload 等同直接恢復。修正測試檢查完整 archive 左右耳/geometry/palette/title、實際點擊恢復後 pair 全等、收藏不變，補真實 CSS 8s timeout 及 archive guard。不更改 runtime 或草稿政策；新候選 CI 待驗，PR21 draft，main/DB/flags 不動。GAL-05b-3 接合盤查已記錄 PR21 comment 7517665700；待所有產品 gate 通過再改 runtime。V23-02c/COMMERCE HOLD。

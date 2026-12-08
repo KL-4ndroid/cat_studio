@@ -107,7 +107,18 @@ async function appearanceReliability(){
   await boot('?release=mvp&theme=classic');await active();assert.deepEqual((await snapshot()).pair,start.pair);assert.equal(await p.evaluate(()=>localStorage.getItem('mb-cat-ui-theme-v1')),'classic');cases.push('old link and preference ignored without writes');
   await p.route(route,r=>r.abort());await boot('?release=mvp&theme=cozy');await status.waitFor({state:'visible'});assert.equal(await p.locator('html.cat-cozy').count(),1);assert.equal(await p.locator('#catCozyStyle').count(),0);assert.equal(await p.locator('#catAppearance,[data-cat-theme]').count(),0);assert.deepEqual((await snapshot()).pair,start.pair);
   await svg.scrollIntoViewIfNeeded();const pts=await svg.evaluate(e=>[[47,66],[60,66]].map(([x,y])=>{const q=new DOMPoint(x*1.38,y*1.38+55).matrixTransform(e.getScreenCTM());return [q.x,q.y]}));await p.mouse.move(...pts[0]);await p.mouse.down();try{await p.mouse.move(...pts[1],{steps:8});}finally{await p.mouse.up();}const drawn=await pair(p);assert.equal(drawn.left.drawing.length,1);await p.locator('#drawUndo').click();assert.equal((await pair(p)).left.drawing.length,0);await p.locator('#drawRedo').click();assert.deepEqual(await pair(p),drawn);cases.push('stylesheet failure preserves functional drawing and undo');
-  await p.unroute(route);await boot('?release=mvp');await active();assert.deepEqual(await pair(p),drawn);cases.push('reload after failure retains draft');
+  await p.unroute(route);await boot('?release=mvp');await active();
+  // MVP intentionally archives an unsaved meaningful draft before opening a blank canvas.
+  // Verify the complete archive and actual restore action, not a different startup policy.
+  assert.equal((await pair(p)).left.drawing.length,0);
+  const archived=await p.evaluate(()=>JSON.parse(localStorage.getItem('mb-cat-v43-previous-draft')));
+  assert.deepEqual(archived.left,drawn.left);assert.deepEqual(archived.right,drawn.right);assert.equal(archived.same,drawn.same);assert.deepEqual(archived.geometry,drawn.designGeom);assert.deepEqual(archived.palette,drawn.designPalette);assert.equal(archived.title,drawn.draftTitle);
+  await p.locator('#v42Back').click();await p.locator('#v43RestoreDraft').click();await p.waitForFunction(()=>!document.getElementById('v42Editor').hidden);assert.deepEqual(await pair(p),drawn);assert.equal(await p.evaluate(()=>localStorage.getItem('mb-cat-v4-saved')),start.saved);cases.push('reload after stylesheet failure archives and restores exact draft');
+  // A stalled stylesheet must also fail closed after the real eight-second deadline.
+  let release,entered;const hold=new Promise(r=>release=r),seen=new Promise(r=>entered=r);
+  await p.route(route,async r=>{entered();await hold;await r.abort().catch(()=>{});});
+  try{const began=Date.now();await p.goto(base+'?release=mvp&theme=classic',{waitUntil:'commit'});await seen;await status.waitFor({state:'visible',timeout:20000});assert(Date.now()-began>=7500);assert.equal(await p.locator('html.cat-cozy').count(),1);assert.equal(await p.locator('#catCozyStyle').count(),0);assert.equal(await p.locator('#catAppearance,[data-cat-theme]').count(),0);const again=await p.evaluate(()=>JSON.parse(localStorage.getItem('mb-cat-v43-previous-draft')));assert.deepEqual(again.left,drawn.left);assert.deepEqual(again.right,drawn.right);cases.push('real CSS timeout preserves archived design');}finally{release();await p.unroute(route);}
+
   await p.goto(base+'?ui=legacy&theme=cozy');await p.waitForFunction(()=>!document.getElementById('v42Editor').inert&&!!document.getElementById('cloud50Status'));assert.equal(await p.locator('html.cat-cozy').count(),0);assert.equal(await p.locator('#catAppearance').count(),0);assert.equal(await p.locator('#catCozyStyle').count(),0);cases.push('legacy engineering isolation');
   assert.deepEqual(errors,[]);return {status:'pass',cases};
  }finally{await ctx.close();}
