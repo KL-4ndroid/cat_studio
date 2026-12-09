@@ -90,4 +90,65 @@ begin
 end $$;
 revoke all on function public.gallery_manual_reserve(uuid,integer,integer,text,text),public.gallery_manual_stored(uuid,integer,integer,text,text),public.gallery_manual_owner_input(uuid,uuid,integer,integer),public.gallery_manual_approve(uuid,uuid,integer,integer,text,text,text) from public,anon,authenticated,service_role;
 grant execute on function public.gallery_manual_reserve(uuid,integer,integer,text,text),public.gallery_manual_stored(uuid,integer,integer,text,text),public.gallery_manual_owner_input(uuid,uuid,integer,integer),public.gallery_manual_approve(uuid,uuid,integer,integer,text,text,text) to service_role;
+
+-- B publishing is a separate explicit owner action. Never call the automatic
+-- publish_verified/transition('publish') route or insert a renderer proof.
+create function public.gallery_manual_publish(p_actor uuid,p_id uuid,p_expected integer,p_revision integer,p_media_hash text)
+ returns jsonb language plpgsql security invoker set search_path='' as $$
+declare w public.gallery_works%rowtype; m public.gallery_manual_media%rowtype; v jsonb;
+begin
+ if not exists(select 1 from public.studio_members where user_id=p_actor and active and role='owner') then raise exception 'forbidden';end if;
+ select * into w from public.gallery_works where public_id=p_id for update;
+ if not found then raise exception 'not_found';end if;
+ v:=public.gallery_manual_owner_input(p_actor,p_id,p_expected,p_revision);
+ select * into strict m from public.gallery_manual_media where public_id=p_id and revision=p_revision;
+ if m.verified_at is null or m.media_hash is distinct from p_media_hash
+  or not exists(select 1 from public.gallery_events e where e.public_id=p_id and e.revision=p_revision and e.seq=m.verified_seq and e.actor=m.verified_by and e.action='approve')
+  or exists(select 1 from public.gallery_events e where e.public_id=p_id and e.revision=p_revision and e.action='reject')
+  or w.published is not distinct from p_revision then raise exception 'invalid_transition';end if;
+ update public.gallery_works set published=p_revision,visibility='published',published_at=now(),featured=false,revoked_remix=true,seq=w.seq+1 where public_id=p_id;
+ insert into public.gallery_events(public_id,seq,revision,action,actor) values(p_id,w.seq+1,p_revision,'publish',p_actor);
+ return jsonb_build_object('publicId',p_id,'seq',w.seq+1);
+end $$;
+
+-- One shared manual eligibility predicate, with no raw design exposed to public.
+create function public.gallery_manual_public_detail(p_id uuid)
+ returns jsonb language sql stable security invoker set search_path='' as $$
+ select jsonb_build_object('publicId',w.public_id,'title',r.content->>'title','displayName',coalesce(nullif(r.content->>'author',''),'匿名創作者'),
+ 'story',coalesce(r.content->>'story',''),'designImage','/api/gallery?action=design-image&id='||w.public_id::text||'&revision='||r.revision::text,
+ 'featured',w.featured,'publishedAt',w.published_at,'remixAllowed',false)
+ from public.gallery_works w join public.gallery_revisions r on r.public_id=w.public_id and r.revision=w.published
+ join public.gallery_manual_media m on m.public_id=r.public_id and m.revision=r.revision and m.design_hash=r.design_hash and m.content_hash=r.content_hash and m.render_settings=r.content->'render'
+ join storage.objects o on o.bucket_id='gallery-private' and o.name=m.object_key
+ where w.public_id=p_id and w.visibility='published' and r.revision>w.blocked_through and r.content->'consent'->'public'='true'::jsonb
+ and m.stored_at is not null and m.verified_at is not null
+ and exists(select 1 from public.gallery_events e where e.public_id=w.public_id and e.revision=r.revision and e.seq=m.verified_seq and e.actor=m.verified_by and e.action='approve')
+ and exists(select 1 from public.gallery_events e where e.public_id=w.public_id and e.revision=r.revision and e.action='publish')
+ and not exists(select 1 from public.gallery_events e where e.public_id=w.public_id and e.revision=r.revision and e.action='reject')
+ $$;
+create function public.gallery_manual_public_media(p_id uuid,p_revision integer)
+ returns jsonb language sql stable security invoker set search_path='' as $$
+ select jsonb_build_object('key',m.object_key,'hash',m.media_hash)
+ from public.gallery_works w join public.gallery_manual_media m on m.public_id=w.public_id and m.revision=w.published
+ where w.public_id=p_id and w.published=p_revision and public.gallery_manual_public_detail(p_id) is not null
+ $$;
+create function public.gallery_manual_public_list(p_filter text,p_before_at timestamptz,p_before_id uuid)
+ returns jsonb language plpgsql stable security invoker set search_path='' as $$
+declare items jsonb; n integer;
+begin
+ if p_filter is null or p_filter not in ('all','featured') or (p_before_at is null)<>(p_before_id is null) then raise exception 'invalid_submission';end if;
+ with eligible as (
+ select w.public_id,w.published_at,public.gallery_manual_public_detail(w.public_id) as detail
+ from public.gallery_works w
+ where w.visibility='published' and (p_filter='all' or w.featured)
+ and (p_before_at is null or (w.published_at,w.public_id)<(p_before_at,p_before_id))
+ and public.gallery_manual_public_detail(w.public_id) is not null
+ order by w.published_at desc,w.public_id desc limit 13
+ )
+ select coalesce(jsonb_agg(detail-'story' order by published_at desc,public_id desc),'[]'::jsonb),count(*)::integer into items,n from eligible;
+ if n>12 then items:=items-12;end if;
+ return jsonb_build_object('items',items,'next',case when n>12 then jsonb_build_object('publishedAt',items->11->>'publishedAt','publicId',items->11->>'publicId') else null end);
+end $$;
+revoke all on function public.gallery_manual_publish(uuid,uuid,integer,integer,text),public.gallery_manual_public_detail(uuid),public.gallery_manual_public_media(uuid,integer),public.gallery_manual_public_list(text,timestamptz,uuid) from public,anon,authenticated,service_role;
+grant execute on function public.gallery_manual_publish(uuid,uuid,integer,integer,text),public.gallery_manual_public_detail(uuid),public.gallery_manual_public_media(uuid,integer),public.gallery_manual_public_list(text,timestamptz,uuid) to service_role;
 commit;
