@@ -58,6 +58,7 @@ jobs:
             sleep 1
           done
           node tests/gallery-share-browser.mjs
+          node tests/gallery-manual-browser.mjs
           node tests/gallery-public-browser.mjs
           node tests/gallery-remix-browser.mjs
           node tests/gallery-scale-browser.mjs
