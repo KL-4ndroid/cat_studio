@@ -1,7 +1,7 @@
 name: CAT GALLERY customer share candidate
 on:
   push:
-    branches: [main, feature/cat-gallery]
+    branches: [main, feature/cat-gallery, feature/cat-gallery-lite]
     paths:
       - 'cat-gallery-client.mjs'
       - 'cat-gallery-share.*'
@@ -19,6 +19,10 @@ on:
       - 'cat-gallery-render-bridge.js'
       - 'cat-inspiration-v1.mjs'
       - 'tests/gallery-share-browser.mjs'
+      - 'tests/gallery-manual-studio-browser.mjs'
+      - 'cat-gallery-manual-reference.mjs'
+      - 'cat-gallery-studio.mjs'
+      - 'studio.html'
       - 'tests/gallery-remix-browser.mjs'
       - 'tests/gallery-scale-browser.mjs'
       - 'cat-gallery-remix-*.mjs'
@@ -64,6 +68,7 @@ jobs:
           # Use the actual pinned editor renderer, not fabricated or customer images.
           node cat-gallery-render-runner.mjs
           node tests/gallery-artwork-ui-browser.mjs
+          node tests/gallery-manual-studio-browser.mjs
       - name: Upload gallery UI evidence (synthetic fixtures only)
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

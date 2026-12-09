@@ -33,6 +33,12 @@ for(let i=0;i<40;i++){
  await new Promise(r=>setTimeout(r,250));
 }
 assert(schemaReady,'manual schema cache unavailable');
+const audit=fs.readFileSync(new URL('../supabase/gallery_manual_preflight.sql',import.meta.url),'utf8');
+const report=JSON.parse(sql(audit));assert.equal(report.ok,true,JSON.stringify(report.checks.filter(c=>!c.pass)));assert.equal(report.checks.length,14);
+const drift=JSON.parse(sql('begin; grant update(media_hash) on public.gallery_manual_candidates to service_role; '+audit+' rollback;'));
+assert.equal(drift.ok,false);assert.equal(drift.checks.find(c=>c.id==='manual_candidate_immutable_columns').pass,false);
+assert.equal(JSON.parse(sql(audit)).ok,true);
+console.log('PASS B exact 9-table 31-RPC catalog audit, manual provenance, immutable candidate grants and rolled-back drift');
 const owner=await user('owner'),staff=await user('staff'),inactive=await user('inactive'),outsider=await user('outsider');
 const ear={mode:1,cols:['cream','cream','cream'],zones:Object.fromEntries(['leftEar','rightEar','leftForehead','rightForehead','centerForehead','leftCheek','rightCheek','muzzle'].map(k=>[k,0])),join:'meet',finish:'solid',muzzle:0,stripe:0,unpaintedBase:true,drawing:[]};
 const design={format:'MILUBANBAN-CAT-DESIGN-V4',version:4,revision:'5.0.1',same:true,left:ear,right:ear,geometry:normalizeGeometry({}),palette:[{id:'cream',name:'QA',hex:'#E9D9C8',enabled:true}]};
@@ -69,8 +75,25 @@ await api('publish',{...q,expected:2},own);
 const detail=await api('detail',null,{method:'GET',query:{id:pid}});assert.equal(detail.publicId,pid);assert(!('design'in detail));assert.equal(detail.remixAllowed,false);
 assert.deepEqual(await api('design-image',null,{method:'GET',query:{id:pid,revision:'1'}}),normalized.webp);
 await api('remix',null,{method:'GET',query:{id:pid,revision:'1'},status:404});
-await api('withdraw',{publicId:pid,expected:3});await api('detail',null,{method:'GET',query:{id:pid},status:404});await api('design-image',null,{method:'GET',query:{id:pid,revision:'1'},status:404});
-await api('manual-owner-input',{...q,expected:4},{...own,status:409});
+// Story-only revision must reuse the identical candidate bytes, NOT inherit the
+// previous version's manual approval. The currently published version stays unchanged.
+const storyRev={publicId:pid,expected:3,requestId:randomUUID(),title:'QA revised title',author:'',story:'QA second story',consent:submission.consent};
+const changed=await api('revise-story',storyRev);assert.equal(changed.revision,2);assert.equal(changed.seq,4);
+assert.equal((await api('detail',null,{method:'GET',query:{id:pid}})).title,submission.title);
+const q2={publicId:pid,expected:4,revision:2},v2=await api('manual-owner-input',q2,own);
+assert.equal(v2.state,'ready');assert.equal(v2.mediaHash,v.mediaHash);assert.equal(v2.designHash,v.designHash);assert.notEqual(v2.contentHash,v.contentHash);
+assert.deepEqual(await api('manual-owner-image',q2,own),normalized.webp);
+assert.equal(sql("select count(*) from public.gallery_design_proofs where public_id="+quote(pid)+" and revision=2"),'0');
+await api('publish',q2,{...own,status:409});
+await api('manual-owner-review',{...q2,decision:'approve',confirmed:true,designHash:v.designHash,contentHash:v.contentHash,mediaHash:v.mediaHash},{...own,status:409});
+await api('manual-owner-review',{...q2,decision:'approve',confirmed:true,designHash:v2.designHash,contentHash:v2.contentHash,mediaHash:v2.mediaHash},own);
+await api('publish',{...q2,expected:5},own);
+assert.equal((await api('detail',null,{method:'GET',query:{id:pid}})).title,storyRev.title);
+assert.deepEqual(await api('design-image',null,{method:'GET',query:{id:pid,revision:'2'}}),normalized.webp);
+await api('design-image',null,{method:'GET',query:{id:pid,revision:'1'},status:404});
+await api('withdraw',{publicId:pid,expected:6});await api('detail',null,{method:'GET',query:{id:pid},status:404});await api('design-image',null,{method:'GET',query:{id:pid,revision:'2'},status:404});
+await api('manual-owner-input',{...q2,expected:7},{...own,status:409});
+console.log('PASS B metadata-only revision reuses exact private bytes but requires new content-bound manual approval and publish');
 assert.equal(sql("select relrowsecurity from pg_class where oid='public.gallery_manual_candidates'::regclass"),'t');
 assert.equal(sql("select count(*) from pg_proc where pronamespace='public'::regnamespace and proname like 'gallery_manual_%' and (prosecdef or has_function_privilege('anon',oid,'EXECUTE') or has_function_privilege('authenticated',oid,'EXECUTE') or not has_function_privilege('service_role',oid,'EXECUTE'))"),'0');
 console.log('PASS B manual candidate normalization, scoped immutable reservation, real private storage, owner comparison confirmation, proof provenance, separate publish, withdrawal and held features denied (synthetic image; UI comparison not tested)');

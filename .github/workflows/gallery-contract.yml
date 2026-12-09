@@ -1,7 +1,7 @@
 name: CAT GALLERY contract
 on:
   push:
-    branches: [main, feature/cat-gallery]
+    branches: [main, feature/cat-gallery, feature/cat-gallery-lite]
     paths:
       - 'cat-gallery-*.mjs'
       - 'supabase/gallery_*.sql'

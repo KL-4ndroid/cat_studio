@@ -2,17 +2,63 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {createHash,randomUUID} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+import {validateSubmission} from '../cat-gallery-contract.mjs';
 import path from 'node:path';
 import sharp from 'sharp';
 import {normalizeGeometry} from '../cat-calibration-renderer.mjs';
-const require=createRequire(import.meta.url),{chromium}=require(path.join(process.env.RUNNER_TEMP,'cat-qa','node_modules','playwright'));
-const browser=await chromium.launch({headless:true});
+const require=createRequire(import.meta.url),{chromium,webkit}=require(path.join(process.env.RUNNER_TEMP,'cat-qa','node_modules','playwright'));
+const engine=process.env.CAT_BROWSER||'chromium';
+const browser=await (engine==='webkit'?webkit:chromium).launch(engine==='webkit'||!process.env.CAT_BROWSER?{headless:true}:{headless:true,executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim()});
 const ctx=await browser.newContext({viewport:{width:390,height:844}}),page=await ctx.newPage();
 const origin='http://127.0.0.1:8765',pid=randomUUID(),hash='a'.repeat(64),contentHash='b'.repeat(64);
 const ear={mode:1,cols:['cream','cream','cream'],zones:Object.fromEntries(['leftEar','rightEar','leftForehead','rightForehead','centerForehead','leftCheek','rightCheek','muzzle'].map(k=>[k,0])),join:'meet',finish:'solid',muzzle:0,stripe:0,unpaintedBase:true,drawing:[]};
 const design={format:'MILUBANBAN-CAT-DESIGN-V4',version:4,revision:'5.0.1',same:false,left:{...ear,drawing:[{tool:'brush',color:'ochre',width:14,points:[[42,42],[52,52],[63,61],[78,65],[87,58]]}]},right:ear,geometry:normalizeGeometry({}),palette:[{id:'cream',name:'QA',hex:'#E9D9C8',enabled:true},{id:'ochre',name:'QA',hex:'#C8A27C',enabled:true}]};
 const render={renderer:'catlab-2d-v1',pigment:'natural',pearls:true};
 try{
+ if(process.env.CAT_BROWSER){
+  const guestContext=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true}),guest=await guestContext.newPage(),posts=[];
+  try{
+   await guest.route('**/api/studio?**',r=>r.fulfill({status:503,json:{error:'isolated'}}));
+   await guest.route('**/api/gallery?**',async r=>{
+    const req=r.request(),action=new URL(req.url()).searchParams.get('action');
+    if(action==='capabilities')return r.fulfill({json:{submissions:true,management:true,manualReview:true,largeUpload:false,remix:false}});
+    const b=req.postDataJSON(),token=req.headers()['x-gallery-management'];posts.push({action,b,token});
+    if(action==='submit')return r.fulfill({json:{publicId:b.publicId,revision:1,seq:1}});
+    if(action==='manual-image'){
+     if(posts.filter(x=>x.action==='manual-image').length===1)return r.fulfill({status:503,json:{error:'unavailable'}});
+     return r.fulfill({json:{publicId:b.publicId,revision:1,mediaHash:createHash('sha256').update(Buffer.from(b.data,'base64')).digest('hex')}});
+    }
+    throw Error('unexpected guest action '+action);
+   });
+   await guest.goto(origin+'/?release=mvp');
+   await guest.waitForFunction(()=>!document.getElementById('v42Editor').inert&&!!document.getElementById('cloud50Status'));
+   await guest.locator('#drawPalette [data-draw-color]').nth(1).click();
+   await guest.locator('#drawSvg').scrollIntoViewIfNeeded();
+   const pts=await guest.locator('#drawSvg').evaluate(s=>[[43,55],[57,63],[76,64],[88,55]].map(([x,y])=>{const q=new DOMPoint(x*1.38,y*1.38+55).matrixTransform(s.getScreenCTM());return [q.x,q.y]}));
+   await guest.mouse.move(...pts[0]);await guest.mouse.down();for(const pt of pts.slice(1))await guest.mouse.move(...pt,{steps:8});await guest.mouse.up();
+   await guest.locator('#v42DoneTop').click();await guest.locator('#catGalleryOpen').click();
+   assert.equal(await guest.locator('#catGalleryRemix').isVisible(),false);
+   const before=await guest.evaluate(()=>Object.fromEntries(Object.keys(localStorage).map(k=>[k,localStorage.getItem(k)])));
+   await guest.locator('#catGalleryTitle').fill('QA B manual');
+   await guest.locator('#catGalleryConsent').check();await guest.locator('#catGalleryPrepare').click();
+   await guest.locator('#catGalleryBackup').waitFor({state:'visible',timeout:30000});assert.equal(posts.length,0);
+   await guest.locator('#catGallerySaved').check();await guest.locator('#catGallerySend').click();
+   await guest.waitForFunction(()=>document.getElementById('catGallerySend').textContent==='重試同一份投稿');
+   await guest.locator('#catGallerySend').click();await guest.waitForFunction(()=>document.getElementById('catGallerySend').textContent==='已送出');
+   assert.deepEqual(posts.map(x=>x.action),['submit','manual-image','submit','manual-image']);
+   assert.deepEqual(posts[0],posts[2]);assert.deepEqual(posts[1],posts[3]);
+   assert.equal(posts[0].token,posts[1].token);
+   const s=validateSubmission(posts[0].b.submission);assert(s.content.design.left.drawing.length>0,'painted design must not be blank');assert.equal(s.content.consent.remix,false);
+   const candidate=Buffer.from(posts[1].b.data,'base64'),cm=await sharp(candidate).metadata();assert.equal(cm.width,1024);assert.equal(cm.height,512);assert(candidate.length<=675000);
+   const refBytes=await guest.evaluate(async({design,render})=>{const {renderManualReference}=await import('/cat-gallery-manual-reference.mjs');const b=await renderManualReference(design,render);return Array.from(new Uint8Array(await b.arrayBuffer()));},{design:s.content.design,render:s.content.render});
+   const raw=async b=>sharp(b).removeAlpha().raw().toBuffer(),a=await raw(candidate),b=await raw(Buffer.from(refBytes));assert.equal(a.length,b.length);
+   let delta=0,nonBackground=0;for(let i=0;i<a.length;i++)delta+=Math.abs(a[i]-b[i]);for(let i=0;i<a.length;i+=3)if(Math.abs(a[i]-245)+Math.abs(a[i+1]-241)+Math.abs(a[i+2]-232)>25)nonBackground++;
+   assert(nonBackground>5000,'submitted raster must display real artwork');assert(delta/a.length<6,'same-engine candidate/reference visual difference '+delta/a.length);
+   assert.deepEqual(await guest.evaluate(()=>Object.fromEntries(Object.keys(localStorage).map(k=>[k,localStorage.getItem(k)]))),before);
+   console.log('PASS B '+engine+' actual painted customer raster + same-engine owner reference, identical retry and unchanged draft');
+  }finally{await guestContext.close();}
+ }
  await page.route(origin+'/qa-manual-studio',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><html><body></body></html>'}));
  await page.goto(origin+'/qa-manual-studio');
  await page.evaluate(()=>localStorage.setItem('mb-cat-v4-pair','QA sentinel - do not modify'));

@@ -2,7 +2,7 @@ name: CAT GALLERY hosted disabled preflight
 on:
   workflow_dispatch:
   push:
-    branches: [main, feature/cat-gallery]
+    branches: [main, feature/cat-gallery, feature/cat-gallery-lite]
     paths:
       - 'tests/gallery-hosted-disabled*.mjs'
       - '.github/workflows/gallery-hosted-disabled.yml'
