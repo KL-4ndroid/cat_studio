@@ -151,4 +151,24 @@ begin
 end $$;
 revoke all on function public.gallery_manual_publish(uuid,uuid,integer,integer,text),public.gallery_manual_public_detail(uuid),public.gallery_manual_public_media(uuid,integer),public.gallery_manual_public_list(text,timestamptz,uuid) from public,anon,authenticated,service_role;
 grant execute on function public.gallery_manual_publish(uuid,uuid,integer,integer,text),public.gallery_manual_public_detail(uuid),public.gallery_manual_public_media(uuid,integer),public.gallery_manual_public_list(text,timestamptz,uuid) to service_role;
+
+-- Rate gate before raster decoding. Authentication and current-state checks
+-- precede budget consumption; each successful gate commits in its own RPC.
+create function public.gallery_manual_upload_gate(p_id uuid,p_expected integer,p_revision integer,p_management_hash text,p_bucket text)
+ returns jsonb language plpgsql security invoker set search_path='' as $$
+declare w public.gallery_works%rowtype; n integer;
+begin
+ select * into w from public.gallery_works where public_id=p_id for update;
+ if not found or w.management_hash is distinct from p_management_hash then raise exception 'not_found';end if;
+ if w.seq is distinct from p_expected or w.latest is distinct from p_revision then raise exception 'stale_revision';end if;
+ if w.latest<=w.blocked_through or exists(select 1 from public.gallery_events where public_id=p_id and revision=p_revision and action in ('approve','reject')) then raise exception 'invalid_transition';end if;
+ if coalesce(p_bucket,'') !~ '^[0-9a-f]{64}$' then raise exception 'invalid_submission';end if;
+ insert into public.gallery_rate(bucket,hits,reset_at) values(p_bucket,1,now()+interval '1 hour')
+ on conflict(bucket) do update set hits=case when gallery_rate.reset_at<=now() then 1 else gallery_rate.hits+1 end,
+ reset_at=case when gallery_rate.reset_at<=now() then now()+interval '1 hour' else gallery_rate.reset_at end returning hits into n;
+ if n>30 then raise exception 'rate_limited';end if;
+ return jsonb_build_object('allowed',true);
+end $$;
+revoke all on function public.gallery_manual_upload_gate(uuid,integer,integer,text,text) from public,anon,authenticated,service_role;
+grant execute on function public.gallery_manual_upload_gate(uuid,integer,integer,text,text) to service_role;
 commit;
