@@ -1,7 +1,7 @@
 name: CAT GALLERY isolated database
 on:
   push:
-    branches: [main, feature/cat-gallery]
+    branches: [main, feature/cat-gallery, feature/cat-gallery-lite]
     paths:
       - 'supabase/gallery_*.sql'
       - 'cat-gallery-*.mjs'
@@ -102,6 +102,17 @@ jobs:
             sleep 1
           done
           CAT_LOCAL_STATUS="$RUNNER_TEMP/cat-local-status.json" node tests/gallery-local-stack.mjs
+      - name: Install B additive candidate after original baseline regression
+        run: |
+          set -euo pipefail
+          DB_URL="$(node -p 'require(process.env.RUNNER_TEMP+"/cat-local-status.json").DB_URL')"
+          node -e 'const s=require(process.env.RUNNER_TEMP+"/cat-local-status.json");if(s.API_URL!=="http://127.0.0.1:54321"||!/^postgresql:\/\/postgres:[^@]+@127\.0\.0\.1:54322\/postgres$/.test(s.DB_URL))process.exit(1)'
+          cd "$RUNNER_TEMP/cat-local-stack"
+          supabase migration new gallery_manual_review
+          cp "$GITHUB_WORKSPACE/supabase/gallery_manual_review.sql" supabase/migrations/*_gallery_manual_review.sql
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/*_gallery_manual_review.sql
+      - name: B manual review real loopback REST and private Storage
+        run: CAT_LOCAL_STATUS="$RUNNER_TEMP/cat-local-status.json" node tests/gallery-manual-local.mjs
       - name: Upload isolated scale metrics (synthetic only)
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
