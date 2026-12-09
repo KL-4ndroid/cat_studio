@@ -171,4 +171,46 @@ begin
 end $$;
 revoke all on function public.gallery_manual_upload_gate(uuid,integer,integer,text,text) from public,anon,authenticated,service_role;
 grant execute on function public.gallery_manual_upload_gate(uuid,integer,integer,text,text) to service_role;
+
+-- Story-only edits can reuse the identical private raster, not approval evidence.
+-- The trusted server must read back the source raster before committing this RPC.
+create function public.gallery_manual_metadata_media(p_id uuid,p_management_hash text,p_expected integer,p_request uuid)
+ returns jsonb language plpgsql stable security invoker set search_path='' as $$
+declare w public.gallery_works%rowtype; r public.gallery_revisions%rowtype; m public.gallery_manual_media%rowtype;
+begin
+ select * into w from public.gallery_works where public_id=p_id;
+ if not found or w.management_hash is distinct from p_management_hash then raise exception 'not_found';end if;
+ select * into r from public.gallery_revisions where request_id=p_request;
+ if found then
+  if r.public_id is distinct from p_id then raise exception 'not_found';end if;
+ else
+  if w.seq is distinct from p_expected then raise exception 'stale_revision';end if;
+  select * into strict r from public.gallery_revisions where public_id=p_id and revision=w.latest;
+ end if;
+ select * into m from public.gallery_manual_media where public_id=p_id and revision=r.revision;
+ if not found or m.stored_at is null or m.design_hash is distinct from r.design_hash or m.content_hash is distinct from r.content_hash or m.render_settings is distinct from r.content->'render' or not exists(select 1 from storage.objects where bucket_id='gallery-private' and name=m.object_key) then raise exception 'unverified_design';end if;
+ return jsonb_build_object('key',m.object_key,'mediaHash',m.media_hash,'revision',r.revision);
+end $$;
+create function public.gallery_manual_revise_story(p_id uuid,p_management_hash text,p_expected integer,p_request uuid,p_content jsonb,p_content_hash text,p_design_hash text,p_media_hash text)
+ returns jsonb language plpgsql security invoker set search_path='' as $$
+declare w public.gallery_works%rowtype; base jsonb; source jsonb; receipt jsonb; m public.gallery_manual_media%rowtype; n integer;
+begin
+ if p_request is null then raise exception 'invalid_submission';end if;
+ perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_request::text,202607));
+ select * into w from public.gallery_works where public_id=p_id for update;
+ if not found or w.management_hash is distinct from p_management_hash then raise exception 'not_found';end if;
+ base:=public.gallery_metadata_input(p_id,p_management_hash,p_expected,p_request);
+ source:=public.gallery_manual_metadata_media(p_id,p_management_hash,p_expected,p_request);
+ if source->>'mediaHash' is distinct from p_media_hash or base->>'designHash' is distinct from p_design_hash or base->'design' is distinct from p_content->'design' or base->'render' is distinct from p_content->'render' or p_content->'consent'->'remix' is distinct from 'false'::jsonb then raise exception 'unverified_design';end if;
+ receipt:=public.gallery_revise(p_id,p_management_hash,p_expected,p_request,p_content,p_content_hash,p_design_hash);
+ n:=(receipt->>'revision')::integer;
+ insert into public.gallery_manual_media(public_id,revision,design_hash,content_hash,render_settings,media_hash,object_key,stored_at)
+ values(p_id,n,p_design_hash,p_content_hash,p_content->'render',p_media_hash,source->>'key',now())
+ on conflict(public_id,revision) do nothing;
+ select * into strict m from public.gallery_manual_media where public_id=p_id and revision=n;
+ if m.media_hash is distinct from p_media_hash or m.design_hash is distinct from p_design_hash or m.content_hash is distinct from p_content_hash or m.render_settings is distinct from p_content->'render' or m.stored_at is null then raise exception 'request_conflict';end if;
+ return receipt;
+end $$;
+revoke all on function public.gallery_manual_metadata_media(uuid,text,integer,uuid),public.gallery_manual_revise_story(uuid,text,integer,uuid,jsonb,text,text,text) from public,anon,authenticated,service_role;
+grant execute on function public.gallery_manual_metadata_media(uuid,text,integer,uuid),public.gallery_manual_revise_story(uuid,text,integer,uuid,jsonb,text,text,text) to service_role;
 commit;
