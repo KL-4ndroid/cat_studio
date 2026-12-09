@@ -368,6 +368,7 @@ html.cat-bucket-active #drawSvg{cursor:crosshair}
 html.cat-mvp body.lab45 #catCozyLoadStatus{flex:1 1 100%;color:#716253;font-size:12px;line-height:1.5;margin:0;}
 html.cat-mvp body.lab45 #catCozyLoadStatus[hidden]{display:none!important;}
 </style>
+<script>{const p=new URLSearchParams(location.search);if(window.parent!==window&&p.get('galleryManualPreview')==='1'){const m=document.createElement('meta');m.httpEquiv='Content-Security-Policy';m.content="default-src 'none'; script-src 'unsafe-inline' "+location.origin+"; style-src 'unsafe-inline' "+location.origin+"; img-src "+location.origin+" data: blob:; font-src "+location.origin+"; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";document.head.append(m);}}</script>
 <script>{const p=new URLSearchParams(location.search);if(p.get('release')==='mvp'||!['release','ui','preview','candidate','paint','inspiration'].some(k=>p.has(k))){document.documentElement.classList.add('cat-mvp','cat-ui-concept1')}else if(p.get('ui')==='concept1')document.documentElement.classList.add('cat-ui-concept1');}</script>
 <link rel="stylesheet" href="./cat-ui-concept1.css?v=uiux11-2" media="not all" id="concept1Style">
 <link rel="stylesheet" href="./cat-gallery-share.css">
@@ -502,6 +503,7 @@ html.cat-mvp body.lab45 #catCozyLoadStatus[hidden]{display:none!important;}
 (()=>{
 'use strict';
 // Temporarily suspend public 3D. Explicit existing preview modes are retained for internal regression/calibration.
+const manualPreviewFrame=window.parent!==window&&new URLSearchParams(location.search).get('galleryManualPreview')==='1';
 const mvpRelease=document.documentElement.classList.contains('cat-mvp');
 const previewChoice=mvpRelease?null:new URLSearchParams(location.search).get('preview');
 const explicitPreviewModes=Object.freeze(['legacy','physical-v19','visual-v23','visual-v24']);
@@ -511,7 +513,7 @@ const candidateParams=new URLSearchParams(location.search);
 const remixRouteRequested=mvpRelease&&candidateParams.has('remix');
 const integratedCandidate=customer2DOnly&&document.documentElement.classList.contains('cat-ui-concept1')&&(mvpRelease||candidateParams.get('candidate')==='1');
 const bucketCandidate=customer2DOnly&&(mvpRelease||candidateParams.get('paint')==='1'||(integratedCandidate&&candidateParams.get('paint')!=='0'));
-const inspirationCandidate=customer2DOnly&&document.documentElement.classList.contains('cat-ui-concept1')&&(mvpRelease||candidateParams.get('inspiration')==='1'||((integratedCandidate||bucketCandidate)&&candidateParams.get('inspiration')!=='0'));
+const inspirationCandidate=!manualPreviewFrame&&customer2DOnly&&document.documentElement.classList.contains('cat-ui-concept1')&&(mvpRelease||candidateParams.get('inspiration')==='1'||((integratedCandidate||bucketCandidate)&&candidateParams.get('inspiration')!=='0'));
 let bucketEngine=null;
 const physicalPreview19=previewChoice==='physical-v19',studTrial24=previewChoice==='visual-v24',visualPreview23=previewChoice==='visual-v23'||studTrial24;
 let showPearls2D=true;
@@ -2196,7 +2198,7 @@ function creative54(){
  async function loadCurated(){try{const r=await fetch('/api/studio?action=presets',{cache:'no-store',signal:AbortSignal.timeout(8000)});if(!r.ok)return;const d=await r.json();curated=CatCreative.validatePresets(d.presets).filter(p=>p.enabled);renderCurated()}catch(_){}}
  void loadCurated();
 }
-creative54();
+if(!manualPreviewFrame)creative54();
 
 // MVP uses the existing candidate bundle; legacy, engineering and opt-in candidate routes remain isolated.
 if(inspirationCandidate){
@@ -2259,7 +2261,7 @@ function galleryManualSnapshotSvg(d,render){
   return svg.outerHTML;
  }finally{state=saved.state;pair=saved.pair;designPalette=saved.designPalette;designGeom=saved.designGeom;nprDisplayOverride=saved.nprDisplayOverride;showPearls2D=saved.showPearls2D;}
 }
-if(mvpRelease&&customer2DOnly){import('./cat-gallery-share.mjs').then(({mountGalleryShare})=>mountGalleryShare({finish:$('v42Finish'),collection:$('v42Gallery'),renderSnapshot:galleryManualSnapshotSvg,snapshot:()=>{
+if(!manualPreviewFrame&&mvpRelease&&customer2DOnly){import('./cat-gallery-share.mjs').then(({mountGalleryShare})=>mountGalleryShare({finish:$('v42Finish'),collection:$('v42Gallery'),renderSnapshot:galleryManualSnapshotSvg,snapshot:()=>{
  // Capture without syncPair(): no writes to existing draft or collection.
  if(remixMeta)throw Object.assign(Error('remix_attribution_pending'),{code:'remix_attribution_pending'});
  const d=designPayload();d.left=clone(pair.active==='left'?state:pair.left);d.right=clone(pair.same?d.left:(pair.active==='right'?state:pair.right));
@@ -2267,7 +2269,7 @@ if(mvpRelease&&customer2DOnly){import('./cat-gallery-share.mjs').then(({mountGal
 }})).catch(()=>{});}
 
 // GAL-05b-3c: explicit user confirmation, revision-bound GET, local backup before apply.
-if(mvpRelease&&customer2DOnly){
+if(!manualPreviewFrame&&mvpRelease&&customer2DOnly){
  for(const [id,host] of [['catRemixSourceEditor',$('v42Editor').querySelector('.v42-editor-head')],['catRemixSourceFinish',$('v42Finish').querySelector('.c1-finish-heading')]]){
   if(!host)continue;const p=document.createElement('p');p.id=id;p.className='cat-remix-attribution';p.hidden=true;host.after(p);
  }
@@ -2327,7 +2329,29 @@ if(mvpRelease&&customer2DOnly){
  }
 }
 
-cloudCustomer50();
+if(!manualPreviewFrame)cloudCustomer50();
+else {
+ // This route is used in an opaque-origin sandbox without storage access.
+ // No owner credentials, cloud API calls or gallery writes are accepted.
+ document.body.inert=true;
+ let consumed=false;
+ window.addEventListener('message',async event=>{
+  const msg=event.data;
+  if(consumed||event.source!==window.parent||event.origin!==location.origin||msg?.type!=='cat-gallery-manual-render'||typeof msg.nonce!=='string'||! /^[0-9a-f-]{36}$/.test(msg.nonce))return;
+  consumed=true;let url;
+  try{
+   const svg=galleryManualSnapshotSvg(msg.design,msg.render);
+   url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}));
+   const img=new Image();img.src=url;await img.decode();
+   const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=512;const ctx=canvas.getContext('2d');if(!ctx)throw Error('canvas unavailable');
+   ctx.drawImage(img,0,0,1024,512);
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+   if(!blob||blob.type!=='image/png'||blob.size>2000000)throw Error('image unavailable');
+   window.parent.postMessage({type:'cat-gallery-manual-rendered',nonce:msg.nonce,blob},event.origin);
+  }catch{window.parent.postMessage({type:'cat-gallery-manual-rendered',nonce:msg.nonce,failed:true},event.origin);}
+  finally{if(url)URL.revokeObjectURL(url);}
+ });
+}
 })();
 </script>
 </body>
