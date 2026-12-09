@@ -1,4 +1,8 @@
 # 永久驗收與回歸標準
+
+## SCOPE-B-01｜B 路線驗收邊界（2026-12-09）
+依 [DECISIONS.md](DECISIONS.md) 與 [PROJECT_PLAN.md](PROJECT_PLAN.md) 現行白名單。不得為通過 CI 降低斷言；未啟用的自動 worker、複作、大型上傳、跨專案完整復原及其他 HOLD 不再是 B 開發範圍，保留歷史 FAIL/HOLD 證據，不計為 PASS。現行 B 需實際測試 owner 身份、人工核對證據與 immutable revision/hash/render/圖檔一致的綁定、server raster 驗證/去 metadata/private storage/read-back、CAS/版本錯配與撤回、最小權限/速率/拒絕未核對發布、現有畫布與 Studio 回歸、基本備份、受控 hosted E2E、集中真機及最終 owner 批准。現有 auto proof 不能假造或當成人工核對；未完成維持 flags OFF。文件批僅核對 docs-only diff 及穩定基線，不將舊候選容器 FAIL 當 PASS，不宣稱新 runtime 驗收。
+
 Rev.1 | 2026-12-07
 ## 每批閘門
 1. 核對 main/head/base/diff、完整 workflow logs、測試數、run/job IDs；不得將未觸發或 skipped 記為通過。文件批檢查 Markdown 路徑/連結和 diff 僅文件；既有紅燈仍阻擋合併。純文件批只在 runtime/SQL/tests/workflows 完全相同、既有受影響 CI 全通過且文件驗收通過時，可視為文件驗收，不得將未觸發的其他套件宣稱全站通過。

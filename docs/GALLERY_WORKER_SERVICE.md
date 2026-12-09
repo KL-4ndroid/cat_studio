@@ -1,4 +1,8 @@
 # GAL-07b independent worker — candidate, not deployed
+
+## SCOPE-B-01 | HOLD — historical automatic worker route (2026-12-09)
+Owner chose B lightweight gallery. Do not resume Docker sandbox repairs, build/deploy a worker host, start polling, create paid resources or configure worker credentials. Keep code and CI evidence. The current B route uses owner manual comparison and server raster safeguards described in [GALLERY_PLAN](../GALLERY_PLAN.md); must be implemented and validated before public launch. Existing auto renderer verification requirements remain intact for any future explicitly authorized worker activation; do not claim historical sandbox failure passed. See [DECISIONS](../DECISIONS.md).
+
 2026-12-09. Main verified 1fa7372 (8/8 suites, 24/24 product, fast-forward from 308dab2).
 - Private Linux CLI, not HTTP/API. Explicit GALLERY_WORKER_ENABLED=1 and matching GALLERY_RENDERER_SHA required before claim. --fingerprint is offline; --once / --poll one lease at a time. No automatic approval or publication. Existing lease (3min), retry/backoff/3 attempt cap preserved. No schema/flags/renderer/customer UI edits.
 - Read-only trusted checkout, npm ci pinned sharp, Playwright 1.51.1 plus its bundled Chromium. Pin hashes actual tracked root runtime and asset files, Playwright/core and browser directory bytes, Node/OS architecture/sharp versions and operator-declared image digest (64 hex). This is not remote attestation: verify immutable container image digest, OS libraries/fonts, package integrity and checkout separately. Any runtime or dependency change requires a new matching pin in API and worker. Do not silently repin old proofs.

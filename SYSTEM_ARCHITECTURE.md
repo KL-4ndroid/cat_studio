@@ -1,4 +1,8 @@
 # 系統架構與信任邊界 Rev.1
+
+## SCOPE-B-01｜B 輕量架構（2026-12-09，候選設計非已部署）
+依 owner 已批准 [DECISIONS.md](DECISIONS.md)：顧客端 2D → 私有 immutable V4 與候選靜態 raster → server bounded 檢查/重編碼/私有儲存 → owner 可信工作室獨立原始設計預覽及人工比對 → 綁定該 revision/設定/圖片 hash 的人工核對紀錄 → 獨立 owner 發布 → 公開白名單靜態 WebP。RLS/service-only、CAS、撤回、憑證、速率與版本防護不降低；不偽造自動 renderer proof、不執行獨立 Docker worker、不公開 raw V4 或任意 SVG/HTML/URL。只重用既有元件、最小必要相容變更，任何新增正式 migration/資源另批准。Auto worker/large/remix 等維持 OFF/HOLD，既有 Studio 不變。舊架構保留歷史用途，不能據此重啟 HOLD。
+
 2026-12-07；基準 1631baed0a32f1b5cf489ec17797f01e63dd59f5
 - 靜態顧客 index.html + cat-ui-concept1.css、cat-viewport.js、cat-creative.js、cat-inspiration-v1.mjs 等。MVP 2D、nprMaterialMode 預設 natural，nprSwitchAvailable 限 MVP 2D 非 admin；本機創作、收藏/PNG/JSON。cloudCustomer50 存在 legacy submit，但 MVP 不掛 submit handler。公開色票/花色只讀；失敗可用內建參考色，非製作保證。
 - studio.html 管理入口，cat-studio-physical-v1.js、cat-studio-physical-editor-v1.js、cat-studio-display-photo-v1.js、cat-studio-palette-adjust-v1.js、cat-production-color-audit.mjs。角色控制、色票草稿/人工發布、作品校正版本、展示照獨立管理、製作資訊。
