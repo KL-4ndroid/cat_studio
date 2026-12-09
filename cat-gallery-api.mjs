@@ -25,7 +25,7 @@ async function putManual(c,key,bytes){
  if(!r.ok&&r.status!==409){
   // Storage versions may return 400 with a Duplicate code. Never overwrite.
   let v;try{v=await r.json()}catch{error(502,'unavailable');}
-  if(r.status!==400||!['Duplicate','ResourceAlreadyExists','23505'].includes(v?.code))error(502,'unavailable');
+  if(r.status!==400||!(['Duplicate','ResourceAlreadyExists','23505'].includes(v?.code)||['409','Duplicate'].includes(String(v?.statusCode))))error(502,'unavailable');
  }else await r.body?.cancel();
 }
 async function readManual(c,pid,v){
