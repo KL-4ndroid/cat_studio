@@ -3,6 +3,7 @@ import {createHmac} from 'node:crypto';
 import {isIP} from 'node:net';
 import {credentialHash,validateSubmission,LIMITS,sha256,remixProjection} from './cat-gallery-contract.mjs';
 import {manifest,decodeChunk,assembleStage} from './cat-gallery-stage.mjs';
+import {storeManualImage} from './cat-gallery-manual-media.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const HASH=/^[0-9a-f]{64}$/;
 const error=(status,code)=>{throw Object.assign(new Error(code),{status,code});};
@@ -20,6 +21,20 @@ const errors={not_found:404,request_conflict:409,stale_revision:409,invalid_tran
 async function call(c,path,{method='GET',body,auth=c.service,key=c.service,binary=false}={}){const r=await fetch(c.url+path,{method,headers:{apikey:key,Authorization:'Bearer '+auth,...(body===undefined?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)}),redirect:'error',signal:AbortSignal.timeout(12000)});if(binary){if(!r.ok){await r.body?.cancel();error(404,'not_found');}const max=2000000,reader=r.body?.getReader();if(!reader)error(404,'not_found');const chunks=[];let n=0;try{while(true){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>max)error(404,'not_found');chunks.push(Buffer.from(value));}}finally{await reader.cancel().catch(()=>{});}return Buffer.concat(chunks,n);}
  let v;try{v=await r.json()}catch{error(502,'unavailable');}if(!r.ok){if(path==='/auth/v1/user')error(401,'unauthorized');const code=v?.message;if(Object.hasOwn(errors,code))error(errors[code],code);if(v?.code==='23505')error(404,'not_found');error(502,'unavailable');}return v;}
 const rpc=(c,name,b)=>call(c,'/rest/v1/rpc/gallery_'+name,{method:'POST',body:b});
+async function putManual(c,key,bytes){
+ const r=await fetch(c.url+'/storage/v1/object/gallery-private/'+key,{method:'POST',headers:{apikey:c.service,Authorization:'Bearer '+c.service,'Content-Type':'image/webp','x-upsert':'false'},body:bytes,redirect:'error',signal:AbortSignal.timeout(12000)});
+ if(!r.ok&&r.status!==409){
+  // Storage versions may return 400 with a Duplicate code. Never overwrite.
+  let v;try{v=await r.json()}catch{error(502,'unavailable');}
+  if(r.status!==400||!['Duplicate','ResourceAlreadyExists','23505'].includes(v?.code))error(502,'unavailable');
+ }else await r.body?.cancel();
+}
+async function readManual(c,pid,v){
+ if(!v||!HASH.test(v.mediaHash||'')||v.key!==pid+'/'+v.mediaHash+'.webp')error(409,'unverified_design');
+ const bytes=await call(c,'/storage/v1/object/authenticated/gallery-private/'+v.key,{binary:true});
+ if(sha256(bytes)!==v.mediaHash||bytes.length<20||bytes.toString('ascii',0,4)!=='RIFF'||bytes.toString('ascii',8,12)!=='WEBP'||bytes.readUInt32LE(4)+8!==bytes.length)error(409,'unverified_design');
+ return bytes;
+}
 async function owner(c,req){const t=typeof req.headers?.authorization==='string'?req.headers.authorization.match(/^Bearer ([A-Za-z0-9._-]{1,8192})$/)?.[1]:null;if(!t)error(401,'unauthorized');const u=await call(c,'/auth/v1/user',{auth:t,key:c.anon});if(!UUID.test(u?.id||''))error(401,'unauthorized');return u.id;}
 function validated(b){try{return validateSubmission(b)}catch(e){error(e.code==='design_too_large'?413:400,e.code==='design_too_large'?'staged_upload_required':'invalid_submission');}}
 const submitArgs=s=>({p_request:s.requestId,p_content:s.content,p_content_hash:s.contentHash,p_design_hash:s.content.designHash});
@@ -28,14 +43,46 @@ export async function galleryHandler(req,res,env=process.env){
  try{
   const action=req.query?.action;if(typeof action!=='string')error(404,'not_found');
   // Management stays available when intake/public reads are disabled; explicit flag is required on first deployment.
-  const intake=on(env,'GALLERY_SUBMISSIONS_ENABLED'),management=on(env,'GALLERY_MANAGEMENT_ENABLED'),publicRead=on(env,'GALLERY_PUBLIC_ENABLED'),moderation=on(env,'GALLERY_MODERATION_ENABLED'),large=on(env,'GALLERY_LARGE_UPLOAD_ENABLED'),publish=on(env,'GALLERY_PUBLISH_ENABLED')&&HASH.test(env.GALLERY_RENDERER_SHA||'');
-  if(req.method==='GET'&&action==='capabilities'){let ready=false;try{cfg(env);ready=true}catch{}return res.status(200).json({submissions:ready&&intake&&management,management:ready&&management,publicRead:ready&&publicRead,largeUpload:ready&&intake&&management&&large,publish:ready&&moderation&&publish,remix:ready&&publicRead&&on(env,'GALLERY_REMIX_ENABLED')});}
+  const manual=on(env,'GALLERY_MANUAL_REVIEW_ENABLED');
+  const intake=on(env,'GALLERY_SUBMISSIONS_ENABLED'),management=on(env,'GALLERY_MANAGEMENT_ENABLED'),publicRead=on(env,'GALLERY_PUBLIC_ENABLED'),moderation=on(env,'GALLERY_MODERATION_ENABLED'),large=!manual&&on(env,'GALLERY_LARGE_UPLOAD_ENABLED'),publish=on(env,'GALLERY_PUBLISH_ENABLED')&&(manual||HASH.test(env.GALLERY_RENDERER_SHA||''));
+  if(req.method==='GET'&&action==='capabilities'){let ready=false;try{cfg(env);ready=true}catch{}return res.status(200).json({submissions:ready&&intake&&management,management:ready&&management,publicRead:ready&&publicRead,largeUpload:ready&&intake&&management&&large,publish:ready&&moderation&&publish,remix:ready&&!manual&&publicRead&&on(env,'GALLERY_REMIX_ENABLED'),...(manual?{manualReview:true}:{})});}
   if(!intake&&!management&&!publicRead&&!moderation)error(404,'not_found');
   const c=cfg(env);
   if(req.method==='POST'){
    if(req.headers?.origin!==c.origin)error(403,'forbidden');
    if(typeof req.headers?.['content-type']!=='string'||!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']))error(415,'unsupported_media');
    const b=body(req);
+   if(action==='manual-image'){
+    if(!manual||!intake||!management)error(404,'not_found');
+    fields(b,['publicId','expected','revision','mime','data']);
+    const pid=id(b.publicId),expected=seq(b.expected),revision=seq(b.revision),mg=proof(c,req,pid);
+    await rpc(c,'manual_upload_gate',{p_id:pid,p_expected:expected,p_revision:revision,p_management_hash:mg,p_bucket:rate(c,req,'gallery-manual-media-v1')});
+    try{
+     const result=await storeManualImage({publicId:pid,expected,revision,managementHash:mg,mime:b.mime,data:b.data,rpc:(n,a)=>rpc(c,n,a),put:(k,v)=>putManual(c,k,v),read:k=>call(c,'/storage/v1/object/authenticated/gallery-private/'+k,{binary:true})});
+     return res.status(200).json(result);
+    }catch(e){if(e.code==='invalid_submission')error(400,e.code);if(e.code==='unverified_design')error(409,e.code);throw e;}
+   }
+   if(['manual-owner-input','manual-owner-image','manual-owner-approve','manual-owner-publish'].includes(action)){
+    if(!manual||!moderation||(action==='manual-owner-publish'&&!publish))error(404,'not_found');
+    const isApprove=action==='manual-owner-approve',isPublish=action==='manual-owner-publish';
+    fields(b,['publicId','expected','revision',...(isApprove?['designHash','contentHash','mediaHash','compared']:isPublish?['mediaHash']:[])]);
+    if(isApprove&&(b.compared!==true||![b.designHash,b.contentHash,b.mediaHash].every(x=>typeof x==='string'&&HASH.test(x))))error(400,'invalid_submission');
+    if(isPublish&&(typeof b.mediaHash!=='string'||!HASH.test(b.mediaHash)))error(400,'invalid_submission');
+    const pid=id(b.publicId),actor=await owner(c,req),args={p_actor:actor,p_id:pid,p_expected:seq(b.expected),p_revision:seq(b.revision)};
+    const v=await rpc(c,'manual_owner_input',args),bytes=await readManual(c,pid,v);
+    if((isApprove||isPublish)&&v.mediaHash!==b.mediaHash)error(409,'unverified_design');
+    if(isApprove){if(v.designHash!==b.designHash||v.contentHash!==b.contentHash)error(409,'unverified_design');return res.status(200).json(await rpc(c,'manual_approve',{...args,p_design_hash:b.designHash,p_content_hash:b.contentHash,p_media_hash:b.mediaHash}));}
+    if(isPublish)return res.status(200).json(await rpc(c,'manual_publish',{...args,p_media_hash:b.mediaHash}));
+    const current=await rpc(c,'manual_owner_input',args);
+    if(current.mediaHash!==v.mediaHash||current.contentHash!==v.contentHash||current.designHash!==v.designHash||current.key!==v.key)error(409,'unverified_design');
+    if(action==='manual-owner-image'){res.setHeader('Content-Type','image/webp');return res.status(200).send(bytes);}
+    const {key,...snapshot}=current;return res.status(200).json(snapshot);
+   }
+   if(action==='manual-owner-reject'){
+    if(!manual||!moderation)error(404,'not_found');
+    fields(b,['publicId','expected','revision']);
+    return res.status(200).json(await rpc(c,'transition',{p_id:id(b.publicId),p_expected:seq(b.expected),p_action:'reject',p_revision:seq(b.revision),p_actor:await owner(c,req),p_management_hash:null,p_enabled:null}));
+   }
    if(['stage-reserve','stage-status','stage-put','stage-finish'].includes(action)){
     if(!intake||!management||!large)error(404,'not_found');
     const required=['publicId','requestId'];
@@ -53,6 +100,7 @@ export async function galleryHandler(req,res,env=process.env){
     if(!intake||!management)error(404,'not_found');
     fields(b,action==='submit'?['publicId','submission']:['publicId','submission','expected']);
     const pid=id(b.publicId),mg=proof(c,req,pid),s=validated(b.submission);
+    if(manual&&s.content.consent.remix!==false)error(400,'invalid_submission');
     const args={p_id:pid,p_management_hash:mg,...submitArgs(s)};
     const v=action==='submit'?await rpc(c,'submit',{...args,p_bucket:rate(c,req)}):await rpc(c,'revise',{...args,p_expected:seq(b.expected)});
     return res.status(200).json(v);
@@ -63,13 +111,14 @@ export async function galleryHandler(req,res,env=process.env){
     const pid=id(b.publicId),mg=proof(c,req,pid),expected=seq(b.expected),requestId=id(b.requestId);
     fields(b.consent,['version','public','remix']);
     if(b.consent.version!=='gallery-consent-v1'||b.consent.public!==true||typeof b.consent.remix!=='boolean'||typeof b.title!=='string'||![...b.title].length||[...b.title].length>40||typeof b.author!=='string'||[...b.author].length>24||typeof b.story!=='string'||[...b.story].length>500)error(400,'invalid_submission');
+    if(manual)error(404,'not_found'); // A manual revision must carry its own exact preview; no metadata-only proof reuse.
     const base=await rpc(c,'metadata_input',{p_id:pid,p_management_hash:mg,p_expected:expected,p_request:requestId});
     const s=validated({requestId,design:base.design,render:base.render,title:b.title,author:b.author,story:b.story,consent:b.consent});
     if(s.content.designHash!==base.designHash)error(409,'unverified_design');
     return res.status(200).json(await rpc(c,'revise',{p_id:pid,p_management_hash:mg,p_expected:expected,...submitArgs(s)}));
    }
    if(['owner-preview','owner-preview-request','owner-preview-image','owner-review'].includes(action)){
-    if(!moderation||!HASH.test(env.GALLERY_RENDERER_SHA||''))error(404,'not_found');
+    if(manual||!moderation||!HASH.test(env.GALLERY_RENDERER_SHA||''))error(404,'not_found');
     const actor=await owner(c,req),review=action==='owner-review';
     fields(b,review?['publicId','expected','revision','decision']:['publicId','expected','revision']);
     const pid=id(b.publicId),args={p_actor:actor,p_id:pid,p_expected:seq(b.expected),p_revision:seq(b.revision),p_renderer_sha:env.GALLERY_RENDERER_SHA};
@@ -108,11 +157,11 @@ export async function galleryHandler(req,res,env=process.env){
     const v=await rpc(c,'manage_read',{p_id:pid,p_management_hash:proof(c,req,pid)});return res.status(200).json(v);
    }
    if(['withdraw','revoke-remix'].includes(action)){
-    if(!management)error(404,'not_found');fields(b,['publicId','expected']);const pid=id(b.publicId);
+    if(!management||(manual&&action==='revoke-remix'))error(404,'not_found');fields(b,['publicId','expected']);const pid=id(b.publicId);
     return res.status(200).json(await rpc(c,'transition',{p_id:pid,p_expected:seq(b.expected),p_action:action.replace('-','_'),p_revision:null,p_actor:null,p_management_hash:proof(c,req,pid),p_enabled:null}));
    }
    if(action==='publish'){
-    if(!moderation||!publish)error(404,'not_found');
+    if(manual||!moderation||!publish)error(404,'not_found');
     fields(b,['publicId','expected','revision']);const actor=await owner(c,req);
     return res.status(200).json(await rpc(c,'publish_verified',{p_id:id(b.publicId),p_expected:seq(b.expected),p_revision:seq(b.revision),p_actor:actor,p_renderer_sha:env.GALLERY_RENDERER_SHA}));
    }
@@ -127,12 +176,12 @@ export async function galleryHandler(req,res,env=process.env){
    const filter=q.filter??'all',at=q.beforeAt??null,rawId=q.beforeId??null;
    if(!['all','featured'].includes(filter)||(at===null)!==(rawId===null))error(400,'invalid_submission');
    if(at!==null&&(typeof at!=='string'||! /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/.test(at)||!Number.isFinite(Date.parse(at))))error(400,'invalid_submission');
-   return res.status(200).json(await rpc(c,'public_list',{p_filter:filter,p_before_at:at,p_before_id:rawId===null?null:id(rawId)}));
+   return res.status(200).json(await rpc(c,manual?'manual_public_list':'public_list',{p_filter:filter,p_before_at:at,p_before_id:rawId===null?null:id(rawId)}));
   }
   if(req.method==='GET'&&publicRead&&action==='detail'){
-   const v=await rpc(c,'public_detail',{p_id:id(req.query.id)});if(!v)error(404,'not_found');return res.status(200).json(v);
+   const v=await rpc(c,manual?'manual_public_detail':'public_detail',{p_id:id(req.query.id)});if(!v)error(404,'not_found');return res.status(200).json(v);
   }
-  if(req.method==='GET'&&publicRead&&on(env,'GALLERY_REMIX_ENABLED')&&action==='remix'){
+  if(req.method==='GET'&&publicRead&&!manual&&on(env,'GALLERY_REMIX_ENABLED')&&action==='remix'){
    const q=req.query;fields(q,['action','id','revision']);const pid=id(q.id),revision=Number(q.revision);
    if(typeof q.revision!=='string'||String(revision)!==q.revision)error(400,'invalid_revision');seq(revision);
    const args={p_id:pid,p_revision:revision},source=await rpc(c,'remix_input',{...args,p_bucket:rate(c,req,'gallery-remix-rate-v1')});
@@ -146,10 +195,10 @@ export async function galleryHandler(req,res,env=process.env){
   if(req.method==='GET'&&publicRead&&action==='design-image'){
    const pid=id(req.query.id),revision=Number(req.query.revision);if(typeof req.query.revision!=='string'||String(revision)!==req.query.revision)error(400,'invalid_revision');seq(revision);
    const args={p_id:pid,p_revision:revision};
-   const media=await rpc(c,'public_media',args);if(!media||!HASH.test(media.hash||'')||media.key!==pid+'/'+media.hash+'.webp')error(404,'not_found');
+   const media=await rpc(c,manual?'manual_public_media':'public_media',args);if(!media||!HASH.test(media.hash||'')||media.key!==pid+'/'+media.hash+'.webp')error(404,'not_found');
    const bytes=await call(c,'/storage/v1/object/authenticated/gallery-private/'+media.key,{binary:true});
    if(sha256(bytes)!==media.hash||bytes.length<20||bytes.toString('ascii',0,4)!=='RIFF'||bytes.toString('ascii',8,12)!=='WEBP'||bytes.readUInt32LE(4)+8!==bytes.length)error(404,'not_found');
-   const current=await rpc(c,'public_media',args);if(!current||current.hash!==media.hash||current.key!==media.key)error(404,'not_found');
+   const current=await rpc(c,manual?'manual_public_media':'public_media',args);if(!current||current.hash!==media.hash||current.key!==media.key)error(404,'not_found');
    res.setHeader('Content-Type','image/webp');return res.status(200).send(bytes);
   }
   error(404,'not_found');
