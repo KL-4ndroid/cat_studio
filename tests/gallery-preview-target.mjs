@@ -21,3 +21,17 @@ export function verifyPreviewEvidence(config,report){
  assert.match(report.commitSha,/^[0-9a-f]{40}$/,'exact commit required');
  return true;
 }
+
+// Owner-approved existing project route, not a relaxation of the preview validator.
+// Offline consistency check only: the caller must obtain real provider evidence separately.
+export function verifyCloudDevelopmentEvidence(config,report){
+ if(config?.environment!=='cloud-development'||config.projectRef!==PRODUCTION_REF||
+ config.supabaseUrl!=='https://'+PRODUCTION_REF+'.supabase.co'||
+ config.siteOrigin!=='https://catstudio-ivory.vercel.app')throw Error('cloud_development_target_mismatch');
+ if(report?.ownerAuthorized!==true||report.publicLaunchAuthorized!==false||
+ report.publicGalleryDisabled!==true||report.syntheticOnly!==true||
+ report.projectAccessVerified!==true||report.databaseProjectRef!==PRODUCTION_REF||
+ report.deploymentOrigin!==config.siteOrigin||report.deploymentTarget!=='production'||
+ !/^[a-f0-9]{40}$/.test(report.commitSha||''))throw Error('cloud_development_evidence_incomplete');
+ return true;
+}

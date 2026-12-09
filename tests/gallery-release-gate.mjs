@@ -1,5 +1,5 @@
 // Evidence completeness gate only, not a deployment or authentication mechanism.
-export const REQUIRED=Object.freeze(["ci","production-disabled","preview-identity","preview-catalog","preview-recovery","worker-host","hosted-e2e","physical-devices","operations-policy","production-approval"]);
+export const REQUIRED=Object.freeze(["ci","production-disabled","cloud-identity","cloud-catalog","cloud-recovery","worker-host","hosted-e2e","physical-devices","operations-policy","production-approval"]);
 export function assessRelease(record){
  const sha=record?.commitSha;
  if(typeof sha!=='string'||!/^[a-f0-9]{40}$/.test(sha))throw Error('exact_commit_required');
