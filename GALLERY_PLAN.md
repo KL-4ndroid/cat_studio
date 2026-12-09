@@ -1,5 +1,13 @@
 # CAT GALLERY｜貓咪故事藝廊 — 開發計畫 Rev.2
 
+## 集中實作／集中 CI 驗收（2026-12-09，SCOPE-B-01 執行規則）
+Owner 要求：CI 驗收集中進行，不必每完成一小部分就驗收；盡可能完成數個相關功能後一次驗收。
+- 先按已批准的現行範圍把相依功能、介面接合、必要測試、已知修正及文件整合為可驗收的完整批次；可在批次內做快速語法/靜態/局部自檢，不以每項小改動分別推送遠端、啟動昂貴的完整 CI 或要求 owner 驗收。用一次原子 Git tree/commit/ref 更新提交一個完整批次；不為延遲 CI 而關閉既有工作流程、使用 skip-ci、移除測試或放寬斷言。
+- 同一批次的相關 CI 可並行啟動；完成後集中讀取結果、合併診斷問題，一次修正同批已知缺陷再提交驗收。不必每個紅燈各自重跑；僅在確認暫時性環境故障時針對失敗 job 重跑。必要安全/資料遷移前置檢查不延後；涉及不可逆或需核准的操作仍先滿足各自門檻。
+- 目前將 GAL-07c-3 剩餘實作/回歸及 GAL-07c-4 已授權的雲端整合準備合成下一個集中批次（含必要現行 B 資料結構/功能審查、完整分支 CI 覆蓋、核心 HTTP/Storage 驗收準備）；合併 main 前對 exact SHA 核對現行相關完整 CI。既有 GitHub workflows 的 branch/path filters 仍有效，未觸發的 workflow 不算通過。僅在批次完整時做必要的分支觸發覆蓋修正，不重啟已 HOLD 的 Docker/複作/大型上傳等工作。
+- 真實雲端新增 SQL 安裝、公開旗標與正式發布仍需既定核准及基本備份/安全條件；不把不同環境的驗收混算。GAL-07d 仍一次集中真機；GAL-08 仍須 owner 批准。不得藉集中驗收增添未批准功能、任務、服務或里程碑。
+
+
 ## SCOPE-B-01｜Owner 核准 B：輕量創作平台／範圍鎖定（2026-12-09，最高優先現行決策）
 使用者明確指示：「採用B方案，並且確保不再額外增加其他多餘的任務，當前被暫置的任務都維持暫置，不能再額外插入進來，除非我同意。」
 - 執行白名單：先將已立項 CAT GALLERY 收斂為純設計輕量藝廊；保留免登入創作、既有收藏／PNG／JSON／人工訂製、既有工作室及官方19款。藝廊僅保留明確投稿同意、作品名/選填故事與匿名或暱稱、私有原始設計、單張靜態設計圖、owner 人工核對審核及獨立發布、列表/詳情/分享、管理與撤回。沿用現有功能，避免重構。
@@ -214,3 +222,6 @@ SCOPE-B-01；基準 main be20399，另由穩定 main 建 feature/cat-gallery-lit
 
 ## GAL-07c-3｜B 工作室人工比對接合（2026-12-09）
 403ad74 #48231500674 calibration SUCCESS、#48231500891 isolated DB SUCCESS；log PASS immutable image retry/no-token recovery V2/legacy recovery、manual candidate normalization/reservation/real private Storage/owner confirmation/separate publish/withdrawal/held deny，1000 works P95 14ms (loopback)。本批工作室沿用原Studio owner session與清單/版本/審核；在B capability下取得指定 immutable revision及 normalized candidate，檢核WebP SHA256，單次 opaque-origin sandbox iframe（allow-scripts only、no same-origin/storage access、no credentials/design URL、read-only branch before draft/cloud boot、connect-src none、只傳同source/nonce的Blob raster）使用原2D renderer重建同版自然/純色與珍珠參考圖；顧客端也重用同一 temporary in-memory artwork helper，保留原renderer fixture及auto route。工作室雙圖均解碼成功才開啟人工確認，刷新/離開清除比對狀態及URL，明確勾選才審核，審核後獨立發布；缺圖/失敗拒絕approve/publish，保留有metadata的拒絕路徑。不宣稱自動一致性。新增既有isolated DB CI中的實際Chromium browser mock API+真原renderer檢查，測nonblank raster、草稿storage不變、人工勾選/刷新重置/獨立發布/缺圖拒絕/清除。尚待新CI，實機及雲端B SQL安裝未執行；未新增依賴、主機、付費服務或計畫項目。所有HOLD維持。
+
+## GAL-07c-3｜已接合候選通過與集中驗收策略（2026-12-09）
+338d14e 三套 push CI 全 SUCCESS：#48232232146 isolated DB（job148058643651）、#48232232149 Studio physical candidate regression、#48232232135 calibration。實際 log PASS immutable image retry/no-token V2/legacy recovery、真實 loopback 私有 Storage/manual proof/獨立發布/撤回/held deny、實際 Chromium opaque-origin 原2D raster nonblank/草稿不變/人工確認/refresh reset/分離發布/missing image fail closed。1000作品 P95 15ms（loopback，非真實雲端）。此證明 Chromium browser 合成驗收及三套已觸發CI，非全產品24/24或所有workflow、非真機與 hosted B E2E。main be20399仍未變更；舊feature/cat-gallery e4cf2a9保持HOLD。此次僅寫入集中實作/集中驗收規則（未修改 workflow、未啟動其他功能開發）。後續單一批次整合GAL-07c-3剩餘必要回歸與GAL-07c-4準備，再一次驗收；原正式B migration未安裝、flags未開、無新增付費資源。所有HOLD維持。
