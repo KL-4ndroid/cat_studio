@@ -24,6 +24,17 @@ const sub=(story='')=>validateSubmission({requestId:randomUUID(),design,title:'å
 const fields=s=>({p_request:s.requestId,p_content:s.content,p_content_hash:s.contentHash,p_design_hash:s.content.designHash});
 const ok=s=>console.log('PASS '+s);
 async function main(){
+ // Exact schema catalog gate, evaluated only in the disposable local stack.
+ const auditPath=new URL('../supabase/gallery_release_preflight.sql',import.meta.url);
+ const auditSource=fs.readFileSync(auditPath,'utf8');
+ const catalog=JSON.parse(sql(auditSource));
+ assert.equal(catalog.ok,true,JSON.stringify(catalog.checks.filter(c=>!c.pass)));
+ assert.equal(catalog.checks.length,12);
+ // Prove a browser-role column grant is detected, then roll back the synthetic drift.
+ const drift=JSON.parse(sql('begin; grant select(management_hash) on public.gallery_works to anon; '+auditSource+' rollback;'));
+ assert.equal(drift.ok,false);assert.equal(drift.checks.find(c=>c.id==='browser_table_and_column_denial').pass,false);
+ assert.equal(JSON.parse(sql(auditSource)).ok,true);
+ ok('GAL-07c exact catalog audit, private RLS/storage and RPC grants; synthetic permission drift rejected and rolled back');
  let ready=false;for(let i=0;i<40;i++){const r=await call('/rest/v1/rpc/gallery_public_detail',{method:'POST',body:{p_id:id}});if(r.ok){assert.equal(await r.json(),null);ready=true;break;}await r.body?.cancel();await new Promise(r=>setTimeout(r,200));}assert(ready,'REST schema unavailable');
  const owner=await user('owner'),staff=await user('staff'),inactive=await user('inactive'),outsider=await user('outsider');
  const first=sub(),args={p_id:id,p_management_hash:management,p_bucket:bucket,...fields(first)};

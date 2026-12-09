@@ -82,6 +82,10 @@ jobs:
           supabase migration new gallery_core
           cp "$GITHUB_WORKSPACE/supabase/gallery_schema_v1.sql" supabase/migrations/*_gallery_core.sql
           psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/studio_v50.sql" -f "$GITHUB_WORKSPACE/supabase/studio_v501_service_grants.sql" -f supabase/migrations/*_gallery_core.sql
+      - name: Offline preview identity and release evidence negative controls
+        run: |
+          node tests/gallery-preview-target.test.mjs
+          node tests/gallery-release-gate.test.mjs
       - name: Install pinned browser driver
         run: npm install --prefix "$RUNNER_TEMP/cat-qa" --no-audit --no-fund --ignore-scripts playwright@1.51.1
       - name: Install pinned Chromium for the isolated independent worker
