@@ -458,6 +458,15 @@ async function main(){
 
    // B migration candidate applies ONLY after all original schema gates, on disposable loopback.
    sql(fs.readFileSync(new URL('../supabase/gallery_manual_review.sql',import.meta.url),'utf8'));
+   const manualAuditSource=fs.readFileSync(new URL('../supabase/gallery_manual_release_preflight.sql',import.meta.url),'utf8');
+   const manualAudit=JSON.parse(sql(manualAuditSource));
+   assert.equal(manualAudit.checks.length,13);assert.equal(manualAudit.ok,true,JSON.stringify(manualAudit.checks.filter(c=>!c.pass)));
+   const manualDrift=JSON.parse(sql('begin; grant update(media_hash) on public.gallery_manual_media to service_role; '+manualAuditSource+' rollback;'));
+   assert.equal(manualDrift.ok,false);assert.equal(manualDrift.checks.find(c=>c.id==='manual_media_exact_column_update').pass,false);
+   const browserDrift=JSON.parse(sql('begin; grant select(media_hash) on public.gallery_manual_media to anon; '+manualAuditSource+' rollback;'));
+   assert.equal(browserDrift.ok,false);assert.equal(browserDrift.checks.find(c=>c.id==='browser_table_and_column_denial').pass,false);
+   assert.equal(JSON.parse(sql(manualAuditSource)).ok,true);
+   ok('B exact catalog 9 tables / 38 RPC, manual update columns, browser grant drift rejection and rollback');
    sql("notify pgrst, 'reload schema'");
    let manualReady=false;
    for(let i=0;i<40;i++){

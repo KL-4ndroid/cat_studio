@@ -224,3 +224,7 @@ f58f353 isolated DB #48189447983 與 integrated/product等5套 SUCCESS，產品#
 
 ## GAL-07c-3 B｜首輪集中 CI 與 fixture 修正（2026-12-09）
 6288d4c / run 48238319495 完整 jobs 分頁核對 31/32 SUCCESS，唯一 FAIL database/local-stack job 148078840861。contract、原始 renderer Chromium/WebKit、顧客 share/manual compare Chromium/WebKit、Cozy 雙引擎及既有產品回歸皆成功。DB log 已通過舊 catalog、權限、Storage、原始 renderer、局部復原與 25 作品 feed；新 manual fixture submit 收 429 rate_limited（舊測試已用盡同一 192.0.2.42 模擬 IP 額度），其後 manual lifecycle 及 1000 作品測試未執行。56e5a2b 僅修改 tests/gallery-local-stack.mjs：新 fixture 使用獨立 RFC5737 192.0.2.43；舊 fixture IP、正式限額及所有原斷言不變。新集中 CI run 48239249029 已觸發，結果未取得。此非正式 API bug，不放寬安全限制，不宣稱 DB PASS。CI 完成前不合併、不安裝 SQL、不開 flags。GAL-07c-4 尚需 B 版精確 catalog audit（8+1 tables / 27+11 RPC）、備份確認、已授權雲端開發 DB 安裝前核准、真實 API/Storage E2E，與 B release gate 移除已 HOLD 的獨立 worker-host 必要條件（保留其舊紀錄、不得把其他發布門檻略過）。原先 B scope 不變，沒有新增任務或正式環境操作。
+
+
+## GAL-07c-4 B｜候選發布門檻與唯讀 catalog（2026-12-09）
+第二輪 56e5a2b / 48239249029 的 DB job 148081950137 SUCCESS，manual real loopback HTTP/Auth/Storage、immutable image、角色/CAS/hash、人工批准與獨立發布、故事修訂、撤回、無 auto proof PASS；原1000作品 feed P95 14ms (legacy fixture, 非 hosted/B scale)。其餘首次查閱30/32 PASS、2執行中，待最後確認。新增 B 專用 read-only catalog 9 tables / 38 RPC / 13 checks，保留原 v1 SQL；隔離 DB CI 新增驗證、service_role media_hash UPDATE 及 anon SELECT 漂移拒絕與 rollback。凍結 backend 白名單僅新增具名唯讀 audit，原限制不降級。assessReleaseB 明確 scope 且10項門檻，manual-review 取代已 HOLD worker-host，其餘皆保留，原 gate 不變；新增完整負向測試。更新 operator packet，D08 remix HOLD，D09 僅 inline，基本備份/回復確認仍必須。此次未寫正式資料庫、未安裝 migration、未更改 flags、未部署、未新增範圍。新的預檢與 evidence gate 仍待隔離 CI；正式備份可用性未確認。
