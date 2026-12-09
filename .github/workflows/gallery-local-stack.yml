@@ -107,6 +107,7 @@ jobs:
             sleep 1
           done
           CAT_LOCAL_STATUS="$RUNNER_TEMP/cat-local-status.json" node tests/gallery-local-stack.mjs
+          node tests/gallery-manual-studio-browser.mjs
       - name: Upload isolated scale metrics (synthetic only)
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

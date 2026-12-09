@@ -368,7 +368,7 @@ html.cat-bucket-active #drawSvg{cursor:crosshair}
 html.cat-mvp body.lab45 #catCozyLoadStatus{flex:1 1 100%;color:#716253;font-size:12px;line-height:1.5;margin:0;}
 html.cat-mvp body.lab45 #catCozyLoadStatus[hidden]{display:none!important;}
 </style>
-<script>{const p=new URLSearchParams(location.search);if(p.get('release')==='mvp'||!['release','ui','preview','candidate','paint','inspiration'].some(k=>p.has(k))){document.documentElement.classList.add('cat-mvp','cat-ui-concept1')}else if(p.get('ui')==='concept1')document.documentElement.classList.add('cat-ui-concept1');}</script>
+<script>{const p=new URLSearchParams(location.search);if(p.get('gallery-review')==='1'&&window.parent!==window&&window.origin==='null'){const m=document.createElement('meta');m.httpEquiv='Content-Security-Policy';m.content="default-src 'none'; script-src 'unsafe-inline' "+location.origin+"; style-src 'unsafe-inline' "+location.origin+"; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'";document.head.append(m);}if(p.get('release')==='mvp'||!['release','ui','preview','candidate','paint','inspiration'].some(k=>p.has(k))){document.documentElement.classList.add('cat-mvp','cat-ui-concept1')}else if(p.get('ui')==='concept1')document.documentElement.classList.add('cat-ui-concept1');}</script>
 <link rel="stylesheet" href="./cat-ui-concept1.css?v=uiux11-2" media="not all" id="concept1Style">
 <link rel="stylesheet" href="./cat-gallery-share.css">
 <script>if(document.documentElement.classList.contains('cat-ui-concept1'))document.getElementById('concept1Style').media='all';</script>
@@ -1298,6 +1298,25 @@ function shareDesignArtwork(){
  }).join('');
  return svg;
 }
+// Shared B submission/reference artwork. Only temporary in-memory render state.
+function galleryArtworkForDesign(d,render){
+ if(!mvpRelease||!customer2DOnly||adminMode||drawPointer!==null||!validDesign(d)||render?.renderer!=='catlab-2d-v1'||!['natural','flat'].includes(render.pigment)||typeof render.pearls!=='boolean')throw Error('gallery_render_invalid');
+ const saved={state,pair,designPalette,designGeom,nprDisplayOverride,showPearls2D};
+ try{
+  designPalette=clone(d.palette);designGeom=clone(d.geometry);
+  pair={same:d.same,left:clone(d.left),right:clone(d.same?d.left:d.right),active:'left'};state=clone(pair.left);
+  nprDisplayOverride=render.pigment;showPearls2D=render.pearls;
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('xmlns','http://www.w3.org/2000/svg');svg.setAttribute('viewBox','0 0 364 182');svg.setAttribute('width','1024');svg.setAttribute('height','512');
+  svg.innerHTML='<rect width="364" height="182" fill="#F5F1E8"/>'+['L','R'].map((ear,i)=>{
+   const head=designArtwork(ear,true);
+   head.querySelector('#softMark feGaussianBlur')?.setAttribute('stdDeviation',String(d.geometry.softness));
+   head.setAttribute('x',i===0?'37':'199');head.setAttribute('y','22');head.setAttribute('width','128');head.setAttribute('height','138');
+   return svgCopy42(head,'gallery-manual-'+ear);
+  }).join('');
+  return svg.outerHTML;
+ }finally{state=saved.state;pair=saved.pair;designPalette=saved.designPalette;designGeom=saved.designGeom;nprDisplayOverride=saved.nprDisplayOverride;showPearls2D=saved.showPearls2D;}
+}
 function finalDesignArtwork(){
  return `<div class="v55-finish-design"><div class="v55-finish-brand">MILU BANBAN</div><div class="v55-finish-pair">${['L','R'].map(ear=>`<figure>${svgCopy42(designArtwork(ear,true),'final42-'+ear)}<figcaption>${ear==='L'?'左耳環':'右耳環'}</figcaption></figure>`).join('')}</div><div class="v55-finish-caption">YOUR LITTLE CAT · YOUR COLORS</div></div>`;
 }
@@ -1493,6 +1512,31 @@ btn42('v43RestoreDraft',async()=>{
  restoreDesign(draft);show42('editor');
 });
 if(rawDraft43){const b=document.createElement('button');b.type='button';b.className='quiet-btn';b.textContent='下載舊草稿原始備份（色票待確認）';b.onclick=()=>downloadBlob(new Blob([rawDraft43],{type:'application/json'}),'CAT-LAB-raw-draft-recovery.json');$('v43DraftRow').after(b);}
+// B review-only path runs before draft initialization, cloud palette, gallery or other fetches.
+if(candidateParams.get('gallery-review')==='1'&&window.parent!==window&&window.origin==='null'){
+ document.body.inert=true;document.body.style.visibility='hidden';
+ let used=false;
+ window.addEventListener('message',async e=>{
+  const q=e.data;
+  if(used||e.source!==window.parent||e.origin!==location.origin||q?.type!=='cat-gallery-manual-reference-v1'||typeof q.nonce!=='string'||!(/^[a-f0-9-]{36}$/).test(q.nonce))return;
+  used=true;
+  let url;
+  try{
+   if(JSON.stringify(q.design).length>950000)throw Error('gallery_render_invalid');
+   // The artwork needs the original static SVG defs. Keep that node in this isolated document.
+   const svg=galleryArtworkForDesign(q.design,q.render);
+   url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}));
+   const img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=url;});
+   const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=512;
+   const ctx=canvas.getContext('2d');if(!ctx)throw Error('canvas unavailable');ctx.drawImage(img,0,0,1024,512);
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+   if(!blob||blob.type!=='image/png'||blob.size>2000000)throw Error('preview too large');
+   window.parent.postMessage({type:'cat-gallery-manual-reference-result-v1',nonce:q.nonce,blob},e.origin);
+  }catch{window.parent.postMessage({type:'cat-gallery-manual-reference-result-v1',nonce:q.nonce,error:true},e.origin);}
+  finally{if(url)URL.revokeObjectURL(url);}
+ });
+ return;
+}
 renderSaved();setDirty(JSON.stringify(draftGeom)!==JSON.stringify(publishedGeom));
 if(keepCurrent43){if(remixMeta)applyRemixMeta({remixMeta});renderAll();if(!keepRemixRoute43)toast('草稿備份未成功，已保留目前作品，請先匯出 JSON。');}else{new42();if(draftStorageBlocked)toast('舊草稿仍保留於本機；儲存空間不足，請下載原始備份。');}
 show42('editor');checkMobilePreview();
@@ -2239,11 +2283,7 @@ if(inspirationCandidate){
   }catch(_){host.hidden=true;}
  }, {rootMargin:'100px'});observe.observe(gallery);
 }
-if(mvpRelease&&customer2DOnly){import('./cat-gallery-share.mjs').then(({mountGalleryShare})=>mountGalleryShare({finish:$('v42Finish'),collection:$('v42Gallery'),artwork:()=>{
- const svg=shareDesignArtwork();svg.setAttribute('viewBox','0 0 364 182');svg.setAttribute('width','1024');svg.setAttribute('height','512');svg.querySelector('rect').setAttribute('height','182');
- for(const head of svg.querySelectorAll(':scope > svg'))head.setAttribute('y','22');
- return svg.outerHTML;
-},snapshot:()=>{
+if(mvpRelease&&customer2DOnly){import('./cat-gallery-share.mjs').then(({mountGalleryShare})=>mountGalleryShare({finish:$('v42Finish'),collection:$('v42Gallery'),artwork:s=>galleryArtworkForDesign(s.design,s.render),snapshot:()=>{
  // Capture without syncPair(): no writes to existing draft or collection.
  if(remixMeta)throw Object.assign(Error('remix_attribution_pending'),{code:'remix_attribution_pending'});
  const d=designPayload();d.left=clone(pair.active==='left'?state:pair.left);d.right=clone(pair.same?d.left:(pair.active==='right'?state:pair.right));

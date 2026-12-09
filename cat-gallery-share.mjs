@@ -28,7 +28,7 @@ export function mountGalleryShare({finish,collection,snapshot,artwork}){
   const candidate=makePending({...s,title:q('catGalleryTitle').value,author:q('catGalleryAuthor').value,story:q('catGalleryStory').value,consent:q('catGalleryConsent').checked,remix:!manual&&q('catGalleryRemix').checked});
   if(manual){
    // Capture the renderer synchronously with the same design; no draft mutation.
-   const svg=artwork();say('正在準備設計圖…');
+   const svg=artwork(s);say('正在準備設計圖…');
    pending=attachManualImage(candidate,await rasterizeManualArtwork(svg));
   }else pending=candidate;
   fields.hidden=true;fields.disabled=true;backup.hidden=false;q('catGalleryCode').value=pending.publicId+'.'+pending.token;q('catGalleryCode').focus();say('確認保存管理碼後，才會傳送作品。');checkReady();
