@@ -111,7 +111,7 @@ export async function galleryHandler(req,res,env=process.env){
     if(review){
      if(!['approve','reject'].includes(b.decision)||b.designHash!==v.designHash||b.contentHash!==v.contentHash||typeof b.confirmed!=='boolean')error(409,'unverified_design');
      if(b.decision==='approve'){
-      if(!b.confirmed||b.mediaHash!==v.mediaHash)error(409,'unverified_design');
+      if(!b.confirmed||v.state!=='ready'||!HASH.test(b.mediaHash||'')||b.mediaHash!==v.mediaHash)error(409,'unverified_design');
       await manualBytes(c,pid,v);
      }
      return res.status(200).json(await rpc(c,'manual_review',{...args,p_action:b.decision,p_design_hash:b.designHash,p_content_hash:b.contentHash,p_media_hash:b.decision==='approve'?b.mediaHash:null}));

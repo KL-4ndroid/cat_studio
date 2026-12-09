@@ -2239,7 +2239,11 @@ if(inspirationCandidate){
   }catch(_){host.hidden=true;}
  }, {rootMargin:'100px'});observe.observe(gallery);
 }
-if(mvpRelease&&customer2DOnly){import('./cat-gallery-share.mjs').then(({mountGalleryShare})=>mountGalleryShare({finish:$('v42Finish'),collection:$('v42Gallery'),snapshot:()=>{
+if(mvpRelease&&customer2DOnly){import('./cat-gallery-share.mjs').then(({mountGalleryShare})=>mountGalleryShare({finish:$('v42Finish'),collection:$('v42Gallery'),artwork:()=>{
+ const svg=shareDesignArtwork();svg.setAttribute('viewBox','0 0 364 182');svg.setAttribute('width','1024');svg.setAttribute('height','512');svg.querySelector('rect').setAttribute('height','182');
+ for(const head of svg.querySelectorAll(':scope > svg'))head.setAttribute('y','22');
+ return svg.outerHTML;
+},snapshot:()=>{
  // Capture without syncPair(): no writes to existing draft or collection.
  if(remixMeta)throw Object.assign(Error('remix_attribution_pending'),{code:'remix_attribution_pending'});
  const d=designPayload();d.left=clone(pair.active==='left'?state:pair.left);d.right=clone(pair.same?d.left:(pair.active==='right'?state:pair.right));

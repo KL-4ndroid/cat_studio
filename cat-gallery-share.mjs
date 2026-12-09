@@ -1,6 +1,6 @@
-import {makePending,submitPending,galleryRequest,recoveryFile} from './cat-gallery-client.mjs';
-const LABELS={remix_attribution_pending:'複作作品目前可收藏、下載及繼續創作；公開投稿需待來源標示功能開放。',network_error:'連線中斷或逾時。請使用下方按鈕重試，同一份投稿不會重複建立。',unavailable:'服務暫時無法使用，請保留原始設計及管理碼。',rate_limited:'今天的投稿次數已達上限，請稍後再試。',staged_upload_required:'這件作品較大，目前大型投稿尚未開放。請保留原始設計檔。',design_too_large:'作品超出目前傳輸上限，請保留原始設計檔。',invalid_submission:'作品格式暫時無法接受，請保留原始設計檔。',request_conflict:'這份投稿的內容或版本不符，請保留原稿及管理碼。',invalid_text:'請確認作品名稱、暱稱與故事的字數。',consent_required:'請先確認公開授權。',invalid_render:'目前顯示模式不支援投稿，請使用自然紋理或純色。',secure_context_required:'此瀏覽器無法建立安全管理碼，請先下載設計檔。'};
-export function mountGalleryShare({finish,collection,snapshot}){
+import {makePending,submitPending,galleryRequest,recoveryFile,attachManualImage,rasterizeManualArtwork} from './cat-gallery-client.mjs';
+const LABELS={invalid_preview:'設計圖片無法產生或超過目前容量，請保留原始設計檔後再試。',remix_attribution_pending:'複作作品目前可收藏、下載及繼續創作；公開投稿需待來源標示功能開放。',network_error:'連線中斷或逾時。請使用下方按鈕重試，同一份投稿不會重複建立。',unavailable:'服務暫時無法使用，請保留原始設計及管理碼。',rate_limited:'今天的投稿次數已達上限，請稍後再試。',staged_upload_required:'這件作品較大，目前大型投稿尚未開放。請保留原始設計檔。',design_too_large:'作品超出目前傳輸上限，請保留原始設計檔。',invalid_submission:'作品格式暫時無法接受，請保留原始設計檔。',request_conflict:'這份投稿的內容或版本不符，請保留原稿及管理碼。',invalid_text:'請確認作品名稱、暱稱與故事的字數。',consent_required:'請先確認公開授權。',invalid_render:'目前顯示模式不支援投稿，請使用自然紋理或純色。',secure_context_required:'此瀏覽器無法建立安全管理碼，請先下載設計檔。'};
+export function mountGalleryShare({finish,collection,snapshot,artwork}){
  if(!finish||finish.querySelector('#catGalleryShare'))return;
  const host=document.createElement('section');host.id='catGalleryShare';host.hidden=true;host.className='cat-gallery-share';
  host.innerHTML='<div class="cat-gallery-intro"><span>CAT GALLERY</span><h3>讓你的貓咪，也有自己的故事。</h3><p>不需要購買或註冊會員。作品經審核及發布後才會公開。</p><button type="button" class="action" id="catGalleryOpen" aria-expanded="false" aria-controls="catGalleryForm">分享至故事藝廊</button></div><form id="catGalleryForm" hidden><fieldset id="catGalleryFields"><label for="catGalleryTitle">作品名稱（必填）</label><input id="catGalleryTitle" maxlength="80" required placeholder="例如：奶茶的午後"><label for="catGalleryAuthor">創作者暱稱（選填）</label><input id="catGalleryAuthor" maxlength="48" placeholder="留白即匿名"><label for="catGalleryStory">創作故事（選填）</label><textarea id="catGalleryStory" maxlength="1000" rows="4" placeholder="為什麼想畫這隻貓咪？"></textarea><p class="cat-gallery-count" id="catGalleryCount">0 / 500 字</p><label class="cat-gallery-check"><input type="checkbox" id="catGalleryConsent" required>我同意作品設計圖、名稱、暱稱及故事經工作室審核後公開，可日後撤回。</label><label class="cat-gallery-check"><input type="checkbox" id="catGalleryRemix">允許其他創作者以我的設計為靈感重新創作（選填）。</label><p>請勿填寫個人聯絡資料或不適合公開的資訊。</p><button type="submit" class="action" id="catGalleryPrepare">準備投稿</button></fieldset><div id="catGalleryBackup" hidden><h4>先保存私人管理碼</h4><p>管理碼可用於查詢或撤回作品。請勿分享給其他人；遺失後無法保證找回。它不是公開作品網址。</p><label for="catGalleryCode">私人管理碼</label><input id="catGalleryCode" type="text" readonly autocomplete="off" spellcheck="false"><button type="button" class="action" id="catGalleryCopy">複製管理碼</button><button type="button" class="action" id="catGalleryRecovery">下載投稿備份檔（不含管理碼）</button><p>若網路中斷或關閉頁面，可用備份檔與管理碼恢復同一份投稿。備份檔含私人設計及故事，請自行妥善保存。</p><label class="cat-gallery-check"><input type="checkbox" id="catGallerySaved">我已保存管理碼</label><button type="button" class="action primary" id="catGallerySend" disabled>送出投稿</button><button type="button" class="quiet-btn" id="catGalleryBack">返回修改</button></div><p id="catGalleryStatus" role="status" aria-live="polite"></p><progress id="catGalleryProgress" max="1" value="0" hidden></progress><button type="button" class="quiet-btn" id="catGalleryClose">關閉分享</button></form>';
@@ -16,23 +16,29 @@ export function mountGalleryShare({finish,collection,snapshot}){
  function reset(){pending=null;attempted=false;completed=false;backup.hidden=true;fields.hidden=false;fields.disabled=false;saved.checked=false;q('catGalleryCode').value='';progress.hidden=true;progress.value=0;back.hidden=false;send.textContent='送出投稿';say('');checkReady();}
  async function capabilities(){
   if((finish.hidden&&(!collection||collection.hidden))||checking||caps)return;checking=true;
-  try{const v=await galleryRequest('capabilities');if(v?.management===true){caps=v;manageLinks.forEach(link=>{link.hidden=false;});host.hidden=v.submissions!==true;}}catch{}finally{checking=false;}
+  try{const v=await galleryRequest('capabilities');if(v?.management===true){caps=v;if(v.manualReview===true){q('catGalleryRemix').checked=false;q('catGalleryRemix').closest('label').hidden=true;}manageLinks.forEach(link=>{link.hidden=false;});host.hidden=v.submissions!==true;}}catch{}finally{checking=false;}
  }
  const observer=new MutationObserver(capabilities);observer.observe(finish,{attributes:true,attributeFilter:['hidden']});if(collection)observer.observe(collection,{attributes:true,attributeFilter:['hidden']});void capabilities();
  open.onclick=()=>{if(busy)return;form.hidden=!form.hidden;open.setAttribute('aria-expanded',String(!form.hidden));if(!form.hidden){if(!pending){q('catGalleryTitle').value=document.getElementById('v42Name')?.value||'';q('catGalleryTitle').focus();}else q('catGalleryCode').focus();}};
  q('catGalleryClose').onclick=()=>{if(busy)return;form.hidden=true;open.setAttribute('aria-expanded','false');open.focus();};
  q('catGalleryStory').oninput=()=>{q('catGalleryCount').textContent=[...q('catGalleryStory').value].length+' / 500 字';};
- form.onsubmit=e=>{e.preventDefault();if(pending||busy)return;try{
-  const s=snapshot();
-  pending=makePending({...s,title:q('catGalleryTitle').value,author:q('catGalleryAuthor').value,story:q('catGalleryStory').value,consent:q('catGalleryConsent').checked,remix:q('catGalleryRemix').checked});
+ form.onsubmit=async e=>{e.preventDefault();if(pending||busy)return;busy=true;fields.disabled=true;open.disabled=true;q('catGalleryClose').disabled=true;
+ try{
+  const s=snapshot(),manual=caps?.manualReview===true;
+  const candidate=makePending({...s,title:q('catGalleryTitle').value,author:q('catGalleryAuthor').value,story:q('catGalleryStory').value,consent:q('catGalleryConsent').checked,remix:!manual&&q('catGalleryRemix').checked});
+  if(manual){
+   // Capture the renderer synchronously with the same design; no draft mutation.
+   const svg=artwork();say('正在準備設計圖…');
+   pending=attachManualImage(candidate,await rasterizeManualArtwork(svg));
+  }else pending=candidate;
   fields.hidden=true;fields.disabled=true;backup.hidden=false;q('catGalleryCode').value=pending.publicId+'.'+pending.token;q('catGalleryCode').focus();say('確認保存管理碼後，才會傳送作品。');checkReady();
- }catch(e){say(LABELS[e.code]||'無法準備投稿，請先保留設計檔。');}};
+ }catch(e){pending=null;fields.disabled=false;say(LABELS[e.code]||'無法準備投稿，請先保留設計檔。');}finally{busy=false;open.disabled=false;q('catGalleryClose').disabled=false;checkReady();}};
  q('catGalleryCopy').onclick=async()=>{const input=q('catGalleryCode');input.focus();input.select();try{await navigator.clipboard.writeText(input.value);say('管理碼已複製，請保存在安全位置。');}catch{say('請手動複製選取的管理碼。');}};
  q('catGalleryRecovery').onclick=async()=>{if(!pending||busy)return;try{const blob=await recoveryFile(pending),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='CAT-GALLERY-'+pending.publicId+'.catgallery';a.click();setTimeout(()=>URL.revokeObjectURL(url),4000);say('已發起備份檔下載；請另外保存私人管理碼。');}catch{say('無法產生備份檔，請保留此頁與原始設計。');}};
  saved.onchange=checkReady;
  back.onclick=()=>{if(busy||attempted)return;reset();q('catGalleryTitle').focus();};
  send.onclick=async()=>{if(!pending||busy||completed||!saved.checked)return;attempted=true;busy=true;back.hidden=true;open.disabled=true;q('catGalleryClose').disabled=true;saved.disabled=true;progress.hidden=false;checkReady();send.textContent='投稿中…';
-  try{await submitPending(pending,{largeUpload:caps?.largeUpload===true,onProgress:({done,total,phase})=>{progress.max=total;progress.value=done;say(phase==='verify'?'正在核對完整設計…':phase==='upload'?'傳輸設計 '+done+' / '+total:'正在送出作品…');}});
+  try{await submitPending(pending,{largeUpload:caps?.largeUpload===true,manualReview:caps?.manualReview===true,onProgress:({done,total,phase})=>{progress.max=total;progress.value=done;say(phase==='image'?'正在傳送設計圖片…':phase==='verify'?'正在核對完整設計…':phase==='upload'?'傳輸設計 '+done+' / '+total:'正在送出作品…');}});
    completed=true;send.textContent='已送出';say('已收到你的作品，等待工作室審核。現在尚未公開，也沒有建立訂單或付款。請保留私人管理碼。');progress.value=progress.max;
   }catch(e){send.textContent='重試同一份投稿';say(LABELS[e.code]||'投稿尚未確認完成，請保留原稿與管理碼，再試一次。');}
   finally{busy=false;open.disabled=false;q('catGalleryClose').disabled=false;saved.disabled=completed;checkReady();}

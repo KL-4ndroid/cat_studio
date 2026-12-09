@@ -91,6 +91,7 @@ jobs:
         run: |
           node tests/gallery-preview-target.test.mjs
           node tests/gallery-release-gate.test.mjs
+          node tests/gallery-manual-client.test.mjs
       - name: Install pinned browser driver
         run: npm install --prefix "$RUNNER_TEMP/cat-qa" --no-audit --no-fund --ignore-scripts playwright@1.51.1
       - name: Install pinned Chromium for the isolated independent worker
