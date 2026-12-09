@@ -60,6 +60,18 @@ try{
  catch(e){const m=String(e.stdout||'').match(/FAIL standalone Chromium (launch_[a-z_]+)/);console.log(m?m[0]:'FAIL standalone Chromium unknown');}
 }finally{docker(['rm','--force',launchName]);}
 // Continue the full render even if the standalone probe fails, to capture the precise stage.
+// Probe the same container's unprivileged namespace prerequisite; never alter host sysctl.
+const nsName='cat-gallery-render-'+randomUUID();
+const nsArgs=containerCreateArgs(c,nsName,'--fingerprint').slice(2,-3);
+const nsProbe=`const {spawnSync}=require('node:child_process');
+const r=spawnSync('/usr/bin/unshare',['--user','--map-root-user','--','/usr/bin/true'],{encoding:'utf8',timeout:10000});
+if(r.status===0){console.log('PASS same-restriction container user namespace');}else{console.log('FAIL same-restriction container user namespace');process.exitCode=1;}`;
+let nsOK=false;
+try{
+ docker([...nsArgs,'-e',nsProbe]);
+ try{const out=docker(['start','--attach',nsName],30000);console.log(out);nsOK=out.includes('PASS same-restriction container user namespace');}
+ catch{console.log('FAIL same-restriction container user namespace');}
+}finally{docker(['rm','--force',nsName]);}
 const pin=await containerFingerprint(c),replicaPin=await containerFingerprint(c);assert.equal(pin,replicaPin);assert.match(pin,/^[a-f0-9]{64}$/);
 console.log('PASS exact image replica fingerprints '+pin);
 const ear={mode:1,cols:['cream','cream','cream'],zones:Object.fromEntries(['leftEar','rightEar','leftForehead','rightForehead','centerForehead','leftCheek','rightCheek','muzzle'].map(k=>[k,0])),join:'meet',finish:'solid',muzzle:0,stripe:0,unpaintedBase:true,drawing:[]};
@@ -76,6 +88,7 @@ async function checked(d,s){
 const a=await checked(blank,settings),b=await checked(blank,{...settings,pigment:'flat'});assert.equal(a.mediaHash,b.mediaHash);
 const p=await checked(painted,settings),p2=await checked(painted,settings),flat=await checked(painted,{...settings,pigment:'flat'});assert.equal(p.mediaHash,p2.mediaHash);assert.notEqual(p.mediaHash,flat.mediaHash);assert.notEqual(p.mediaHash,a.mediaHash);
 assert(launchOK,'standalone sandbox launch must pass');
+assert(nsOK,'same-restriction container user namespace must pass');
 assert(render.isHealthy());
 assert.equal(docker(['ps','-a','--filter','name=cat-gallery-render-','--format','{{.Names}}']),'','renderer containers must be removed');
 console.log('PASS actual sandboxed Chromium 1024x512 WebP, blank equality, natural/flat difference, repeat hash and cleanup');

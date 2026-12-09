@@ -16,13 +16,24 @@ permissions:
   contents: read
 jobs:
   container:
-    runs-on: ubuntu-24.04
+    # 24.04 host failed the sandbox gate twice; qualify a distinct supported host.
+    # No host sysctl/AppArmor changes; container remains the same pinned noble image.
+    runs-on: ubuntu-22.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
       - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Read-only host namespace prerequisites
+        run: |
+          set -euo pipefail
+          uname -sr
+          for key in kernel.apparmor_restrict_unprivileged_userns kernel.unprivileged_userns_clone user.max_user_namespaces; do
+            sysctl "$key" 2>/dev/null || echo "$key unavailable"
+          done
+          docker info --format 'Cgroup={{.CgroupVersion}} Security={{json .SecurityOptions}}'
+          test "$(docker info --format '{{.CgroupVersion}}')" = 2
       - name: Resolve official pinned-version base and verify upstream seccomp blob
         run: |
           set -euo pipefail
