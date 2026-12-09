@@ -23,6 +23,16 @@ async function api(action,body,{method='POST',status=200,auth,mg=token,query={},
  await galleryHandler({method,query:{action,...query},headers:{origin,'content-type':'application/json','x-gallery-management':mg,'x-vercel-forwarded-for':'192.0.2.81',...(auth?{authorization:'Bearer '+auth}:{})},body},res,config);
  assert.equal(result.status,status,action+' '+JSON.stringify(Buffer.isBuffer(result.value)?'binary':result.value));assert.match(result.headers['Cache-Control'],/no-store/);return result.value;
 }
+// PostgREST may reload its schema cache asynchronously after additive SQL DDL.
+let schemaReady=false;
+for(let i=0;i<40;i++){
+ const r=await raw('/rest/v1/rpc/gallery_manual_input',{method:'POST',body:{p_actor:randomUUID(),p_id:randomUUID(),p_expected:1,p_revision:1}});
+ const v=await r.json();
+ if(v.message==='forbidden'){schemaReady=true;break;}
+ if(v.code!=='PGRST202')throw Error('unexpected manual schema readiness response '+r.status);
+ await new Promise(r=>setTimeout(r,250));
+}
+assert(schemaReady,'manual schema cache unavailable');
 const owner=await user('owner'),staff=await user('staff'),inactive=await user('inactive'),outsider=await user('outsider');
 const ear={mode:1,cols:['cream','cream','cream'],zones:Object.fromEntries(['leftEar','rightEar','leftForehead','rightForehead','centerForehead','leftCheek','rightCheek','muzzle'].map(k=>[k,0])),join:'meet',finish:'solid',muzzle:0,stripe:0,unpaintedBase:true,drawing:[]};
 const design={format:'MILUBANBAN-CAT-DESIGN-V4',version:4,revision:'5.0.1',same:true,left:ear,right:ear,geometry:normalizeGeometry({}),palette:[{id:'cream',name:'QA',hex:'#E9D9C8',enabled:true}]};

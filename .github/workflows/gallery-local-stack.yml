@@ -82,6 +82,10 @@ jobs:
           supabase migration new --help
           supabase migration new gallery_core
           cp "$GITHUB_WORKSPACE/supabase/gallery_schema_v1.sql" supabase/migrations/*_gallery_core.sql
+          # Create the B migration candidate, but install only after baseline catalog/role tests.
+          supabase migration new gallery_manual_review
+          cp "$GITHUB_WORKSPACE/supabase/gallery_manual_review.sql" supabase/migrations/*_gallery_manual_review.sql
+          printf 'CAT_MANUAL_MIGRATION=%s\n' "$(realpath supabase/migrations/*_gallery_manual_review.sql)" >> "$GITHUB_ENV"
           psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/studio_v50.sql" -f "$GITHUB_WORKSPACE/supabase/studio_v501_service_grants.sql" -f supabase/migrations/*_gallery_core.sql
       - name: Offline preview identity and release evidence negative controls
         run: |
@@ -102,17 +106,6 @@ jobs:
             sleep 1
           done
           CAT_LOCAL_STATUS="$RUNNER_TEMP/cat-local-status.json" node tests/gallery-local-stack.mjs
-      - name: Install B additive candidate after original baseline regression
-        run: |
-          set -euo pipefail
-          DB_URL="$(node -p 'require(process.env.RUNNER_TEMP+"/cat-local-status.json").DB_URL')"
-          node -e 'const s=require(process.env.RUNNER_TEMP+"/cat-local-status.json");if(s.API_URL!=="http://127.0.0.1:54321"||!/^postgresql:\/\/postgres:[^@]+@127\.0\.0\.1:54322\/postgres$/.test(s.DB_URL))process.exit(1)'
-          cd "$RUNNER_TEMP/cat-local-stack"
-          supabase migration new gallery_manual_review
-          cp "$GITHUB_WORKSPACE/supabase/gallery_manual_review.sql" supabase/migrations/*_gallery_manual_review.sql
-          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/*_gallery_manual_review.sql
-      - name: B manual review real loopback REST and private Storage
-        run: CAT_LOCAL_STATUS="$RUNNER_TEMP/cat-local-status.json" node tests/gallery-manual-local.mjs
       - name: Upload isolated scale metrics (synthetic only)
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

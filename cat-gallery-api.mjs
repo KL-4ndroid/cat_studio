@@ -90,6 +90,9 @@ export async function galleryHandler(req,res,env=process.env){
     if(!manual||!intake||!management)error(404,'not_found');
     fields(b,['publicId','expected','revision','mime','data']);
     const pid=id(b.publicId),expected=seq(b.expected),revision=seq(b.revision),mg=proof(c,req,pid);
+    const current=await rpc(c,'manage_read',{p_id:pid,p_management_hash:mg});
+    if(current.publicId!==pid||current.seq!==expected||current.latest!==revision)error(409,'stale_revision');
+    if(current.review!=='submitted')error(409,'invalid_transition');
     let normalized;try{normalized=await normalizeManualCandidate(b.data,b.mime);}catch{error(400,'invalid_submission');}
     const args={p_id:pid,p_management_hash:mg,p_expected:expected,p_revision:revision,p_media_hash:normalized.hash};
     const v=await rpc(c,'manual_reserve',args);

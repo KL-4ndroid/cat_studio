@@ -456,6 +456,17 @@ async function main(){
    assert(!(await directWorker('public_list',{p_filter:'all',p_before_at:null,p_before_id:null},cfg.ANON_KEY,cfg.ANON_KEY)).ok);
    ok('public feed 25 published fixtures, exact timestamp keyset, featured, invalid proof and consent visibility, withdrawal and direct RPC denial');
 
+   // B additive candidate must run after original catalog/role/recovery checks but BEFORE
+   // 1000-work scale fixtures deliberately exceed the real submission capacity.
+   // All data is synthetic and the connection was verified as disposable loopback above.
+   if(process.env.CAT_MANUAL_MIGRATION){
+    const migration=process.env.CAT_MANUAL_MIGRATION;
+    assert.equal(path.dirname(migration),path.join(process.env.RUNNER_TEMP,'cat-local-stack','supabase','migrations'));
+    assert.match(path.basename(migration),/^\d+_gallery_manual_review\.sql$/);
+    assert.equal(fs.readFileSync(migration,'utf8'),fs.readFileSync(new URL('../supabase/gallery_manual_review.sql',import.meta.url),'utf8'));
+    execFileSync('psql',[cfg.DB_URL,'-X','-v','ON_ERROR_STOP=1','-f',migration],{stdio:['ignore','pipe','pipe']});
+    execFileSync(process.execPath,['tests/gallery-manual-local.mjs'],{stdio:'inherit',timeout:120000});
+   }
    // GAL-06b: scale the real loopback DB and Storage, not the browser's mocked list.
    // All media are synthetic tiny fixtures uploaded through the Storage API; never edit storage.objects.
    const scaleCount=1000,scaleIds=Array.from({length:scaleCount+8},()=>randomUUID()).sort().reverse();
