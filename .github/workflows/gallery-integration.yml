@@ -3,7 +3,7 @@ name: CAT GALLERY integrated feature regression
 # Product 24 jobs and Cozy dual-engine jobs run in their existing separate workflows.
 on:
   push:
-    branches: [feature/cat-gallery]
+    branches: [feature/cat-gallery, feature/cat-gallery-b]
     paths:
       - '.github/workflows/gallery-integration.yml'
       - '.github/workflows/uiux-06-release.yml'
@@ -11,6 +11,7 @@ on:
       - 'cat-gallery-*'
       - 'api/gallery.js'
       - 'supabase/gallery_schema_v1.sql'
+      - 'supabase/gallery_manual_review.sql'
       - 'tests/gallery-*.mjs'
   workflow_dispatch:
 permissions:
@@ -24,3 +25,9 @@ jobs:
     uses: ./.github/workflows/gallery-render.yml
   customer-share-public:
     uses: ./.github/workflows/gallery-share.yml
+  product-b:
+    if: github.ref_name == 'feature/cat-gallery-b'
+    uses: ./.github/workflows/handover-regression.yml
+  cozy-b:
+    if: github.ref_name == 'feature/cat-gallery-b'
+    uses: ./.github/workflows/cozy-01.yml
