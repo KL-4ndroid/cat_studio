@@ -456,6 +456,18 @@ async function main(){
    assert(!(await directWorker('public_list',{p_filter:'all',p_before_at:null,p_before_id:null},cfg.ANON_KEY,cfg.ANON_KEY)).ok);
    ok('public feed 25 published fixtures, exact timestamp keyset, featured, invalid proof and consent visibility, withdrawal and direct RPC denial');
 
+   // B migration candidate applies ONLY after all original schema gates, on disposable loopback.
+   sql(fs.readFileSync(new URL('../supabase/gallery_manual_review.sql',import.meta.url),'utf8'));
+   sql("notify pgrst, 'reload schema'");
+   let manualReady=false;
+   for(let i=0;i<40;i++){
+    const r=await fetchOrig(cfg.API_URL+'/rest/v1/rpc/gallery_manual_public_detail',{method:'POST',headers:{apikey:cfg.SERVICE_ROLE_KEY,Authorization:'Bearer '+cfg.SERVICE_ROLE_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_id:randomUUID()})});
+    if(r.ok){assert.equal(await r.json(),null);manualReady=true;break;}await r.body?.cancel();await new Promise(r=>setTimeout(r,200));
+   }
+   assert(manualReady,'manual RPC schema not visible');
+   const {testManualGallery}=await import('./gallery-manual-local.mjs');
+   await testManualGallery({api,sql,owner,staff,inactive,outsider,env,design,fetchOrig,cfg});
+
    // GAL-06b: scale the real loopback DB and Storage, not the browser's mocked list.
    // All media are synthetic tiny fixtures uploaded through the Storage API; never edit storage.objects.
    const scaleCount=1000,scaleIds=Array.from({length:scaleCount+8},()=>randomUUID()).sort().reverse();
