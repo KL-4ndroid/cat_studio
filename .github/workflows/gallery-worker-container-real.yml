@@ -1,0 +1,58 @@
+name: CAT GALLERY actual isolated renderer container
+on:
+  push:
+    branches: [main, feature/cat-gallery]
+    paths:
+      - 'cat-gallery-render-*'
+      - 'cat-gallery-contract.mjs'
+      - 'cat-gallery-preview.mjs'
+      - 'index.html'
+      - 'package-lock.json'
+      - 'ops/gallery-renderer.Dockerfile'
+      - 'tests/gallery-worker-container-real.mjs'
+      - '.github/workflows/gallery-worker-container-real.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  container:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Resolve official pinned-version base and verify upstream seccomp blob
+        run: |
+          set -euo pipefail
+          base_tag=mcr.microsoft.com/playwright:v1.51.1-noble
+          docker pull --platform linux/amd64 "$base_tag"
+          base="$(docker image inspect "$base_tag" --format '{{index .RepoDigests 0}}')"
+          [[ "$base" =~ ^mcr\.microsoft\.com/playwright@sha256:[a-f0-9]{64}$ ]]
+          echo "Candidate base: $base"
+          printf 'CAT_TEST_BASE=%s\n' "$base" >> "$GITHUB_ENV"
+          profile="$RUNNER_TEMP/gallery-renderer-seccomp.json"
+          curl -fsSL --retry 3 'https://raw.githubusercontent.com/microsoft/playwright/0ad26b38902449d9347536c97a34cc5dedbec729/utils/docker/seccomp_profile.json' -o "$profile"
+          test "$(git hash-object "$profile")" = fddc05fb520affb145404e6f6f647ca96af8087d
+          chmod 444 "$profile"
+          printf 'CAT_TEST_SECCOMP_PATH=%s\n' "$profile" >> "$GITHUB_ENV"
+          printf 'CAT_TEST_SECCOMP_SHA=%s\n' "$(sha256sum "$profile" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+      - name: Build reviewed candidate from exact clean Git archive
+        run: |
+          set -euo pipefail
+          context="$RUNNER_TEMP/gallery-render-build"
+          mkdir "$context"
+          git archive HEAD | tar -x -C "$context"
+          docker build --pull=false --platform linux/amd64 --build-arg "PLAYWRIGHT_BASE=$CAT_TEST_BASE" -f "$context/ops/gallery-renderer.Dockerfile" -t cat-gallery-render-ci:local "$context"
+          image="$(docker image inspect cat-gallery-render-ci:local --format '{{.Id}}')"
+          [[ "$image" =~ ^sha256:[a-f0-9]{64}$ ]]
+          printf 'CAT_TEST_IMAGE_SHA=%s\n' "${image#sha256:}" >> "$GITHUB_ENV"
+          echo "Candidate image: $image"
+      - name: Verify actual isolated Docker runtime and sandboxed render
+        run: node tests/gallery-worker-container-real.mjs
+      - name: Cleanup disposable CI containers
+        if: always()
+        run: |
+          docker ps -aq --filter 'name=cat-gallery-render-' | xargs -r docker rm -f
+          docker image rm cat-gallery-render-ci:local >/dev/null 2>&1 || true
