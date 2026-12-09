@@ -3,7 +3,6 @@ import {createHmac} from 'node:crypto';
 import {isIP} from 'node:net';
 import {credentialHash,validateSubmission,LIMITS,sha256,remixProjection} from './cat-gallery-contract.mjs';
 import {manifest,decodeChunk,assembleStage} from './cat-gallery-stage.mjs';
-import {storeManualImage} from './cat-gallery-manual-media.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const HASH=/^[0-9a-f]{64}$/;
 const error=(status,code)=>{throw Object.assign(new Error(code),{status,code});};
@@ -58,6 +57,7 @@ export async function galleryHandler(req,res,env=process.env){
     const pid=id(b.publicId),expected=seq(b.expected),revision=seq(b.revision),mg=proof(c,req,pid);
     await rpc(c,'manual_upload_gate',{p_id:pid,p_expected:expected,p_revision:revision,p_management_hash:mg,p_bucket:rate(c,req,'gallery-manual-media-v1')});
     try{
+     const {storeManualImage}=await import('./cat-gallery-manual-media.mjs');
      const result=await storeManualImage({publicId:pid,expected,revision,managementHash:mg,mime:b.mime,data:b.data,rpc:(n,a)=>rpc(c,n,a),put:(k,v)=>putManual(c,k,v),read:k=>call(c,'/storage/v1/object/authenticated/gallery-private/'+k,{binary:true})});
      return res.status(200).json(result);
     }catch(e){if(e.code==='invalid_submission')error(400,e.code);if(e.code==='unverified_design')error(409,e.code);throw e;}
