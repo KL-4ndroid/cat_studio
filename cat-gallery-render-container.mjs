@@ -4,6 +4,7 @@ import {promisify} from 'node:util';
 import {randomUUID} from 'node:crypto';
 import fs from 'node:fs/promises';
 import {validateDesign,sha256,LIMITS} from './cat-gallery-contract.mjs';
+import {diagnosticCollector,diagnosticError,safeRenderDiagnostic} from './cat-gallery-render-diagnostics.mjs';
 const exec=promisify(execFile),HEX=/^[a-f0-9]{64}$/,DOCKER='/usr/bin/docker';
 const DOCKER_HOST=['--host','unix:///var/run/docker.sock'],SAFE_ENV={PATH:'/usr/bin:/bin',HOME:'/nonexistent',LANG:'C.UTF-8'};
 const OUTPUT=1400000,INPUT=LIMITS.designBytes+1024*1024;
@@ -25,11 +26,12 @@ async function checkedProfile(c){
 }
 async function attach(name,input,timeoutMs){
  return new Promise((resolve,reject)=>{
-  const child=spawn(DOCKER,[...DOCKER_HOST,'start','--attach','--interactive',name],{env:SAFE_ENV,stdio:['pipe','pipe','ignore'],detached:true});
-  let done=false,n=0;const chunks=[];
-  const finish=(e,out)=>{if(done)return;done=true;clearTimeout(timer);if(e){try{process.kill(-child.pid,'SIGKILL');}catch{}reject(Error(e));}else resolve(out);};
+  const child=spawn(DOCKER,[...DOCKER_HOST,'start','--attach','--interactive',name],{env:SAFE_ENV,stdio:['pipe','pipe','pipe'],detached:true});
+  let done=false,n=0;const chunks=[],diagnostics=diagnosticCollector('CAT_CONTAINER_STAGE');
+  const finish=(e,out)=>{if(done)return;done=true;clearTimeout(timer);if(e){try{process.kill(-child.pid,'SIGKILL');}catch{}reject(diagnosticError(e,({renderer_container_timeout:'process_timeout',renderer_container_start:'process_start',renderer_container_output_limit:'process_output_limit'})[e]||diagnostics.value()));}else resolve(out);};
   const timer=setTimeout(()=>finish('renderer_container_timeout'),timeoutMs);
   child.on('error',()=>finish('renderer_container_start'));
+  child.stderr.on('data',b=>diagnostics.add(b));
   child.stdin.on('error',()=>{});
   child.stdout.on('data',b=>{n+=b.length;if(n>OUTPUT)return finish('renderer_container_output_limit');chunks.push(b);});
   child.on('close',code=>code===0?finish(null,Buffer.concat(chunks).toString('utf8')):finish('renderer_container_failed'));
@@ -45,10 +47,10 @@ export async function runContainer(config,mode,input=''){
  try{
   await command(containerCreateArgs(c,name,mode));
   output=await attach(name,input,85000);
- }catch{failed=true;}
+ }catch(e){failed=safeRenderDiagnostic(e?.renderStage);}
  // Always attempt removal, including ambiguous create failures. Failure is latched by caller.
  try{await command([...DOCKER_HOST,'rm','--force',name]);}catch{throw Error('renderer_container_cleanup');}
- if(failed)throw Error('renderer_container_failed');
+ if(failed)throw diagnosticError('renderer_container_failed',failed);
  return output;
 }
 export async function containerFingerprint(config,{run=runContainer}={}){

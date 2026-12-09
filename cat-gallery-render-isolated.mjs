@@ -2,6 +2,7 @@
 import {createRendererPin} from './cat-gallery-render-pin.mjs';
 import {createProcessRenderer} from './cat-gallery-render-process.mjs';
 import {LIMITS,validateDesign} from './cat-gallery-contract.mjs';
+import {safeRenderDiagnostic} from './cat-gallery-render-diagnostics.mjs';
 const HEX=/^[a-f0-9]{64}$/;
 async function readInput(){
  const chunks=[];let size=0;
@@ -20,4 +21,4 @@ async function main(){
  const v=await render(design.snapshot,request.settings);
  process.stdout.write(JSON.stringify({webp:v.webp.toString('base64'),mediaHash:v.mediaHash,designHash:v.designHash}));
 }
-main().catch(()=>{console.error('isolated_renderer_unavailable');process.exitCode=1;});
+main().catch(e=>{console.error('CAT_CONTAINER_STAGE '+safeRenderDiagnostic(e?.renderStage|| (e?.message==='isolated_pin_mismatch'?'pin':'unknown')));process.exitCode=1;});

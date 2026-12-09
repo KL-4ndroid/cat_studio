@@ -5,19 +5,21 @@ import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {LIMITS,sha256,validateDesign} from './cat-gallery-contract.mjs';
+import {diagnosticCollector,diagnosticError} from './cat-gallery-render-diagnostics.mjs';
 const CHILD=fileURLToPath(new URL('./cat-gallery-render-child.mjs',import.meta.url));
 const OUTPUT=1400000,INPUT=LIMITS.designBytes+4*1024*1024;
 export async function boundedRendererProcess({args=[CHILD],input,timeoutMs=75000,env={}}){
  if(process.platform!=='linux'||!Number.isInteger(timeoutMs)||timeoutMs<1||timeoutMs>75000||Buffer.byteLength(input)>INPUT)throw Error('worker_limit');
  const tmp=await mkdtemp(path.join(os.tmpdir(),'cat-gallery-render-'));
  try{return await new Promise((resolve,reject)=>{
-  let settled=false,n=0;const chunks=[];
+  let settled=false,n=0;const chunks=[],diagnostics=diagnosticCollector('CAT_RENDER_STAGE');
   // Only explicit nonsecret runtime settings. No DB keys or process.env spread.
-  const child=spawn(process.execPath,['--max-old-space-size=512',...args],{detached:true,stdio:['pipe','pipe','ignore'],env:{PATH:'/usr/local/bin:/usr/bin:/bin',HOME:tmp,TMPDIR:tmp,LANG:'C.UTF-8',PLAYWRIGHT_BROWSERS_PATH:env.PLAYWRIGHT_BROWSERS_PATH||'/ms-playwright'}});
+  const child=spawn(process.execPath,['--max-old-space-size=512',...args],{detached:true,stdio:['pipe','pipe','pipe'],env:{PATH:'/usr/local/bin:/usr/bin:/bin',HOME:tmp,TMPDIR:tmp,LANG:'C.UTF-8',PLAYWRIGHT_BROWSERS_PATH:env.PLAYWRIGHT_BROWSERS_PATH||'/ms-playwright'}});
   const kill=()=>{try{process.kill(-child.pid,'SIGKILL');}catch{}};
-  const end=(error,value)=>{if(settled)return;settled=true;clearTimeout(timer);kill();error?reject(Error(error)):resolve(value);};
+  const end=(error,value)=>{if(settled)return;settled=true;clearTimeout(timer);kill();error?reject(diagnosticError(error,({renderer_timeout:'process_timeout',renderer_output_limit:'process_output_limit',renderer_start:'process_start'})[error]||diagnostics.value())):resolve(value);};
   const timer=setTimeout(()=>end('renderer_timeout'),timeoutMs);
   child.on('error',()=>end('renderer_start'));
+  child.stderr.on('data',b=>diagnostics.add(b));
   child.stdin.on('error',()=>{});child.stdout.on('data',b=>{n+=b.length;if(n>OUTPUT)return end('renderer_output_limit');chunks.push(b);});
   child.on('close',code=>code===0?end(null,Buffer.concat(chunks).toString('utf8')):end('renderer_failed'));
   child.stdin.end(input);

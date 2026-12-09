@@ -5,6 +5,7 @@ import {createRequire} from 'node:module';
 import {validateDesign,sha256,LIMITS} from './cat-gallery-contract.mjs';
 import {renderGalleryDesign} from './cat-gallery-render-core.mjs';
 import {ROOT,trackedRuntime} from './cat-gallery-render-pin.mjs';
+import {browserLaunchDiagnostic,safeRenderDiagnostic} from './cat-gallery-render-diagnostics.mjs';
 const require=createRequire(import.meta.url);
 const max=LIMITS.designBytes+4*1024*1024;
 async function input(){
@@ -13,11 +14,12 @@ async function input(){
  return JSON.parse(Buffer.concat(chunks).toString('utf8'));
 }
 const MIME={'.js':'application/javascript','.mjs':'application/javascript','.css':'text/css','.json':'application/json','.html':'text/html','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.woff2':'font/woff2','.woff':'font/woff','.avif':'image/avif'};
-let browser,context;
+let browser,context,stage='input';
 try{
  const {design,settings,manifest,exe,playwrightPath,sandbox}=await input();
  const {snapshot}=validateDesign(design);
  if(settings?.renderer!=='catlab-2d-v1'||!['natural','flat'].includes(settings.pigment)||typeof settings.pearls!=='boolean'||typeof sandbox!=='boolean')throw Error('invalid_render');
+ stage='manifest';
  async function checked(name){
   if(!trackedRuntime(name)||!Object.hasOwn(manifest,name))throw Error('asset_denied');
   const bytes=await fs.readFile(path.join(ROOT,name));if(sha256(bytes)!==manifest[name])throw Error('asset_changed');return bytes;
@@ -26,7 +28,9 @@ try{
  if(source.split(anchor).length!==2)throw Error('renderer_anchor');
  const html=source.replace(anchor,()=>'\n'+bridge+anchor);
  const {chromium}=require(playwrightPath),origin='http://cat-gallery-render.invalid';
+ stage='launch_other';
  browser=await chromium.launch({headless:true,executablePath:exe,chromiumSandbox:sandbox,args:['--disable-background-networking','--disable-sync','--no-first-run']});
+ stage='context';
  context=await browser.newContext({viewport:{width:1024,height:768},deviceScaleFactor:1,serviceWorkers:'block',acceptDownloads:false});
  await context.routeWebSocket('**/*',ws=>ws.close());
  const page=await context.newPage(),errors=[];
@@ -42,11 +46,14 @@ try{
    return route.fulfill({contentType:type,body:await checked(name)});
   }catch{return route.abort().catch(()=>{});}
  });
+ stage='navigation';
  await page.goto(origin+'/?release=mvp',{waitUntil:'domcontentloaded',timeout:20000});
+ stage='fixture';
  await page.waitForFunction(()=>!!window.__galleryRenderFixture,{},{timeout:15000});
+ stage='render';
  const r=await renderGalleryDesign(page,snapshot,settings);
- if(errors.length)throw Error('renderer_page_error');
+ if(errors.length){stage='page_error';throw Error('renderer_page_error');}
  // Output one bounded private JSON message. Never emit design, source, or diagnostics.
  process.stdout.write(JSON.stringify({webp:r.webp.toString('base64'),designHash:r.designHash,mediaHash:r.mediaHash}));
-}catch{process.exitCode=1;}
+}catch(e){console.error('CAT_RENDER_STAGE '+safeRenderDiagnostic(stage==='launch_other'?browserLaunchDiagnostic(e):stage));process.exitCode=1;}
 finally{await context?.close().catch(()=>{});await browser?.close().catch(()=>{});}

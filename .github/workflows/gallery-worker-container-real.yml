@@ -26,15 +26,16 @@ jobs:
       - name: Resolve official pinned-version base and verify upstream seccomp blob
         run: |
           set -euo pipefail
-          base_tag=mcr.microsoft.com/playwright:v1.51.1-noble
-          docker pull --platform linux/amd64 "$base_tag"
-          base="$(docker image inspect "$base_tag" --format '{{index .RepoDigests 0}}')"
+          # Exact digest observed in successful first build 48205728773.
+          base=mcr.microsoft.com/playwright@sha256:146d046a8d79a1b3a87596c4457b0b1c47f811bf4fc2cc1b99e873ae7f1cbbbd
+          docker pull --platform linux/amd64 "$base"
           [[ "$base" =~ ^mcr\.microsoft\.com/playwright@sha256:[a-f0-9]{64}$ ]]
           echo "Candidate base: $base"
           printf 'CAT_TEST_BASE=%s\n' "$base" >> "$GITHUB_ENV"
           profile="$RUNNER_TEMP/gallery-renderer-seccomp.json"
           curl -fsSL --retry 3 'https://raw.githubusercontent.com/microsoft/playwright/0ad26b38902449d9347536c97a34cc5dedbec729/utils/docker/seccomp_profile.json' -o "$profile"
           test "$(git hash-object "$profile")" = fddc05fb520affb145404e6f6f647ca96af8087d
+          test "$(sha256sum "$profile" | cut -d' ' -f1)" = cc3e61cabda6bbc1e53e54d27ba4d55a9d3be829b6dd1a596f4a7b31b1cc7849
           chmod 444 "$profile"
           printf 'CAT_TEST_SECCOMP_PATH=%s\n' "$profile" >> "$GITHUB_ENV"
           printf 'CAT_TEST_SECCOMP_SHA=%s\n' "$(sha256sum "$profile" | cut -d' ' -f1)" >> "$GITHUB_ENV"

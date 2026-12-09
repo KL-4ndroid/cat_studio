@@ -42,6 +42,24 @@ try{
  assert((v.Mounts||[]).every(m=>m.Type==='tmpfs'),'unexpected bind or persistent volume');
  const out=docker(['start','--attach',name]);assert.match(out,/PASS actual container OS/);console.log(out);
 }finally{docker(['rm','--force',name]);}
+// Exercise browser startup separately with precisely the same OS restrictions.
+const launchName='cat-gallery-render-'+randomUUID();
+const launchArgs=containerCreateArgs(c,launchName,'--fingerprint').slice(2,-3);
+const launchProbe=`const {chromium}=require('/opt/cat-qa/node_modules/playwright');const {mkdtempSync}=require('node:fs');const os=require('node:os'),path=require('node:path');
+(async()=>{let b;try{
+ const home=mkdtempSync(path.join(os.tmpdir(),'qa-browser-'));
+ process.env.HOME=home;process.env.TMPDIR=home;
+ b=await chromium.launch({headless:true,executablePath:chromium.executablePath(),chromiumSandbox:true,args:['--disable-background-networking','--disable-sync','--no-first-run']});
+ const page=await b.newPage();await page.setContent('<p>synthetic sandbox check</p>');if(await page.locator('p').textContent()!=='synthetic sandbox check')throw Error('probe');
+ console.log('PASS standalone Chromium sandbox launch and local document');
+ }catch(e){const {browserLaunchDiagnostic}=await import('/app/cat-gallery-render-diagnostics.mjs');console.log('FAIL standalone Chromium '+browserLaunchDiagnostic(e));process.exitCode=1;}finally{await b?.close().catch(()=>{});}})();`;
+let launchOK=false;
+try{
+ docker([...launchArgs,'-e',launchProbe]);
+ try{const output=docker(['start','--attach',launchName],60000);console.log(output);launchOK=output.includes('PASS standalone Chromium');}
+ catch(e){const m=String(e.stdout||'').match(/FAIL standalone Chromium (launch_[a-z_]+)/);console.log(m?m[0]:'FAIL standalone Chromium unknown');}
+}finally{docker(['rm','--force',launchName]);}
+// Continue the full render even if the standalone probe fails, to capture the precise stage.
 const pin=await containerFingerprint(c),replicaPin=await containerFingerprint(c);assert.equal(pin,replicaPin);assert.match(pin,/^[a-f0-9]{64}$/);
 console.log('PASS exact image replica fingerprints '+pin);
 const ear={mode:1,cols:['cream','cream','cream'],zones:Object.fromEntries(['leftEar','rightEar','leftForehead','rightForehead','centerForehead','leftCheek','rightCheek','muzzle'].map(k=>[k,0])),join:'meet',finish:'solid',muzzle:0,stripe:0,unpaintedBase:true,drawing:[]};
@@ -51,12 +69,13 @@ const painted={...blank,left:paintedEar,right:structuredClone(paintedEar)};
 const settings={renderer:'catlab-2d-v1',pigment:'natural',pearls:true};
 const render=createContainerRenderer(c,pin);
 async function checked(d,s){
- const v=await render(d,s);assert.equal(v.designHash,validateDesign(d).hash);assert.equal(v.mediaHash,sha256(v.webp));
+ let v;try{v=await render(d,s);}catch(e){console.log('FAIL actual container rendering stage '+(e.renderStage||'unknown'));throw e;}assert.equal(v.designHash,validateDesign(d).hash);assert.equal(v.mediaHash,sha256(v.webp));
  const m=await sharp(v.webp).metadata();assert.equal(m.format,'webp');assert.equal(m.width,1024);assert.equal(m.height,512);assert.equal(m.exif,undefined);assert.equal(m.icc,undefined);
  assert(v.webp.length<=1000000);return v;
 }
 const a=await checked(blank,settings),b=await checked(blank,{...settings,pigment:'flat'});assert.equal(a.mediaHash,b.mediaHash);
 const p=await checked(painted,settings),p2=await checked(painted,settings),flat=await checked(painted,{...settings,pigment:'flat'});assert.equal(p.mediaHash,p2.mediaHash);assert.notEqual(p.mediaHash,flat.mediaHash);assert.notEqual(p.mediaHash,a.mediaHash);
+assert(launchOK,'standalone sandbox launch must pass');
 assert(render.isHealthy());
 assert.equal(docker(['ps','-a','--filter','name=cat-gallery-render-','--format','{{.Names}}']),'','renderer containers must be removed');
 console.log('PASS actual sandboxed Chromium 1024x512 WebP, blank equality, natural/flat difference, repeat hash and cleanup');

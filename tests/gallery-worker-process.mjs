@@ -5,6 +5,13 @@ import {createGalleryWorkerTransport} from '../cat-gallery-render-transport.mjs'
 import {normalizeGeometry} from '../cat-calibration-renderer.mjs';
 import {sha256,validateDesign} from '../cat-gallery-contract.mjs';
 import {expectsPigmentTile} from '../cat-gallery-render-core.mjs';
+import {browserLaunchDiagnostic,diagnosticCollector,safeRenderDiagnostic} from '../cat-gallery-render-diagnostics.mjs';
+assert.equal(browserLaunchDiagnostic(Error('No usable sandbox!')),'launch_sandbox');
+assert.equal(browserLaunchDiagnostic(Error('read-only file system')),'launch_readonly');
+assert.equal(safeRenderDiagnostic('private content'),'unknown');
+const diagnostic=diagnosticCollector('CAT_RENDER_STAGE');diagnostic.add(Buffer.from('private content\nCAT_RENDER_'));diagnostic.add(Buffer.from('STAGE launch_permission\n'));assert.equal(diagnostic.value(),'launch_permission');diagnostic.add(Buffer.from('x'.repeat(4097)));assert.equal(diagnostic.value(),'unknown');
+await assert.rejects(boundedRendererProcess({args:['-e','console.error("CAT_RENDER_STAGE manifest");process.exit(1)'],input:'',timeoutMs:5000}),e=>e.message==='renderer_failed'&&e.renderStage==='manifest');
+console.log('PASS bounded stage-only diagnostics and rejection of untrusted output');
 const pin=await createRendererPin({playwrightPath:process.env.RUNNER_TEMP+'/cat-qa/node_modules/playwright',imageSha:'a'.repeat(64)});
 assert.match(pin.rendererSha,/^[a-f0-9]{64}$/);
 const ear={mode:1,cols:['cream','cream','cream'],zones:Object.fromEntries(['leftEar','rightEar','leftForehead','rightForehead','centerForehead','leftCheek','rightCheek','muzzle'].map(k=>[k,0])),join:'meet',finish:'solid',muzzle:0,stripe:0,unpaintedBase:true,drawing:[{tool:'brush',color:'cream',width:5,points:[[40,40],[50,50],[60,55]]}]};
