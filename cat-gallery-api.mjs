@@ -55,7 +55,7 @@ export async function galleryHandler(req,res,env=process.env){
     if(!manual||!intake||!management)error(404,'not_found');
     fields(b,['publicId','expected','revision','mime','data']);
     const pid=id(b.publicId),expected=seq(b.expected),revision=seq(b.revision),mg=proof(c,req,pid);
-    await rpc(c,'manual_upload_gate',{p_id:pid,p_expected:expected,p_revision:revision,p_management_hash:mg,p_bucket:rate(c,req,'gallery-manual-media-v1')});
+    const gate=await rpc(c,'manual_upload_gate',{p_id:pid,p_expected:expected,p_revision:revision,p_management_hash:mg,p_bucket:rate(c,req,'gallery-manual-media-v1')});if(gate?.allowed!==true)error(403,'forbidden');
     try{
      const {storeManualImage}=await import('./cat-gallery-manual-media.mjs');
      const result=await storeManualImage({publicId:pid,expected,revision,managementHash:mg,mime:b.mime,data:b.data,rpc:(n,a)=>rpc(c,n,a),put:(k,v)=>putManual(c,k,v),read:k=>call(c,'/storage/v1/object/authenticated/gallery-private/'+k,{binary:true})});
@@ -111,11 +111,13 @@ export async function galleryHandler(req,res,env=process.env){
     const pid=id(b.publicId),mg=proof(c,req,pid),expected=seq(b.expected),requestId=id(b.requestId);
     fields(b.consent,['version','public','remix']);
     if(b.consent.version!=='gallery-consent-v1'||b.consent.public!==true||typeof b.consent.remix!=='boolean'||typeof b.title!=='string'||![...b.title].length||[...b.title].length>40||typeof b.author!=='string'||[...b.author].length>24||typeof b.story!=='string'||[...b.story].length>500)error(400,'invalid_submission');
-    if(manual)error(404,'not_found'); // A manual revision must carry its own exact preview; no metadata-only proof reuse.
+    if(manual&&b.consent.remix!==false)error(400,'invalid_submission');
     const base=await rpc(c,'metadata_input',{p_id:pid,p_management_hash:mg,p_expected:expected,p_request:requestId});
     const s=validated({requestId,design:base.design,render:base.render,title:b.title,author:b.author,story:b.story,consent:b.consent});
     if(s.content.designHash!==base.designHash)error(409,'unverified_design');
-    return res.status(200).json(await rpc(c,'revise',{p_id:pid,p_management_hash:mg,p_expected:expected,...submitArgs(s)}));
+    const args={p_id:pid,p_management_hash:mg,p_expected:expected,...submitArgs(s)};
+    if(manual){const m=await rpc(c,'manual_metadata_media',{p_id:pid,p_management_hash:mg,p_expected:expected,p_request:requestId});await readManual(c,pid,m);return res.status(200).json(await rpc(c,'manual_revise_story',{...args,p_media_hash:m.mediaHash}));}
+    return res.status(200).json(await rpc(c,'revise',args));
    }
    if(['owner-preview','owner-preview-request','owner-preview-image','owner-review'].includes(action)){
     if(manual||!moderation||!HASH.test(env.GALLERY_RENDERER_SHA||''))error(404,'not_found');
