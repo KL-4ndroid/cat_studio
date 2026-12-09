@@ -9,6 +9,8 @@ on:
       - 'index.html'
       - 'package-lock.json'
       - 'tests/gallery-worker-process.mjs'
+      - 'tests/gallery-worker-container.mjs'
+      - 'ops/gallery-renderer.Dockerfile'
       - '.github/workflows/gallery-worker-process.yml'
   workflow_dispatch:
   workflow_call:
@@ -29,6 +31,8 @@ jobs:
       - name: Independent renderer and process boundaries (synthetic only)
         run: |
           node --check cat-gallery-render-service.mjs
+          node --check cat-gallery-render-isolated.mjs
+          node tests/gallery-worker-container.mjs
           node tests/gallery-worker-process.mjs
       - name: Disabled CLI must fail before claiming a job
         run: |

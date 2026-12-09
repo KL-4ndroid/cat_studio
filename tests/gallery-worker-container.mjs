@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import {containerCreateArgs,validateContainerConfig,containerFingerprint,createContainerRenderer} from '../cat-gallery-render-container.mjs';
+import {sha256,validateDesign} from '../cat-gallery-contract.mjs';
+import {normalizeGeometry} from '../cat-calibration-renderer.mjs';
+const cfg={imageSha:'a'.repeat(64),seccompPath:'/opt/cat/renderer-seccomp.json',seccompSha:'b'.repeat(64)},pin='c'.repeat(64);
+const args=containerCreateArgs(cfg,'cat-gallery-render-12345678-1234-4234-8234-123456789abc','--render');
+for(const required of ['--network=none','--read-only','--user=10001:10001','--cap-drop=ALL','--security-opt=no-new-privileges=true','--memory=2g','--memory-swap=2g','--pids-limit=256','--cpus=2','--pull=never','--log-driver=none','sha256:'+cfg.imageSha])assert(args.includes(required),required);
+assert(!args.some(v=>/--(?:privileged|volume|mount|device|pid=host)|SUPABASE|GALLERY_MANAGEMENT_SECRET/.test(v)));
+for(const bad of [{imageSha:'latest'},{seccompSha:''},{seccompPath:'../../secret'},{seccompPath:'/a/../secret'}])assert.throws(()=>validateContainerConfig({...cfg,...bad}));
+assert.throws(()=>containerCreateArgs(cfg,'unexpected','--render'));assert.throws(()=>containerCreateArgs(cfg,'cat-gallery-render-12345678-1234-4234-8234-123456789abc','--shell'));
+const ear={mode:1,cols:['cream','cream','cream'],zones:Object.fromEntries(['leftEar','rightEar','leftForehead','rightForehead','centerForehead','leftCheek','rightCheek','muzzle'].map(k=>[k,0])),join:'meet',finish:'solid',muzzle:0,stripe:0,unpaintedBase:true,drawing:[]};
+const design={format:'MILUBANBAN-CAT-DESIGN-V4',version:4,revision:'5.0.1',same:true,left:ear,right:ear,geometry:normalizeGeometry({}),palette:[{id:'cream',name:'QA',hex:'#E9D9C8',enabled:true}]};
+const settings={renderer:'catlab-2d-v1',pigment:'natural',pearls:true},webp=Buffer.from('synthetic protocol only'),mediaHash=sha256(webp),designHash=validateDesign(design).hash;
+process.env.SUPABASE_SERVICE_ROLE_KEY='synthetic-never-forward';
+let count=0;const run=async(c,mode,input)=>{count++;assert.deepEqual(c,cfg);assert(!input.includes('synthetic-never-forward'));if(mode==='--fingerprint'){assert.equal(input,'');return pin+'\n';}
+const b=JSON.parse(input);assert.deepEqual(Object.keys(b).sort(),['design','rendererSha','settings']);assert.deepEqual(b.design,validateDesign(design).snapshot);assert.equal(b.rendererSha,pin);assert.deepEqual(b.settings,settings);return JSON.stringify({webp:webp.toString('base64'),mediaHash,designHash});};
+assert.equal(await containerFingerprint(cfg,{run}),pin);const r=createContainerRenderer(cfg,pin,{run});assert.deepEqual(await r(design,settings),{webp,mediaHash,designHash});assert.equal(count,2);assert(r.isHealthy());
+await assert.rejects(containerFingerprint(cfg,{run:async()=> 'wrong'}),/renderer_container_pin/);
+await assert.rejects(createContainerRenderer(cfg,pin,{run:async()=>JSON.stringify({webp:webp.toString('base64'),mediaHash:'0'.repeat(64),designHash})})(design,settings),/renderer_container_protocol/);
+const failed=createContainerRenderer(cfg,pin,{run:async()=>{throw Error('renderer_container_cleanup');}});await assert.rejects(failed(design,settings),/renderer_container_cleanup/);assert.equal(failed.isHealthy(),false);await assert.rejects(failed(design,settings),/renderer_container_unhealthy/);
+console.log('PASS container argv limits, no credentials/mounts/network, exact pin/bytes and cleanup latch (mock transport, not actual OS sandbox)');

@@ -37,6 +37,11 @@ async function main(){
  ok('GAL-07c exact catalog audit, private RLS/storage and RPC grants; synthetic permission drift rejected and rolled back');
  let ready=false;for(let i=0;i<40;i++){const r=await call('/rest/v1/rpc/gallery_public_detail',{method:'POST',body:{p_id:id}});if(r.ok){assert.equal(await r.json(),null);ready=true;break;}await r.body?.cancel();await new Promise(r=>setTimeout(r,200));}assert(ready,'REST schema unavailable');
  const owner=await user('owner'),staff=await user('staff'),inactive=await user('inactive'),outsider=await user('outsider');
+ const cloudRollback=sql(fs.readFileSync(new URL('./gallery-cloud-rollback.sql',import.meta.url),'utf8'));
+ assert.match(cloudRollback,/PASS cloud SQL synthetic/);
+ assert.equal(sql('select count(*) from public.gallery_works'),'0');
+ assert.equal(sql('select count(*) from public.gallery_rate'),'0');
+ ok('exact cloud rollback probe rehearsed with synthetic local owner and no residual data');
  const first=sub(),args={p_id:id,p_management_hash:management,p_bucket:bucket,...fields(first)};
  const [x,y]=await Promise.all([rpc('submit',args),rpc('submit',args)]);assert.deepEqual(x,y);assert.equal(x.revision,1);assert.equal(sql('select count(*) from public.gallery_works'),'1');await rpc('submit',{...args,p_management_hash:wrong},{error:'not_found'});await rpc('submit',{...args,p_content_hash:'0'.repeat(64)},{error:'request_conflict'});await rpc('submit',{...args,p_id:other},{error:'not_found'});ok('concurrent replay, scoped credential, request conflict');
  const detail=()=>rpc('public_detail',{p_id:id});

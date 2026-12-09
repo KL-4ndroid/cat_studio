@@ -11,6 +11,7 @@ on:
       - 'api/gallery.js'
       - 'vercel.json'
       - 'tests/gallery-*.mjs'
+      - 'tests/gallery-cloud-rollback.sql'
       - '.github/workflows/gallery-local-stack.yml'
   workflow_call:
   workflow_dispatch:
