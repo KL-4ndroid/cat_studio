@@ -2138,6 +2138,7 @@ const catUX=catUX462();
 mobileCanvas46();
 let publishedInspirationPaletteVersion=null;
 function cloudCustomer50(){
+ if(manualPreviewFrame)return;
  const panel=$('v42OrderPanel'), editor=$('v42Editor');let version=null,pending=null,busy=false,submittedSig=null,receipt50='';
  const status=document.createElement('p');status.id='cloud50Status';status.setAttribute('role','status');status.textContent='正在讀取工作室發布色票…';
  const bar=document.createElement('div');bar.className='cloud50-bar';bar.setAttribute('role','status');bar.textContent='正在讀取工作室色票…';editor.before(bar);
@@ -2329,8 +2330,7 @@ if(!manualPreviewFrame&&mvpRelease&&customer2DOnly){
  }
 }
 
-if(!manualPreviewFrame)cloudCustomer50();
-else {
+if(manualPreviewFrame){
  // This route is used in an opaque-origin sandbox without storage access.
  // No owner credentials, cloud API calls or gallery writes are accepted.
  document.body.inert=true;
@@ -2352,6 +2352,7 @@ else {
   finally{if(url)URL.revokeObjectURL(url);}
  });
 }
+cloudCustomer50();
 })();
 </script>
 </body>
