@@ -6,7 +6,7 @@ import {randomUUID,randomBytes} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import sharp from 'sharp';
 import {normalizeGeometry} from '../cat-calibration-renderer.mjs';
-import {makeAccountHandler} from '../cat-account-api.mjs';
+import {makeDeployedAccountHandler} from '../cat-account-api.mjs';
 import {galleryHandler} from '../cat-gallery-api.mjs';
 const cfg=JSON.parse(fs.readFileSync(process.env.CAT_LOCAL_STATUS,'utf8'));
 assert.equal(cfg.API_URL,'http://127.0.0.1:54321');
@@ -14,7 +14,8 @@ assert.match(cfg.DB_URL,/^postgresql:\/\/postgres:[^@]+@127\.0\.0\.1:54322\/post
 const origin='https://account-ci.example.invalid', mailpit='http://127.0.0.1:54324';
 const env={CAT_ACCOUNT_ENABLED:'1',CAT_ACCOUNT_SIGNUP_ENABLED:'1',CAT_ACCOUNT_ORIGIN:origin,SUPABASE_URL:cfg.API_URL,SUPABASE_ANON_KEY:cfg.ANON_KEY,SUPABASE_SERVICE_ROLE_KEY:cfg.SERVICE_ROLE_KEY,GALLERY_MANAGEMENT_SECRET:randomBytes(32).toString('hex')};
 Object.assign(env,{GALLERY_MANUAL_REVIEW_ENABLED:'1',GALLERY_SUBMISSIONS_ENABLED:'1',GALLERY_MANAGEMENT_ENABLED:'1'});
-const handler=makeAccountHandler({env,allowLoopback:true,claimReady:true,privateReady:true,memberReady:true});
+// Same factory used by the Vercel wrapper, on the explicitly loopback-only stack.
+const handler=makeDeployedAccountHandler({env,allowLoopback:true});
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
 function browser(initial=[]){
  const jar=new Map(initial);let context=null;
@@ -174,7 +175,19 @@ assert.equal(claimedManaged.body.mediaReady,true);
 expect(await u.b.call('withdraw-member',{publicId:guestId,expected:claimedManaged.body.seq}),200,'claimed member withdrawal');
 console.log('PASS post-B guest claim HTTP retry, foreign denial, legacy read/withdraw/image denied, member retained control');
 expect(await v.b.call('withdraw-member',{publicId:pid,expected:status.body.seq}),404,'foreign withdraw denied');
-env.CAT_ACCOUNT_ENABLED='0';env.GALLERY_SUBMISSIONS_ENABLED='0';env.GALLERY_MANAGEMENT_ENABLED='0';
+// An ordinary unclaimed work must retain guest management while intake is paused.
+const unclaimedId=randomUUID(),unclaimedSubmission={...submission,requestId:randomUUID(),title:'Unclaimed stop fixture'};
+await gallery('submit',{body:{publicId:unclaimedId,submission:unclaimedSubmission}});
+env.CAT_ACCOUNT_ENABLED='0';env.CAT_ACCOUNT_SIGNUP_ENABLED='0';env.GALLERY_SUBMISSIONS_ENABLED='0';env.GALLERY_MANAGEMENT_ENABLED='0';
+galleryEnv.GALLERY_SUBMISSIONS_ENABLED='0'; // keep existing guest management/withdraw available
+assert.deepEqual((await u.b.call('capabilities')).body,{enabled:true,signup:false,claim:false,private:true,member:true,intake:false,write:false});
+expect(await u.b.call('claim',claimInput),503,'stop new claims');
+expect(await browser().call('signup',{email:'stop-fixture@example.test',password:randomBytes(16).toString('hex')}),503,'stop signup');
+await gallery('manage-read',{body:{publicId:guestId},status:404});
+await gallery('withdraw',{body:{publicId:guestId,expected:claimedManaged.body.seq+1},status:404});
+assert.equal((await gallery('manage-read',{body:{publicId:unclaimedId}})).publicId,unclaimedId);
+await gallery('withdraw',{body:{publicId:unclaimedId,expected:1}});
+console.log('PASS deployed factory intake pause retains unclaimed guest withdrawal; claimed legacy proof remains invalid');
 expect(await u.b.call('save-private',{...input,requestId:randomUUID()}),503,'stop new private saves');
 expect(await u.b.call('submit-member',{itemId:null,expected:null,submission:{...submission,requestId:randomUUID()}}),503,'stop new member intake');
 expect(await u.b.call('manage-member',{publicId:pid}),200,'member read retained on emergency stop');

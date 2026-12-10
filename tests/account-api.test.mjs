@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {makeAccountHandler} from '../cat-account-api.mjs';
+import {makeAccountHandler,makeDeployedAccountHandler} from '../cat-account-api.mjs';
 import {randomUUID,randomBytes} from 'node:crypto';
 import {credentialHash} from '../cat-gallery-contract.mjs';
 const origin='https://cat.example.invalid',url='https://fixture.supabase.co';
@@ -13,7 +13,7 @@ const user={id:userId,role:'authenticated',email:'fixture@example.invalid',email
 const env={CAT_ACCOUNT_ENABLED:'1',CAT_ACCOUNT_SIGNUP_ENABLED:'1',CAT_ACCOUNT_ORIGIN:origin,SUPABASE_URL:url,SUPABASE_ANON_KEY:'fixture_anon',SUPABASE_SERVICE_ROLE_KEY:'fixture_service',GALLERY_MANAGEMENT_SECRET:secret};
 const response=(value,status=200)=>new Response(JSON.stringify(value),{status});
 const sessionCookie='__Host-cat-account-access='+access+'; __Host-cat-account-refresh='+refresh;
-function harness({override={},claimReady=false,providerOverride}={}){
+function harness({override={},claimReady=false,providerOverride,deployed=false}={}){
  const calls=[];
  const fetcher=async(path,init)=>{
   const body=init.body?JSON.parse(init.body):null;
@@ -28,7 +28,7 @@ function harness({override={},claimReady=false,providerOverride}={}){
   if(path.includes('/auth/v1/logout?')||path.endsWith('/auth/v1/user'))return response({});
   throw Error('unexpected provider request');
  };
- const handler=makeAccountHandler({env:{...env,...override},fetcher,claimReady});
+ const handler=deployed?makeDeployedAccountHandler({env:{...env,...override},fetcher}):makeAccountHandler({env:{...env,...override},fetcher,claimReady});
  async function run(action,body={},extra={},method='POST'){
   const headers=new Map(),out={};
   const res={setHeader:(k,v)=>headers.set(k,v),getHeader:k=>headers.get(k),status:n=>(out.status=n,res),json:v=>(out.body=v,res)};
@@ -146,4 +146,21 @@ test('loopback Auth requires explicit test-only option, production defaults reje
  const h=harness({override:{SUPABASE_URL:'http://127.0.0.1:54321'}});
  assert.equal((await h.run('capabilities')).status,503);
  assert.equal(h.calls.length,0);
+});
+
+test('deployed factory default-off before configuration; invalid configuration fails closed',async()=>{
+ const h=harness({deployed:true,override:{CAT_ACCOUNT_ORIGIN:undefined,CAT_ACCOUNT_ENABLED:undefined,CAT_ACCOUNT_SIGNUP_ENABLED:undefined}});
+ assert.deepEqual((await h.run('capabilities',null,{},'GET')).body,{enabled:false,signup:false,claim:false});
+ for(const action of ['signup','claim','save-private','submit-member','manage-member','withdraw-member'])assert.equal((await h.run(action)).status,503);
+ assert.equal(h.calls.length,0);
+ const invalid=harness({deployed:true,override:{CAT_ACCOUNT_ORIGIN:'https://bad.example.invalid/path'}});
+ assert.equal((await invalid.run('capabilities',null,{},'GET')).status,503);assert.equal(invalid.calls.length,0);
+});
+test('deployed configured factory intake off retains member capability; no new writes or signup',async()=>{
+ const h=harness({deployed:true,override:{CAT_ACCOUNT_ENABLED:'0',CAT_ACCOUNT_SIGNUP_ENABLED:'1'}});
+ assert.deepEqual((await h.run('capabilities',null,{},'GET')).body,{enabled:true,signup:false,claim:false,private:true,member:true,intake:false,write:false});
+ for(const action of ['signup','claim','save-private','import-one','update-private','submit-member','image-member','revise-story-member'])assert.equal((await h.run(action)).status,503);
+ assert.equal(h.calls.length,0);
+ const mode=await h.run('session-mode');assert.deepEqual(mode.body,{mode:'guest'});
+ const status=await h.run('status',{}, {cookie:sessionCookie});assert.equal(status.status,200);assert.match(status.body.context,/^[a-f0-9]{64}$/);
 });

@@ -267,8 +267,8 @@ export function makeAccountHandler({env=process.env,fetcher=globalThis.fetch,cla
     return res.status(200).json(privateWriteReceipt(await rpc(c,'private_write',{...auth,...args},fetcher),args.p_item));
    }
    if(action==='claim'){
-    // Release guard: production wrapper deliberately passes false until ACC-06
-    // provides safe member read/withdraw and ownership-aware rollback.
+    // Claim is only available on configured ownership-aware deployments with
+    // new intake enabled; the handler and SQL both verify the active owner.
     if(claimReady!==true)fail(503,'account_unavailable');
     const b=fields(req,['code','requestId']);
     if(!UUID.test(b.requestId||''))fail(400,'invalid_fields');
@@ -289,4 +289,15 @@ export function makeAccountHandler({env=process.env,fetcher=globalThis.fetch,cla
    return res.status(status).json({error:code});
   }
  };
+}
+
+// Actual deployment factory. CAT_ACCOUNT_ORIGIN is required configuration,
+// provisioned only after approved A/private/member migrations and verified
+// ownership-aware release. It is NOT an emergency kill switch. Once a real
+// account exists retain it and the provider configuration during intake pause.
+// Missing configuration before installation exposes no account capability.
+// A nonempty but invalid origin fails closed in config(); no provider fallback.
+export function makeDeployedAccountHandler({env=process.env,fetcher=globalThis.fetch,allowLoopback=false}={}){
+ const configured=typeof env.CAT_ACCOUNT_ORIGIN==='string'&&env.CAT_ACCOUNT_ORIGIN.length>0;
+ return makeAccountHandler({env,fetcher,allowLoopback,claimReady:configured,privateReady:configured,memberReady:configured});
 }
