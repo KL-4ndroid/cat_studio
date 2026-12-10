@@ -1,4 +1,5 @@
 name: CAT ACCOUNT batch B integrated acceptance
+# Revalidate the entire corrected candidate after capability GET / guest zero-POST fix.
 on:
   push:
     branches: [feature/cat-account]
