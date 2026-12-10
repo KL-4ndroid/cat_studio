@@ -36,6 +36,22 @@ async function readManual(c,pid,v){
 }
 async function owner(c,req){const t=typeof req.headers?.authorization==='string'?req.headers.authorization.match(/^Bearer ([A-Za-z0-9._-]{1,8192})$/)?.[1]:null;if(!t)error(401,'unauthorized');const u=await call(c,'/auth/v1/user',{auth:t,key:c.anon});if(!UUID.test(u?.id||''))error(401,'unauthorized');return u.id;}
 function validated(b){try{return validateSubmission(b)}catch(e){error(e.code==='design_too_large'?413:400,e.code==='design_too_large'?'staged_upload_required':'invalid_submission');}}
+// Public B media only: immutable, already-verified bytes, never authorization.
+const publicImageCache=new Map(),CACHE_MAX_BYTES=8*1024*1024,CACHE_MAX_ENTRIES=64,CACHE_TTL=60000;
+let cacheBytes=0;
+function removeCached(key){const entry=publicImageCache.get(key);if(entry){cacheBytes-=entry.bytes.length;publicImageCache.delete(key);}}
+function cachedImage(key){
+ const entry=publicImageCache.get(key);if(!entry)return null;
+ if(entry.expires<=Date.now()){removeCached(key);return null;}
+ publicImageCache.delete(key);publicImageCache.set(key,entry);return entry.bytes;
+}
+function rememberImage(key,bytes){
+ if(bytes.length>CACHE_MAX_BYTES)return;
+ const now=Date.now();for(const [k,v] of publicImageCache)if(v.expires<=now)removeCached(k);
+ removeCached(key);while(publicImageCache.size>=CACHE_MAX_ENTRIES||cacheBytes+bytes.length>CACHE_MAX_BYTES)removeCached(publicImageCache.keys().next().value);
+ publicImageCache.set(key,{bytes,expires:now+CACHE_TTL});cacheBytes+=bytes.length;
+}
+function publicTiming(res,start,cache){res.setHeader('Server-Timing','gallery;dur='+Math.round(performance.now()-start)+(cache?', gallery_cache;desc="'+cache+'"':''));}
 const submitArgs=s=>({p_request:s.requestId,p_content:s.content,p_content_hash:s.contentHash,p_design_hash:s.content.designHash});
 export async function galleryHandler(req,res,env=process.env){
  res.setHeader('Cache-Control','no-store, max-age=0');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');
@@ -44,7 +60,17 @@ export async function galleryHandler(req,res,env=process.env){
   // Management stays available when intake/public reads are disabled; explicit flag is required on first deployment.
   const manual=on(env,'GALLERY_MANUAL_REVIEW_ENABLED');
   const intake=on(env,'GALLERY_SUBMISSIONS_ENABLED'),management=on(env,'GALLERY_MANAGEMENT_ENABLED'),publicRead=on(env,'GALLERY_PUBLIC_ENABLED'),moderation=on(env,'GALLERY_MODERATION_ENABLED'),large=!manual&&on(env,'GALLERY_LARGE_UPLOAD_ENABLED'),publish=on(env,'GALLERY_PUBLISH_ENABLED')&&(manual||HASH.test(env.GALLERY_RENDERER_SHA||''));
-  if(req.method==='GET'&&action==='capabilities'){let ready=false;try{cfg(env);ready=true}catch{}return res.status(200).json({submissions:ready&&intake&&management,management:ready&&management,publicRead:ready&&publicRead,largeUpload:ready&&intake&&management&&large,publish:ready&&moderation&&publish,remix:ready&&!manual&&publicRead&&on(env,'GALLERY_REMIX_ENABLED'),...(manual?{manualReview:true}:{})});}
+  const capabilities=()=>{let ready=false;try{cfg(env);ready=true}catch{}return {submissions:ready&&intake&&management,management:ready&&management,publicRead:ready&&publicRead,largeUpload:ready&&intake&&management&&large,publish:ready&&moderation&&publish,remix:ready&&!manual&&publicRead&&on(env,'GALLERY_REMIX_ENABLED'),...(manual?{manualReview:true}:{})};};
+  if(req.method==='GET'&&action==='capabilities')return res.status(200).json(capabilities());
+  // Initial page in one request. Disabled or unconfigured deployments never read works.
+  if(req.method==='GET'&&action==='bootstrap'){
+   const start=performance.now(),q=req.query;fields(q,['action'],['filter','id']);
+   const detail=Object.hasOwn(q,'id');if(detail&&Object.hasOwn(q,'filter'))error(400,'invalid_submission');
+   const filter=q.filter??'all';if(!['all','featured'].includes(filter))error(400,'invalid_submission');
+   const pid=detail?id(q.id):null,caps=capabilities();let result=null;
+   if(caps.publicRead){const c=cfg(env);result=detail?await rpc(c,manual?'manual_public_detail':'public_detail',{p_id:pid}):await rpc(c,manual?'manual_public_list':'public_list',{p_filter:filter,p_before_at:null,p_before_id:null});}
+   publicTiming(res,start);return res.status(200).json({capabilities:caps,result});
+  }
   if(!intake&&!management&&!publicRead&&!moderation)error(404,'not_found');
   const c=cfg(env);
   if(req.method==='POST'){
@@ -198,12 +224,18 @@ export async function galleryHandler(req,res,env=process.env){
   }
   if(req.method==='GET'&&publicRead&&action==='design-image'){
    const pid=id(req.query.id),revision=Number(req.query.revision);if(typeof req.query.revision!=='string'||String(revision)!==req.query.revision)error(400,'invalid_revision');seq(revision);
-   const args={p_id:pid,p_revision:revision};
+   const start=performance.now(),args={p_id:pid,p_revision:revision};
    const media=await rpc(c,manual?'manual_public_media':'public_media',args);if(!media||!HASH.test(media.hash||'')||media.key!==pid+'/'+media.hash+'.webp')error(404,'not_found');
+   // Always get a fresh public eligibility decision before looking at cached bytes.
+   // The cache key includes the actual provider, immutable key and approved hash.
+   const cacheKey=c.url+'\0'+media.key+'\0'+media.hash;
+   const hit=manual?cachedImage(cacheKey):null;
+   if(hit){publicTiming(res,start,'HIT');res.setHeader('Content-Type','image/webp');return res.status(200).send(hit);}
    const bytes=await call(c,'/storage/v1/object/authenticated/gallery-private/'+media.key,{binary:true});
    if(sha256(bytes)!==media.hash||bytes.length<20||bytes.toString('ascii',0,4)!=='RIFF'||bytes.toString('ascii',8,12)!=='WEBP'||bytes.readUInt32LE(4)+8!==bytes.length)error(404,'not_found');
    const current=await rpc(c,manual?'manual_public_media':'public_media',args);if(!current||current.hash!==media.hash||current.key!==media.key)error(404,'not_found');
-   res.setHeader('Content-Type','image/webp');return res.status(200).send(bytes);
+   if(manual)rememberImage(cacheKey,bytes);
+   publicTiming(res,start,'MISS');res.setHeader('Content-Type','image/webp');return res.status(200).send(bytes);
   }
   error(404,'not_found');
  }catch(e){const status=Number.isInteger(e?.status)?e.status:502;return res.status(status).json({error:status===502?'unavailable':e.code||'unavailable'});}

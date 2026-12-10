@@ -36,10 +36,10 @@ try{
     requests.push({method:req.method(),path:u.pathname,origin:u.origin});
     if(u.origin!==root||req.method()!=='GET')return route.abort();
     if(u.pathname!=='/api/gallery')return u.pathname.startsWith('/api/')?route.abort():route.continue();
-    const action=u.searchParams.get('action'),id=u.searchParams.get('id');
+    const actual=u.searchParams.get('action'),id=u.searchParams.get('id'),boot=actual==='bootstrap',action=boot?(id?'detail':'list'):actual;const result=v=>route.fulfill({json:boot?{capabilities:{publicRead:true,management:false,remix:false},result:v}:v});
     if(action==='capabilities')return route.fulfill({json:{publicRead:true,management:false}});
-    if(action==='list')return route.fulfill({json:{items,next:null}});
-    if(action==='detail'){const item=items.find(x=>x.publicId===id);if(!item)return route.fulfill({status:404});return route.fulfill({json:{...item,story:'這是工作室用來檢查藝廊版型的花色範例。\n從原始 CAT LAB 設計渲染，並非顧客公開作品。'}});}
+    if(action==='list')return result({items,next:null});
+    if(action==='detail'){const item=items.find(x=>x.publicId===id);if(!item)return route.fulfill({status:404});return result({...item,story:'這是工作室用來檢查藝廊版型的花色範例。\n從原始 CAT LAB 設計渲染，並非顧客公開作品。'});}
     if(action==='design-image'&&artworks.has(id)&&u.searchParams.get('revision')==='1')return route.fulfill({body:artworks.get(id),contentType:'image/webp'});
     return route.fulfill({status:404});
    });

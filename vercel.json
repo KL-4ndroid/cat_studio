@@ -6,5 +6,8 @@
     "api/gallery.js": {
       "includeFiles": "{cat-gallery-*.mjs,cat-physical-image-format.mjs}"
     }
-  }
+  },
+  "regions": [
+    "sin1"
+  ]
 }

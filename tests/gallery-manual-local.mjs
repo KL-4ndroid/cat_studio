@@ -55,7 +55,20 @@ export async function testManualGallery({api,sql,owner,staff,inactive,outsider,e
  await request('manual-owner-preview',{body:args,auth:owner.token,status:409});
  const published=await request('manual-owner-publish',{body:{...args,expected:2,mediaHash:ready.hash},auth:owner.token});assert.equal(published.seq,3);
  const detail=await request('detail',{method:'GET',query});assert.equal(detail.publicId,pid);assert.equal(detail.remixAllowed,false);assert.equal(detail.design,undefined);
- const publicImage=await request('design-image',{method:'GET',query:{...query,revision:'1'}});assert.deepEqual(publicImage,bytes);
+ // Count real loopback provider round trips; timing is synthetic/local only.
+ async function measured(action,opts){const original=globalThis.fetch,paths=[];const start=performance.now();globalThis.fetch=(input,init)=>{paths.push(new URL(input).pathname);return original(input,init);};
+  try{return {result:await request(action,opts),paths,ms:Math.round(performance.now()-start)};}finally{globalThis.fetch=original;}}
+ const off=await measured('bootstrap',{method:'GET',flags:{...flags,GALLERY_PUBLIC_ENABLED:'0'},query:{filter:'all'}});
+ assert.equal(off.result.capabilities.publicRead,false);assert.equal(off.result.result,null);assert.equal(off.paths.length,0);
+ const boot=await measured('bootstrap',{method:'GET',query:{filter:'all'}});
+ assert.equal(boot.result.capabilities.publicRead,true);assert(boot.result.result.items.some(x=>x.publicId===pid));assert.equal(boot.paths.length,1);
+ const bootDetail=await measured('bootstrap',{method:'GET',query});assert.deepEqual(bootDetail.result.result,detail);assert.equal(bootDetail.paths.length,1);
+ await request('bootstrap',{method:'GET',query:{id:pid,filter:'all'},status:400});
+ const cold=await measured('design-image',{method:'GET',query:{...query,revision:'1'}});const publicImage=cold.result;assert.deepEqual(publicImage,bytes);
+ const warm=await measured('design-image',{method:'GET',query:{...query,revision:'1'}});assert.deepEqual(warm.result,bytes);
+ assert.deepEqual(cold.paths.map(x=>x.includes('/storage/')?'storage':'rpc'),['rpc','storage','rpc']);assert.deepEqual(warm.paths.map(x=>x.includes('/storage/')?'storage':'rpc'),['rpc']);
+ const closed=await measured('design-image',{method:'GET',query:{...query,revision:'1'},flags:{...flags,GALLERY_PUBLIC_ENABLED:'0'},status:404});assert.equal(closed.paths.length,0);
+ console.log('GAL-PERF loopback provider requests cold=3 warm=1 bootstrap=1; durations ms '+JSON.stringify({cold:cold.ms,warm:warm.ms,bootstrap:boot.ms}));
  assert((await request('list',{method:'GET',query:{filter:'all'}})).items.some(x=>x.publicId===pid));
  await request('remix',{method:'GET',query:{...query,revision:'1'},status:404});
  const story={publicId:pid,expected:3,requestId:randomUUID(),title:'Manual QA revised',author:'',story:'Updated QA',consent:submission.consent};
@@ -66,7 +79,8 @@ export async function testManualGallery({api,sql,owner,staff,inactive,outsider,e
  await request('manual-owner-publish',{body:{...args,expected:4,revision:2,mediaHash:ready.hash},auth:owner.token,status:409});
  await request('withdraw',{body:{publicId:pid,expected:4}});
  await request('detail',{method:'GET',query,status:404});
- await request('design-image',{method:'GET',query:{...query,revision:'1'},status:404});
+ const afterWithdraw=await measured('design-image',{method:'GET',query:{...query,revision:'1'},status:404});assert.equal(afterWithdraw.paths.length,1);
+ const afterBoot=await measured('bootstrap',{method:'GET',query});assert.equal(afterBoot.result.result,null);assert.equal(afterBoot.paths.length,1);
  assert(!(await request('list',{method:'GET',query:{filter:'all'}})).items.some(x=>x.publicId===pid));
  assert.equal(sql('select count(*) from public.gallery_design_proofs where public_id='+quote(pid)),'0');
  console.log('PASS B manual actual loopback HTTP handler/Auth/Storage: immutable image, role/CAS/hash denial, independent approval and publication, story revision, withdrawal, no automatic proof');

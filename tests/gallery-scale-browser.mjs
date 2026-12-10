@@ -16,17 +16,17 @@ try{
   let failNext=false;const started=Date.now();
   p.on('pageerror',e=>errors.push(e.message));
   p.on('request',r=>{assets.push(new URL(r.url()).pathname);});
-  await p.route('**/api/gallery?**',async r=>{const u=new URL(r.request().url()),a=u.searchParams.get('action');assert.equal(r.request().method(),'GET');
+  await p.route('**/api/gallery?**',async r=>{const u=new URL(r.request().url()),actual=u.searchParams.get('action'),boot=actual==='bootstrap',a=boot?'list':actual;assert.equal(r.request().method(),'GET');
    if(a==='capabilities')return r.fulfill({json:{publicRead:true,management:false,remix:false}});
    if(a==='design-image'){imgCalls.push(u.searchParams.get('id'));return r.fulfill({body:webp,contentType:'image/webp'});}
    assert.equal(a,'list');const filter=u.searchParams.get('filter'),before=u.searchParams.get('beforeId'),at=u.searchParams.get('beforeAt');listCalls.push({filter,before,at});
    if(failNext){failNext=false;return r.fulfill({status:503,json:{error:'unavailable'}});}
    const pool=items.filter(x=>filter!=='featured'||x.featured),index=before?pool.findIndex(x=>x.publicId===before):-1;
    if(before){assert(index>=0);assert.equal(at,pool[index].publishedAt);}else assert.equal(at,null);
-   const page=pool.slice(index+1,index+13),last=page.at(-1);return r.fulfill({json:{items:page,next:index+1+page.length<pool.length?{publicId:last.publicId,publishedAt:last.publishedAt}:null}});
+   const page=pool.slice(index+1,index+13),last=page.at(-1);const result={items:page,next:index+1+page.length<pool.length?{publicId:last.publicId,publishedAt:last.publishedAt}:null};return r.fulfill({json:boot?{capabilities:{publicRead:true,management:false,remix:false},result}:result});
   });
   await p.goto(root+'gallery.html');const cards=p.locator('#cgGrid .work'),more=p.locator('#cgMore'),prev=p.locator('#cgPrevBatch'),note=p.locator('#cgBatchNote');
-  const waitNote=async(batch,count)=>{await note.filter({hasText:'第 '+batch+' 批・顯示 '+count+' 件作品'}).waitFor({state:'visible'});assert.equal(await cards.count(),count);assert.equal(await p.locator('#cgGrid img[loading=lazy][decoding=async]').count(),count);assert.equal(await p.evaluate(()=>Math.max(0,document.documentElement.scrollWidth-innerWidth)),0);};
+  const waitNote=async(batch,count)=>{await note.filter({hasText:'第 '+batch+' 批・顯示 '+count+' 件作品'}).waitFor({state:'visible'});assert.equal(await cards.count(),count);assert.equal(await p.locator('#cgGrid img[loading=lazy][decoding=async]').count(),Math.max(0,count-2));assert.equal(await p.locator('#cgGrid img[loading=eager][decoding=async]').count(),Math.min(2,count));assert.equal(await p.evaluate(()=>Math.max(0,document.documentElement.scrollWidth-innerWidth)),0);};
   await waitNote(1,12);const firstBatchMs=Date.now()-started;
   let peak=12,visited=12,batch=1,count=12,first=0;
   // Test failure when moving across the batch boundary, not only first-page retry.
