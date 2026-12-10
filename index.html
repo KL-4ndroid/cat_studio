@@ -373,7 +373,7 @@ html.cat-mvp body.lab45 #catCozyLoadStatus[hidden]{display:none!important;}
 <link rel="stylesheet" href="./cat-ui-concept1.css?v=uiux11-2" media="not all" id="concept1Style">
 <link rel="stylesheet" href="./cat-gallery-share.css">
 <script>if(document.documentElement.classList.contains('cat-ui-concept1'))document.getElementById('concept1Style').media='all';</script>
-<script>{const root=document.documentElement;if(root.classList.contains('cat-mvp')){root.classList.add('cat-cozy');const css=document.createElement('link');css.id='catCozyStyle';css.rel='stylesheet';css.href='./cat-cozy-craft.css?v=cozy-remix-01';const fail=()=>{clearTimeout(timer);if(!css.isConnected)return;css.remove();root.dataset.catThemeError='true';document.dispatchEvent(new Event('cat-theme-change'));};const timer=setTimeout(fail,8000);css.addEventListener('load',()=>clearTimeout(timer),{once:true});css.addEventListener('error',fail,{once:true});document.head.append(css);}}</script>
+<script>{const root=document.documentElement;if(root.classList.contains('cat-mvp'))root.classList.add('cat-cozy');if(root.classList.contains('cat-mvp')&&!document.querySelector('meta[name="cat-gallery-manual-parent"]')){const css=document.createElement('link');css.id='catCozyStyle';css.rel='stylesheet';css.href='./cat-cozy-craft.css?v=cozy-remix-01';const fail=()=>{clearTimeout(timer);if(!css.isConnected)return;css.remove();root.dataset.catThemeError='true';document.dispatchEvent(new Event('cat-theme-change'));};const timer=setTimeout(fail,8000);css.addEventListener('load',()=>clearTimeout(timer),{once:true});css.addEventListener('error',fail,{once:true});document.head.append(css);}}</script>
 </head>
 <body>
 <header class="site-header"><div class="brand">MILU BANBAN<small>麋鹿斑斑 · CAT COLOR STUDIO</small></div><div class="header-right"><a id="catPhotoLink" class="cat-photo-nav" href="#cat-color-photos" hidden>看成品色號</a><div class="header-note">小小一隻，配成你喜歡的樣子。</div><button id="adminToggle" hidden type="button" class="top-admin" aria-pressed="false"><span>⚙</span> 管理員編輯</button></div></header>
@@ -503,7 +503,8 @@ html.cat-mvp body.lab45 #catCozyLoadStatus[hidden]{display:none!important;}
 (()=>{
 'use strict';
 // Temporarily suspend public 3D. Explicit existing preview modes are retained for internal regression/calibration.
-const manualPreviewFrame=window.parent!==window&&new URLSearchParams(location.search).get('galleryManualPreview')==='1';
+const manualParentOrigin=document.querySelector('meta[name="cat-gallery-manual-parent"]')?.content;
+const manualPreviewFrame=window.parent!==window&&(!!manualParentOrigin||new URLSearchParams(location.search).get('galleryManualPreview')==='1');
 const mvpRelease=document.documentElement.classList.contains('cat-mvp');
 const previewChoice=mvpRelease?null:new URLSearchParams(location.search).get('preview');
 const explicitPreviewModes=Object.freeze(['legacy','physical-v19','visual-v23','visual-v24']);
@@ -1908,7 +1909,7 @@ function lab45(){
 
  theme();
 }
-if(bucketCandidate){
+if(bucketCandidate&&!manualPreviewFrame){
  const primary=$('drawTool').querySelector('[data-tool=shape]');primary.dataset.tool='bucket';primary.textContent='油漆';primary.disabled=true;
  const shape=document.createElement('button');shape.id='catAdvancedShape';shape.type='button';shape.className='quiet-btn';shape.textContent='封閉色塊（進階繪製）';shape.setAttribute('aria-pressed','false');$('v42ExtraMount').prepend(shape);
  shape.onclick=()=>{if(drawPointer!==null)return;drawTool='shape';renderDraw();refresh42();};
@@ -2361,7 +2362,7 @@ if(manualPreviewFrame){
  let consumed=false;
  window.addEventListener('message',async event=>{
   const msg=event.data;
-  if(consumed||event.source!==window.parent||event.origin!==location.origin||msg?.type!=='cat-gallery-manual-render'||typeof msg.nonce!=='string'||! /^[0-9a-f-]{36}$/.test(msg.nonce))return;
+  if(consumed||event.source!==window.parent||event.origin!==(manualParentOrigin||location.origin)||msg?.type!=='cat-gallery-manual-render'||typeof msg.nonce!=='string'||! /^[0-9a-f-]{36}$/.test(msg.nonce))return;
   consumed=true;let url;
   try{
    const svg=galleryManualSnapshotSvg(msg.design,msg.render);

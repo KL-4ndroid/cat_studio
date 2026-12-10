@@ -9,9 +9,10 @@ const engine=process.env.CAT_BROWSER||'chromium',browser=await(engine==='webkit'
 const hash=b=>createHash('sha256').update(b).digest('hex');
 const ctx=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true});
 const p=await ctx.newPage(),posts=[],apiFrameRequests=[];
-let submitted=null,candidate=null,receipt=null,item=null;
+let submitted=null,candidate=null,receipt=null,item=null,failReference=true;const childNetwork=[];p.on('request',r=>{try{if(r.frame()!==p.mainFrame()&&/^https?:/.test(r.url()))childNetwork.push(new URL(r.url()).pathname)}catch{}});
 const caps={submissions:true,management:true,publicRead:false,largeUpload:false,publish:true,remix:false,manualReview:true};
 try{
+ await p.route('**/index.html',r=>failReference?r.fulfill({status:403,body:'protected preview'}):r.continue());
  await p.route('**/api/studio?**',r=>{
   if(r.request().frame()!==p.mainFrame())apiFrameRequests.push('studio');
   const action=new URL(r.request().url()).searchParams.get('action');
@@ -59,7 +60,20 @@ try{
  item={publicId:submitted.publicId,seq:1,latest:1,published:null,visibility:'private',review:'submitted',blockedThrough:0,title:'Manual synthetic',author:''};
  await p.goto('http://127.0.0.1:8765/studio.html');await p.locator('#email').fill('fixture@example.test');await p.locator('#password').fill('fixture');await p.locator('#loginForm button').click();await p.locator('#studioNav').waitFor({state:'visible'});await p.waitForFunction(()=>document.querySelector('#studioNav').getAttribute('aria-busy')==='false');
  await p.locator('#studioNav [data-studio-view="gallery"]').click();await p.locator('#sgList button').click();
+ await p.locator('#sgPreviewStatus').filter({hasText:'原稿比對圖產生失敗'}).waitFor({state:'visible',timeout:40000});
+ assert(await p.locator('#sgPreviewImage').isVisible());assert(await p.locator('#sgApprove').isDisabled());assert(await p.locator('#sgPublish').isDisabled());assert(await p.locator('#sgManualCompared').isHidden());failReference=false;
+ await p.locator('#sgPreviewRefresh').click();
  await p.locator('#sgManualCompare img').waitFor({state:'visible',timeout:40000});assert(await p.locator('#sgPreviewImage').isVisible());assert(await p.locator('#sgApprove').isDisabled());assert(await p.locator('#sgPublish').isDisabled());assert.deepEqual(apiFrameRequests,[]);
+ assert.deepEqual(childNetwork,[]);assert.equal(await p.locator('#sgList button').getAttribute('aria-pressed'),'true');
+ assert.equal(await p.locator('.sg-records[open]').count(),0);
+ for(const width of [320,390,1280]){
+  await p.setViewportSize({width,height:844});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  const images=await p.locator('#sgPreviewGrid img').evaluateAll(es=>es.map(e=>({x:e.getBoundingClientRect().x,y:e.getBoundingClientRect().y,w:e.getBoundingClientRect().width,h:e.getBoundingClientRect().height})));
+  assert(images.every(i=>i.w>0&&Math.abs(i.w/i.h-2)<.1));assert(width===1280?Math.abs(images[0].y-images[1].y)<4:images[1].y>images[0].y);
+  assert(await p.locator('#sgApprove,#sgPublish,#sgReject,#sgPreviewRefresh').evaluateAll(es=>es.every(e=>e.getBoundingClientRect().height>=44)));
+  await fs.mkdir('gallery-ui-results',{recursive:true});await p.locator('#sgDetail').screenshot({path:'gallery-ui-results/'+engine+'-studio-review-'+width+'.png',animations:'disabled'});
+ }
+ await p.setViewportSize({width:390,height:844});
  const ref=await p.locator('#sgManualCompare img').evaluate(async el=>{const r=await fetch(el.src);return Array.from(new Uint8Array(await r.arrayBuffer()));});
  const a=await sharp(candidate).ensureAlpha().raw().toBuffer(),b=await sharp(Buffer.from(ref)).ensureAlpha().raw().toBuffer();assert.equal(a.length,b.length);
  let sum=0;for(let i=0;i<a.length;i++)sum+=Math.abs(a[i]-b[i]);assert(sum/a.length<6,'reference artwork divergence');
