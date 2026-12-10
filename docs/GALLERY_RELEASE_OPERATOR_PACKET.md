@@ -117,3 +117,7 @@ select pg_database_size(current_database()) as db_bytes,
  (select coalesce(sum((metadata->>'size')::bigint),0) from storage.objects where bucket_id='gallery-private') as gallery_storage_bytes;
 ```
 These are candidate counts, NOT deletion eligibility: active uploads, legacy/staged references, current history, consent, and recovery must be independently checked. Published works and existing private designs remain intact; no automatic deletion, no schedules, no new SQL grants/RPC/migration. Policy proposal only: periodically review pending/rejected/withdrawn/staged data; retain original records until owner approves specific retention and backup/recovery. Same-image story revisions already reuse immutable key. No real cloud stress tests.
+
+
+## ECO｜集中 CI 阻塞修正（2026-12-10）
+547610c / 48464411752 最終 29/32；獨立 Studio 48464411667 PASS。database job 148872642496 實際已通過 B 9 tables/38 RPC、batch bytes/roles/withdraw、10 concurrent cold reads 286ms且 Storage=1、50 concurrent batch 143ms、100 concurrent batch 320ms（隔離單圖，非 hosted）；cold/warm/bootstrap loopback 12/3/6ms。10000 B fixture 因 UNION ALL actor text→uuid 型別錯誤中止，尚未取得萬件及後續舊 scale 結果；明確 cast UUID，保留原 rollback/順序/權限斷言。雙引擎 jobs 148872642610/148872642824 原投稿、人工核驗、六 viewport 公開單圖通過，但 protected batch 第一圖 decode timeout；gallery.html CSP img-src self 未允許新 blob object URL。候選僅 img-src 加 blob:（script/connect/default 等不變，不允許 data: 或外部來源），保留 protected cookie/實際圖片 decode/429 no fanout 測試；新增 CSP assertion、600 weighted units 限流/零 provider read/恢復真實 loopback 測試。新 CI 尚待結果；不省略安全門檻或重跑正式資料，不改 main/env/DB/flags、備份 HOLD。不新增功能。

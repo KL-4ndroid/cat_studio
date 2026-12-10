@@ -68,6 +68,7 @@ try{
   await p.evaluate(()=>fetch('/auth-fixture',{credentials:'same-origin'}).then(r=>r.json()));
   await p.locator('#cgRetry').click();await p.locator('#cgGrid .work').first().waitFor({state:'visible'});await imageReady(p,'#cgGrid .work:first-child img');
   assert.deepEqual(protectedCalls.filter(x=>x.a==='bootstrap').map(x=>x.allowed),[false,true]);assert(protectedCalls.some(x=>x.a==='image-batch'&&x.allowed));assert.equal(protectedCalls.filter(x=>x.a==='design-image').length,0);assert(protectedCalls.filter(x=>x.a==='image-batch').every(x=>x.targets.length<=4));assert(await p.locator('#cgGrid .work').first().locator('img').evaluate(e=>e.src.startsWith('blob:')));assert(protectedCalls.every(x=>!x.authorization&&!x.management));
+  const policy=await p.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');assert.match(policy,/img-src 'self' blob:;/);assert.match(policy,/script-src 'self';/);assert.match(policy,/connect-src 'self';/);
   maxBatch=6;await p.setViewportSize({width:1280,height:900});await p.reload();await imageReady(p,'#cgGrid .work:first-child img');assert(protectedCalls.some(x=>x.a==='image-batch'&&x.targets?.length>=1));
   denyBatch=true;await p.reload();await p.locator('#cgGrid .work:first-child .image-unavailable').waitFor({state:'visible'});assert.equal(protectedCalls.filter(x=>x.a==='design-image').length,0);
   console.log('PASS '+engine+' actual loopback protected cookie denial/retry/bootstrap, viewport batch, 429 no fanout, no Studio credentials');

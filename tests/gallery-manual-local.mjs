@@ -96,6 +96,19 @@ export async function testManualGallery({api,sql,owner,staff,inactive,outsider,e
   assert(results.every(v=>v.items[0].status==='ok'&&Buffer.from(v.items[0].data,'base64').equals(bytes)));
   console.log('ECO isolated '+n+' concurrent single-target batches '+Math.round(performance.now()-started)+'ms (not hosted users)');
  }
+ // Public budget is weighted by images, not number of HTTP requests. Verify 429
+ // before any DB/Storage I/O using the existing fixture IP and an isolated time window.
+ const budgetClock=Date.now;try{
+  Date.now=()=>budgetClock()+600000;
+  const invalidTargets=Array.from({length:6},()=>randomUUID()+':1').join(',');
+  for(let i=0;i<100;i++){
+   const response=await request('image-batch',{method:'GET',query:{targets:invalidTargets}});
+   assert(response.items.every(x=>x.status==='not_found'));
+  }
+  const limited=await measured('image-batch',{method:'GET',query:{targets:pid+':1'},status:429});assert.equal(limited.paths.length,0);
+  Date.now=()=>budgetClock()+661000;
+  const recovered=await request('image-batch',{method:'GET',query:{targets:pid+':1'}});assert.equal(recovered.items[0].status,'ok');
+ }finally{Date.now=budgetClock;}
  const closed=await measured('design-image',{method:'GET',query:{...query,revision:'1'},flags:{...flags,GALLERY_PUBLIC_ENABLED:'0'},status:404});assert.equal(closed.paths.length,0);
  console.log('GAL-PERF loopback provider requests cold=3 warm=1 bootstrap=1; durations ms '+JSON.stringify({cold:cold.ms,warm:warm.ms,bootstrap:boot.ms}));
  assert((await request('list',{method:'GET',query:{filter:'all'}})).items.some(x=>x.publicId===pid));
@@ -124,7 +137,7 @@ export async function testManualGallery({api,sql,owner,staff,inactive,outsider,e
  insert into public.gallery_manual_media(public_id,revision,design_hash,content_hash,render_settings,media_hash,object_key,stored_at,verified_by,verified_at,verified_seq)
  select s.id,1,r.design_hash,r.content_hash,r.content->'render',${quote(ready.hash)},s.id::text||'/'||${quote(ready.hash)}||'.webp',now(),${quote(owner.id)},now(),2 from eco_scale s join public.gallery_revisions r on r.public_id=s.id;
  insert into storage.objects(bucket_id,name,metadata) select 'gallery-private',id::text||'/'||${quote(ready.hash)}||'.webp',jsonb_build_object('size',${bytes.length}) from eco_scale;
- insert into public.gallery_events(public_id,seq,revision,action,actor) select id,2,1,'approve',${quote(owner.id)} from eco_scale union all select id,3,1,'publish',${quote(owner.id)} from eco_scale;
+ insert into public.gallery_events(public_id,seq,revision,action,actor) select id,2,1,'approve',${quote(owner.id)}::uuid from eco_scale union all select id,3,1,'publish',${quote(owner.id)}::uuid from eco_scale;
  update public.gallery_works w set visibility='published',published=1,published_at='2026-01-04T00:00:00Z'::timestamptz-(s.i*interval '1 second'),featured=(s.i%10=0) from eco_scale s where w.public_id=s.id;
  analyze public.gallery_works; analyze public.gallery_revisions; analyze public.gallery_manual_media; analyze public.gallery_events; analyze storage.objects;
  select jsonb_build_object('count',(select count(*) from eco_scale),'first',public.gallery_manual_public_list('all',null,null),'deep',(select public.gallery_manual_public_list('all','2026-01-04T00:00:00Z'::timestamptz-(s.i*interval '1 second'),s.id) from eco_scale s where i=9988),'featured',public.gallery_manual_public_list('featured',null,null),'expectedFirst',(select jsonb_agg(id order by i) from eco_scale where i<=12),'expectedDeep',(select jsonb_agg(id order by i) from eco_scale where i>9988));
