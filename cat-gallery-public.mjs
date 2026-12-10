@@ -13,7 +13,8 @@ function valid(v,detail=false){
  if(!cursor(v)||typeof v.title!=='string'||[...v.title].length>40||typeof v.displayName!=='string'||[...v.displayName].length>24||typeof v.featured!=='boolean'||typeof v.remixAllowed!=='boolean'||(detail&&(typeof v.story!=='string'||[...v.story].length>500)))return false;
  return typeof v.designImage==='string'&&new RegExp('^/api/gallery\\?action=design-image&id='+v.publicId+'&revision=[1-9][0-9]{0,9}$').test(v.designImage);
 }
-async function request(action,params,signal){const q=new URLSearchParams({action,...params});const r=await fetch('/api/gallery?'+q,{cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.any([signal,AbortSignal.timeout(15000)])});if(!r.ok)throw Object.assign(Error('unavailable'),{status:r.status});return r.json();}
+// Same-origin cookies are needed by protected Vercel Preview; the API still accepts anonymous public GETs. Never attach Studio tokens or management credentials.
+async function request(action,params,signal){const q=new URLSearchParams({action,...params});const r=await fetch('/api/gallery?'+q,{cache:'no-store',credentials:'same-origin',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.any([signal,AbortSignal.timeout(15000)])});if(!r.ok)throw Object.assign(Error('unavailable'),{status:r.status});return r.json();}
 function clear(){document.title='CAT GALLERY｜貓咪故事藝廊';$('cgManage').hidden=true;controller?.abort();controller=new AbortController();generation++;busy=false;next=null;seen=new Set();current=null;batchStart=null;backStack=[];pagesInBatch=0;retryMode=null;$('cgPrevBatch').hidden=true;$('cgBatchNote').textContent='';$('cgGrid').replaceChildren();$('cgImage').removeAttribute('src');$('cgImage').alt='';$('cgImage').hidden=false;$('cgDetail').querySelector('.image-unavailable')?.remove();$('cgDetail').hidden=true;$('cgFeed').hidden=true;$('cgMore').hidden=true;$('cgRetry').hidden=true;$('cgLink').hidden=true;$('cgLink').value='';$('cgRemixEntry').hidden=true;$('cgRemix').removeAttribute('href');for(const k of ['cgTitle','cgAuthor','cgStory'])$(k).textContent='';return {g:generation,signal:controller.signal};}
 function imageError(img,art){img.hidden=true;art.querySelector('.image-unavailable')?.remove();art.append(node('span','設計圖暫時無法顯示','image-unavailable'));}
 function card(v){const a=node('a',undefined,'work');a.href='./gallery.html?id='+v.publicId;const art=node('div',undefined,'art'),img=node('img');img.width=1024;img.height=512;img.loading='lazy';img.decoding='async';img.alt=v.title+'的雙耳設計圖';img.addEventListener('error',()=>imageError(img,art),{once:true});img.src=v.designImage;art.append(img);a.append(art);if(v.featured)a.append(node('span','STUDIO PICK','pick'));a.append(node('h2',v.title),node('p',v.displayName,'author'));return a;}
@@ -41,7 +42,7 @@ async function page(g,signal,mode='append'){
   if(replacing){$('cgGrid').focus({preventScroll:true});$('cgGrid').scrollIntoView({block:'start',behavior:'auto'});}
  }catch(e){if(g===generation){
   if(e.status===404){clear();say('故事藝廊目前尚未開放。');return;}
-  retryMode=mode;say('暫時無法讀取作品，請再試一次。');$('cgRetry').hidden=false;
+  retryMode=mode;say(e.status===401||e.status===403?'目前無法連線至藝廊。若在測試環境，請確認已登入 Vercel，再重新整理。':'暫時無法讀取作品，請再試一次。');$('cgRetry').hidden=false;
  }}
  finally{if(g===generation){busy=false;buttons();}}
 }
@@ -54,7 +55,7 @@ async function load(){
   const v=await request('detail',{id},signal);if(g!==generation)return;if(!valid(v,true)||v.publicId!==id)throw Error('invalid detail');
   current=v;if(c?.remix===true&&v.remixAllowed===true){try{const t=targetFromImage(v.publicId,v.designImage),url=new URL('./',location.href);url.searchParams.set('release','mvp');url.searchParams.set('remix',t.publicId);url.searchParams.set('revision',String(t.revision));$('cgRemix').href=url.href;$('cgRemixEntry').hidden=false;}catch{}}$('cgTitle').textContent=v.title;$('cgAuthor').textContent=v.displayName;$('cgStory').textContent=v.story||'（創作者沒有留下文字故事。）';$('cgTag').hidden=!v.featured;
   const img=$('cgImage');img.alt=v.title+'的雙耳設計圖';img.onerror=()=>{if(g===generation)imageError(img,img.parentElement);};img.src=v.designImage;$('cgIntro').hidden=true;$('cgDetail').hidden=false;say('');document.title=v.title+'｜CAT GALLERY';
- }catch(e){if(g!==generation)return;clear();say(e.status===404?'這件作品目前未公開或已撤回。':'暫時無法讀取藝廊，請再試一次。');$('cgRetry').hidden=e.status===404;}
+ }catch(e){if(g!==generation)return;clear();say(e.status===404?'這件作品目前未公開或已撤回。':e.status===401||e.status===403?'目前無法連線至藝廊。若在測試環境，請確認已登入 Vercel，再重新整理。':'暫時無法讀取藝廊，請再試一次。');$('cgRetry').hidden=e.status===404;}
 }
 function choose(f){if(id||f===filter&&$('cgFeed').hidden===false)return;filter=f;void load();}
 $('cgAll').onclick=()=>choose('all');$('cgFeatured').onclick=()=>choose('featured');$('cgMore').onclick=()=>{if(next&&!busy&&controller)void page(generation,controller.signal,pagesInBatch>=PAGES_PER_BATCH?'next':'append');};$('cgPrevBatch').onclick=()=>{if(!busy&&controller&&backStack.length)void page(generation,controller.signal,'previous');};$('cgRetry').onclick=()=>{if(busy)return;if(retryMode&&controller)void page(generation,controller.signal,retryMode);else void load();};
