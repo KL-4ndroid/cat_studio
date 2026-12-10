@@ -32,9 +32,9 @@ jobs:
             account_base=ff0e84893713756be9e4a893cb1532b808289206
             git merge-base --is-ancestor "$account_base" HEAD
             test "$(git diff --no-renames --name-status "$account_base" HEAD -- api supabase 'cat-physical-*.mjs' package.json package-lock.json)" = "$(printf 'A\tapi/account.js')"
-            test "$(git rev-parse HEAD:api/account.js)" = "c352f5a4fa3bc0dcd5dac345a415c7ac505e396a"
+            test "$(git rev-parse HEAD:api/account.js)" = "bcaeeacda6a97a69b065ecd67db4f38bd258520c"
             account_exclusions=(':!api/account.js')
-            echo 'PASS exact Account-only default-off wrapper; existing B API, SQL, physical modules and packages unchanged'
+            echo 'PASS exact Account-only default-off wrapper with retained withdrawal; existing B API, SQL, physical modules and packages unchanged'
           fi
           # GAL-SYNC: recognize only the five reviewed additive gallery backend/audit paths.
           # No wildcard exemption, no modification/deletion of existing backend or migrations.
