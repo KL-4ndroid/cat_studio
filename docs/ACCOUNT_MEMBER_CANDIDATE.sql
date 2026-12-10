@@ -145,7 +145,7 @@ begin
  if not found then raise exception 'not_found';end if;
  select * into r from public.gallery_revisions where public_id=p_id and revision=w.latest;
  select action into review from public.gallery_events where public_id=p_id and revision=w.latest and action in ('approve','reject') order by seq desc limit 1;
- return jsonb_build_object('publicId',w.public_id,'seq',w.seq,'latest',w.latest,'published',w.published,'visibility',w.visibility,'review',coalesce(review,'submitted'),'title',r.content->>'title','author',r.content->>'author','story',r.content->>'story','consent',r.content->'consent','revoked',jsonb_build_object('remix',w.revoked_remix));
+ return jsonb_build_object('publicId',w.public_id,'seq',w.seq,'latest',w.latest,'published',w.published,'visibility',w.visibility,'review',coalesce(review,'submitted'),'title',r.content->>'title','author',r.content->>'author','story',r.content->>'story','consent',r.content->'consent','revoked',jsonb_build_object('remix',w.revoked_remix),'mediaReady',exists(select 1 from public.gallery_manual_media m join storage.objects o on o.bucket_id='gallery-private' and o.name=m.object_key where m.public_id=w.public_id and m.revision=w.latest and m.stored_at is not null and m.design_hash=r.design_hash and m.content_hash=r.content_hash and m.render_settings=r.content->'render'));
 end $$;
 
 create function public.cat_account_manual_upload_gate(p_actor uuid,p_session uuid,p_id uuid,p_expected integer,p_revision integer,p_bucket text)

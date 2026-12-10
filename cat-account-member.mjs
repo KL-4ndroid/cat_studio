@@ -2,12 +2,12 @@
 // and immutable private storage adapters, not guest credentials or owner routes.
 import {createHmac} from 'node:crypto';
 import {isIP} from 'node:net';
-import {validateSubmission,LIMITS} from './cat-gallery-contract.mjs';
+import {validateSubmission,validateDesign,LIMITS} from './cat-gallery-contract.mjs';
 import {privateCursor,privateId} from './cat-account-private.mjs';
 const HASH=/^[a-f0-9]{64}$/;
 const fail=(code)=>{throw Object.assign(Error(code),{code});};
-export const MEMBER_ACTIONS=['list-account','manage-member','submit-member','image-member','revise-story-member','withdraw-member'];
-const retained=['status','login','refresh','recover','callback','reset','recovery-status','list-private','detail-private','list-account','manage-member','withdraw-member'];
+export const MEMBER_ACTIONS=['list-account','manage-member','snapshot-member','submit-member','image-member','revise-story-member','withdraw-member'];
+const retained=['status','login','refresh','recover','callback','reset','recovery-status','list-private','detail-private','list-account','manage-member','snapshot-member','withdraw-member'];
 export const memberReadOnly=action=>retained.includes(action);
 export const memberIntake=env=>env.CAT_ACCOUNT_ENABLED==='1'&&env.GALLERY_MANUAL_REVIEW_ENABLED==='1'&&env.GALLERY_SUBMISSIONS_ENABLED==='1'&&env.GALLERY_MANAGEMENT_ENABLED==='1'&&HASH.test(env.GALLERY_MANAGEMENT_SECRET||'');
 function seq(v){if(!Number.isInteger(v)||v<1||v>=2147483647)fail('invalid_fields');return v;}
@@ -38,7 +38,17 @@ export async function memberAction({action,req,c,env,actor,fields,rpc}){
   const b=fields(req,['publicId']),pid=privateId(b.publicId),v=await rpc('manage_read',{...auth,p_id:pid});
   const r=receipt(v,pid);
   if(!['private','published','hidden','withdrawn'].includes(v.visibility)||!['submitted','approve','reject'].includes(v.review)||typeof v.title!=='string'||typeof v.author!=='string'||typeof v.story!=='string')fail('account_unavailable');
-  return {...r,latest:seq(v.latest),published:v.published===null?null:seq(v.published),visibility:v.visibility,review:v.review,title:v.title,author:v.author,story:v.story,consent:{version:v.consent?.version,public:v.consent?.public===true,remix:v.consent?.remix===true}};
+  return {...r,latest:seq(v.latest),published:v.published===null?null:seq(v.published),visibility:v.visibility,review:v.review,title:v.title,author:v.author,story:v.story,mediaReady:v.mediaReady===true,consent:{version:v.consent?.version,public:v.consent?.public===true,remix:v.consent?.remix===true}};
+ }
+ if(action==='snapshot-member'){
+  const b=fields(req,['publicId','expected']),pid=privateId(b.publicId),expected=seq(b.expected);
+  // Existing metadata RPC does owner+session and CAS inside the transaction.
+  // A fresh server request id is only a read selector, not a write.
+  const {randomUUID}=await import('node:crypto');
+  const base=await rpc('metadata_input',{...auth,p_id:pid,p_expected:expected,p_request:randomUUID()});
+  let d;try{d=validateDesign(base.design)}catch{fail('unverified_design')}
+  if(d.hash!==base.designHash||base.render?.renderer!=='catlab-2d-v1'||!['natural','flat'].includes(base.render.pigment)||typeof base.render.pearls!=='boolean')fail('unverified_design');
+  return {publicId:pid,seq:expected,design:d.snapshot,render:{renderer:base.render.renderer,pigment:base.render.pigment,pearls:base.render.pearls}};
  }
  if(action==='withdraw-member'){
   const b=fields(req,['publicId','expected']),pid=privateId(b.publicId);

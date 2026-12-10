@@ -1,17 +1,17 @@
 // ACC-01/03 candidate UI. No persistent token or management-code storage.
 const $=id=>document.getElementById(id);
 const sections=['accGuest','accSignup','accRecover','accReset','accMember'];
-let busy=false,caps=null,pendingClaim=null,epoch=0;
+let busy=false,caps=null,pendingClaim=null,pendingClaimContext=null,epoch=0;
 const authLock='cat-account-session-v1';
 let authEvents;try{authEvents=new BroadcastChannel('cat-account-auth-v1')}catch{}
 const changed=()=>authEvents?.postMessage('changed');
 const msg={unauthorized:'登入狀態已失效，請重新登入。',forbidden:'請先完成 Email 驗證。',not_found:'無法加入作品，請確認私人管理碼。',request_conflict:'已有登入狀態或操作衝突，請先登出或重試。',invalid_fields:'請確認資料格式與密碼長度。',invalid_link:'驗證連結已失效，請在原本申請的瀏覽器重新寄信。',rate_limited:'操作太頻繁，請稍後再試。',account_unavailable:'會員服務尚未開放或暫時無法使用。',network_error:'連線中斷，尚未確認結果，請重試。'};
 const status=s=>{$('accStatus').textContent=s};
 const show=id=>{for(const name of sections)$(name).hidden=name!==id;};
-function clearPrivate(){epoch++;pendingClaim=null;for(const id of ['accPassword','accSignupPassword','accNewPassword','accCode'])$(id).value='';}
+function clearPrivate(){epoch++;pendingClaim=null;pendingClaimContext=null;for(const id of ['accPassword','accSignupPassword','accNewPassword','accCode'])$(id).value='';}
 function error(e){status(msg[e?.code]||msg.network_error);}
-async function request(action,body={}){
- let r;try{r=await fetch('./api/account?action='+encodeURIComponent(action),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),credentials:'same-origin',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)})}catch{throw Object.assign(Error('network_error'),{code:'network_error'})}
+async function request(action,body={},context=null){
+ let r;try{r=await fetch('./api/account?action='+encodeURIComponent(action),{method:'POST',headers:{'Content-Type':'application/json',...(context?{'x-cat-account-context':context}:{})},body:JSON.stringify(body),credentials:'same-origin',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)})}catch{throw Object.assign(Error('network_error'),{code:'network_error'})}
  let v;try{v=await r.json()}catch{throw Object.assign(Error('account_unavailable'),{code:'account_unavailable'})}
  if(!r.ok)throw Object.assign(Error('account request failed'),{code:v?.error||'account_unavailable'});
  return v;
@@ -75,11 +75,14 @@ bindForm('accResetForm',async()=>{
 bindForm('accClaimForm',async()=>{
  if(caps?.claim!==true)return;
  const code=$('accCode').value.trim();
- if(!pendingClaim||pendingClaim.code!==code)pendingClaim={code,requestId:crypto.randomUUID()};
+ if(!pendingClaim||pendingClaim.code!==code){pendingClaim={code,requestId:crypto.randomUUID()};pendingClaimContext=null;}
  try{
-  const v=await request('claim',pendingClaim);
+  const session=await request('status');if(caps.member===true&&(!session.authenticated||!session.context))throw Object.assign(Error('unauthorized'),{code:'unauthorized'});
+  if(pendingClaimContext!==null&&pendingClaimContext!==session.context){clearPrivate();throw Object.assign(Error('request_conflict'),{code:'request_conflict'});}
+  pendingClaimContext=session.context??null;
+  const v=await request('claim',pendingClaim,pendingClaimContext);
   if(!['claimed','already_joined'].includes(v.status))throw Error('invalid receipt');
-  $('accCode').value='';pendingClaim=null;
+  $('accCode').value='';pendingClaim=null;pendingClaimContext=null;
   status('這隻貓咪已加入你的帳號，之後登入即可管理。原管理憑證不再提供訪客管理權限。');
  }catch(e){
   if(e.code==='unauthorized'||e.code==='forbidden'){guest();error(e);return;}

@@ -8,12 +8,16 @@ function fail(code){throw Object.assign(new Error(code),{code});}
 export function base64(bytes){let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s);}
 export async function digest(bytes){return [...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(b=>b.toString(16).padStart(2,'0')).join('');}
 export function makeCredential(){if(!globalThis.crypto?.randomUUID||!crypto.subtle)fail('secure_context_required');return {publicId:crypto.randomUUID(),token:base64(crypto.getRandomValues(new Uint8Array(32))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};}
-export function makePending({design,render,title,author='',story='',consent,remix=false}){
+export function makeSubmission({design,render,title,author='',story='',consent,remix=false},requestId=crypto.randomUUID()){
  const clean=(v,max,required=false)=>{if(typeof v!=='string'||[...v].length>max||/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u202a-\u202e\u2066-\u2069]/u.test(v)||required&&!v.trim())fail('invalid_text');return v.trim();};
  if(consent!==true||typeof remix!=='boolean')fail('consent_required');
  if(render?.renderer!=='catlab-2d-v1'||!['natural','flat'].includes(render.pigment)||typeof render.pearls!=='boolean')fail('invalid_render');
- const credentials=makeCredential();
- const submission={requestId:crypto.randomUUID(),design:structuredClone(design),title:clean(title,40,true),author:clean(author,24),story:clean(story,500),consent:{version:'gallery-consent-v1',public:true,remix},render:structuredClone(render)};
+ if(!UUID.test(requestId))fail('invalid_submission');
+ const submission={requestId,design:structuredClone(design),title:clean(title,40,true),author:clean(author,24),story:clean(story,500),consent:{version:'gallery-consent-v1',public:true,remix},render:structuredClone(render)};
+ return submission;
+}
+export function makePending(input){
+ const credentials=makeCredential(),submission=makeSubmission(input);
  // Immutable serialized submission; retries cannot accidentally send an edited design.
  return Object.freeze({...credentials,submissionJson:JSON.stringify(submission)});
 }
