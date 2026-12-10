@@ -1,14 +1,7 @@
 name: CAT ACCOUNT batch A isolated acceptance
 on:
-  push:
-    branches: [feature/cat-account]
-    paths:
-      - '.github/workflows/account-a.yml'
-      - 'cat-account-*.mjs'
-      - 'api/account.js'
-      - 'account.html'
-      - 'docs/ACCOUNT_DB_CANDIDATE.sql'
-      - 'tests/account-*.mjs'
+  # Batch A evidence is frozen; B/C call this intact suite once at their batch gate.
+  workflow_call:
   workflow_dispatch:
 permissions:
   contents: read

@@ -3,12 +3,13 @@ import {createHash,createHmac,randomBytes} from 'node:crypto';
 import {isIP} from 'node:net';
 import {verifiedAccountIdentity,requireAccountOrigin} from './cat-account-auth.mjs';
 import {credentialHash} from './cat-gallery-contract.mjs';
+import {PRIVATE_BODY_LIMIT,privateWrite,privateCursor,privateListReceipt,privateDetailReceipt,privateWriteReceipt,privateId} from './cat-account-private.mjs';
 
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const JWT=/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
 const OPAQUE=/^[A-Za-z0-9_-]+$/;
 const names={access:'__Host-cat-account-access',refresh:'__Host-cat-account-refresh',flow:'__Host-cat-account-flow',recovery:'__Host-cat-account-recovery'};
-const errors={unauthorized:401,forbidden:403,not_found:404,request_conflict:409,invalid_submission:400,invalid_link:400,invalid_fields:400,rate_limited:429,account_unavailable:503};
+const errors={unauthorized:401,forbidden:403,not_found:404,request_conflict:409,invalid_submission:400,invalid_link:400,invalid_fields:400,rate_limited:429,account_unavailable:503,stale_revision:409,collection_full:409,design_too_large:413};
 const fail=(status,code)=>{throw Object.assign(new Error(code),{status,code})};
 const enabled=e=>e.CAT_ACCOUNT_ENABLED==='1';
 const registration=e=>enabled(e)&&e.CAT_ACCOUNT_SIGNUP_ENABLED==='1';
@@ -26,11 +27,11 @@ function headers(res){
  res.setHeader('X-Content-Type-Options','nosniff');
  res.setHeader('X-Robots-Tag','noindex, nofollow');
 }
-function fields(req,required){
+function fields(req,required,maxBytes=16384){
  if(typeof req.headers?.['content-type']!=='string'||!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']))fail(400,'invalid_fields');
  let b=req.body;
- if(typeof b==='string'){if(Buffer.byteLength(b)>16384)fail(413,'invalid_fields');try{b=JSON.parse(b)}catch{fail(400,'invalid_fields')}}
- if(!b||typeof b!=='object'||Array.isArray(b)||![Object.prototype,null].includes(Object.getPrototypeOf(b))||Buffer.byteLength(JSON.stringify(b))>16384||Object.keys(b).length!==required.length||required.some(k=>!Object.hasOwn(b,k)))fail(400,'invalid_fields');
+ if(typeof b==='string'){if(Buffer.byteLength(b)>maxBytes)fail(413,'invalid_fields');try{b=JSON.parse(b)}catch{fail(400,'invalid_fields')}}
+ if(!b||typeof b!=='object'||Array.isArray(b)||![Object.prototype,null].includes(Object.getPrototypeOf(b))||Buffer.byteLength(JSON.stringify(b))>maxBytes||Object.keys(b).length!==required.length||required.some(k=>!Object.hasOwn(b,k)))fail(400,'invalid_fields');
  return b;
 }
 function email(v){if(typeof v!=='string'||v.length>254||!v.trim()||!v.includes('@')||/[\s\x00-\x1f]/.test(v.trim()))fail(400,'invalid_fields');return v.trim();}
@@ -124,7 +125,7 @@ function claimBuckets(c,req,actor){
  // conservative unknown bucket. Never trust a client-supplied actor or rate bucket.
  return {p_actor_bucket:digest('cat-account-claim-actor-v1',actor),p_ip_bucket:digest('cat-account-claim-ip-v1',isIP(ip)?ip:'unknown')};
 }
-export function makeAccountHandler({env=process.env,fetcher=globalThis.fetch,claimReady=false,allowLoopback=false}={}){
+export function makeAccountHandler({env=process.env,fetcher=globalThis.fetch,claimReady=false,privateReady=false,allowLoopback=false}={}){
  return async function accountHandler(req,res){
   headers(res);
   try{
@@ -218,6 +219,23 @@ export function makeAccountHandler({env=process.env,fetcher=globalThis.fetch,cla
     const confirmed=await revoke(c,access,fetcher);
     clear(res,'access','refresh','flow','recovery');
     return res.status(200).json({reset:true,serverLogoutConfirmed:confirmed});
+   }
+   // ACC-04 BFF routes remain hard-disabled in the production wrapper until
+   // the whole private collection and safe release are verified.
+   if(['save-private','import-one','update-private','list-private','detail-private'].includes(action)){
+    if(privateReady!==true)fail(503,'account_unavailable');
+    const actor=await normalIdentity(c,jar,fetcher),auth={p_actor:actor.userId,p_session:actor.sessionId};
+    if(action==='list-private'){
+     const b=fields(req,['cursor']);
+     return res.status(200).json(privateListReceipt(await rpc(c,'private_list',{...auth,...privateCursor(b.cursor)},fetcher)));
+    }
+    if(action==='detail-private'){
+     const b=fields(req,['itemId']),itemId=privateId(b.itemId);
+     return res.status(200).json(privateDetailReceipt(await rpc(c,'private_detail',{...auth,p_item:itemId},fetcher),itemId));
+    }
+    const b=fields(req,action==='update-private'?['requestId','name','design','render','itemId','expected']:['requestId','name','design','render'],PRIVATE_BODY_LIMIT);
+    const args=privateWrite(action,b);
+    return res.status(200).json(privateWriteReceipt(await rpc(c,'private_write',{...auth,...args},fetcher),args.p_item));
    }
    if(action==='claim'){
     // Release guard: production wrapper deliberately passes false until ACC-06
