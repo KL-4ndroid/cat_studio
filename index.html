@@ -2376,6 +2376,7 @@ if(manualPreviewFrame){
   }catch{window.parent.postMessage({type:'cat-gallery-manual-rendered',nonce:msg.nonce,failed:true},event.origin);}
   finally{if(url)URL.revokeObjectURL(url);}
  });
+ if(manualParentOrigin)window.parent.postMessage({type:'cat-gallery-manual-ready'},manualParentOrigin);
 }
 cloudCustomer50();
 })();

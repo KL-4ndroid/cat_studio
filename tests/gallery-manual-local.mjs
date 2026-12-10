@@ -35,6 +35,12 @@ export async function testManualGallery({api,sql,owner,staff,inactive,outsider,e
  assert.deepEqual(input.render,submission.render);
  const bytes=await request('manual-owner-image',{body:args,auth:owner.token});
  assert.equal((await sharp(bytes).metadata()).format,'webp');
+ const combined=await request('manual-owner-preview',{body:args,auth:owner.token});
+ const {image:combinedMedia,...combinedInput}=combined;assert.deepEqual(combinedInput,input);
+ assert.equal(combinedMedia.mime,'image/webp');assert.deepEqual(Buffer.from(combinedMedia.data,'base64'),bytes);
+ for(const u of [staff,inactive,outsider])await request('manual-owner-preview',{body:args,auth:u.token,status:403});
+ await request('manual-owner-preview',{body:args,status:401});
+ await request('manual-owner-preview',{body:args,auth:owner.token,requestOrigin:'https://foreign.example.test',status:403});
  await request('manual-owner-publish',{body:{...args,mediaHash:ready.hash},auth:owner.token,status:409});
  const approval={...args,designHash:input.designHash,contentHash:input.contentHash,mediaHash:ready.hash,compared:true};
  await request('manual-owner-approve',{body:{...approval,compared:false},auth:owner.token,status:400});
@@ -46,6 +52,7 @@ export async function testManualGallery({api,sql,owner,staff,inactive,outsider,e
  assert.equal(sql('select count(*) from public.gallery_design_proofs where public_id='+quote(pid)),'0');
  await request('detail',{method:'GET',query,status:404});
  await request('manual-owner-publish',{body:{...args,mediaHash:ready.hash},auth:owner.token,status:409});
+ await request('manual-owner-preview',{body:args,auth:owner.token,status:409});
  const published=await request('manual-owner-publish',{body:{...args,expected:2,mediaHash:ready.hash},auth:owner.token});assert.equal(published.seq,3);
  const detail=await request('detail',{method:'GET',query});assert.equal(detail.publicId,pid);assert.equal(detail.remixAllowed,false);assert.equal(detail.design,undefined);
  const publicImage=await request('design-image',{method:'GET',query:{...query,revision:'1'}});assert.deepEqual(publicImage,bytes);

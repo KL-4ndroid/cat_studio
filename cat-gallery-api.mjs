@@ -62,7 +62,7 @@ export async function galleryHandler(req,res,env=process.env){
      return res.status(200).json(result);
     }catch(e){if(e.code==='invalid_submission')error(400,e.code);if(e.code==='unverified_design')error(409,e.code);throw e;}
    }
-   if(['manual-owner-input','manual-owner-image','manual-owner-approve','manual-owner-publish'].includes(action)){
+   if(['manual-owner-input','manual-owner-image','manual-owner-preview','manual-owner-approve','manual-owner-publish'].includes(action)){
     if(!manual||!moderation||(action==='manual-owner-publish'&&!publish))error(404,'not_found');
     const isApprove=action==='manual-owner-approve',isPublish=action==='manual-owner-publish';
     fields(b,['publicId','expected','revision',...(isApprove?['designHash','contentHash','mediaHash','compared']:isPublish?['mediaHash']:[])]);
@@ -76,7 +76,9 @@ export async function galleryHandler(req,res,env=process.env){
     const current=await rpc(c,'manual_owner_input',args);
     if(current.mediaHash!==v.mediaHash||current.contentHash!==v.contentHash||current.designHash!==v.designHash||current.key!==v.key)error(409,'unverified_design');
     if(action==='manual-owner-image'){res.setHeader('Content-Type','image/webp');return res.status(200).send(bytes);}
-    const {key,...snapshot}=current;return res.status(200).json(snapshot);
+    const {key,...snapshot}=current;
+    // One authenticated request, one Storage read and the same post-read CAS.
+    return res.status(200).json(action==='manual-owner-preview'?{...snapshot,image:{mime:'image/webp',data:bytes.toString('base64')}}:snapshot);
    }
    if(action==='manual-owner-reject'){
     if(!manual||!moderation)error(404,'not_found');

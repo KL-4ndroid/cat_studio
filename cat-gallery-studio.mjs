@@ -1,5 +1,5 @@
 // Owner review center with private, version-bound preview. Existing Studio session only; no token persistence.
-import {renderManualReference} from './cat-gallery-manual-reference.mjs';
+import {renderManualReference,warmManualReference} from './cat-gallery-manual-reference.mjs';
 export function mountStudioGallery({getSession,run,ask}){
  const $=id=>document.getElementById(id),host=$('studioGalleryCenter');
  let generation=0,offset=0,next=null,selection=null,previewUrl=null,previewReady=false,publishEnabled=false,historyBefore=null,eventsBefore=null;
@@ -26,6 +26,7 @@ export function mountStudioGallery({getSession,run,ask}){
   const r=await fetch('/api/gallery?action='+action,{method:'POST',headers:{Authorization:'Bearer '+s.token,'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)});
   const v=binary&&r.ok?await r.blob():await r.json();if(!alive(g,s))throw Error('操作已取消');if(!r.ok)throw Object.assign(Error('藝廊暫時無法讀取'),{code:v.error,status:r.status});return v;
  }
+ function referenceDiagnostic(e){const codes={reference_source_unavailable:'R01',reference_source_invalid:'R02',preview_timeout:'R03',invalid_reference:'R04',reference_bootstrap:'R05',reference_render:'R06'};return codes[e?.message]?'（'+codes[e.message]+'）':'';}
  function clearPreview(){renderAbort?.abort();renderAbort=null;if(referenceUrl)URL.revokeObjectURL(referenceUrl);referenceUrl=null;reference.removeAttribute('src');reference.hidden=true;compare.hidden=true;candidateLabel.hidden=true;candidateCard.hidden=true;checkLabel.hidden=true;check.checked=false;manualInput=null;if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=null;previewReady=false;$('sgPreviewImage').removeAttribute('src');$('sgPreviewImage').hidden=true;$('sgPreviewStatus').textContent='';$('sgPreviewPanel').hidden=true;controls();}
  function controls(){const v=selection,eligible=!!v&&v.latest>v.blockedThrough,pending=eligible&&v.review==='submitted';$('sgApprove').disabled=!pending||!previewReady||(manualMode&&!check.checked);$('sgReject').disabled=!pending;$('sgPublish').disabled=!eligible||!previewReady||v.review!=='approve'||v.published===v.latest||!publishEnabled||(manualMode&&manualInput?.verified!==true);$('sgPreviewRequest').hidden=manualMode;$('sgPreviewRefresh').textContent=manualMode?'重新載入比對圖':'更新預覽狀態';$('sgPreviewRequest').disabled=!eligible||previewReady||v.review==='reject';$('sgPreviewRefresh').disabled=!eligible;$('sgHide').hidden=v?.visibility!=='published';$('sgFeature').hidden=v?.visibility!=='published';$('sgFeature').textContent=v?.featured?'取消精選':'設為精選';}
  function clearDetail(){selection=null;historyBefore=null;eventsBefore=null;$('sgHistoryMore').hidden=true;$('sgEventsMore').hidden=true;$('sgHistoryStatus').textContent='';clearPreview();$('sgDetail').hidden=true;$('sgEmpty').hidden=false;for(const b of $('sgList').querySelectorAll('button'))b.setAttribute('aria-pressed','false');for(const id of ['sgName','sgMeta','sgStory','sgConsent','sgHistory','sgEvents'])$(id).replaceChildren();}
@@ -46,11 +47,15 @@ export function mountStudioGallery({getSession,run,ask}){
   let stage='input';
   try{
    if(manualMode){
-    const snapshot=await request('manual-owner-input',b,g,s);
+    // Fetch only static trusted renderer code in parallel with the private request.
+    void warmManualReference().catch(()=>{});
+    const snapshot=await request('manual-owner-preview',b,g,s);
     if(snapshot.publicId!==v.publicId||snapshot.seq!==v.seq||snapshot.revision!==v.latest||typeof snapshot.verified!=='boolean'||![snapshot.designHash,snapshot.contentHash,snapshot.mediaHash].every(x=>typeof x==='string'&&/^[0-9a-f]{64}$/.test(x)))throw Error('invalid snapshot');
     stage='image';$('sgPreviewStatus').textContent='正在讀取顧客投稿圖…';
-    const blob=await request('manual-owner-image',b,g,s,true);
-    if(blob.type!=='image/webp'||blob.size>2000000)throw Error('invalid image');
+    const media=snapshot.image;
+    if(media?.mime!=='image/webp'||typeof media.data!=='string'||!media.data.length||media.data.length>4*Math.ceil(2000000/3)||media.data.length%4!==0||!/^[A-Za-z0-9+/]+={0,2}$/.test(media.data))throw Error('invalid image');
+    const raw=Uint8Array.from(atob(media.data),c=>c.charCodeAt(0));if(raw.length>2000000)throw Error('invalid image');
+    const blob=new Blob([raw],{type:'image/webp'});
     const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer()))].map(n=>n.toString(16).padStart(2,'0')).join('');
     if(hash!==snapshot.mediaHash||!alive(g,s)||selection!==v)throw Error('image mismatch');
     async function decode(blob){
@@ -76,7 +81,7 @@ export function mountStudioGallery({getSession,run,ask}){
    if(result.state==='ready'){const blob=await request('owner-preview-image',b,g,s,true);if(blob.type!=='image/webp'||blob.size>2000000)throw Error('invalid image');const url=URL.createObjectURL(blob);try{const img=new Image();img.src=url;await img.decode();if(!alive(g,s)||selection!==v){URL.revokeObjectURL(url);return;}if(img.naturalWidth!==1024||img.naturalHeight!==512)throw Error('invalid image dimensions');previewUrl=url;$('sgPreviewImage').src=url;$('sgPreviewImage').hidden=false;candidateCard.hidden=false;previewReady=true;$('sgPreviewStatus').textContent='本版本設計圖已核驗。';}catch(e){URL.revokeObjectURL(url);throw e;}}
    else $('sgPreviewStatus').textContent=result.state==='running'?'正在產生設計預覽，請更新狀態。':result.state==='failed'?'預覽處理失敗，可重新準備設計預覽。':result.state==='queued'?'已提出預覽請求，等待可信渲染服務。請稍後更新狀態。':'尚未產生預覽，請準備設計預覽。';
   }catch(e){if(alive(g,s)&&selection===v){
-   $('sgPreviewStatus').textContent=e.code==='stale_revision'?'作品版本已變更，請重新整理清單。':e.status===401||e.status===403?'預覽授權失敗，請確認登入與測試網址。':e.status===404&&stage==='input'?'無法取得本版本原稿，請確認圖片已儲存及人工核驗已啟用。':e.code==='unverified_design'?'本版本圖片或雜湊不符，不能審核。':stage==='reference'?'投稿圖已顯示，但原稿比對圖產生失敗。請重試預覽；審核及發布仍鎖定。':stage==='image'?'無法讀取或驗證投稿圖片，請重試預覽。':'無法取得私人設計原稿，請重試預覽。';
+   $('sgPreviewStatus').textContent=e.code==='stale_revision'?'作品版本已變更，請重新整理清單。':e.status===401||e.status===403?'預覽授權失敗，請確認登入與測試網址。':e.status===404&&stage==='input'?'無法取得本版本原稿，請確認圖片已儲存及人工核驗已啟用。':e.code==='unverified_design'?'本版本圖片或雜湊不符，不能審核。':stage==='reference'?'投稿圖已顯示，但原稿比對圖產生失敗。請重試預覽；審核及發布仍鎖定。'+referenceDiagnostic(e):stage==='image'?'無法讀取或驗證投稿圖片，請重試預覽。':'無法取得私人設計原稿，請重試預覽。';
   }}
   if(alive(g,s))controls();
  }
@@ -126,5 +131,5 @@ export function mountStudioGallery({getSession,run,ask}){
  $('sgHistoryMore').onclick=()=>void run(()=>more('revisions'));$('sgEventsMore').onclick=()=>void run(()=>more('events'));
  $('sgPreviewRequest').onclick=()=>void run(()=>preview(true));$('sgPreviewRefresh').onclick=()=>void run(()=>preview());
  for(const [id,action] of [['sgApprove','approve'],['sgReject','reject'],['sgPublish','publish'],['sgHide','hide'],['sgFeature','feature']])$(id).onclick=()=>void run(()=>operate(action));
- return {reset,open:async()=>{host.hidden=false;publishEnabled=false;manualMode=false;try{const r=await fetch('/api/gallery?action=capabilities',{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)});if(r.ok){const caps=await r.json();publishEnabled=caps.publish===true;manualMode=caps.manualReview===true;}}catch{}await load(0);}};
+ return {reset,open:async()=>{host.hidden=false;publishEnabled=false;manualMode=false;const s=getSession();const capabilities=(async()=>{try{const r=await fetch('/api/gallery?action=capabilities',{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)});if(r.ok){const caps=await r.json(),now=getSession();if(now.epoch!==s.epoch||now.token!==s.token||now.view!=='gallery')return;publishEnabled=caps.publish===true;manualMode=caps.manualReview===true;}}catch{}})();await Promise.all([capabilities,load(0)]);controls();}};
 }
