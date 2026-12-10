@@ -21,7 +21,7 @@ export function localImportSnapshot(d){
 }
 export async function mountAccountCollection(opts){
  const caps=await request('capabilities').catch(()=>null);if(caps?.private!==true||caps.enabled!==true)return;
- let context=null,epoch=0,busy=false,selected=null,previewUrl=null,pending=null,active=null,cursor=null,loaded=0,authChecked=false;
+ let context=null,epoch=0,busy=false,selected=null,previewUrl=null,pending=null,active=null,cursor=null,loaded=0,authChecked=false,canvasRevision=0;
  const panel=node('section',null,'cat-account-collection');panel.setAttribute('aria-label','帳號收藏');
  const title=node('h3','帳號收藏'),notice=node('p','正在確認登入狀態…');notice.setAttribute('role','status');
  const access=link('登入／管理帳號'),refresh=button('重新整理',()=>refreshAccount(true)),list=node('div',null,'cat-account-list');
@@ -29,7 +29,7 @@ export async function mountAccountCollection(opts){
  const detail=node('section',null,'cat-account-detail');detail.hidden=true;
  const detailTitle=node('h4'),preview=node('img');preview.alt='私人作品雙耳預覽';preview.hidden=true;
  const dl=button('下載設計檔',()=>withBusy(async()=>{await verifyCurrent();if(selected)opts.download(selected)}));
- const open=button('開啟本機副本',()=>withBusy(async()=>{await verifyCurrent();if(selected){const current=selected;await opts.openLocalCopy(current,verifyCurrent)}}));
+ const open=button('開啟本機副本',()=>withBusy(async()=>{const c=await verifyCurrent(),g=epoch;if(selected){const current=selected;await opts.openLocalCopy(current,()=>verifySame(c,g));}}));
  detail.append(detailTitle,preview,dl,open,button('關閉預覽',clearDetail));
  const importPanel=node('section',null,'cat-account-import');importPanel.hidden=true;
  const importTitle=node('h4','匯入一件此裝置收藏'),select=node('select');select.setAttribute('aria-label','選擇一份本機收藏');
@@ -54,6 +54,7 @@ export async function mountAccountCollection(opts){
   if(!current||next!==current||g!==epoch||document.visibilityState==='hidden'){resetContext();throw conflict();}
   return current;
  }
+ async function verifySame(c,g){if(c!==context||g!==epoch)throw conflict();await verifyCurrent();if(c!==context||g!==epoch)throw conflict();}
  function refillLocal(){
   select.replaceChildren(new Option('選擇一份作品',''));
   opts.localItems().slice(0,30).forEach((d,i)=>select.add(new Option(String(d.title||d.left?.name||'我的貓咪').slice(0,40),String(i))));
@@ -103,34 +104,35 @@ export async function mountAccountCollection(opts){
  async function importOne(){
   if(select.value==='')return;
   const d=opts.localItems()[Number(select.value)];if(!d)return;
-  const snap=localImportSnapshot(d);
+  const snap=localImportSnapshot(d),c=await verifyCurrent(),g=epoch;
   if(!await opts.confirm('匯入這一隻貓咪？','只會建立自己的私人副本，不會取得原藝廊作品的管理權，也不會刪除本機原件。','匯入'))return;
+  await verifySame(c,g);
   const v=await write('import-one',snap,null);
   if(v){await loadPage(true);say('已匯入帳號收藏，本機原件仍保留。');}
  }
  async function save(e,id){
   // The original listener runs when guest. Authenticated saves keep the local
   // fallback independent of the cloud result.
-  if(!context||!authChecked)return;
+  if(!context||!authChecked){if(context)saveSay('目前無法確認登入，這次收藏僅保存於此裝置。');return;}
   e.preventDefault();e.stopImmediatePropagation();if(busy)return;
   let local=false,snap;
   try{local=opts.saveLocal();snap=opts.snapshot();}catch(err){saveSay((local?'本機已保存。':'')+error(err));return;}
   if(id==='v42SaveFinal')$(id).dispatchEvent(new CustomEvent('cat-collection-result',{detail:local}));
   const localText=local?'本機已保存，':'本機收藏未成功，請保留草稿或下載 JSON。';
   saveSay(localText+'正在保存到帳號…');
-  const g=epoch;
+  const g=epoch,canvas=canvasRevision;
   await withBusy(async()=>{
    try{
     const slot=active?{itemId:active.itemId,expected:active.seq}:null;
     const v=await write(slot?'update-private':'save-private',snap,slot);
-    if(g!==epoch)return;
+    if(g!==epoch||canvas!==canvasRevision)return;
     if(!v){saveSay(localText+'尚未確認雲端成功。');return;}
     active={itemId:v.itemId,seq:v.seq};saveSay('已保存到我的貓咪（帳號收藏）。'+(local?' 此裝置副本也已保存。':' 本機收藏未成功。'));
    }catch(err){if(err.code==='unauthorized'||err.code==='request_conflict')resetContext();saveSay(localText+'雲端尚未成功。'+error(err));}
   });
  }
  for(const id of ['v42SaveFinal','v42SaveQuick'])$(id).addEventListener('click',e=>{void save(e,id)},true);
- document.addEventListener('cat-account-canvas-reset',()=>{active=null;saveSay('');});
+ document.addEventListener('cat-account-canvas-reset',()=>{canvasRevision++;active=null;saveSay('');});
  const observer=new MutationObserver(()=>{if(!opts.collection.hidden)void refreshAccount(true);else clearDetail();});
  observer.observe(opts.collection,{attributes:true,attributeFilter:['hidden']});
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){epoch++;clearList();importPanel.hidden=true;authChecked=false;}else void refreshAccount(true);});
