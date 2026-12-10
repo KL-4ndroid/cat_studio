@@ -4,7 +4,7 @@ import {validateDesign,canonical,sha256,LIMITS} from './cat-gallery-contract.mjs
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const fail=(status,code)=>{throw Object.assign(new Error(code),{status,code})};
 const validId=v=>typeof v==='string'&&UUID.test(v);
-const seq=v=>Number.isInteger(v)&&v>0&&v<2147483647;
+const seq=v=>Number.isInteger(v)&&v>0&&v<=2147483647;
 function name(v){
  if(typeof v!=='string'||v.length>40||!v.trim()||/[\u0000-\u001f\u007f]/.test(v))fail(400,'invalid_submission');
  return v.trim();
@@ -22,7 +22,7 @@ export const PRIVATE_BODY_LIMIT=LIMITS.inlineBytes+8192;
 export function privateWrite(action,b){
  const operation={'save-private':'save','import-one':'import','update-private':'update'}[action];
  if(!operation||!validId(b.requestId))fail(400,'invalid_fields');
- if(operation==='update'&&(!validId(b.itemId)||!seq(b.expected)))fail(400,'invalid_fields');
+ if(operation==='update'&&(!validId(b.itemId)||!seq(b.expected)||b.expected===2147483647))fail(400,'invalid_fields');
  const d=design(b.design),p={p_request:b.requestId,p_operation:operation,p_item:operation==='update'?b.itemId:null,
  p_expected:operation==='update'?b.expected:null,p_name:name(b.name),p_design:d.snapshot,p_design_hash:d.hash,p_render:render(b.render)};
  const input={operation,item:p.p_item,expected:p.p_expected,name:p.p_name,designHash:d.hash,render:p.p_render};

@@ -5,9 +5,9 @@ alter table public.cat_account_items add column private_render jsonb;
 alter table public.cat_account_items add constraint cat_account_private_render_check check (
  (gallery_public_id is not null and private_render is null) or
  (gallery_public_id is null and private_render is not null and jsonb_typeof(private_render)='object'
-  and private_render->>'renderer'='catlab-2d-v1'
+  and coalesce(private_render->>'renderer','')='catlab-2d-v1'
   and coalesce(private_render->>'pigment','') in ('natural','flat')
-  and jsonb_typeof(private_render->'pearls')='boolean'
+  and jsonb_typeof(private_render->'pearls') is not distinct from 'boolean'
   and (private_render - array['renderer','pigment','pearls'])='{}'::jsonb)
 );
 -- Request receipts are bounded by explicit writes, not by individual strokes.

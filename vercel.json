@@ -7,7 +7,7 @@
       "includeFiles": "{cat-gallery-*.mjs,cat-physical-image-format.mjs}"
     },
     "api/account.js": {
-      "includeFiles": "{cat-account-api.mjs,cat-account-auth.mjs,cat-gallery-contract.mjs}"
+      "includeFiles": "{cat-account-api.mjs,cat-account-auth.mjs,cat-account-private.mjs,cat-gallery-contract.mjs}"
     }
   },
   "regions": [
