@@ -1,5 +1,6 @@
 name: CAT ACCOUNT batch C final isolated acceptance
 # Exact candidate full current B baseline + Account. Hosted/Owner remain separate.
+# Revalidate after exact reviewed Account wrapper addition to the frozen product gate.
 on:
   push:
     branches: [feature/cat-account]
