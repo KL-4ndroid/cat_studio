@@ -5,7 +5,7 @@ import sharp from 'sharp';
 export async function testManualGallery({api,sql,owner,staff,inactive,outsider,env,design,fetchOrig,cfg}){
  assert.equal(cfg.API_URL,'http://127.0.0.1:54321');
  const flags={...env,GALLERY_MANUAL_REVIEW_ENABLED:'1',GALLERY_PUBLISH_ENABLED:'1',GALLERY_LARGE_UPLOAD_ENABLED:'1',GALLERY_REMIX_ENABLED:'1',GALLERY_RENDERER_SHA:'a'.repeat(64)};
- const request=(action,opts={})=>api(action,{...opts,flags});
+ const request=(action,opts={})=>api(action,{flags,...opts});
  const quote=v=>"'"+String(v).replaceAll("'","''")+"'";
  assert.equal(sql("select count(*) from pg_class where oid='public.gallery_manual_media'::regclass and relrowsecurity"),'1');
  assert.equal(sql("select count(*) from pg_proc where pronamespace='public'::regnamespace and proname like 'gallery_manual_%' and not prosecdef and has_function_privilege('service_role',oid,'execute') and not has_function_privilege('anon',oid,'execute') and not has_function_privilege('authenticated',oid,'execute')"),'11');
@@ -67,6 +67,10 @@ export async function testManualGallery({api,sql,owner,staff,inactive,outsider,e
  const cold=await measured('design-image',{method:'GET',query:{...query,revision:'1'}});const publicImage=cold.result;assert.deepEqual(publicImage,bytes);
  const warm=await measured('design-image',{method:'GET',query:{...query,revision:'1'}});assert.deepEqual(warm.result,bytes);
  assert.deepEqual(cold.paths.map(x=>x.includes('/storage/')?'storage':'rpc'),['rpc','storage','rpc']);assert.deepEqual(warm.paths.map(x=>x.includes('/storage/')?'storage':'rpc'),['rpc']);
+ // Advance only the local cache clock; provider authorization uses its own real clock.
+ const realNow=Date.now;let expired;
+ try{Date.now=()=>realNow()+61000;expired=await measured('design-image',{method:'GET',query:{...query,revision:'1'}});}finally{Date.now=realNow;}
+ assert.deepEqual(expired.result,bytes);assert.deepEqual(expired.paths.map(x=>x.includes('/storage/')?'storage':'rpc'),['rpc','storage','rpc']);
  const closed=await measured('design-image',{method:'GET',query:{...query,revision:'1'},flags:{...flags,GALLERY_PUBLIC_ENABLED:'0'},status:404});assert.equal(closed.paths.length,0);
  console.log('GAL-PERF loopback provider requests cold=3 warm=1 bootstrap=1; durations ms '+JSON.stringify({cold:cold.ms,warm:warm.ms,bootstrap:boot.ms}));
  assert((await request('list',{method:'GET',query:{filter:'all'}})).items.some(x=>x.publicId===pid));
