@@ -9,6 +9,7 @@ try{
  for(const theme of ['classic','cozy'])for(const enabled of [false,true]){
  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true}),p=await ctx.newPage(),errors=[],posts=[];
  p.on('pageerror',e=>errors.push(e.message));
+ await p.route('**/api/account?**',r=>r.fulfill({json:{enabled:false,signup:false,claim:false}}));
  await p.route('**/api/studio?**',r=>r.fulfill({status:503,json:{error:'isolated'}}));
  await p.route('**/api/gallery?**',async r=>{const req=r.request(),action=new URL(req.url()).searchParams.get('action');if(action==='capabilities')return r.fulfill({json:{submissions:enabled,management:enabled,largeUpload:true}});assert.equal(action,'submit');assert(enabled);posts.push({body:req.postDataJSON(),token:req.headers()['x-gallery-management'],url:req.url()});if(posts.length===1)return r.fulfill({status:503,json:{error:'unavailable'}});return r.fulfill({json:{publicId:posts[0].body.publicId,revision:1,seq:1}});});
  await p.goto('http://127.0.0.1:8765/?release=mvp&theme='+theme);await p.waitForFunction(()=>!document.getElementById('v42Editor').inert&&!!document.getElementById('cloud50Status'));

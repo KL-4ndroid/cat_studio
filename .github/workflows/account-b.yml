@@ -1,0 +1,25 @@
+name: CAT ACCOUNT batch B integrated acceptance
+on:
+  push:
+    branches: [feature/cat-account]
+    paths:
+      - '.github/workflows/account-b.yml'
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  account:
+    uses: ./.github/workflows/account-a.yml
+    with:
+      batch_b: true
+  gallery-contract:
+    uses: ./.github/workflows/gallery-contract.yml
+  gallery-db:
+    uses: ./.github/workflows/gallery-local-stack.yml
+  gallery-render:
+    uses: ./.github/workflows/gallery-render.yml
+  gallery-share:
+    uses: ./.github/workflows/gallery-share.yml
+  cozy:
+    uses: ./.github/workflows/cozy-01.yml
