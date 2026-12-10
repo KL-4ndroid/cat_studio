@@ -47,7 +47,7 @@ try{
    const cards=page.locator('#cgGrid .work');assert.equal(await cards.count(),choices.length);
    for(let i=0;i<choices.length;i++){const card=cards.nth(i),img=card.locator('img');await img.scrollIntoViewIfNeeded();await img.evaluate(e=>e.decode());assert.equal(await img.evaluate(e=>e.naturalWidth),1024);assert.equal(await img.evaluate(e=>e.naturalHeight),512);assert.equal(await card.locator('h2').textContent(),items[i].title);}
    await page.evaluate(()=>scrollTo(0,0));
-   const metrics=await page.evaluate(()=>({overflow:Math.max(0,document.documentElement.scrollWidth-innerWidth),columns:getComputedStyle(document.getElementById('cgGrid')).gridTemplateColumns.split(' ').length,art:[...document.querySelectorAll('.work .art')].map(e=>{const r=e.getBoundingClientRect();return {width:r.width,height:r.height,fit:getComputedStyle(e.querySelector('img')).objectFit};})}));
+   const metrics=await page.evaluate(()=>({overflow:Math.max(0,document.documentElement.scrollWidth-innerWidth),columns:getComputedStyle(document.getElementById('cgGrid')).gridTemplateColumns.split(' ').length,art:[...document.querySelectorAll('#cgGrid .work .art')].map(e=>{const r=e.getBoundingClientRect();return {width:r.width,height:r.height,fit:getComputedStyle(e.querySelector('img')).objectFit};})}));
    assert.equal(metrics.overflow,0);assert.equal(metrics.columns,width<=700?2:3);assert(metrics.art.every(a=>Math.abs(a.width/a.height-2)<.025&&a.fit==='contain'));
    await page.screenshot({path:out+'/'+engine+'-'+width+'x'+height+'-artwork-feed.png',fullPage:true});
    await cards.first().click();await page.locator('#cgDetail').waitFor({state:'visible'});await page.locator('#cgImage').evaluate(e=>e.decode());

@@ -41,7 +41,7 @@ try{
  }
  const files=new Map();
  for(const name of ['gallery.html','cat-gallery-public.mjs','cat-gallery-public.css','cat-gallery-remix-client.mjs'])files.set('/'+name,await fs.readFile(name));
- const protectedCalls=[];
+ const protectedCalls=[];let maxBatch=4,denyBatch=false;
  const server=createServer((req,res)=>{
   const u=new URL(req.url,'http://127.0.0.1');
   if(u.pathname==='/auth-fixture'){res.writeHead(200,{'Set-Cookie':'preview_access_fixture=allowed; Path=/; HttpOnly; SameSite=Lax','Content-Type':'application/json'});return res.end('{}');}
@@ -49,7 +49,11 @@ try{
    const a=u.searchParams.get('action'),allowed=(req.headers.cookie||'').includes('preview_access_fixture=allowed');
    protectedCalls.push({a,allowed,authorization:!!req.headers.authorization,management:!!req.headers['x-gallery-management']});
    if(!allowed){res.writeHead(401,{'Content-Type':'application/json'});return res.end('{"error":"preview_auth_required"}');}
-   if(a==='bootstrap'){res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify({capabilities:{publicRead:true,management:true,remix:false},result:{items:[items[0]],next:null}}));}
+   if(a==='bootstrap'){res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify({capabilities:{publicRead:true,management:true,remix:false,imageBatch:true},result:{items:items.slice(0,12),next:null}}));}
+   if(a==='image-batch'){
+    const targets=u.searchParams.get('targets').split(',');assert(targets.length<=maxBatch&&targets.length>=1);if(denyBatch){res.writeHead(429,{'Content-Type':'application/json','Retry-After':'60'});return res.end('{"error":"rate_limited"}');}protectedCalls.at(-1).targets=targets;
+    res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify({items:targets.map(t=>{const [publicId,revision]=t.split(':');return {publicId,revision:Number(revision),status:'ok',mime:'image/webp',data:webp.toString('base64')};})}));
+   }
    if(a==='design-image'){res.writeHead(200,{'Content-Type':'image/webp'});return res.end(webp);}
    res.writeHead(404);return res.end();
   }
@@ -63,7 +67,9 @@ try{
   await p.locator('#cgStatus').filter({hasText:'請確認已登入 Vercel'}).waitFor({state:'visible'});assert.equal(await p.locator('#cgGrid .work').count(),0);
   await p.evaluate(()=>fetch('/auth-fixture',{credentials:'same-origin'}).then(r=>r.json()));
   await p.locator('#cgRetry').click();await p.locator('#cgGrid .work').first().waitFor({state:'visible'});await imageReady(p,'#cgGrid .work:first-child img');
-  assert.deepEqual(protectedCalls.filter(x=>x.a==='bootstrap').map(x=>x.allowed),[false,true]);assert(protectedCalls.some(x=>x.a==='design-image'&&x.allowed));assert(protectedCalls.every(x=>!x.authorization&&!x.management));
-  console.log('PASS '+engine+' actual loopback protected cookie denial/retry/bootstrap/image; no Studio credentials');
+  assert.deepEqual(protectedCalls.filter(x=>x.a==='bootstrap').map(x=>x.allowed),[false,true]);assert(protectedCalls.some(x=>x.a==='image-batch'&&x.allowed));assert.equal(protectedCalls.filter(x=>x.a==='design-image').length,0);assert(protectedCalls.filter(x=>x.a==='image-batch').every(x=>x.targets.length<=4));assert(await p.locator('#cgGrid .work').first().locator('img').evaluate(e=>e.src.startsWith('blob:')));assert(protectedCalls.every(x=>!x.authorization&&!x.management));
+  maxBatch=6;await p.setViewportSize({width:1280,height:900});await p.reload();await imageReady(p,'#cgGrid .work:first-child img');assert(protectedCalls.some(x=>x.a==='image-batch'&&x.targets?.length>=1));
+  denyBatch=true;await p.reload();await p.locator('#cgGrid .work:first-child .image-unavailable').waitFor({state:'visible'});assert.equal(protectedCalls.filter(x=>x.a==='design-image').length,0);
+  console.log('PASS '+engine+' actual loopback protected cookie denial/retry/bootstrap, viewport batch, 429 no fanout, no Studio credentials');
  }finally{await protectedCtx.close();await new Promise(resolve=>server.close(resolve));}
 }finally{await browser.close();}

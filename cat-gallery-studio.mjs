@@ -127,9 +127,16 @@ export function mountStudioGallery({getSession,run,ask}){
    $('sgDetail').hidden=false;status('已讀取作品資料。');$('sgName').focus({preventScroll:true});if(matchMedia('(max-width:700px)').matches)$('sgDetail').scrollIntoView({block:'start',behavior:'auto'});await preview();
   }catch(e){if(alive(g,s))status(e.code==='stale_revision'?'作品已更新，請重新整理清單。':'無法讀取作品，請重新整理。');}
  }
+ $('sgResourcesRefresh').onclick=()=>void run(async()=>{
+  const g=generation,s=getSession(),out=$('sgResourcesStatus');out.textContent='正在讀取本次執行個體統計…';
+  try{const v=await request('owner-resources',{},g,s);if(!alive(g,s))return;
+   if(v.scope!=='instance'||!v.cache||!Number.isFinite(v.cache.bytes)||!Number.isFinite(v.cache.hits))throw Error('invalid resource data');
+   const c=v.cache;out.textContent='快取 '+c.entries+'/'+c.maxEntries+' 張 · '+(c.bytes/1048576).toFixed(2)+'/'+(c.maxBytes/1048576)+' MiB；命中 '+c.hits+' 次、未命中 '+c.misses+' 次、合併 '+c.coalesced+' 次；批次 '+v.batches+' 次、限流 '+v.limited+' 次。'+(c.hitRate===null?' 尚無樣本。':' 本執行個體命中率 '+Math.round(c.hitRate*100)+'%。');
+  }catch{if(alive(g,s))out.textContent='目前無法取得統計，請使用平台用量後台。';}
+ });
  $('sgReload').onclick=()=>void run(()=>load(offset));$('sgFilter').onchange=()=>void run(()=>load(0));$('sgPrev').onclick=()=>void run(()=>load(Math.max(0,offset-20)));$('sgNext').onclick=()=>{if(next!==null)void run(()=>load(next));};
  $('sgHistoryMore').onclick=()=>void run(()=>more('revisions'));$('sgEventsMore').onclick=()=>void run(()=>more('events'));
  $('sgPreviewRequest').onclick=()=>void run(()=>preview(true));$('sgPreviewRefresh').onclick=()=>void run(()=>preview());
  for(const [id,action] of [['sgApprove','approve'],['sgReject','reject'],['sgPublish','publish'],['sgHide','hide'],['sgFeature','feature']])$(id).onclick=()=>void run(()=>operate(action));
- return {reset,open:async()=>{host.hidden=false;publishEnabled=false;manualMode=false;const s=getSession();const capabilities=(async()=>{try{const r=await fetch('/api/gallery?action=capabilities',{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)});if(r.ok){const caps=await r.json(),now=getSession();if(now.epoch!==s.epoch||now.token!==s.token||now.view!=='gallery')return;publishEnabled=caps.publish===true;manualMode=caps.manualReview===true;}}catch{}})();await Promise.all([capabilities,load(0)]);controls();}};
+ return {reset,open:async()=>{host.hidden=false;$('sgResourcesStatus').textContent='尚未查詢。';$('sgResources').open=false;publishEnabled=false;manualMode=false;const s=getSession();const capabilities=(async()=>{try{const r=await fetch('/api/gallery?action=capabilities',{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)});if(r.ok){const caps=await r.json(),now=getSession();if(now.epoch!==s.epoch||now.token!==s.token||now.view!=='gallery')return;publishEnabled=caps.publish===true;manualMode=caps.manualReview===true;}}catch{}})();await Promise.all([capabilities,load(0)]);controls();}};
 }
