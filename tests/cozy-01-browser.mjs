@@ -14,6 +14,7 @@ async function journey(w,h,oldLink){
  const p=await ctx.newPage(),errors=[],requests=[];p.on('pageerror',e=>errors.push(e.message));p.on('request',r=>requests.push({url:r.url(),method:r.method()}));
  await p.route('**/api/studio?**',r=>r.fulfill(new URL(r.request().url()).searchParams.get('action')==='calibrated-inspiration'?{json:{paletteVersion:null,items:[],hiddenIds:[]}}:{status:503,json:{error:'isolated COZY QA'}}));
  await p.route('**/api/gallery?**',r=>{const req=r.request();assert.equal(req.method(),'GET','disabled gallery must never POST');assert.equal(new URL(req.url()).searchParams.get('action'),'capabilities');return r.fulfill({json:{submissions:false,management:false,publicRead:false,largeUpload:false,publish:false}});});
+ await p.route('**/api/account?**',r=>{const req=r.request();assert.equal(req.method(),'GET','disabled account must never POST');assert.equal(new URL(req.url()).searchParams.get('action'),'capabilities');assert.equal(req.postData(),null);return r.fulfill({json:{enabled:false,signup:false,claim:false}});});
  const shot=async n=>p.screenshot({path:dir+'/'+w+'x'+h+'-'+(oldLink?'old-link':'default')+'-'+n+'.png',animations:'disabled'});
  try{
   await p.goto('http://127.0.0.1:8765/?release=mvp'+(oldLink?'&theme=classic':''));
@@ -101,6 +102,7 @@ async function appearanceReliability(){
  p.on('pageerror',e=>errors.push(e.message));
  await p.route('**/api/studio?**',r=>r.fulfill(new URL(r.request().url()).searchParams.get('action')==='calibrated-inspiration'?{json:{paletteVersion:null,items:[],hiddenIds:[]}}:{status:503,json:{error:'isolated COZY QA'}}));
  await p.route('**/api/gallery?**',r=>{const req=r.request();assert.equal(req.method(),'GET','disabled gallery must never POST');assert.equal(new URL(req.url()).searchParams.get('action'),'capabilities');return r.fulfill({json:{submissions:false,management:false,publicRead:false,largeUpload:false,publish:false}});});
+ await p.route('**/api/account?**',r=>{const req=r.request();assert.equal(req.method(),'GET','disabled account must never POST');assert.equal(new URL(req.url()).searchParams.get('action'),'capabilities');assert.equal(req.postData(),null);return r.fulfill({json:{enabled:false,signup:false,claim:false}});});
  const base='http://127.0.0.1:8765/',route='**/cat-cozy-craft.css*';
  const boot=async query=>{await p.goto(base+query);await p.locator('[data-tool=bucket][data-ready=true]').waitFor();await p.waitForFunction(()=>!document.getElementById('v42Editor').inert&&!!document.getElementById('cloud50Status'));};
  const svg=p.locator('#drawSvg'),status=p.locator('#catCozyLoadStatus');

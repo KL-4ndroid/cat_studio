@@ -140,11 +140,16 @@ export function makeAccountHandler({env=process.env,fetcher=globalThis.fetch,cla
   headers(res);
   try{
    const action=req.query?.action;
-   if(req.method!=='POST'||typeof action!=='string')fail(404,'not_found');
+   if(typeof action!=='string'||(req.method!=='POST'&&!(req.method==='GET'&&action==='capabilities')))fail(404,'not_found');
    if(action==='capabilities'){
-    fields(req,[]);
+    // Public, no-store, read-only discovery. GET never inspects cookies or calls Auth.
+    // Keep the legacy same-origin POST contract for already-loaded account pages.
+    if(req.method==='POST')fields(req,[]);
+    else if(Object.keys(req.query||{}).length!==1||req.body!==undefined&&req.body!==null&&req.body!=='')fail(400,'invalid_fields');
     if(!enabled(env)&&memberReady!==true)return res.status(200).json({enabled:false,signup:false,claim:false});
-    const c=config(env,allowLoopback);requireAccountOrigin(req,c.origin);
+    const c=config(env,allowLoopback);
+    if(req.method==='POST')requireAccountOrigin(req,c.origin);
+    else if((req.headers?.origin!==undefined&&req.headers.origin!==c.origin)||req.headers?.['sec-fetch-site']==='cross-site')fail(403,'forbidden');
     return res.status(200).json({enabled:true,signup:registration(env),claim:enabled(env)&&claimReady===true,...(privateReady===true?{private:true}:{}),...(memberReady===true?{member:true,intake:memberIntake(env),write:enabled(env)}:{})});
    }
    if(!enabled(env)&&action!=='logout'&&!(memberReady===true&&memberReadOnly(action)))fail(503,'account_unavailable');

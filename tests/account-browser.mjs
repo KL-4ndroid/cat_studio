@@ -21,7 +21,7 @@ try{
  await p.route('**/api/account?**',async r=>{
   const req=r.request(),action=new URL(req.url()).searchParams.get('action'),b=req.postDataJSON();
   const ok=json=>r.fulfill({json}),deny=(status,error)=>r.fulfill({status,json:{error}});
-  if(action==='capabilities')return ok({enabled:true,signup:true,claim:true,private:true,member:true,intake:true,write:true});
+  if(action==='capabilities'){assert.equal(req.method(),'GET');assert.equal(req.postData(),null);return ok({enabled:true,signup:true,claim:true,private:true,member:true,intake:true,write:true});}
   if(action==='session-mode')return ok(mode==='member'?{mode,context}:{mode});
   if(action==='refresh')return deny(401,'unauthorized');
   if(mode!=='member'||req.headers()['x-cat-account-context']!==context)return deny(401,'unauthorized');

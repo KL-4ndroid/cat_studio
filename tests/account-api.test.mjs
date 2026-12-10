@@ -29,10 +29,10 @@ function harness({override={},claimReady=false,providerOverride}={}){
   throw Error('unexpected provider request');
  };
  const handler=makeAccountHandler({env:{...env,...override},fetcher,claimReady});
- async function run(action,body={},extra={}){
+ async function run(action,body={},extra={},method='POST'){
   const headers=new Map(),out={};
   const res={setHeader:(k,v)=>headers.set(k,v),getHeader:k=>headers.get(k),status:n=>(out.status=n,res),json:v=>(out.body=v,res)};
-  await handler({method:'POST',query:{action},body,headers:{origin,'content-type':'application/json',...extra}},res);
+  await handler({method,query:{action},body,headers:{...(method==='POST'?{origin,'content-type':'application/json'}:{}),...extra}},res);
   return {...out,headers};
  }
  return {run,calls};
@@ -42,6 +42,21 @@ test('flags default closed and no provider request',async()=>{
  assert.deepEqual((await h.run('capabilities')).body,{enabled:false,signup:false,claim:false});
  assert.equal((await h.run('login',{email:'a@b.test',password:'x'})).status,503);
  assert.equal(h.calls.length,0);
+});
+test('read-only capability GET, default off, no cookies, no Auth calls, all other GET actions denied',async()=>{
+ const off=harness({override:{CAT_ACCOUNT_ENABLED:undefined}}),on=harness();
+ const disabled=await off.run('capabilities',null,{},'GET');
+ assert.equal(disabled.status,200);assert.deepEqual(disabled.body,{enabled:false,signup:false,claim:false});
+ const enabled=await on.run('capabilities',null,{cookie:'__Host-cat-account-access=invalid'},'GET');
+ assert.equal(enabled.status,200);assert.deepEqual(enabled.body,{enabled:true,signup:true,claim:false});
+ assert.match(enabled.headers.get('Cache-Control'),/no-store/);assert.equal(enabled.headers.get('Set-Cookie'),undefined);
+ assert.equal((await on.run('capabilities',null,{'sec-fetch-site':'cross-site'},'GET')).status,403);
+ assert.equal((await on.run('capabilities',null,{origin:'https://evil.invalid'},'GET')).status,403);
+ assert.equal((await on.run('capabilities',{unexpected:true},{},'GET')).status,400);
+ for(const action of ['status','session-mode','login','save-private','submit-member','withdraw-member','claim','logout']){
+  assert.equal((await on.run(action,null,{},'GET')).status,404);
+ }
+ assert.equal(on.calls.length,0);assert.equal(off.calls.length,0);
 });
 test('same-origin and strict fields, no redirect parameter',async()=>{
  const h=harness();

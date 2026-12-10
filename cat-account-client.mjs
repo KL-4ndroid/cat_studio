@@ -11,7 +11,7 @@ const show=id=>{for(const name of sections)$(name).hidden=name!==id;};
 function clearPrivate(){epoch++;pendingClaim=null;pendingClaimContext=null;memberContext=null;for(const id of ['accPassword','accSignupPassword','accNewPassword','accCode'])$(id).value='';}
 function error(e){status(msg[e?.code]||msg.network_error);}
 async function request(action,body={},context=null){
- let r;try{r=await fetch('./api/account?action='+encodeURIComponent(action),{method:'POST',headers:{'Content-Type':'application/json',...(context?{'x-cat-account-context':context}:{})},body:JSON.stringify(body),credentials:'same-origin',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)})}catch{throw Object.assign(Error('network_error'),{code:'network_error'})}
+ let r;try{r=await fetch('./api/account?action='+encodeURIComponent(action),{...(action==='capabilities'?{method:'GET',credentials:'omit'}:{method:'POST',headers:{'Content-Type':'application/json',...(context?{'x-cat-account-context':context}:{})},body:JSON.stringify(body),credentials:'same-origin'}),cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)})}catch{throw Object.assign(Error('network_error'),{code:'network_error'})}
  let v;try{v=await r.json()}catch{throw Object.assign(Error('account_unavailable'),{code:'account_unavailable'})}
  if(!r.ok)throw Object.assign(Error('account request failed'),{code:v?.error||'account_unavailable'});
  return v;

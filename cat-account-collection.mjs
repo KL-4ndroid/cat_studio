@@ -8,7 +8,7 @@ function node(tag,text,cls){const e=document.createElement(tag);if(text)e.textCo
 function button(text,fn){const b=node('button',text,'quiet-btn');b.type='button';b.addEventListener('click',fn);return b;}
 function link(text){const a=node('a',text,'quiet-btn');a.href='./account.html';return a;}
 async function request(action,body={},context=null){
- let r;try{r=await fetch('./api/account?action='+encodeURIComponent(action),{method:'POST',headers:{'Content-Type':'application/json',...(context?{'x-cat-account-context':context}:{})},body:JSON.stringify(body),credentials:'same-origin',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)})}catch{throw Object.assign(Error('network_error'),{code:'network_error'})}
+ let r;try{r=await fetch('./api/account?action='+encodeURIComponent(action),{...(action==='capabilities'?{method:'GET',credentials:'omit'}:{method:'POST',headers:{'Content-Type':'application/json',...(context?{'x-cat-account-context':context}:{})},body:JSON.stringify(body),credentials:'same-origin'}),cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)})}catch{throw Object.assign(Error('network_error'),{code:'network_error'})}
  let v;try{v=await r.json()}catch{throw Object.assign(Error('account_unavailable'),{code:'account_unavailable'})}
  if(!r.ok)throw Object.assign(Error('request failed'),{code:v?.error||'account_unavailable'});
  return v;
