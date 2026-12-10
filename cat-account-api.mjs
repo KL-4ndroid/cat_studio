@@ -150,6 +150,13 @@ export function makeAccountHandler({env=process.env,fetcher=globalThis.fetch,cla
    if(!enabled(env)&&action!=='logout'&&!(memberReady===true&&memberReadOnly(action)))fail(503,'account_unavailable');
    const c=config(env,allowLoopback);requireAccountOrigin(req,c.origin);
    const jar=cookies(req);
+   if(action==='session-mode'){
+    fields(req,[]);
+    if(!privateReady&&!memberReady)fail(503,'account_unavailable');
+    if(!jar[names.access]&&!jar[names.refresh]&&!jar[names.recovery])return res.status(200).json({mode:'guest'});
+    try{const actor=await normalIdentity(c,jar,fetcher);return res.status(200).json({mode:'member',context:accountContext(c,actor)});}
+    catch(e){if(e?.code==='unauthorized'||e?.code==='forbidden')return res.status(200).json({mode:'expired'});throw e;}
+   }
    if(action==='status'){
     fields(req,[]);const actor=await normalIdentity(c,jar,fetcher);
     return res.status(200).json({authenticated:true,...((privateReady===true||memberReady===true)?{context:accountContext(c,actor)}:{})});

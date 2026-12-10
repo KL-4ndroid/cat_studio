@@ -2288,7 +2288,8 @@ function galleryManualSnapshotSvg(d,render){
   return svg.outerHTML;
  }finally{state=saved.state;pair=saved.pair;designPalette=saved.designPalette;designGeom=saved.designGeom;nprDisplayOverride=saved.nprDisplayOverride;showPearls2D=saved.showPearls2D;}
 }
-if(!manualPreviewFrame&&mvpRelease&&customer2DOnly){import('./cat-gallery-share.mjs').then(({mountGalleryShare})=>mountGalleryShare({finish:$('v42Finish'),collection:$('v42Gallery'),renderSnapshot:galleryManualSnapshotSvg,snapshot:()=>{
+let catAccountMount=Promise.resolve(null);
+if(!manualPreviewFrame&&mvpRelease&&customer2DOnly){import('./cat-gallery-share.mjs').then(({mountGalleryShare})=>mountGalleryShare({finish:$('v42Finish'),collection:$('v42Gallery'),renderSnapshot:galleryManualSnapshotSvg,accountBridge:()=>catAccountMount,snapshot:()=>{
  // Capture without syncPair(): no writes to existing draft or collection.
  if(remixMeta)throw Object.assign(Error('remix_attribution_pending'),{code:'remix_attribution_pending'});
  const d=designPayload();d.left=clone(pair.active==='left'?state:pair.left);d.right=clone(pair.same?d.left:(pair.active==='right'?state:pair.right));
@@ -2299,7 +2300,7 @@ if(!manualPreviewFrame&&mvpRelease&&customer2DOnly){import('./cat-gallery-share.
 // ACC-04/05: progressively enhance the existing local collection. No private calls
 // or visual changes when capabilities are off, no automatic legacy upload.
 if(!manualPreviewFrame&&mvpRelease&&customer2DOnly&&!adminMode){
- import('./cat-account-collection.mjs').then(({mountAccountCollection})=>mountAccountCollection({
+ catAccountMount=import('./cat-account-collection.mjs').then(({mountAccountCollection})=>mountAccountCollection({
   editor:$('v42Editor'),finish:$('v42Finish'),collection:$('v42Gallery'),localGrid:$('v42GalleryGrid'),
   localItems:()=>savedDesigns,saveLocal:save42,renderSnapshot:galleryManualSnapshotSvg,
   snapshot:()=>{
@@ -2307,16 +2308,17 @@ if(!manualPreviewFrame&&mvpRelease&&customer2DOnly&&!adminMode){
    const d=designPayload();d.left=clone(pair.active==='left'?state:pair.left);d.right=clone(pair.same?d.left:(pair.active==='right'?state:pair.right));
    return {design:d,name:$('v42Name').value.trim()||'我的貓咪',render:{renderer:'catlab-2d-v1',pigment:nprMaterialMode(new URLSearchParams(location.search)),pearls:showPearls2D}};
   },
-  openLocalCopy:async(d,verify)=>{
+  openLocalCopy:async(d,verify,editOriginal=false)=>{
    if(!validDesign(d.design))return false;
-   if(!await catUX.ask('開啟雲端作品的本機副本？','目前畫布將被取代，這份副本會留在此裝置。若要保留原草稿，請先收藏或下載設計檔。','開啟本機副本',true,'保留目前作品'))return false;
+   if(!await catUX.ask(editOriginal?'編輯帳號收藏？':'開啟雲端作品的本機副本？','目前畫布將被取代，草稿會留在此裝置。若要保留原草稿，請先收藏或下載設計檔。'+(editOriginal?'下次收藏時會核對雲端版本。':''),editOriginal?'編輯原作品':'開啟本機副本',true,'保留目前作品'))return false;
    await verify();
    restoreDesign({...d.design,title:d.name,localCopyId:crypto.randomUUID()});
+   designGeom=clone(d.design.geometry);designPalette=clone(d.design.palette);
    nprDisplayOverride=d.render.pigment;showPearls2D=d.render.pearls;syncNprSwitches();updatePearlSwitches2D();renderAll();show42('editor');return true;
   },
   download:(d)=>downloadBlob(new Blob([JSON.stringify({...d.design,title:d.name,render:d.render})],{type:'application/json'}),'CAT-LAB-cloud-copy.json'),
   confirm:(title,body,yes)=>catUX.ask(title,body,yes,true,'取消')
- })).catch(()=>{});
+ })).catch(()=>({unavailable:true}));
 }
 
 // GAL-05b-3c: explicit user confirmation, revision-bound GET, local backup before apply.

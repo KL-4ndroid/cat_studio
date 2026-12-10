@@ -7,7 +7,7 @@ import {privateCursor,privateId} from './cat-account-private.mjs';
 const HASH=/^[a-f0-9]{64}$/;
 const fail=(code)=>{throw Object.assign(Error(code),{code});};
 export const MEMBER_ACTIONS=['list-account','manage-member','snapshot-member','submit-member','image-member','revise-story-member','withdraw-member'];
-const retained=['status','login','refresh','recover','callback','reset','recovery-status','list-private','detail-private','list-account','manage-member','snapshot-member','withdraw-member'];
+const retained=['status','session-mode','login','refresh','recover','callback','reset','recovery-status','list-private','detail-private','list-account','manage-member','snapshot-member','withdraw-member'];
 export const memberReadOnly=action=>retained.includes(action);
 export const memberIntake=env=>env.CAT_ACCOUNT_ENABLED==='1'&&env.GALLERY_MANUAL_REVIEW_ENABLED==='1'&&env.GALLERY_SUBMISSIONS_ENABLED==='1'&&env.GALLERY_MANAGEMENT_ENABLED==='1'&&HASH.test(env.GALLERY_MANAGEMENT_SECRET||'');
 function seq(v){if(!Number.isInteger(v)||v<1||v>=2147483647)fail('invalid_fields');return v;}
