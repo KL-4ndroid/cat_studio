@@ -11,7 +11,11 @@ import {normalizeGeometry} from '../cat-calibration-renderer.mjs';
 const cfg=JSON.parse(fs.readFileSync(process.env.CAT_LOCAL_STATUS,'utf8'));
 assert.equal(cfg.API_URL,'http://127.0.0.1:54321');
 assert.match(cfg.DB_URL,/^postgresql:\/\/postgres:[^@]+@127\.0\.0\.1:54322\/postgres$/);
-const sql=q=>execFileSync('psql',[cfg.DB_URL,'-X','-qAt','-v','ON_ERROR_STOP=1','-c',q],{encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
+// Pass SQL through stdin, never echo command arguments or the database URL in failures.
+const sql=q=>{
+ try{return execFileSync('psql',[cfg.DB_URL,'-X','-qAt','-v','ON_ERROR_STOP=1','-f','-'],{input:q,encoding:'utf8',stdio:['pipe','pipe','pipe']}).trim()}
+ catch(e){const reason=String(e.stderr||'').split('\n').filter(l=>/\bERROR:/.test(l)).map(l=>l.replace(/^.*?ERROR:\s*/,'')).join('; ');throw Error('SQL failed: '+(reason||'local command failed'))}
+};
 const hash=v=>createHash('sha256').update(v).digest('hex');
 const secret=randomBytes(32), ipBucket=hash(randomBytes(32));
 const hmac=(v)=>createHmac('sha256',secret).update(v).digest('hex');
@@ -86,7 +90,7 @@ assert.equal(await rpc('cat_account_session_active',{p_actor:a.id,p_session:rand
 
 const w=await work(),pre=await read(w);
 assert.equal(pre.seq,1);
-assert.throws(()=>sql('begin isolation level repeatable read; select public.gallery_manage_read('+quote(w.id)+','+quote(w.mg)+'); rollback;'),/Command failed/,'old snapshots must not authorize guest reads');
+assert.throws(()=>sql('begin isolation level repeatable read; select public.gallery_manage_read('+quote(w.id)+','+quote(w.mg)+'); rollback;'),/account_isolation_required/,'old snapshots must not authorize guest reads');
 const requestA=randomUUID(),requestB=randomUUID();
 const wrong=await rpc('cat_account_claim',{...claimArgs(a,w),p_management_hash:'0'.repeat(64)});
 assert.deepEqual(wrong,{error:'not_found'});
@@ -157,4 +161,14 @@ const logout=await call('/auth/v1/logout?scope=local',{key:cfg.ANON_KEY,token:c.
 assert.equal(await rpc('cat_account_session_active',identity(c)),false);
 await deny('cat_account_claim',claimArgs(c,await work()));
 console.log('PASS real local logout invalidates session; revoked account cannot claim');
+// Fresh, dedicated synthetic rate buckets; do not modify the production limit
+// or reuse the earlier concurrency fixture's partially consumed allowance.
+const rateUser=await user(),rateWork=await work(),rateIp=hash(randomBytes(32));
+const invalidGuess={...claimArgs(rateUser,rateWork),p_ip_bucket:rateIp,p_management_hash:'0'.repeat(64)};
+for(let i=0;i<10;i++)assert.deepEqual(await rpc('cat_account_claim',{...invalidGuess,p_request:randomUUID()}),{error:'not_found'});
+assert.deepEqual(await rpc('cat_account_claim',{...invalidGuess,p_request:randomUUID()}),{error:'rate_limited'});
+assert.equal(sql("select hits from public.gallery_rate where bucket="+quote(rateUser.bucket)),'11');
+assert.deepEqual(await rpc('cat_account_claim',{...claimArgs(rateUser,rateWork),p_ip_bucket:rateIp}),{error:'rate_limited'});
+assert.equal(sql("select count(*) from public.cat_account_items where gallery_public_id="+quote(rateWork.id)),'0');
+console.log('PASS 10/account/hour claim budget; failed guesses commit and a valid code cannot bypass the cap');
 console.log('PASS ACC ownership review candidate local checks (not full ACC-01/03 or hosted acceptance)');

@@ -154,7 +154,7 @@ begin
     hits=case when gallery_rate.reset_at<=now() then 1 else least(gallery_rate.hits,30)+1 end,
     reset_at=case when gallery_rate.reset_at<=now() then now()+interval '1 hour' else gallery_rate.reset_at end
    returning hits into n;
-  if n>case when b=p_actor_bucket then 10 else 30 end then allowed:=false;end if;
+  if n>(case when b=p_actor_bucket then 10 else 30 end) then allowed:=false;end if;
  end loop;
  return allowed;
 end $$;
