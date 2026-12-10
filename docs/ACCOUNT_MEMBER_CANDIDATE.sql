@@ -19,6 +19,15 @@ alter table public.cat_account_submission_requests enable row level security;
 revoke all on public.cat_account_submission_requests from public,anon,authenticated,service_role;
 grant select,insert on public.cat_account_submission_requests to service_role;
 
+-- Complete the shared lock protocol for legacy guest paths, including reads.
+create or replace function cat_account_internal.guest_guard(p_id uuid)
+returns void language plpgsql security invoker set search_path='' as $$
+begin
+ perform cat_account_internal.lock_work(p_id);
+ perform 1 from public.gallery_works where public_id=p_id for update;
+ if exists(select 1 from public.cat_account_items where gallery_public_id=p_id) then raise exception 'not_found';end if;
+end $$;
+
 -- Account management uses verified actor/session and immutable ownership, never
 -- looks up, passes, or accepts an old management hash. Same work lock as guest guard.
 create function cat_account_internal.member_guard(p_actor uuid,p_session uuid,p_id uuid)
@@ -227,4 +236,84 @@ grant execute on function public.cat_account_submit_member(uuid,uuid,uuid,uuid,i
  public.cat_account_manual_reserve(uuid,uuid,uuid,integer,integer,text),
  public.cat_account_manual_stored(uuid,uuid,uuid,integer,integer,text),
  public.cat_account_list(uuid,uuid,timestamptz,uuid) to service_role;
+
+create function public.cat_account_metadata_input(p_actor uuid,p_session uuid,p_id uuid,p_expected integer,p_request uuid)
+ returns jsonb language plpgsql volatile security invoker set search_path='' as $$
+declare w public.gallery_works%rowtype; r public.gallery_revisions%rowtype;
+begin
+ perform cat_account_internal.member_guard(p_actor,p_session,p_id);
+ select * into w from public.gallery_works where public_id=p_id;
+ if not found then raise exception 'not_found';end if;
+ select * into r from public.gallery_revisions where request_id=p_request;
+ if found then
+  if r.public_id is distinct from p_id then raise exception 'not_found';end if;
+ else
+  if w.seq is distinct from p_expected then raise exception 'stale_revision';end if;
+  select * into r from public.gallery_revisions where public_id=p_id and revision=w.latest;
+ end if;
+ return jsonb_build_object('design',r.content->'design','render',r.content->'render','designHash',r.design_hash);
+end $$;
+
+create function public.cat_account_manual_metadata_media(p_actor uuid,p_session uuid,p_id uuid,p_expected integer,p_request uuid)
+ returns jsonb language plpgsql volatile security invoker set search_path='' as $$
+declare w public.gallery_works%rowtype; r public.gallery_revisions%rowtype; m public.gallery_manual_media%rowtype;
+begin
+ perform cat_account_internal.member_guard(p_actor,p_session,p_id);
+ select * into w from public.gallery_works where public_id=p_id;
+ if not found then raise exception 'not_found';end if;
+ select * into r from public.gallery_revisions where request_id=p_request;
+ if found then
+  if r.public_id is distinct from p_id then raise exception 'not_found';end if;
+ else
+  if w.seq is distinct from p_expected then raise exception 'stale_revision';end if;
+  select * into strict r from public.gallery_revisions where public_id=p_id and revision=w.latest;
+ end if;
+ select * into m from public.gallery_manual_media where public_id=p_id and revision=r.revision;
+ if not found or m.stored_at is null or m.design_hash is distinct from r.design_hash or m.content_hash is distinct from r.content_hash or m.render_settings is distinct from r.content->'render' or not exists(select 1 from storage.objects where bucket_id='gallery-private' and name=m.object_key) then raise exception 'unverified_design';end if;
+ return jsonb_build_object('key',m.object_key,'mediaHash',m.media_hash,'revision',r.revision);
+end $$;
+
+create function public.cat_account_manual_revise_story(p_actor uuid,p_session uuid,p_id uuid,p_expected integer,p_request uuid,p_content jsonb,p_content_hash text,p_design_hash text,p_media_hash text)
+ returns jsonb language plpgsql security invoker set search_path='' as $$
+declare w public.gallery_works%rowtype; base jsonb; source jsonb; receipt jsonb; m public.gallery_manual_media%rowtype; r public.gallery_revisions%rowtype; n integer;
+begin
+ perform cat_account_internal.member_guard(p_actor,p_session,p_id);
+ if p_request is null then raise exception 'invalid_submission';end if;
+ perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_request::text,202607));
+ select * into w from public.gallery_works where public_id=p_id for update;
+ if not found then raise exception 'not_found';end if;
+ base:=public.cat_account_metadata_input(p_actor,p_session,p_id,p_expected,p_request);
+ source:=public.cat_account_manual_metadata_media(p_actor,p_session,p_id,p_expected,p_request);
+ if source->>'mediaHash' is distinct from p_media_hash or base->>'designHash' is distinct from p_design_hash or base->'design' is distinct from p_content->'design' or base->'render' is distinct from p_content->'render' or p_content->'consent'->'remix' is distinct from 'false'::jsonb then raise exception 'unverified_design';end if;
+ -- The metadata/media checks above bind the original immutable design and
+ -- render settings and exact verified media to this transaction. Preserve old
+ -- published revision until a separate Studio owner approval and publication.
+ select * into r from public.gallery_revisions where request_id=p_request;
+ if found then
+  if r.public_id is distinct from p_id then raise exception 'not_found';end if;
+  if r.content_hash is distinct from p_content_hash or r.content is distinct from p_content then raise exception 'request_conflict';end if;
+  receipt:=jsonb_build_object('publicId',p_id,'revision',r.revision,'seq',w.seq);
+ else
+  if w.seq is distinct from p_expected then raise exception 'stale_revision';end if;
+  if (select count(*) from public.gallery_revisions where public_id=p_id and created_at>=now()-interval '1 day')>=20 then raise exception 'revision_limit';end if;
+  n:=w.latest+1;
+  insert into public.gallery_revisions(public_id,revision,request_id,content,content_hash,design_hash) values(p_id,n,p_request,p_content,p_content_hash,p_design_hash);
+  update public.gallery_works set latest=n,seq=w.seq+1 where public_id=p_id;
+  insert into public.gallery_events(public_id,seq,revision,action,actor) values(p_id,w.seq+1,n,'revise',p_actor);
+  receipt:=jsonb_build_object('publicId',p_id,'revision',n,'seq',w.seq+1);
+ end if;
+ n:=(receipt->>'revision')::integer;
+ insert into public.gallery_manual_media(public_id,revision,design_hash,content_hash,render_settings,media_hash,object_key,stored_at)
+ values(p_id,n,p_design_hash,p_content_hash,p_content->'render',p_media_hash,source->>'key',now())
+ on conflict(public_id,revision) do nothing;
+ select * into strict m from public.gallery_manual_media where public_id=p_id and revision=n;
+ if m.media_hash is distinct from p_media_hash or m.design_hash is distinct from p_design_hash or m.content_hash is distinct from p_content_hash or m.render_settings is distinct from p_content->'render' or m.stored_at is null then raise exception 'request_conflict';end if;
+ return receipt;
+end $$;
+
+revoke all on function public.cat_account_metadata_input(uuid,uuid,uuid,integer,uuid),public.cat_account_manual_metadata_media(uuid,uuid,uuid,integer,uuid),
+ public.cat_account_manual_revise_story(uuid,uuid,uuid,integer,uuid,jsonb,text,text,text) from public,anon,authenticated,service_role;
+grant execute on function public.cat_account_metadata_input(uuid,uuid,uuid,integer,uuid),public.cat_account_manual_metadata_media(uuid,uuid,uuid,integer,uuid),
+ public.cat_account_manual_revise_story(uuid,uuid,uuid,integer,uuid,jsonb,text,text,text) to service_role;
+
 commit;
