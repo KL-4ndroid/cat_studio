@@ -3,6 +3,8 @@ const $=id=>document.getElementById(id);
 const sections=['accGuest','accSignup','accRecover','accReset','accMember'];
 let busy=false,caps=null,pendingClaim=null,epoch=0;
 const authLock='cat-account-session-v1';
+let authEvents;try{authEvents=new BroadcastChannel('cat-account-auth-v1')}catch{}
+const changed=()=>authEvents?.postMessage('changed');
 const msg={unauthorized:'登入狀態已失效，請重新登入。',forbidden:'請先完成 Email 驗證。',not_found:'無法加入作品，請確認私人管理碼。',request_conflict:'已有登入狀態或操作衝突，請先登出或重試。',invalid_fields:'請確認資料格式與密碼長度。',invalid_link:'驗證連結已失效，請在原本申請的瀏覽器重新寄信。',rate_limited:'操作太頻繁，請稍後再試。',account_unavailable:'會員服務尚未開放或暫時無法使用。',network_error:'連線中斷，尚未確認結果，請重試。'};
 const status=s=>{$('accStatus').textContent=s};
 const show=id=>{for(const name of sections)$(name).hidden=name!==id;};
@@ -49,12 +51,12 @@ for(const e of document.querySelectorAll('[data-back]'))e.onclick=()=>guest();
 async function logout(){
  clearPrivate();show(null);let v;
  try{v=await locked(()=>request('logout'));}catch(e){guest();throw e;}
- guest();status(v.serverLogoutConfirmed?'已登出。':'已清除這個瀏覽器的登入資料，但尚未確認伺服器登出。');
+ changed();guest();status(v.serverLogoutConfirmed?'已登出。':'已清除這個瀏覽器的登入資料，但尚未確認伺服器登出。');
 }
 for(const e of document.querySelectorAll('[data-logout]'))e.onclick=()=>run(logout);
 bindForm('accLogin',async()=>{
  const password=$('accPassword').value;$('accPassword').value='';
- await locked(()=>request('login',{email:$('accEmail').value,password}));clearPrivate();member();
+ await locked(()=>request('login',{email:$('accEmail').value,password}));changed();clearPrivate();member();
 });
 bindForm('accSignupForm',async()=>{
  const password=$('accSignupPassword').value;$('accSignupPassword').value='';
@@ -67,7 +69,7 @@ bindForm('accRecoverForm',async()=>{
 });
 bindForm('accResetForm',async()=>{
  const password=$('accNewPassword').value;$('accNewPassword').value='';
- const v=await locked(()=>request('reset',{password}));guest();
+ const v=await locked(()=>request('reset',{password}));changed();guest();
  status(v.serverLogoutConfirmed?'密碼已重設，請以新密碼登入。':'密碼已重設，請重新登入；伺服器登出狀態尚未確認。');
 });
 bindForm('accClaimForm',async()=>{
@@ -100,7 +102,7 @@ try{
  else if(hasCallback){
   if(!code){guest();status(msg.invalid_link);}
   else{
-   try{const v=await locked(()=>request('callback',{code}));if(v.recovery){show('accReset');status('請設定新的密碼。');}else if(v.authenticated)member();else{guest();status(msg.invalid_link);}}
+   try{const v=await locked(()=>request('callback',{code}));if(v.recovery){show('accReset');status('請設定新的密碼。');}else if(v.authenticated){changed();member();}else{guest();status(msg.invalid_link);}}
    catch(e){guest();error(e);}
   }
  }else await sync();

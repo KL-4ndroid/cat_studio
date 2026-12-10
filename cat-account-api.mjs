@@ -1,5 +1,5 @@
 // CAT-ACCOUNT server-only BFF. Do not enable in hosted environments until ACC-07.
-import {createHash,createHmac,randomBytes} from 'node:crypto';
+import {createHash,createHmac,randomBytes,timingSafeEqual} from 'node:crypto';
 import {isIP} from 'node:net';
 import {verifiedAccountIdentity,requireAccountOrigin} from './cat-account-auth.mjs';
 import {credentialHash} from './cat-gallery-contract.mjs';
@@ -93,6 +93,15 @@ async function identity(c,access,fetcher){
   checkSession:async({userId,sessionId})=>rpc(c,'session_active',{p_actor:userId,p_session:sessionId},fetcher)});
 }
 const normalIdentity=(c,jar,fetcher)=>identity(c,jar[names.access],fetcher);
+// Non-authorizing context marker prevents a stale tab from sending its private
+// snapshot to another account after cookies change. Auth is always checked first.
+function accountContext(c,actor){
+ return createHmac('sha256',c.service).update('cat-account-context-v1\0'+actor.userId+'\0'+actor.sessionId).digest('hex');
+}
+function requireContext(c,actor,req){
+ const provided=req.headers?.['x-cat-account-context'];
+ if(typeof provided!=='string'||!/^[a-f0-9]{64}$/.test(provided)||!timingSafeEqual(Buffer.from(provided,'hex'),Buffer.from(accountContext(c,actor),'hex')))fail(409,'request_conflict');
+}
 function pkce(res,purpose){
  const verifier=randomBytes(32).toString('base64url');
  cookie(res,'flow',purpose+'.'+verifier,900);
@@ -135,14 +144,14 @@ export function makeAccountHandler({env=process.env,fetcher=globalThis.fetch,cla
     fields(req,[]);
     if(!enabled(env))return res.status(200).json({enabled:false,signup:false,claim:false});
     const c=config(env,allowLoopback);requireAccountOrigin(req,c.origin);
-    return res.status(200).json({enabled:true,signup:registration(env),claim:claimReady===true});
+    return res.status(200).json({enabled:true,signup:registration(env),claim:claimReady===true,...(privateReady===true?{private:true}:{})});
    }
    if(!enabled(env)&&action!=='logout')fail(503,'account_unavailable');
    const c=config(env,allowLoopback);requireAccountOrigin(req,c.origin);
    const jar=cookies(req);
    if(action==='status'){
-    fields(req,[]);await normalIdentity(c,jar,fetcher);
-    return res.status(200).json({authenticated:true});
+    fields(req,[]);const actor=await normalIdentity(c,jar,fetcher);
+    return res.status(200).json({authenticated:true,...(privateReady===true?{context:accountContext(c,actor)}:{})});
    }
    if(action==='recovery-status'){
     fields(req,[]);
@@ -224,7 +233,7 @@ export function makeAccountHandler({env=process.env,fetcher=globalThis.fetch,cla
    // the whole private collection and safe release are verified.
    if(['save-private','import-one','update-private','list-private','detail-private'].includes(action)){
     if(privateReady!==true)fail(503,'account_unavailable');
-    const actor=await normalIdentity(c,jar,fetcher),auth={p_actor:actor.userId,p_session:actor.sessionId};
+    const actor=await normalIdentity(c,jar,fetcher),auth={p_actor:actor.userId,p_session:actor.sessionId};requireContext(c,actor,req);
     if(action==='list-private'){
      const b=fields(req,['cursor']);
      return res.status(200).json(privateListReceipt(await rpc(c,'private_list',{...auth,...privateCursor(b.cursor)},fetcher)));

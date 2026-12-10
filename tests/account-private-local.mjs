@@ -14,8 +14,12 @@ const env={CAT_ACCOUNT_ENABLED:'1',CAT_ACCOUNT_SIGNUP_ENABLED:'1',CAT_ACCOUNT_OR
 const handler=makeAccountHandler({env,allowLoopback:true,claimReady:false,privateReady:true});
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
 function browser(initial=[]){
- const jar=new Map(initial);
+ const jar=new Map(initial);let context=null;
  return {jar,async call(action,body={},extra={}){
+  if(action.endsWith('-private')||action==='import-one'){
+   if(!context&&jar.has('__Host-cat-account-access')){const probe=await this.call('status');if(probe.status===200)context=probe.body.context;}
+   if(context)extra={'x-cat-account-context':context,...extra};
+  }
   const headers=new Map(),out={};
   const res={setHeader:(k,v)=>headers.set(k,v),getHeader:k=>headers.get(k),status:n=>(out.status=n,res),json:v=>(out.body=v,res)};
   await handler({method:'POST',query:{action},body,headers:{origin,'content-type':'application/json',cookie:[...jar].map(([k,v])=>k+'='+v).join('; '),...extra}},res);
@@ -25,6 +29,8 @@ function browser(initial=[]){
    if(line.includes('Max-Age=0;'))jar.delete(pair.slice(0,i));else jar.set(pair.slice(0,i),pair.slice(i+1));
   }
   assert.match(headers.get('Cache-Control'),/no-store/);
+  if(action==='status'&&out.status===200)context=out.body.context;
+  if(action==='login'||action==='logout')context=null;
   return out;
  }};
 }
@@ -73,6 +79,8 @@ expect(await u.b.call('save-private',{...input,name:'changed'}),409,'same reques
 const detail=await otherDevice.call('detail-private',{itemId:id});expect(detail,200,'cross-device detail');
 assert.deepEqual(detail.body.design,design);assert.deepEqual(detail.body.render,input.render);
 expect(await v.b.call('detail-private',{itemId:id}),404,'foreign detail denied');
+const staleContext=(await u.b.call('status')).body.context;
+expect(await v.b.call('save-private',{...input,requestId:randomUUID()},{'x-cat-account-context':staleContext}),409,'old tab cannot upload to switched account');
 const foreign=await v.b.call('list-private',{cursor:null});expect(foreign,200,'other list');assert.deepEqual(foreign.body.items,[]);
 const update={...input,requestId:randomUUID(),itemId:id,expected:1,name:'changed name'};
 expect(await v.b.call('update-private',update),404,'foreign update denied');
