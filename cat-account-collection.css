@@ -11,3 +11,8 @@
 .cat-account-import select{font:inherit;font-size:16px;min-height:44px;width:100%;max-width:100%;border:1px solid #9E8E7C;border-radius:10px;background:#FFFDF9;padding:8px;color:#514638}
 .cat-account-collection :focus-visible,#catAccountEntry:focus-visible{outline:2px solid #36503A;outline-offset:3px}
 .cat-account-save-status:empty{display:none}
+
+.cat-account-detail input:not([type=checkbox]),.cat-account-detail textarea{display:block;box-sizing:border-box;width:100%;max-width:100%;min-height:44px;font:inherit;font-size:16px;border:1px solid #9E8E7C;border-radius:10px;background:#FFFDF9;padding:10px;margin:8px 0;color:#514638}
+.cat-account-detail label{display:flex;align-items:flex-start;gap:8px;min-height:44px;font-size:14px}
+.cat-account-detail input[type=checkbox]{width:20px;height:20px;flex:none}
+.cat-account-collection [hidden],#catGalleryBackup [hidden]{display:none!important}

@@ -15,6 +15,19 @@ async function request(action,body={},context=null){
 }
 const marker=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
 const conflict=()=>Object.assign(Error('request_conflict'),{code:'request_conflict'});
+const JOURNAL='cat-account-unconfirmed-v1';
+async function retryKey(context,action,body){return digest(new TextEncoder().encode(JSON.stringify([context,action,body])));}
+function readJournal(){try{const v=JSON.parse(sessionStorage.getItem(JOURNAL)||'null');return /^[a-f0-9]{64}$/.test(v?.key||'')&&/^[0-9a-f-]{36}$/.test(v?.requestId||'')?v:null;}catch{return null;}}
+function storeJournal(v){try{if(v)sessionStorage.setItem(JOURNAL,JSON.stringify(v));else sessionStorage.removeItem(JOURNAL);}catch{}}
+async function requestIdFor(context,action,body,confirm){
+ const key=await retryKey(context,action,body),prior=readJournal();
+ if(prior?.key===key)return prior.requestId;
+ if(prior&&!await confirm('上次雲端結果尚未確認','先到帳號收藏檢查是否已建立作品。若仍要建立不同的作品，請確認繼續。','繼續這次操作'))throw conflict();
+ const requestId=crypto.randomUUID();storeJournal({key,requestId});return requestId;
+}
+async function settleJournal(context,action,body,requestId){
+ const key=await retryKey(context,action,body);if(readJournal()?.key===key&&readJournal()?.requestId===requestId)storeJournal(null);
+}
 export function localImportSnapshot(d){
  if(d?.remixMeta)throw Object.assign(Error('invalid_submission'),{code:'invalid_submission'});
  const {format,version,revision,same,left,right,geometry,palette}=d;
@@ -31,7 +44,7 @@ export async function mountAccountCollection(opts){
  const detailTitle=node('h4'),preview=node('img');preview.alt='私人作品雙耳預覽';preview.hidden=true;
  const dl=button('下載設計檔',()=>withBusy(async()=>{await verifyCurrent();if(selected)opts.download(selected)}));
  const open=button('開啟本機副本',()=>withBusy(async()=>{const c=await verifyCurrent(),g=epoch;if(selected){const current=selected;await opts.openLocalCopy(current,()=>verifySame(c,g));}}));
- const edit=button('繼續編輯原收藏',()=>withBusy(async()=>{if(!selected||caps.write===false)return;const c=await verifyCurrent(),g=epoch,current=selected;if(await opts.openLocalCopy(current,()=>verifySame(c,g),true)){if(c===context&&g===epoch)active={itemId:current.itemId,seq:current.seq};}}));edit.hidden=caps.write===false;
+ const edit=button('繼續編輯原收藏',()=>withBusy(async()=>{if(!selected||caps.write===false)return;const c=await verifyCurrent(),g=epoch,current=selected;if(await opts.openLocalCopy(current,()=>verifySame(c,g),true)){if(c===context)active={itemId:current.itemId,seq:current.seq};}}));edit.hidden=caps.write===false;
  detail.append(detailTitle,preview,dl,edit,open,button('關閉預覽',clearDetail));
  const management=node('section',null,'cat-account-detail');management.hidden=true;
  const importPanel=node('section',null,'cat-account-import');importPanel.hidden=true;
@@ -149,12 +162,12 @@ export async function mountAccountCollection(opts){
   const c=await verifyCurrent(),g=epoch;
   const key=JSON.stringify([action,slot||null,snapshot]);
   if(pending&&pending.key!==key){if(!await opts.confirm('上次雲端結果尚未確認','建議先重試原本的保存。若變更內容後繼續，可能新增另一份收藏。','繼續這次操作'))return null;if(g!==epoch||c!==context)return null;await verifyCurrent();pending=null;}
-  if(!pending)pending={key,requestId:crypto.randomUUID()};
+  if(!pending){const requestId=await requestIdFor(c,action,{...snapshot,...slot},opts.confirm);await verifySame(c,g);pending={key,requestId};}
   try{
    const v=await request(action,{...snapshot,...slot,requestId:pending.requestId},c);
    if(g!==epoch||c!==context||document.visibilityState==='hidden')return null;
-   pending=null;return v;
-  }catch(e){if(!['network_error','account_unavailable','rate_limited'].includes(e.code))pending=null;throw e;}
+   await settleJournal(c,action,{...snapshot,...slot},pending.requestId);pending=null;return v;
+  }catch(e){if(!['network_error','account_unavailable','rate_limited'].includes(e.code)){if(pending)await settleJournal(c,action,{...snapshot,...slot},pending.requestId);pending=null;}throw e;}
  }
  async function importOne(){
   if(select.value==='')return;
@@ -193,7 +206,7 @@ export async function mountAccountCollection(opts){
  observer.observe(opts.collection,{attributes:true,attributeFilter:['hidden']});
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){epoch++;clearList();importPanel.hidden=true;authChecked=false;}else void refreshAccount(true);});
  window.addEventListener('pagehide',resetContext);window.addEventListener('pageshow',e=>{if(e.persisted)void refreshAccount(true)});
- try{const channel=new BroadcastChannel('cat-account-auth-v1');channel.onmessage=()=>{resetContext();void refreshAccount(true)};}catch{}
+ try{const channel=new BroadcastChannel('cat-account-auth-v1');channel.onmessage=()=>{storeJournal(null);resetContext();void refreshAccount(true)};}catch{}
  await refreshAccount(!opts.collection.hidden);
  return {async prepareMember(){
   const next=await probe();if(!next)return null;
@@ -202,7 +215,9 @@ export async function mountAccountCollection(opts){
   const c=next,g=epoch,canvas=canvasRevision,slot=active?{itemId:active.itemId,expected:active.seq}:{itemId:null,expected:null};
   return {slot,async submit(submission,image,progress){
    await verifySame(c,g);if(canvas!==canvasRevision)throw conflict();
-   progress('正在送出帳號投稿…');const v=await request('submit-member',{...slot,submission},c);
+   const {requestId:ignored,...content}=submission,body={...slot,submission:content};
+   const requestId=await requestIdFor(c,'submit-member',body,opts.confirm);await verifySame(c,g);
+   progress('正在送出帳號投稿…');const v=await request('submit-member',{...slot,submission:{...content,requestId}},c);
    if(g!==epoch||c!==context)throw conflict();
    // A successful submission consumes the private item. Never overwrite it as a private snapshot.
    active=null;
@@ -210,7 +225,7 @@ export async function mountAccountCollection(opts){
    if(!current.mediaReady&&current.latest===v.revision&&current.visibility==='private'&&current.review==='submitted'){
     progress('正在傳送本版本設計圖…');await request('image-member',{publicId:v.publicId,expected:current.seq,revision:v.revision,...image},c);
    }
-   await verifySame(c,g);return v;
+   await verifySame(c,g);await settleJournal(c,'submit-member',body,requestId);return v;
   }};
  }};
 }

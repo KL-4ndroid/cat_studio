@@ -1,6 +1,6 @@
-import {makePending,submitPending,galleryRequest,recoveryFile,captureManualImage} from './cat-gallery-client.mjs';
+import {makePending,makeSubmission,submitPending,galleryRequest,recoveryFile,captureManualImage} from './cat-gallery-client.mjs';
 const LABELS={preview_too_large:'這份設計圖超出目前圖片傳輸上限，請先下載原始設計檔。',invalid_preview:'尚未取得本版本設計圖，請保留原稿並重新準備投稿。',remix_attribution_pending:'複作作品目前可收藏、下載及繼續創作；公開投稿需待來源標示功能開放。',network_error:'連線中斷或逾時。請使用下方按鈕重試，同一份投稿不會重複建立。',unavailable:'服務暫時無法使用，請保留原始設計及管理碼。',rate_limited:'今天的投稿次數已達上限，請稍後再試。',staged_upload_required:'這件作品較大，目前大型投稿尚未開放。請保留原始設計檔。',design_too_large:'作品超出目前傳輸上限，請保留原始設計檔。',invalid_submission:'作品格式暫時無法接受，請保留原始設計檔。',request_conflict:'這份投稿的內容或版本不符，請保留原稿及管理碼。',invalid_text:'請確認作品名稱、暱稱與故事的字數。',consent_required:'請先確認公開授權。',invalid_render:'目前顯示模式不支援投稿，請使用自然紋理或純色。',secure_context_required:'此瀏覽器無法建立安全管理碼，請先下載設計檔。'};
-export function mountGalleryShare({finish,collection,snapshot,renderSnapshot}){
+export function mountGalleryShare({finish,collection,snapshot,renderSnapshot,accountBridge=()=>null}){
  if(!finish||document.getElementById('catGalleryShare'))return;
  const dialog=document.getElementById('catFinishShareDialog'),shareLayout=dialog?.querySelector('.c1-share-layout'),shareControls=dialog?.querySelector('.c1-share-controls');
  const host=document.createElement('section');host.id='catGalleryShare';host.hidden=true;host.className='cat-gallery-share';
@@ -12,10 +12,13 @@ export function mountGalleryShare({finish,collection,snapshot,renderSnapshot}){
  const publicLinks=[document.getElementById('catGalleryPublicLink'),...(destinations.filter(Boolean).map(section=>{const link=document.createElement('a');link.className='cat-gallery-public-link';link.href='./gallery.html';link.target='_blank';link.rel='noopener noreferrer';link.textContent='探索貓咪故事藝廊';link.hidden=true;section.append(link);return link;}))].filter(Boolean);
  void galleryRequest('capabilities').then(v=>{publicLinks.forEach(link=>{link.hidden=v?.publicRead!==true;});}).catch(()=>{});
  const q=id=>host.querySelector('#'+id),form=q('catGalleryForm'),open=q('catGalleryOpen'),fields=q('catGalleryFields'),backup=q('catGalleryBackup'),status=q('catGalleryStatus'),progress=q('catGalleryProgress'),send=q('catGallerySend'),saved=q('catGallerySaved'),back=q('catGalleryBack');
- let caps=null,pending=null,busy=false,attempted=false,completed=false,checking=false;
+ let caps=null,pending=null,memberPending=null,busy=false,attempted=false,completed=false,checking=false;
  function say(s){status.textContent=s;}
- function checkReady(){send.disabled=busy||completed||!saved.checked;}
- function reset(){pending=null;attempted=false;completed=false;backup.hidden=true;fields.hidden=false;fields.disabled=false;saved.checked=false;q('catGalleryCode').value='';progress.hidden=true;progress.value=0;back.hidden=false;send.textContent='送出投稿';say('');checkReady();}
+ const guestBackupNodes=[...backup.children].filter(n=>n!==send&&n!==back);
+ const memberHint=document.createElement('p');memberHint.hidden=true;memberHint.textContent='投稿將直接加入你的帳號，不需要保存私人管理碼。作品仍須經工作室審核才能公開。';backup.prepend(memberHint);
+ const setMemberMode=value=>{memberHint.hidden=!value;guestBackupNodes.forEach(n=>n.hidden=value);};
+ function checkReady(){send.disabled=busy||completed||(!memberPending&&!saved.checked);}
+ function reset(){pending=null;memberPending=null;setMemberMode(false);attempted=false;completed=false;backup.hidden=true;fields.hidden=false;fields.disabled=false;saved.checked=false;q('catGalleryCode').value='';progress.hidden=true;progress.value=0;back.hidden=false;send.textContent='送出投稿';say('');checkReady();}
  async function capabilities(){
   if((finish.hidden&&(!collection||collection.hidden))||checking||caps)return;checking=true;
   try{const v=await galleryRequest('capabilities');if(v?.management===true){caps=v;q('catGalleryRemix').checked=false;q('catGalleryRemix').closest('label').hidden=v.manualReview===true;manageLinks.forEach(link=>{link.hidden=false;});host.hidden=v.submissions!==true;}}catch{}finally{checking=false;}
@@ -24,7 +27,7 @@ export function mountGalleryShare({finish,collection,snapshot,renderSnapshot}){
   form.hidden=!show;open.setAttribute('aria-expanded',String(show));
   if(shareLayout)shareLayout.hidden=show;
   if(!focus)return;
-  if(show){if(!pending){q('catGalleryTitle').value=document.getElementById('v42Name')?.value||'';q('catGalleryTitle').focus();}else q('catGalleryCode').focus();}
+  if(show){if(!pending&&!memberPending){q('catGalleryTitle').value=document.getElementById('v42Name')?.value||'';q('catGalleryTitle').focus();}else (memberPending?send:q('catGalleryCode')).focus();}
   else open.focus();
  }
  function lockDialog(value){const close=dialog?.querySelector('#cardClose');if(close)close.disabled=value;}
@@ -33,24 +36,37 @@ export function mountGalleryShare({finish,collection,snapshot,renderSnapshot}){
  open.onclick=()=>{if(busy)return;formOpen(form.hidden);};
  q('catGalleryClose').onclick=()=>{if(busy)return;formOpen(false);};
  q('catGalleryStory').oninput=()=>{q('catGalleryCount').textContent=[...q('catGalleryStory').value].length+' / 500 字';};
- form.onsubmit=async e=>{e.preventDefault();if(pending||busy)return;busy=true;lockDialog(true);fields.disabled=true;open.disabled=true;q('catGalleryClose').disabled=true;try{
+ form.onsubmit=async e=>{e.preventDefault();if(pending||memberPending||busy)return;busy=true;lockDialog(true);fields.disabled=true;open.disabled=true;q('catGalleryClose').disabled=true;try{
   const s=snapshot();
-  const frozen=makePending({...s,title:q('catGalleryTitle').value,author:q('catGalleryAuthor').value,story:q('catGalleryStory').value,consent:q('catGalleryConsent').checked,remix:caps?.manualReview===true?false:q('catGalleryRemix').checked});
+  const values={...s,title:q('catGalleryTitle').value,author:q('catGalleryAuthor').value,story:q('catGalleryStory').value,consent:q('catGalleryConsent').checked,remix:caps?.manualReview===true?false:q('catGalleryRemix').checked};
+  const bridge=await accountBridge();
+  if(bridge?.unavailable)throw Object.assign(Error('account_unavailable'),{code:'account_unavailable'});
+  const member=bridge?await bridge.prepareMember():null;
+  if(member){
+   // No guest token, public id or guest pending object is ever created for members.
+   const submission=makeSubmission({...values,remix:false});
+   say('正在準備本版本的設計圖…');
+   const image=await captureManualImage(renderSnapshot(submission.design,submission.render));
+   memberPending={member,submission,image};
+   fields.hidden=true;fields.disabled=true;backup.hidden=false;setMemberMode(true);say('確認送出後，這隻貓咪會直接加入你的帳號。');checkReady();return;
+  }
+  const frozen=makePending(values);
   if(caps?.manualReview===true){
    const {design,render}=JSON.parse(frozen.submissionJson);
    say('正在準備本版本的設計圖…');
    pending=Object.freeze({...frozen,manualMedia:await captureManualImage(renderSnapshot(design,render))});
   }else pending=frozen;
   fields.hidden=true;fields.disabled=true;backup.hidden=false;q('catGalleryCode').value=pending.publicId+'.'+pending.token;q('catGalleryCode').focus();say('確認保存管理碼後，才會傳送作品。');checkReady();
- }catch(e){pending=null;fields.disabled=false;say(LABELS[e.code]||'無法準備投稿，請先保留設計檔。');}finally{busy=false;lockDialog(false);open.disabled=false;q('catGalleryClose').disabled=false;checkReady();}};
+ }catch(e){pending=null;memberPending=null;setMemberMode(false);fields.disabled=false;say(LABELS[e.code]||'無法準備投稿，請先保留設計檔。');}finally{busy=false;lockDialog(false);open.disabled=false;q('catGalleryClose').disabled=false;checkReady();}};
  q('catGalleryCopy').onclick=async()=>{const input=q('catGalleryCode');input.focus();input.select();try{await navigator.clipboard.writeText(input.value);say('管理碼已複製，請保存在安全位置。');}catch{say('請手動複製選取的管理碼。');}};
  q('catGalleryRecovery').onclick=async()=>{if(!pending||busy)return;try{const blob=await recoveryFile(pending),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='CAT-GALLERY-'+pending.publicId+'.catgallery';a.click();setTimeout(()=>URL.revokeObjectURL(url),4000);say('已發起備份檔下載；請另外保存私人管理碼。');}catch{say('無法產生備份檔，請保留此頁與原始設計。');}};
  saved.onchange=checkReady;
  back.onclick=()=>{if(busy||attempted)return;reset();q('catGalleryTitle').focus();};
- send.onclick=async()=>{if(!pending||busy||completed||!saved.checked)return;attempted=true;busy=true;lockDialog(true);back.hidden=true;open.disabled=true;q('catGalleryClose').disabled=true;saved.disabled=true;progress.hidden=false;checkReady();send.textContent='投稿中…';
-  try{await submitPending(pending,{largeUpload:caps?.largeUpload===true,manualReview:caps?.manualReview===true,onProgress:({done,total,phase})=>{progress.max=total;progress.value=done;say(phase==='image'?'正在傳送本版本設計圖…':phase==='verify'?'正在核對完整設計…':phase==='upload'?'傳輸設計 '+done+' / '+total:'正在送出作品…');}});
-   completed=true;send.textContent='已送出';say('已收到你的作品，等待工作室審核。現在尚未公開，也沒有建立訂單或付款。請保留私人管理碼。');progress.value=progress.max;
-  }catch(e){send.textContent='重試同一份投稿';say(LABELS[e.code]||'投稿尚未確認完成，請保留原稿與管理碼，再試一次。');}
+ send.onclick=async()=>{if((!pending&&!memberPending)||busy||completed||(!memberPending&&!saved.checked))return;attempted=true;busy=true;lockDialog(true);back.hidden=true;open.disabled=true;q('catGalleryClose').disabled=true;saved.disabled=true;progress.hidden=false;checkReady();send.textContent='投稿中…';
+  try{if(memberPending){await memberPending.member.submit(memberPending.submission,memberPending.image,say);completed=true;send.textContent='已送出';say('已收到你的作品，已加入我的貓咪，等待工作室審核。現在尚未公開，也沒有建立訂單或付款。');progress.value=progress.max;return;}
+   await submitPending(pending,{largeUpload:caps?.largeUpload===true,manualReview:caps?.manualReview===true,onProgress:({done,total,phase})=>{progress.max=total;progress.value=done;say(phase==='image'?'正在傳送本版本設計圖…':phase==='verify'?'正在核對完整設計…':phase==='upload'?'傳輸設計 '+done+' / '+total:'正在送出作品…');}});
+   completed=true;send.textContent='已送出';say('已收到你的作品，等待工作室審核。現在尚未公開，也沒有建立訂單或付款。請保留私人管理碼；會員功能開放時也可註冊後認領。');progress.value=progress.max;
+  }catch(e){send.textContent='重試同一份投稿';say(memberPending?(e.code==='unauthorized'?'登入已失效。請重新登入後到我的貓咪確認投稿狀態，避免重複投稿。':e.code==='request_conflict'||e.code==='stale_revision'?'作品或登入狀態已變更，請返回我的貓咪查看最新版本，保留原稿。':'投稿尚未確認完成，請重試同一份投稿；也可至我的貓咪確認是否已收件。'):(LABELS[e.code]||'投稿尚未確認完成，請保留原稿與管理碼，再試一次。'));}
   finally{busy=false;lockDialog(false);open.disabled=false;q('catGalleryClose').disabled=false;saved.disabled=completed;checkReady();}
  };
 }
