@@ -1,0 +1,13 @@
+/* ACC-05: scoped account UI using the current Cozy Craft palette. */
+.cat-account-collection{border:1px solid #DED4C7;border-radius:20px;background:#FFFDF9;padding:16px;margin:12px 0 20px;min-width:0;overflow-wrap:anywhere}
+.cat-account-collection h3,.cat-account-collection h4{margin:0 0 8px;color:#514638}
+.cat-account-collection p,.cat-account-save-status{font-size:14px;line-height:1.55}
+.cat-account-collection button,.cat-account-collection a,#catAccountEntry{min-height:44px;max-width:100%;white-space:normal;display:inline-flex;align-items:center;justify-content:center;padding:8px 12px;margin:4px 4px 4px 0;text-decoration:none}
+.cat-account-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px;margin:10px 0}
+.cat-account-card,.cat-account-detail,.cat-account-import{border:1px solid #DED4C7;border-radius:14px;padding:12px;background:#F7F3EC;min-width:0}
+.cat-account-card p{margin:6px 0}
+.cat-account-detail img{display:block;width:100%;max-height:220px;object-fit:contain;border-radius:12px;margin:8px 0}
+.cat-account-import{margin-top:12px}
+.cat-account-import select{font:inherit;font-size:16px;min-height:44px;width:100%;max-width:100%;border:1px solid #9E8E7C;border-radius:10px;background:#FFFDF9;padding:8px;color:#514638}
+.cat-account-collection :focus-visible,#catAccountEntry:focus-visible{outline:2px solid #36503A;outline-offset:3px}
+.cat-account-save-status:empty{display:none}

@@ -374,6 +374,7 @@ html.cat-mvp body.lab45 #catCozyLoadStatus[hidden]{display:none!important;}
 <link rel="stylesheet" href="./cat-gallery-share.css">
 <script>if(document.documentElement.classList.contains('cat-ui-concept1'))document.getElementById('concept1Style').media='all';</script>
 <script>{const root=document.documentElement;if(root.classList.contains('cat-mvp'))root.classList.add('cat-cozy');if(root.classList.contains('cat-mvp')&&!document.querySelector('meta[name="cat-gallery-manual-parent"]')){const css=document.createElement('link');css.id='catCozyStyle';css.rel='stylesheet';css.href='./cat-cozy-craft.css?v=cozy-remix-01';const fail=()=>{clearTimeout(timer);if(!css.isConnected)return;css.remove();root.dataset.catThemeError='true';document.dispatchEvent(new Event('cat-theme-change'));};const timer=setTimeout(fail,8000);css.addEventListener('load',()=>clearTimeout(timer),{once:true});css.addEventListener('error',fail,{once:true});document.head.append(css);}}</script>
+<link rel="stylesheet" href="./cat-account-collection.css">
 </head>
 <body>
 <header class="site-header"><div class="brand">MILU BANBAN<small>麋鹿斑斑 · CAT COLOR STUDIO</small></div><div class="header-right"><a id="catPhotoLink" class="cat-photo-nav" href="#cat-color-photos" hidden>看成品色號</a><div class="header-note">小小一隻，配成你喜歡的樣子。</div><button id="adminToggle" hidden type="button" class="top-admin" aria-pressed="false"><span>⚙</span> 管理員編輯</button></div></header>
@@ -1149,7 +1150,7 @@ $('swapEars').addEventListener('click',()=>{resetDrawHistory();syncPair();[pair.
 function fullDesign(persist=true){if(persist)syncPair();return {...designPayload(),...remixFields(),title:(v42Ready?$('v42Name').value.trim().slice(0,40):''),code:getDesignCode(),exportedAt:new Date().toISOString(),specification:specification(),productionColors:{left:usedColors(pair.left),right:usedColors(pair.same?pair.left:pair.right)}};}
 $('saveDesign').addEventListener('click',()=>{const d=fullDesign();const i=savedDesigns.findIndex(x=>sameCollectionIdentity(x,d));if(i>=0)savedDesigns[i]=d;else{if(savedDesigns.length>=30){toast('已達 30 份上限，請先匯出或刪除');return;}savedDesigns.unshift(d);}if(storeSaved()){renderSaved();$('savedDesigns').value=String(i>=0?i:0);toast('設計已儲存於此瀏覽器');}});
 $('exportDesign').addEventListener('click',()=>{const d=fullDesign();const used=new Set([...d.productionColors.left,...d.productionColors.right].map(p=>p.id));d.palette=d.palette.map(p=>({...p,code:used.has(p.id)?p.code:''}));d.unassignedStudioColors=[...new Set([...d.productionColors.left,...d.productionColors.right].filter(p=>!p.code).map(p=>p.id))];downloadBlob(new Blob([JSON.stringify(d)],{type:'application/json'}),d.code+'_製作規格.json');toast('訂製資料已下載');});
-function restoreDesign(d){if(!validDesign(d))throw Error('設計檔格式不符');resetDrawHistory();applyRemixMeta(d);pair={same:d.same,left:clone(d.left),right:clone(d.same?d.left:d.right),active:'left'};state=clone(pair.left);designGeom=normalizedGeom(d.geometry);designPalette=normalizedPalette(d.palette).map(p=>({...p,code:''}));if(v42Ready)$('v42Name').value=typeof d.title==='string'?d.title.slice(0,40):'';renderAll();if(v42Ready&&screen42==='gallery')show42('editor');toast('已載入設計快照');}
+function restoreDesign(d){if(!validDesign(d))throw Error('設計檔格式不符');document.dispatchEvent(new Event('cat-account-canvas-reset'));resetDrawHistory();applyRemixMeta(d);pair={same:d.same,left:clone(d.left),right:clone(d.same?d.left:d.right),active:'left'};state=clone(pair.left);designGeom=normalizedGeom(d.geometry);designPalette=normalizedPalette(d.palette).map(p=>({...p,code:''}));if(v42Ready)$('v42Name').value=typeof d.title==='string'?d.title.slice(0,40):'';renderAll();if(v42Ready&&screen42==='gallery')show42('editor');toast('已載入設計快照');}
 $('loadDesign').addEventListener('click',()=>{const v=$('savedDesigns').value;if(v===''||!savedDesigns[Number(v)]){toast('請先選擇設計');return;}restoreDesign(savedDesigns[Number(v)]);});
 $('deleteDesign').addEventListener('click',async()=>{const v=$('savedDesigns').value;if(v===''||!savedDesigns[Number(v)])return;if(!await catUX.ask('刪除這份作品？','這份作品將從本機收藏中移除。','刪除',true))return;savedDesigns.splice(Number(v),1);storeSaved();renderSaved();});
 let importRevision=0;
@@ -1452,7 +1453,7 @@ function ops42(op,smooth){let a=clone(op);if(smooth&&a.points.length>3){const p=
 function gallery42(){galleryReturn42=screen42;show42('gallery');}
 function renderGallery42(){$('v43DraftRow').hidden=!previousDraft43;const el=$('v42GalleryGrid');el.innerHTML=savedDesigns.length?savedDesigns.map((d,i)=>`<div class="v42-gallery-card">${previewDesign42(d,'gallery42-'+i)}<b>${esc(d.title||d.left.name||'我的貓咪')}</b>${localRemixMeta(d.remixMeta)?'<p class="cat-remix-attribution">靈感來源｜'+esc(d.remixMeta.source.title)+' · '+esc(d.remixMeta.source.displayName)+'</p>':''}<div class="v42-quick"><button class="quiet-btn" data-open42="${i}">繼續畫</button><button class="quiet-btn danger" data-del42="${i}">刪除</button></div></div>`).join(''):'<div class="v42-gallery-empty">還沒有收藏的貓咪。<br>畫出第一隻，再把它收藏起來吧！</div>';}
 function save42(){const d=fullDesign();const i=savedDesigns.findIndex(x=>sameCollectionIdentity(x,d));if(i<0&&savedDesigns.length>=30){actionError42('storage','收藏冊已達 30 份上限。請下載設計檔備份，或刪除不需要的收藏後重試。');toast('收藏冊已滿，請先刪除不需要的作品');return false;}const old=clone(savedDesigns);if(i>=0)savedDesigns[i]=d;else savedDesigns.unshift(d);if(!storeSaved()){savedDesigns=old;return false;}renderSaved();toast('已收藏你的貓咪');return true;}
-function new42(){applyRemixMeta(null);designPalette=null;designGeom=null;pair.same=true;pair.active='left';drawTool='brush';drawColor=mapAvailable('cream');$('v42Sym').checked=false;$('v42Name').value='';blank42(true);const base=colAt(0);drawColor=availablePalette().find(p=>p.id==='caramel'&&p.hex!==base)?.id||availablePalette().find(p=>p.hex!==base)?.id||state.cols[0];renderDraw();refresh42();}
+function new42(){document.dispatchEvent(new Event('cat-account-canvas-reset'));applyRemixMeta(null);designPalette=null;designGeom=null;pair.same=true;pair.active='left';drawTool='brush';drawColor=mapAvailable('cream');$('v42Sym').checked=false;$('v42Name').value='';blank42(true);const base=colAt(0);drawColor=availablePalette().find(p=>p.id==='caramel'&&p.hex!==base)?.id||availablePalette().find(p=>p.hex!==base)?.id||state.cols[0];renderDraw();refresh42();}
 move42();const mobile42=matchMedia('(max-width:760px)');function placeTools42(){(mobile42.matches?$('v42MobileTools'):$('v42DesktopTools')).append($('v42ToolGroup'));}placeTools42();mobile42.addEventListener('change',placeTools42);v42Ready=true;
 btn42('v42Back',gallery42);
 btn42('v2PreviewDesktop',openProductPreview);
@@ -2293,6 +2294,30 @@ if(!manualPreviewFrame&&mvpRelease&&customer2DOnly){import('./cat-gallery-share.
  const d=designPayload();d.left=clone(pair.active==='left'?state:pair.left);d.right=clone(pair.same?d.left:(pair.active==='right'?state:pair.right));
  return {design:d,render:{renderer:'catlab-2d-v1',pigment:nprMaterialMode(new URLSearchParams(location.search)),pearls:showPearls2D}};
 }})).catch(()=>{});}
+
+
+// ACC-04/05: progressively enhance the existing local collection. No private calls
+// or visual changes when capabilities are off, no automatic legacy upload.
+if(!manualPreviewFrame&&mvpRelease&&customer2DOnly&&!adminMode){
+ import('./cat-account-collection.mjs').then(({mountAccountCollection})=>mountAccountCollection({
+  editor:$('v42Editor'),finish:$('v42Finish'),collection:$('v42Gallery'),localGrid:$('v42GalleryGrid'),
+  localItems:()=>savedDesigns,saveLocal:save42,renderSnapshot:galleryManualSnapshotSvg,
+  snapshot:()=>{
+   if(remixMeta)throw Object.assign(Error('remix_attribution_pending'),{code:'invalid_submission'});
+   const d=designPayload();d.left=clone(pair.active==='left'?state:pair.left);d.right=clone(pair.same?d.left:(pair.active==='right'?state:pair.right));
+   return {design:d,name:$('v42Name').value.trim()||'我的貓咪',render:{renderer:'catlab-2d-v1',pigment:nprMaterialMode(new URLSearchParams(location.search)),pearls:showPearls2D}};
+  },
+  openLocalCopy:async(d,verify)=>{
+   if(!validDesign(d.design))return false;
+   if(!await catUX.ask('開啟雲端作品的本機副本？','目前畫布將被取代，這份副本會留在此裝置。若要保留原草稿，請先收藏或下載設計檔。','開啟本機副本',true,'保留目前作品'))return false;
+   await verify();
+   restoreDesign({...d.design,title:d.name,localCopyId:crypto.randomUUID()});
+   nprDisplayOverride=d.render.pigment;showPearls2D=d.render.pearls;syncNprSwitches();updatePearlSwitches2D();renderAll();show42('editor');return true;
+  },
+  download:(d)=>downloadBlob(new Blob([JSON.stringify({...d.design,title:d.name,render:d.render})],{type:'application/json'}),'CAT-LAB-cloud-copy.json'),
+  confirm:(title,body,yes)=>catUX.ask(title,body,yes,true,'取消')
+ })).catch(()=>{});
+}
 
 // GAL-05b-3c: explicit user confirmation, revision-bound GET, local backup before apply.
 if(!manualPreviewFrame&&mvpRelease&&customer2DOnly){
