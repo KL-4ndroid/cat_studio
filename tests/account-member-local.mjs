@@ -7,6 +7,7 @@ import {execFileSync} from 'node:child_process';
 import sharp from 'sharp';
 import {normalizeGeometry} from '../cat-calibration-renderer.mjs';
 import {makeAccountHandler} from '../cat-account-api.mjs';
+import {galleryHandler} from '../cat-gallery-api.mjs';
 const cfg=JSON.parse(fs.readFileSync(process.env.CAT_LOCAL_STATUS,'utf8'));
 assert.equal(cfg.API_URL,'http://127.0.0.1:54321');
 assert.match(cfg.DB_URL,/^postgresql:\/\/postgres:[^@]+@127\.0\.0\.1:54322\/postgres$/);
@@ -75,6 +76,39 @@ const design={format:'MILUBANBAN-CAT-DESIGN-V4',version:4,revision:'5.0.1',same:
 const input={requestId:randomUUID(),name:'private fixture',design,render:{renderer:'catlab-2d-v1',pigment:'natural',pearls:true}};
 
 const q=x=>"'"+String(x).replaceAll("'","''")+"'";
+const fixtureOwner=await makeUser(),fixtureStaff=await makeUser();
+async function studioIdentity(fixture,role){
+ const res=await fetch(cfg.API_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:cfg.ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify({email:fixture.email,password:fixture.password})});
+ assert(res.ok,'isolated studio login');const v=await res.json();
+ assert.match(v.user.id,/^[a-f0-9-]{36}$/);
+ sql('insert into public.studio_members(user_id,role,active) values('+q(v.user.id)+','+q(role)+',true)');
+ return v.access_token;
+}
+const ownerToken=await studioIdentity(fixtureOwner,'owner'),staffToken=await studioIdentity(fixtureStaff,'staff');
+const memberToken=u.b.jar.get('__Host-cat-account-access'),legacyToken=randomBytes(32).toString('base64url');
+const fake='https://account-gallery-fixture.supabase.co',fetchOrig=globalThis.fetch;
+const galleryEnv={...env,SUPABASE_URL:fake,GALLERY_ORIGIN:origin,GALLERY_MODERATION_ENABLED:'1',GALLERY_PUBLIC_ENABLED:'1',GALLERY_PUBLISH_ENABLED:'1'};
+async function gallery(action,{method='POST',body,query={},token,management=legacyToken,status=200}={}){
+ const out={code:0,headers:{},value:null,setHeader(k,v){this.headers[k]=v},status(c){this.code=c;return this},json(v){this.value=v;return this},send(v){this.value=v;return this}};
+ // Only loopback; no external HTTP or real customer records. Account BFF uses
+ // its own actual provider fetch captured at construction, not this adapter.
+ globalThis.fetch=(input,opts)=>{const url=new URL(input);assert.equal(url.origin,fake);return fetchOrig(cfg.API_URL+url.pathname+url.search,{...opts,redirect:'error'});};
+ try{await galleryHandler({method,query:{action,...query},headers:{origin,'content-type':'application/json','x-gallery-management':management,'x-vercel-forwarded-for':'192.0.2.42',...(token?{authorization:'Bearer '+token}:{})},body},out,galleryEnv);}
+ finally{globalThis.fetch=fetchOrig;}
+ assert.equal(out.code,status,action+' '+(out.value?.error||'unexpected status'));assert.match(out.headers['Cache-Control'],/no-store/);
+ return out.value;
+}
+async function publishMember(publicId,expected,revision,mediaHash){
+ const args={publicId,expected,revision};
+ for(const token of [memberToken,staffToken])await gallery('manual-owner-preview',{body:args,token,status:403});
+ const proof=await gallery('manual-owner-input',{body:args,token:ownerToken});assert.equal(proof.mediaHash,mediaHash);
+ await gallery('manual-owner-publish',{body:{...args,mediaHash},token:ownerToken,status:409});
+ const approval={...args,designHash:proof.designHash,contentHash:proof.contentHash,mediaHash,compared:true};
+ await gallery('manual-owner-approve',{body:approval,token:memberToken,status:403});
+ const approved=await gallery('manual-owner-approve',{body:approval,token:ownerToken});assert.equal(approved.seq,expected+1);
+ const published=await gallery('manual-owner-publish',{body:{...args,expected:approved.seq,mediaHash},token:ownerToken});
+ assert.equal(published.seq,expected+2);return published.seq;
+}
 const first=await u.b.call('save-private',input);expect(first,200,'private source');
 const itemId=first.body.itemId;
 const submission={requestId:randomUUID(),design,render:input.render,title:'Member fixture',author:'',story:'before',consent:{version:'gallery-consent-v1',public:true,remix:false}};
@@ -103,13 +137,42 @@ const data=(await sharp({create:{width:1024,height:512,channels:3,background:'#E
 const img={publicId:pid,expected:1,revision:1,mime:'image/png',data};
 expect(await v.b.call('image-member',img),404,'foreign image denied');
 const im=await u.b.call('image-member',img);expect(im,200,'manual image private storage readback');assert.equal(im.body.state,'ready');assert.equal((await u.b.call('manage-member',{publicId:pid})).body.mediaReady,true);
-const change={publicId:pid,expected:1,requestId:randomUUID(),title:'Member fixture',author:'',story:'after',consent:submission.consent};
+await gallery('detail',{method:'GET',query:{id:pid},status:404});
+const publishedSeq=await publishMember(pid,1,1,im.body.hash);
+assert.equal((await gallery('detail',{method:'GET',query:{id:pid}})).story,'before');
+const originalImage=await gallery('design-image',{method:'GET',query:{id:pid,revision:'1'}});
+assert(Buffer.isBuffer(originalImage));
+const change={publicId:pid,expected:publishedSeq,requestId:randomUUID(),title:'Member fixture',author:'',story:'after',consent:submission.consent};
 expect(await v.b.call('revise-story-member',change),404,'foreign story denied');
 const changed=await u.b.call('revise-story-member',change);expect(changed,200,'immutable story revision');assert.equal(changed.body.revision,2);
 const replay=await second.call('revise-story-member',change);expect(replay,200,'story replay');assert.equal(replay.body.revision,2);
 assert.equal(sql("select count(distinct design_hash) from public.gallery_revisions where public_id="+q(pid)),'1');
 assert.equal(sql("select count(distinct object_key) from public.gallery_manual_media where public_id="+q(pid)),'1');
-const status=await second.call('manage-member',{publicId:pid});expect(status,200,'second device read');assert.equal(status.body.story,'after');
+const revisedStatus=await second.call('manage-member',{publicId:pid});expect(revisedStatus,200,'second device read');assert.equal(revisedStatus.body.story,'after');
+assert.equal(revisedStatus.body.published,1);assert.equal((await gallery('detail',{method:'GET',query:{id:pid}})).story,'before');
+const publishedAgain=await publishMember(pid,revisedStatus.body.seq,2,im.body.hash);
+assert.equal((await gallery('detail',{method:'GET',query:{id:pid}})).story,'after');
+assert.deepEqual(await gallery('design-image',{method:'GET',query:{id:pid,revision:'2'}}),originalImage);
+const featured=await gallery('feature',{body:{publicId:pid,expected:publishedAgain,enabled:true},token:ownerToken});
+assert((await gallery('list',{method:'GET',query:{filter:'featured'}})).items.some(x=>x.publicId===pid));
+const status=await second.call('manage-member',{publicId:pid});assert.equal(status.body.seq,featured.seq);
+// Same stack, post-B ownership guards: guest submission with real legacy
+// management credential then account claim; foreign claim/old HTTP proof fail.
+const guestId=randomUUID(),guestSubmission={...submission,requestId:randomUUID(),title:'Guest claim fixture'};
+const guest=await gallery('submit',{body:{publicId:guestId,submission:guestSubmission}});
+assert.equal(guest.publicId,guestId);
+const guestMedia=await gallery('manual-image',{body:{publicId:guestId,expected:1,revision:1,mime:'image/png',data}});
+const legacyCode=guestId+'.'+legacyToken,claimInput={code:legacyCode,requestId:randomUUID()};
+const joined=await u.b.call('claim',claimInput);expect(joined,200,'claim after final member migration');assert.equal(joined.body.publicId,guestId);
+const joinedAgain=await second.call('claim',claimInput);expect(joinedAgain,200,'claim retry');assert.equal(joinedAgain.body.itemId,joined.body.itemId);
+expect(await v.b.call('claim',{...claimInput,requestId:randomUUID()}),404,'foreign re-claim denied');
+await gallery('manage-read',{body:{publicId:guestId},status:404});
+await gallery('withdraw',{body:{publicId:guestId,expected:1},status:404});
+await gallery('manual-image',{body:{publicId:guestId,expected:1,revision:1,mime:'image/png',data},status:404});
+const claimedManaged=await u.b.call('manage-member',{publicId:guestId});expect(claimedManaged,200,'claimed owner manage');
+assert.equal(claimedManaged.body.mediaReady,true);
+expect(await u.b.call('withdraw-member',{publicId:guestId,expected:claimedManaged.body.seq}),200,'claimed member withdrawal');
+console.log('PASS post-B guest claim HTTP retry, foreign denial, legacy read/withdraw/image denied, member retained control');
 expect(await v.b.call('withdraw-member',{publicId:pid,expected:status.body.seq}),404,'foreign withdraw denied');
 env.CAT_ACCOUNT_ENABLED='0';env.GALLERY_SUBMISSIONS_ENABLED='0';env.GALLERY_MANAGEMENT_ENABLED='0';
 expect(await u.b.call('save-private',{...input,requestId:randomUUID()}),503,'stop new private saves');
@@ -118,4 +181,9 @@ expect(await u.b.call('manage-member',{publicId:pid}),200,'member read retained 
 expect(await second.call('withdraw-member',{publicId:pid,expected:status.body.seq}),200,'member withdraw retained on emergency stop');
 assert.equal(sql("select visibility||':'||coalesce(published::text,'none') from public.gallery_works where public_id="+q(pid)),'withdrawn:none');
 assert.equal(sql("select count(*) from public.cat_account_items where gallery_public_id="+q(pid)+" and id="+q(itemId)),'1','withdraw does not unbind');
-console.log('PASS member atomic submission/replay, source item retained, private media, immutable story, foreign denial and emergency withdrawal (isolated fixtures only)');
+await gallery('detail',{method:'GET',query:{id:pid},status:404});
+await gallery('design-image',{method:'GET',query:{id:pid,revision:'2'},status:404});
+assert(!(await gallery('list',{method:'GET',query:{filter:'all'}})).items.some(x=>x.publicId===pid));
+assert(!(await gallery('list',{method:'GET',query:{filter:'featured'}})).items.some(x=>x.publicId===pid));
+assert.deepEqual((await gallery('image-batch',{method:'GET',query:{targets:pid+':2'}})).items,[{publicId:pid,revision:2,status:'not_found'}]);
+console.log('PASS member atomic submission/replay, source item retained, private media, independent Studio approval/publish, old public version until reapproval, immutable story/image reuse, role denial, emergency withdrawal including warm public image/list/featured (isolated fixtures only)');

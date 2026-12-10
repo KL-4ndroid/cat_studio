@@ -1,0 +1,15 @@
+name: CAT ACCOUNT batch C final isolated acceptance
+# Exact candidate full current B baseline + Account. Hosted/Owner remain separate.
+on:
+  push:
+    branches: [feature/cat-account]
+    paths:
+      - '.github/workflows/account-c.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  account-and-gallery:
+    uses: ./.github/workflows/account-b.yml
+  product:
+    uses: ./.github/workflows/handover-regression.yml
