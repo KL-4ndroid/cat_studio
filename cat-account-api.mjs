@@ -12,13 +12,13 @@ const errors={unauthorized:401,forbidden:403,not_found:404,request_conflict:409,
 const fail=(status,code)=>{throw Object.assign(new Error(code),{status,code})};
 const enabled=e=>e.CAT_ACCOUNT_ENABLED==='1';
 const registration=e=>enabled(e)&&e.CAT_ACCOUNT_SIGNUP_ENABLED==='1';
-function config(env){
+function config(env,allowLoopback){
  const {SUPABASE_URL:url,SUPABASE_ANON_KEY:anon,SUPABASE_SERVICE_ROLE_KEY:service,CAT_ACCOUNT_ORIGIN:origin}=env;
- if(!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(url||'')||!anon||!service||anon===service||!origin)fail(503,'account_unavailable');
+ if((!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(url||'')&&!(allowLoopback===true&&url==='http://127.0.0.1:54321'))||!anon||!service||anon===service||!origin)fail(503,'account_unavailable');
  // Validate canonical HTTPS origin without trusting Host, forwarded Host or request parameters.
  let o;try{o=new URL(origin)}catch{fail(503,'account_unavailable')}
  if(o.protocol!=='https:'||o.origin!==origin||o.username||o.password)fail(503,'account_unavailable');
- return {url:url.replace(/\/$/,''),anon,service,origin,redirect:origin+'/account.html',secret:env.GALLERY_MANAGEMENT_SECRET};
+ return {url:url.replace(/\/$/,''),anon,service,origin,redirect:origin+'/account.html',secret:env.GALLERY_MANAGEMENT_SECRET,allowLoopback:allowLoopback===true};
 }
 function headers(res){
  res.setHeader('Cache-Control','private, no-store, max-age=0');
@@ -88,7 +88,7 @@ async function rpc(c,name,body,fetcher){
  return v.data;
 }
 async function identity(c,access,fetcher){
- return verifiedAccountIdentity({url:c.url,anon:c.anon,accessToken:access,fetcher,
+ return verifiedAccountIdentity({url:c.url,anon:c.anon,accessToken:access,fetcher,allowLoopback:c.allowLoopback,
   checkSession:async({userId,sessionId})=>rpc(c,'session_active',{p_actor:userId,p_session:sessionId},fetcher)});
 }
 const normalIdentity=(c,jar,fetcher)=>identity(c,jar[names.access],fetcher);
@@ -124,7 +124,7 @@ function claimBuckets(c,req,actor){
  // conservative unknown bucket. Never trust a client-supplied actor or rate bucket.
  return {p_actor_bucket:digest('cat-account-claim-actor-v1',actor),p_ip_bucket:digest('cat-account-claim-ip-v1',isIP(ip)?ip:'unknown')};
 }
-export function makeAccountHandler({env=process.env,fetcher=globalThis.fetch,claimReady=false}={}){
+export function makeAccountHandler({env=process.env,fetcher=globalThis.fetch,claimReady=false,allowLoopback=false}={}){
  return async function accountHandler(req,res){
   headers(res);
   try{
@@ -133,19 +133,25 @@ export function makeAccountHandler({env=process.env,fetcher=globalThis.fetch,cla
    if(action==='capabilities'){
     fields(req,[]);
     if(!enabled(env))return res.status(200).json({enabled:false,signup:false,claim:false});
-    const c=config(env);requireAccountOrigin(req,c.origin);
+    const c=config(env,allowLoopback);requireAccountOrigin(req,c.origin);
     return res.status(200).json({enabled:true,signup:registration(env),claim:claimReady===true});
    }
-   if(!enabled(env))fail(503,'account_unavailable');
-   const c=config(env);requireAccountOrigin(req,c.origin);
+   if(!enabled(env)&&action!=='logout')fail(503,'account_unavailable');
+   const c=config(env,allowLoopback);requireAccountOrigin(req,c.origin);
    const jar=cookies(req);
    if(action==='status'){
     fields(req,[]);await normalIdentity(c,jar,fetcher);
     return res.status(200).json({authenticated:true});
    }
+   if(action==='recovery-status'){
+    fields(req,[]);
+    if(!jar[names.recovery]||jar[names.access]||jar[names.refresh])fail(401,'unauthorized');
+    await identity(c,jar[names.recovery],fetcher);
+    return res.status(200).json({recovery:true});
+   }
    if(action==='login'){
     const b=fields(req,['email','password']);
-    if(jar[names.refresh]||jar[names.access])fail(409,'request_conflict');
+    if(jar[names.refresh]||jar[names.access]||jar[names.recovery])fail(409,'request_conflict');
     const v=await provider(c,'/auth/v1/token?grant_type=password',{body:{email:email(b.email),password:password(b.password)},fetcher});
     if(!v.ok)authError(v);
     sessionShape(v.data);
@@ -160,7 +166,7 @@ export function makeAccountHandler({env=process.env,fetcher=globalThis.fetch,cla
    }
    if(action==='logout'){
     fields(req,[]);
-    let confirmed=!jar[names.access]&&!jar[names.refresh]&&!jar[names.recovery];
+    let confirmed=!jar[names.access]&&!jar[names.refresh];
     if(jar[names.access])confirmed=await revoke(c,jar[names.access],fetcher);
     if(!confirmed&&jar[names.refresh]){
      try{const v=await refresh(c,jar,fetcher);confirmed=await revoke(c,v.access_token,fetcher)}catch{}
@@ -171,7 +177,7 @@ export function makeAccountHandler({env=process.env,fetcher=globalThis.fetch,cla
    }
    if(action==='signup'||action==='recover'){
     if(action==='signup'&&!registration(env))fail(503,'account_unavailable');
-    if(jar[names.refresh]||jar[names.access])fail(409,'request_conflict');
+    if(jar[names.refresh]||jar[names.access]||jar[names.recovery])fail(409,'request_conflict');
     const b=fields(req,action==='signup'?['email','password']:['email']);
     const address=email(b.email),p=action==='signup'?password(b.password,{newPassword:true}):null;
     const challenge=pkce(res,action);
@@ -190,7 +196,7 @@ export function makeAccountHandler({env=process.env,fetcher=globalThis.fetch,cla
     // Clear flow before returning any result; a network failure requires new mail.
     if(!m||!tokenValue(b.code,OPAQUE,1024))fail(400,'invalid_link');
     clear(res,'flow');
-    if(jar[names.access]||jar[names.refresh])fail(409,'request_conflict');
+    if(jar[names.access]||jar[names.refresh]||jar[names.recovery])fail(409,'request_conflict');
     const v=await provider(c,'/auth/v1/token?grant_type=pkce',{body:{auth_code:b.code,code_verifier:m[2]},fetcher});
     if(!v.ok)authError(v,'invalid_link');
     sessionShape(v.data);

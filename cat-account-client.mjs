@@ -39,14 +39,16 @@ async function sync({allowRefresh=true}={}){
    catch(e){if(e.code!=='unauthorized'){if(current===epoch)error(e);return;}}
   }
  }
- if(current===epoch){guest();status('請登入，或繼續使用免登入創作。');}
+ try{const recovery=await request('recovery-status');if(current===epoch&&recovery?.recovery===true){show('accReset');status('請設定新的密碼。');return;}}catch(e){if(e.code!=='unauthorized'){if(current===epoch)error(e);return;}}
+ if(current===epoch){guest();status('請登入，或繼續使用免登入創作。若仍有舊登入狀態，可先清除。');}
 }
 function bindForm(id,fn){$(id).addEventListener('submit',e=>{e.preventDefault();run(fn);});}
 $('accShowSignup').onclick=()=>{clearPrivate();show('accSignup');$('accSignupEmail').focus();};
 $('accShowRecover').onclick=()=>{clearPrivate();show('accRecover');$('accRecoverEmail').focus();};
 for(const e of document.querySelectorAll('[data-back]'))e.onclick=()=>guest();
 async function logout(){
- clearPrivate();show(null);const v=await locked(()=>request('logout'));
+ clearPrivate();show(null);let v;
+ try{v=await locked(()=>request('logout'));}catch(e){guest();throw e;}
  guest();status(v.serverLogoutConfirmed?'已登出。':'已清除這個瀏覽器的登入資料，但尚未確認伺服器登出。');
 }
 for(const e of document.querySelectorAll('[data-logout]'))e.onclick=()=>run(logout);

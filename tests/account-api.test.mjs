@@ -115,3 +115,20 @@ test('claim generic errors and malformed duplicate cookies fail closed',async()=
  assert.deepEqual((await h.run('claim',{code:workId+'.'+management,requestId},{cookie:sessionCookie})).body,{error:'not_found'});
  assert.equal((await h.run('status',{}, {cookie:sessionCookie+'; __Host-cat-account-access='+access})).status,400);
 });
+
+test('recovery session persists across reload and logout is accurate',async()=>{
+ const h=harness(),cookie='__Host-cat-account-recovery='+access;
+ assert.deepEqual((await h.run('recovery-status',{}, {cookie})).body,{recovery:true});
+ assert.equal((await h.run('login',{email:'a@b.test',password:'x'},{cookie})).status,409);
+ assert.deepEqual((await h.run('logout',{}, {cookie})).body,{authenticated:false,serverLogoutConfirmed:true});
+});
+test('disabled feature still allows scoped logout with configured origin',async()=>{
+ const h=harness({override:{CAT_ACCOUNT_ENABLED:'0'}});
+ assert.equal((await h.run('status',{}, {cookie:sessionCookie})).status,503);
+ assert.equal((await h.run('logout',{}, {cookie:sessionCookie})).body.serverLogoutConfirmed,true);
+});
+test('loopback Auth requires explicit test-only option, production defaults reject',async()=>{
+ const h=harness({override:{SUPABASE_URL:'http://127.0.0.1:54321'}});
+ assert.equal((await h.run('capabilities')).status,503);
+ assert.equal(h.calls.length,0);
+});

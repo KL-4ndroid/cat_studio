@@ -13,8 +13,8 @@ function verifiedClaims(token){
  try{return JSON.parse(Buffer.from(token.split('.')[1],'base64url').toString('utf8'))}
  catch{fail(401,'unauthorized')}
 }
-export async function verifiedAccountIdentity({url,anon,accessToken,fetcher=globalThis.fetch,checkSession}){
- if(typeof url!=='string'||!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(url)||typeof anon!=='string'||!anon)fail(503,'account_unavailable');
+export async function verifiedAccountIdentity({url,anon,accessToken,fetcher=globalThis.fetch,checkSession,allowLoopback=false}){
+ if(typeof url!=='string'||(!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(url)&&!(allowLoopback===true&&url==='http://127.0.0.1:54321'))||typeof anon!=='string'||!anon)fail(503,'account_unavailable');
  if(typeof accessToken!=='string'||accessToken.length>8192||!JWT.test(accessToken))fail(401,'unauthorized');
  const base=url.replace(/\/$/,'');
  let response;try{response=await fetcher(base+'/auth/v1/user',{

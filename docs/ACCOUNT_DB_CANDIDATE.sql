@@ -122,6 +122,8 @@ grant execute on function public.cat_account_session_active(uuid,uuid) to servic
 create function cat_account_internal.lock_work(p_id uuid)
  returns void language plpgsql security invoker set search_path='' as $$
 begin
+ -- PostgREST uses READ COMMITTED. An older REPEATABLE READ snapshot could miss a newly claimed item after waiting on the advisory lock; reject non-default isolation rather than authorize stale ownership.
+ if pg_catalog.current_setting('transaction_isolation')<>'read committed' then raise exception 'account_isolation_required';end if;
  if p_id is null then raise exception 'not_found';end if;
  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_id::text,20261210));
 end $$;

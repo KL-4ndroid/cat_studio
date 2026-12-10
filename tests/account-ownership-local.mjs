@@ -1,6 +1,6 @@
 // Real local-only Auth, PostgreSQL and REST tests. Run after base Studio/Gallery
 // and manual-review schemas on a NEW disposable stack, not a hosted project.
-// Never use real accounts or export tokens. Not yet wired into CI; run with batch A.
+// Never use real accounts or export tokens. Batch A CI generates the CLI migration locally.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {execFileSync} from 'node:child_process';
@@ -18,9 +18,19 @@ const hmac=(v)=>createHmac('sha256',secret).update(v).digest('hex');
 const quote=v=>"'"+String(v).replaceAll("'","''")+"'";
 assert.equal(sql("select count(*) from public.gallery_works"),'0','require disposable empty Gallery');
 assert.equal(sql("select to_regclass('public.cat_account_items') is null"),'t','require uninstalled candidate');
-assert.equal(sql("select has_table_privilege('service_role','auth.users','SELECT') or has_table_privilege('service_role','auth.sessions','SELECT')"),'f','unexpected auth grants');
-sql(fs.readFileSync(new URL('../docs/ACCOUNT_DB_CANDIDATE.sql',import.meta.url),'utf8'));
-assert.equal(sql("select has_table_privilege('service_role','auth.users','SELECT') or has_table_privilege('service_role','auth.sessions','SELECT')"),'f','must not widen Auth grants');
+const authGrantQuery="select has_table_privilege('service_role','auth.users','SELECT') or has_table_privilege('service_role','auth.sessions','SELECT')";
+const authGrants=sql(authGrantQuery);
+const source=fs.readFileSync(new URL('../docs/ACCOUNT_DB_CANDIDATE.sql',import.meta.url),'utf8');
+assert(process.env.CAT_ACCOUNT_SQL,'require CLI-generated candidate file');
+assert.match(process.env.CAT_ACCOUNT_SQL,/[0-9]{14}_cat_account\.sql$/);
+const migration=fs.readFileSync(process.env.CAT_ACCOUNT_SQL,'utf8');assert.equal(migration,source);
+assert.match(migration,/\ncommit;\n$/);
+sql(migration.replace(/\ncommit;\n$/,'\nrollback;\n'));
+assert.equal(sql("select to_regclass('public.cat_account_items') is null"),'t','transactional pre-commit rollback must leave no ownership tables');
+assert.equal(sql("select to_regnamespace('cat_account_internal') is null"),'t','transactional pre-commit rollback must leave no new schema');
+sql(migration);
+sql("notify pgrst, 'reload schema'");
+assert.equal(sql(authGrantQuery),authGrants,'must not widen Auth grants');
 assert.equal(sql("select count(*) from pg_class where relnamespace='public'::regnamespace and relname in ('cat_account_items','cat_account_claim_events') and relrowsecurity"),'2');
 for(const role of ['anon','authenticated','service_role']){
  const grants=sql("select has_table_privilege("+quote(role)+",'public.cat_account_items','UPDATE') or has_table_privilege("+quote(role)+",'public.cat_account_items','DELETE') or has_table_privilege("+quote(role)+",'public.cat_account_claim_events','UPDATE') or has_table_privilege("+quote(role)+",'public.cat_account_claim_events','DELETE')");
@@ -63,12 +73,20 @@ const claimArgs=(u,w,request=randomUUID())=>({...identity(u),p_id:w.id,p_request
 const claim=(u,w,request)=>rpc('cat_account_claim',claimArgs(u,w,request));
 const deny=(name,args)=>rpc(name,args,{deny:true});
 const read=w=>rpc('gallery_manage_read',{p_id:w.id,p_management_hash:w.mg});
+let apiReady=false;
+for(let i=0;i<40;i++){
+ const probe=await call('/rest/v1/rpc/cat_account_session_active',{body:identity(a)});
+ if(probe.ok&&probe.data===true){apiReady=true;break;}
+ await new Promise(r=>setTimeout(r,250));
+}
+assert(apiReady,'account schema not available via local REST or session invalid');
 const valid=await rpc('cat_account_session_active',identity(a));assert.equal(valid,true);
 assert.equal(await rpc('cat_account_session_active',{p_actor:b.id,p_session:a.session}),false);
 assert.equal(await rpc('cat_account_session_active',{p_actor:a.id,p_session:randomUUID()}),false);
 
 const w=await work(),pre=await read(w);
 assert.equal(pre.seq,1);
+assert.throws(()=>sql('begin isolation level repeatable read; select public.gallery_manage_read('+quote(w.id)+','+quote(w.mg)+'); rollback;'),/Command failed/,'old snapshots must not authorize guest reads');
 const requestA=randomUUID(),requestB=randomUUID();
 const wrong=await rpc('cat_account_claim',{...claimArgs(a,w),p_management_hash:'0'.repeat(64)});
 assert.deepEqual(wrong,{error:'not_found'});
