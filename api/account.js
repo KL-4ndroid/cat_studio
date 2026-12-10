@@ -1,0 +1,2 @@
+// ACC-01/03: separate BFF; no public signup or recognition unless explicitly gated.
+module.exports=async function(req,res){try{return await (await import('../cat-account-api.mjs')).makeAccountHandler({claimReady:false})(req,res);}catch{res.setHeader('Cache-Control','private, no-store');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Content-Type-Options','nosniff');return res.status(503).json({error:'account_unavailable'});}};
