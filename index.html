@@ -1820,6 +1820,15 @@ function lab45(){
    const stamp=document.createElement('span');stamp.className='cozy-finish-stamp';stamp.setAttribute('aria-hidden','true');
    const kicker=finish.querySelector('.v42-kicker'),classicKicker=kicker.textContent,orderRow=order.parentElement,classicDescription=order.getAttribute('aria-describedby');
    const compactFinish=matchMedia('(max-width:430px) and (max-height:740px), (orientation:landscape) and (max-height:500px) and (min-width:600px)');
+   // Very short landscape keeps the preview switches beside save/share, restoring
+   // the previously verified first-screen touch targets without shrinking artwork.
+   const shortLandscape=matchMedia('(orientation:landscape) and (max-height:500px) and (min-width:600px)');
+   function placeFinishPreview(){
+    if(!customer2DOnly)return;
+    if(shortLandscape.matches){previewRow.classList.remove('c1-finish-preview-settings');mainActions.prepend(previewRow);}
+    else{previewRow.classList.add('c1-finish-preview-settings');showcase.insertBefore(previewRow,subtitle);}
+   }
+   placeFinishPreview();shortLandscape.addEventListener('change',placeFinishPreview);
    const orderHint=document.createElement('p');orderHint.id='cozyOrderHint';orderHint.className='cozy-order-hint';orderHint.textContent='下載作品圖與設計檔，由工作室確認製作。';
    const galleryTitle=gallery.querySelector('#v42GalleryTitle'),classicTitle=galleryTitle.textContent,intro=gallery.querySelector(':scope > p:not(.c1-action-error)'),classicIntro=intro?.textContent;
    function applyFinishTheme(){

@@ -44,8 +44,10 @@ async function journey(w,h,oldLink){
    await p.locator('#drawUndo').click();assert.equal((await pair(p)).left.drawing.length,0);await p.locator('#drawRedo').click();assert.deepEqual(await pair(p),before);await shot('appearance');
   }
   await p.locator('#v42DoneTop').focus();await p.keyboard.press('Enter');await p.waitForFunction(()=>document.activeElement.id==='v42Finish');if(await p.locator('#catGalleryPublicLink').count()){await p.locator('#catGalleryShare').waitFor({state:'attached'});assert.equal(await p.locator('#catGalleryShare').isVisible(),false);assert.equal(await p.locator('#catGalleryOpen').isVisible(),false);assert.equal(await p.locator('#catGalleryPublicLink').isVisible(),false);assert.equal(await p.locator('.cat-gallery-manage-link:visible,.cat-gallery-public-link:visible').count(),0);}await shot('finish');
-  assert.equal(await p.locator('#v42Finish .c1-finish-showcase').locator('#v55Finish3D,#nprFinishSwitch').count(),2);
-  assert.equal(await p.locator('#v42Finish .c1-finish-main-actions button').count(),2);assert.equal(await p.locator('#v42Share').textContent(),'分享作品');
+  const landscape=w>=600&&w>h&&h<=500;
+  assert.equal(await p.locator('#v42Finish .c1-finish-showcase').locator('#v55Finish3D,#nprFinishSwitch').count(),landscape?0:2);
+  assert.equal(await p.locator('#v42Finish .c1-finish-main-actions button').count(),landscape?4:2);
+  assert.equal(await p.locator('#v55Finish3D,#nprFinishSwitch').count(),2);assert.equal(await p.locator('#v42Share').textContent(),'分享作品');
   await p.locator('#v42Name').fill('Cozy QA');
   if(cozy){
    const placement=await p.locator('#v42Order').evaluate(e=>{const r=e.getBoundingClientRect();return {early:!!(e.compareDocumentPosition(document.getElementById('v42SaveFinal'))&Node.DOCUMENT_POSITION_FOLLOWING),bottom:r.bottom,top:r.top,h:r.height,unique:document.querySelectorAll('#v42Order').length===1}});
