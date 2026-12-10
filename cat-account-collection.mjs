@@ -35,7 +35,7 @@ export function localImportSnapshot(d){
 }
 export async function mountAccountCollection(opts){
  const caps=await request('capabilities');if(caps?.private!==true||caps.enabled!==true)return null;
- let context=null,epoch=0,busy=false,selected=null,previewUrl=null,pending=null,active=null,cursor=null,loaded=0,authChecked=false,canvasRevision=0;
+ let context=null,epoch=0,busy=false,selected=null,previewUrl=null,pending=null,active=null,cursor=null,loaded=0,authChecked=false,canvasRevision=0,canvasAccount=null;
  const panel=node('section',null,'cat-account-collection');panel.setAttribute('aria-label','帳號收藏');
  const title=node('h3','帳號收藏'),notice=node('p','正在確認登入狀態…');notice.setAttribute('role','status');
  const access=link('登入／管理帳號'),refresh=button('重新整理',()=>refreshAccount(true)),list=node('div',null,'cat-account-list');
@@ -44,7 +44,7 @@ export async function mountAccountCollection(opts){
  const detailTitle=node('h4'),preview=node('img');preview.alt='私人作品雙耳預覽';preview.hidden=true;
  const dl=button('下載設計檔',()=>withBusy(async()=>{await verifyCurrent();if(selected)opts.download(selected)}));
  const open=button('開啟本機副本',()=>withBusy(async()=>{const c=await verifyCurrent(),g=epoch;if(selected){const current=selected;await opts.openLocalCopy(current,()=>verifySame(c,g));}}));
- const edit=button('繼續編輯原收藏',()=>withBusy(async()=>{if(!selected||caps.write===false)return;const c=await verifyCurrent(),g=epoch,current=selected;if(await opts.openLocalCopy(current,()=>verifySame(c,g),true)){if(c===context)active={itemId:current.itemId,seq:current.seq};}}));edit.hidden=caps.write===false;
+ const edit=button('繼續編輯原收藏',()=>withBusy(async()=>{if(!selected||caps.write===false)return;const c=await verifyCurrent(),g=epoch,current=selected;if(await opts.openLocalCopy(current,()=>verifySame(c,g),true)){if(c===context){active={itemId:current.itemId,seq:current.seq};canvasAccount=c;}}}));edit.hidden=caps.write===false;
  detail.append(detailTitle,preview,dl,edit,open,button('關閉預覽',clearDetail));
  const management=node('section',null,'cat-account-detail');management.hidden=true;
  const importPanel=node('section',null,'cat-account-import');importPanel.hidden=true;
@@ -160,7 +160,7 @@ export async function mountAccountCollection(opts){
  }
  async function write(action,snapshot,slot){
   const c=await verifyCurrent(),g=epoch;
-  const key=JSON.stringify([action,slot||null,snapshot]);
+  const key=await retryKey(c,action,{...snapshot,...slot});
   if(pending&&pending.key!==key){if(!await opts.confirm('上次雲端結果尚未確認','建議先重試原本的保存。若變更內容後繼續，可能新增另一份收藏。','繼續這次操作'))return null;if(g!==epoch||c!==context)return null;await verifyCurrent();pending=null;}
   if(!pending){const requestId=await requestIdFor(c,action,{...snapshot,...slot},opts.confirm);await verifySame(c,g);pending={key,requestId};}
   try{
@@ -182,7 +182,7 @@ export async function mountAccountCollection(opts){
   // The original listener runs when guest. Authenticated saves keep the local
   // fallback independent of the cloud result.
   if(caps.write===false)return;
-  if(!context||!authChecked){if(context)saveSay('目前無法確認登入，這次收藏僅保存於此裝置。');return;}
+  if(!context||!authChecked){if(!authChecked)saveSay('目前無法確認登入，這次收藏僅保存於此裝置。');return;}
   e.preventDefault();e.stopImmediatePropagation();if(busy)return;
   let local=false,snap;
   try{local=opts.saveLocal();snap=opts.snapshot();}catch(err){saveSay((local?'本機已保存。':'')+error(err));return;}
@@ -192,16 +192,17 @@ export async function mountAccountCollection(opts){
   const g=epoch,canvas=canvasRevision;
   await withBusy(async()=>{
    try{
+    if(canvasAccount&&canvasAccount!==context)throw conflict();
     const slot=active?{itemId:active.itemId,expected:active.seq}:null;
     const v=await write(slot?'update-private':'save-private',snap,slot);
     if(g!==epoch||canvas!==canvasRevision)return;
     if(!v){saveSay(localText+'尚未確認雲端成功。');return;}
-    active={itemId:v.itemId,seq:v.seq};saveSay('已保存到我的貓咪（帳號收藏）。'+(local?' 此裝置副本也已保存。':' 本機收藏未成功。'));
+    active={itemId:v.itemId,seq:v.seq};canvasAccount=context;saveSay('已保存到我的貓咪（帳號收藏）。'+(local?' 此裝置副本也已保存。':' 本機收藏未成功。'));
    }catch(err){if(err.code==='unauthorized'||err.code==='request_conflict')resetContext();saveSay(localText+'雲端尚未成功。'+error(err));}
   });
  }
  for(const id of ['v42SaveFinal','v42SaveQuick'])$(id).addEventListener('click',e=>{void save(e,id)},true);
- document.addEventListener('cat-account-canvas-reset',()=>{canvasRevision++;active=null;saveSay('');});
+ document.addEventListener('cat-account-canvas-reset',()=>{canvasRevision++;active=null;canvasAccount=null;saveSay('');});
  const observer=new MutationObserver(()=>{if(!opts.collection.hidden)void refreshAccount(true);else clearDetail();});
  observer.observe(opts.collection,{attributes:true,attributeFilter:['hidden']});
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){epoch++;clearList();importPanel.hidden=true;authChecked=false;}else void refreshAccount(true);});
@@ -209,15 +210,16 @@ export async function mountAccountCollection(opts){
  try{const channel=new BroadcastChannel('cat-account-auth-v1');channel.onmessage=()=>{storeJournal(null);resetContext();void refreshAccount(true)};}catch{}
  await refreshAccount(!opts.collection.hidden);
  return {async prepareMember(){
-  const next=await probe();if(!next)return null;
+  const next=await probe();if(!next){if(context)throw conflict();return null;}
   if(caps.member!==true||caps.intake!==true)throw Object.assign(Error('account_unavailable'),{code:'account_unavailable'});
-  if(context&&next!==context)throw conflict();context=next;authChecked=true;
+  if((context&&next!==context)||(canvasAccount&&canvasAccount!==next))throw conflict();context=next;authChecked=true;
   const c=next,g=epoch,canvas=canvasRevision,slot=active?{itemId:active.itemId,expected:active.seq}:{itemId:null,expected:null};
   return {slot,async submit(submission,image,progress){
    await verifySame(c,g);if(canvas!==canvasRevision)throw conflict();
    const {requestId:ignored,...content}=submission,body={...slot,submission:content};
    const requestId=await requestIdFor(c,'submit-member',body,opts.confirm);await verifySame(c,g);
-   progress('正在送出帳號投稿…');const v=await request('submit-member',{...slot,submission:{...content,requestId}},c);
+   progress('正在送出帳號投稿…');let v;
+   try{v=await request('submit-member',{...slot,submission:{...content,requestId}},c);}catch(e){if(!['network_error','account_unavailable','rate_limited'].includes(e.code))await settleJournal(c,'submit-member',body,requestId);throw e;}
    if(g!==epoch||c!==context)throw conflict();
    // A successful submission consumes the private item. Never overwrite it as a private snapshot.
    active=null;

@@ -81,6 +81,9 @@ const submission={requestId:randomUUID(),design,render:input.render,title:'Membe
 const args={itemId,expected:1,submission};
 expect(await v.b.call('submit-member',args),404,'foreign private item submission denied');
 expect(await u.b.call('submit-member',{...args,expected:2}),409,'stale source denied');
+assert.deepEqual((await browser().call('session-mode')).body,{mode:'guest'});
+assert.equal((await u.b.call('session-mode')).body.mode,'member');
+assert.deepEqual((await browser([['__Host-cat-account-access','invalid']]).call('session-mode')).body,{mode:'expired'});
 const [a,b]=await Promise.all([u.b.call('submit-member',args),second.call('submit-member',args)]);
 expect(a,200,'atomic submit');expect(b,200,'atomic replay');assert.equal(a.body.itemId,itemId);assert.equal(a.body.publicId,b.body.publicId);
 assert.deepEqual([a.body.status,b.body.status].sort(),['already_submitted','submitted']);
@@ -93,11 +96,13 @@ assert(list.body.items.some(x=>x.itemId===itemId&&x.publicId===pid&&x.status==='
 assert(!list.body.items.some(x=>Object.hasOwn(x,'design')||Object.hasOwn(x,'managementHash')));
 expect(await v.b.call('manage-member',{publicId:pid}),404,'foreign read denied');
 expect(await browser().call('manage-member',{publicId:pid}),401,'anonymous read denied');
-const managed=await u.b.call('manage-member',{publicId:pid});expect(managed,200,'owner read');assert.equal(managed.body.story,'before');assert(!Object.hasOwn(managed.body,'managementHash'));
+const managed=await u.b.call('manage-member',{publicId:pid});expect(managed,200,'owner read');assert.equal(managed.body.mediaReady,false);
+expect(await v.b.call('snapshot-member',{publicId:pid,expected:1}),404,'foreign snapshot denied');
+const snap=await second.call('snapshot-member',{publicId:pid,expected:1});expect(snap,200,'second device member snapshot');assert.deepEqual(snap.body.design,design);assert.equal(managed.body.story,'before');assert(!Object.hasOwn(managed.body,'managementHash'));
 const data=(await sharp({create:{width:1024,height:512,channels:3,background:'#E9D9C8'}}).png().toBuffer()).toString('base64');
 const img={publicId:pid,expected:1,revision:1,mime:'image/png',data};
 expect(await v.b.call('image-member',img),404,'foreign image denied');
-const im=await u.b.call('image-member',img);expect(im,200,'manual image private storage readback');assert.equal(im.body.state,'ready');
+const im=await u.b.call('image-member',img);expect(im,200,'manual image private storage readback');assert.equal(im.body.state,'ready');assert.equal((await u.b.call('manage-member',{publicId:pid})).body.mediaReady,true);
 const change={publicId:pid,expected:1,requestId:randomUUID(),title:'Member fixture',author:'',story:'after',consent:submission.consent};
 expect(await v.b.call('revise-story-member',change),404,'foreign story denied');
 const changed=await u.b.call('revise-story-member',change);expect(changed,200,'immutable story revision');assert.equal(changed.body.revision,2);

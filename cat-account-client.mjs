@@ -1,14 +1,14 @@
 // ACC-01/03 candidate UI. No persistent token or management-code storage.
 const $=id=>document.getElementById(id);
 const sections=['accGuest','accSignup','accRecover','accReset','accMember'];
-let busy=false,caps=null,pendingClaim=null,pendingClaimContext=null,epoch=0;
+let busy=false,caps=null,pendingClaim=null,pendingClaimContext=null,memberContext=null,epoch=0;
 const authLock='cat-account-session-v1';
 let authEvents;try{authEvents=new BroadcastChannel('cat-account-auth-v1')}catch{}
 const changed=()=>authEvents?.postMessage('changed');
 const msg={unauthorized:'登入狀態已失效，請重新登入。',forbidden:'請先完成 Email 驗證。',not_found:'無法加入作品，請確認私人管理碼。',request_conflict:'已有登入狀態或操作衝突，請先登出或重試。',invalid_fields:'請確認資料格式與密碼長度。',invalid_link:'驗證連結已失效，請在原本申請的瀏覽器重新寄信。',rate_limited:'操作太頻繁，請稍後再試。',account_unavailable:'會員服務尚未開放或暫時無法使用。',network_error:'連線中斷，尚未確認結果，請重試。'};
 const status=s=>{$('accStatus').textContent=s};
 const show=id=>{for(const name of sections)$(name).hidden=name!==id;};
-function clearPrivate(){epoch++;pendingClaim=null;pendingClaimContext=null;for(const id of ['accPassword','accSignupPassword','accNewPassword','accCode'])$(id).value='';}
+function clearPrivate(){epoch++;pendingClaim=null;pendingClaimContext=null;memberContext=null;for(const id of ['accPassword','accSignupPassword','accNewPassword','accCode'])$(id).value='';}
 function error(e){status(msg[e?.code]||msg.network_error);}
 async function request(action,body={},context=null){
  let r;try{r=await fetch('./api/account?action='+encodeURIComponent(action),{method:'POST',headers:{'Content-Type':'application/json',...(context?{'x-cat-account-context':context}:{})},body:JSON.stringify(body),credentials:'same-origin',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)})}catch{throw Object.assign(Error('network_error'),{code:'network_error'})}
@@ -25,19 +25,19 @@ async function run(fn){
  for(const el of document.querySelectorAll('button,input'))el.disabled=true;
  try{await fn()}catch(e){error(e)}finally{busy=false;for(const el of document.querySelectorAll('button,input'))el.disabled=false;}
 }
-function member(){show('accMember');$('accClaim').hidden=caps?.claim!==true;status('已登入。');}
+function member(v){memberContext=v?.context??null;show('accMember');$('accClaim').hidden=caps?.claim!==true;status('已登入。');}
 function guest(){clearPrivate();show('accGuest');$('accShowSignup').hidden=caps?.signup!==true;}
 async function sync({allowRefresh=true}={}){
  const current=epoch;
  try{
   const v=await request('status');if(current!==epoch)return;
-  if(v?.authenticated===true){member();return;}
+  if(v?.authenticated===true){member(v);return;}
  }catch(e){
   if(e.code!=='unauthorized'){if(current===epoch)error(e);return;}
   if(allowRefresh&&navigator.locks?.request){
    try{const v=await locked(async()=>{
-    try{return await request('status')}catch(e){if(e.code!=='unauthorized')throw e;return request('refresh')}
-   });if(current===epoch&&v?.authenticated===true){member();return;}}
+    try{return await request('status')}catch(e){if(e.code!=='unauthorized')throw e;await request('refresh');return request('status')}
+   });if(current===epoch&&v?.authenticated===true){member(v);return;}}
    catch(e){if(e.code!=='unauthorized'){if(current===epoch)error(e);return;}}
   }
  }
@@ -56,7 +56,7 @@ async function logout(){
 for(const e of document.querySelectorAll('[data-logout]'))e.onclick=()=>run(logout);
 bindForm('accLogin',async()=>{
  const password=$('accPassword').value;$('accPassword').value='';
- await locked(()=>request('login',{email:$('accEmail').value,password}));changed();clearPrivate();member();
+ await locked(()=>request('login',{email:$('accEmail').value,password}));changed();clearPrivate();await sync({allowRefresh:false});
 });
 bindForm('accSignupForm',async()=>{
  const password=$('accSignupPassword').value;$('accSignupPassword').value='';
@@ -77,7 +77,7 @@ bindForm('accClaimForm',async()=>{
  const code=$('accCode').value.trim();
  if(!pendingClaim||pendingClaim.code!==code){pendingClaim={code,requestId:crypto.randomUUID()};pendingClaimContext=null;}
  try{
-  const session=await request('status');if(caps.member===true&&(!session.authenticated||!session.context))throw Object.assign(Error('unauthorized'),{code:'unauthorized'});
+  const session=await request('status');if(caps.member===true&&(!session.authenticated||!session.context||session.context!==memberContext))throw Object.assign(Error('unauthorized'),{code:'unauthorized'});
   if(pendingClaimContext!==null&&pendingClaimContext!==session.context){clearPrivate();throw Object.assign(Error('request_conflict'),{code:'request_conflict'});}
   pendingClaimContext=session.context??null;
   const v=await request('claim',pendingClaim,pendingClaimContext);
@@ -90,6 +90,7 @@ bindForm('accClaimForm',async()=>{
   throw e;
  }
 });
+if(authEvents)authEvents.onmessage=()=>{clearPrivate();show(null);if(!busy&&caps?.enabled===true)run(()=>sync());};
 window.addEventListener('pagehide',()=>{clearPrivate();show(null);});
 window.addEventListener('pageshow',e=>{if(e.persisted&&caps?.enabled===true)run(()=>sync());});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&caps?.enabled===true&&!busy&&$('accReset').hidden===true&&!$('accMember').hidden)run(()=>sync({allowRefresh:false}));});
@@ -105,7 +106,7 @@ try{
  else if(hasCallback){
   if(!code){guest();status(msg.invalid_link);}
   else{
-   try{const v=await locked(()=>request('callback',{code}));if(v.recovery){show('accReset');status('請設定新的密碼。');}else if(v.authenticated){changed();member();}else{guest();status(msg.invalid_link);}}
+   try{const v=await locked(()=>request('callback',{code}));if(v.recovery){show('accReset');status('請設定新的密碼。');}else if(v.authenticated){changed();await sync({allowRefresh:false});}else{guest();status(msg.invalid_link);}}
    catch(e){guest();error(e);}
   }
  }else await sync();

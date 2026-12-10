@@ -17,7 +17,7 @@ export function makeSubmission({design,render,title,author='',story='',consent,r
  return submission;
 }
 export function makePending(input){
- const credentials=makeCredential(),submission=makeSubmission(input);
+ const submission=makeSubmission(input),credentials=makeCredential();
  // Immutable serialized submission; retries cannot accidentally send an edited design.
  return Object.freeze({...credentials,submissionJson:JSON.stringify(submission)});
 }
