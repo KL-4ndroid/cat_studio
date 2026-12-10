@@ -28,3 +28,10 @@ html.cat-cozy.cat-mvp #catGalleryShare .cat-gallery-check input{accent-color:#64
 html.cat-cozy.cat-mvp #catGalleryShare :is(button,input,textarea):focus-visible{outline:2px solid #36503A;outline-offset:3px}
 html.cat-cozy.cat-mvp :is(.cat-gallery-public-link,.cat-gallery-manage-link):not([hidden]){display:flex;align-items:center;justify-content:center;min-height:44px;color:#36503A;text-decoration:underline;text-underline-offset:3px;margin:8px auto;font-size:.85rem;overflow-wrap:anywhere}
 .cat-gallery-manage-link[hidden]{display:none!important}
+
+/* Compact gallery entry inside the existing share dialog, not a second finish card. */
+#catFinishShareDialog #catGalleryShare{margin:8px 0 12px;padding:10px;border-radius:12px;box-shadow:none;}
+#catFinishShareDialog #catGalleryShare .cat-gallery-intro>span,#catFinishShareDialog #catGalleryShare .cat-gallery-intro>h3{display:none;}
+#catFinishShareDialog #catGalleryShare .cat-gallery-intro>p{margin:0 0 5px;font-size:12px;}
+#catFinishShareDialog #catGalleryOpen{width:100%;}
+#catFinishShareDialog #catGalleryShare form:not([hidden]){margin-top:10px;}

@@ -41,7 +41,7 @@ try{
   assert.fail('unexpected gallery route '+action);
  });
  await p.goto('http://127.0.0.1:8765/?release=mvp');await p.waitForFunction(()=>!document.getElementById('v42Editor').inert&&!!document.getElementById('cloud50Status'));
- await p.locator('#v42DoneTop').click();await p.locator('#catGalleryOpen').click();
+ await p.locator('#v42DoneTop').click();await p.locator('#v42Share').click();await p.locator('#catGalleryOpen').click();
  assert(await p.locator('#catGalleryRemix').isHidden());
  const storage=()=>p.evaluate(()=>Object.fromEntries(Object.keys(localStorage).map(k=>[k,localStorage.getItem(k)])));
  const before=await storage();

@@ -1785,7 +1785,9 @@ function lab45(){
   if(!status)return;
   const current=!!saved&&saved.code===getDesignCode()&&(saved.title||'')===title&&JSON.stringify(saved.remixMeta?.render||null)===JSON.stringify(remixMeta?.render||null);
   if(!mvpRelease||status.dataset.saveFailed!=='true')status.textContent=current?'已收藏於此裝置':saved?'名稱已修改，請再次收藏':'尚未收藏｜可先保存於此裝置';
-  $('v42SaveFinal').textContent=current?'更新收藏':'收藏作品';
+  const save=$('v42SaveFinal'),failed=status.dataset.saveFailed==='true';
+  if(mvpRelease){save.textContent=failed?'重試收藏':current?'已收藏':saved?'更新收藏':'收藏作品';save.dataset.finishSaved=String(current&&!failed);}
+  else save.textContent=current?'更新收藏':'收藏作品';
   if(document.documentElement.classList.contains('cat-cozy'))status.dataset.cozySaved=String(current&&status.dataset.saveFailed!=='true');
  }
  if(conceptFinish){
@@ -1800,11 +1802,17 @@ function lab45(){
   const nameLabel=finish.querySelector('label[for="v42Name"]');
   const mainActions=section('c1-finish-main-actions'),saveRow=save.parentElement;
   // Keep the existing node reference: mainActions is detached until finish.append(layout).
-  mainActions.append(previewRow,saveRow);if(!customer2DOnly){previewButton.textContent='3D 預覽';previewButton.setAttribute('aria-label','查看雙耳 3D 預覽');}
+  if(mvpRelease&&customer2DOnly){
+   previewRow.classList.add('c1-finish-preview-settings');previewRow.setAttribute('role','group');previewRow.setAttribute('aria-label','外觀預覽');
+   showcase.insertBefore(previewRow,subtitle);mainActions.append(saveRow);
+   save.setAttribute('aria-describedby',savedStatus.id);
+   $('v42EditAgain').parentElement.classList.add('c1-finish-nav');
+   caption.hidden=true;
+  }else mainActions.append(previewRow,saveRow);if(!customer2DOnly){previewButton.textContent='3D 預覽';previewButton.setAttribute('aria-label','查看雙耳 3D 預覽');}
   info.append(nameLabel,name.parentElement,mainActions,savedStatus,caption,$('v42EditAgain').parentElement);
   orderArea.append(checkBox,order.parentElement,$('v42OrderPanel'),disclaimer);
   layout.append(showcase,info);finish.append(heading,layout,orderArea);
-  finish.classList.add('c1-finish');save.textContent='收藏作品';newShare.textContent='分享／下載';
+  finish.classList.add('c1-finish');save.textContent='收藏作品';newShare.textContent=mvpRelease&&customer2DOnly?'分享作品':'分享／下載';
   subtitle.textContent=customer2DOnly?'珍珠開關僅供外觀預覽，實際配件由工作室確認。':'設計完成圖・可查看 3D 商品質感';
   caption.textContent='作品卡可下載為限時動態或貼文尺寸。';
   name.addEventListener('input',syncFinishCollection);save.addEventListener('cat-collection-result',e=>{if(mvpRelease){if(e.detail)delete savedStatus.dataset.saveFailed;else savedStatus.dataset.saveFailed='true';}syncFinishCollection();if(!e.detail)savedStatus.textContent='本次未能收藏｜請確認收藏容量或瀏覽器儲存空間，可下載設計檔備份後重試。';});
@@ -1821,7 +1829,7 @@ function lab45(){
     kicker.textContent=cozy?'MADE WITH LOVE · CAT LAB':classicKicker;galleryTitle.textContent=cozy?'我的貓咪手帳':classicTitle;if(intro)intro.textContent=cozy?'每一隻都是你親手畫的貓咪。收藏在這台裝置，隨時回來繼續創作。':classicIntro;
    }
    applyFinishTheme();document.addEventListener('cat-theme-change',applyFinishTheme);compactFinish.addEventListener('change',applyFinishTheme);
-   save.addEventListener('cat-collection-result',e=>{if(document.documentElement.classList.contains('cat-cozy')&&e.detail===true&&savedStatus.dataset.cozySaved==='true'&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&typeof savedStatus.animate==='function'){savedStatus.getAnimations().forEach(a=>a.cancel());savedStatus.animate([{opacity:.7,transform:'scale(.98)'},{opacity:1,transform:'scale(1.025)',offset:.6},{opacity:1,transform:'none'}],{duration:280,easing:'ease-out'});}});
+   save.addEventListener('cat-collection-result',e=>{if(document.documentElement.classList.contains('cat-cozy')&&e.detail===true&&savedStatus.dataset.cozySaved==='true'&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&typeof save.animate==='function'){save.getAnimations().forEach(a=>a.cancel());save.animate([{opacity:.85},{opacity:1}],{duration:150,easing:'ease-out'});}});
   }
   const count=document.createElement('p');count.id='c1GalleryCount';count.className='c1-gallery-count';gallery.querySelector('#v42GalleryGrid').before(count);
   gallery.classList.add('c1-gallery');
@@ -1846,6 +1854,13 @@ function lab45(){
   shareControls.append(...cardLabels,$('cardStatus'),cardActions);
   const retry=document.createElement('button');retry.id='c1CardRetry';retry.type='button';retry.className='quiet-btn';retry.textContent='重新產生作品卡';retry.hidden=true;retry.addEventListener('click',()=>void refreshCard());shareControls.append(retry);
   sharePreview.append($('cardPreview'));shareLayout.append(sharePreview,shareControls);shareDialog.append(shareLayout);
+  if(mvpRelease&&customer2DOnly){
+   shareDialog.id='catFinishShareDialog';shareDialog.setAttribute('aria-label','分享作品');
+   shareDialog.querySelector(':scope > div > strong').textContent='分享你的貓咪';
+   newShare.setAttribute('aria-haspopup','dialog');newShare.setAttribute('aria-controls',shareDialog.id);
+   const exportFile=document.createElement('button');exportFile.type='button';exportFile.id='c1ShareExport';exportFile.className='quiet-btn';exportFile.textContent='下載原始設計檔 JSON';exportFile.addEventListener('click',()=>$('exportDesign').click());
+   shareControls.append(exportFile);
+  }
  }
  let cardBlob=null,cardURL='',cardName='',cardRevision=0;
  async function makeCard(format,artMode,revision){
@@ -2146,7 +2161,7 @@ function cloudCustomer50(){
  const actions=document.createElement('div');actions.className='v42-actionbar';actions.append(submit);
  if(mvpRelease){
   const msg=panel.querySelectorAll('p');msg[0].textContent='喜歡這副貓咪？下載作品圖與設計檔，再透過原本的聯絡方式傳給麋鹿斑斑。';msg[1].textContent='本頁不會傳送作品或建立訂單，也不會付款。實際製作與配件由工作室確認。';
-  $('v42Order').textContent='下載設計・詢問訂製';$('v42Order').setAttribute('aria-controls','v42OrderPanel');$('v42Order').setAttribute('aria-expanded','false');panel.tabIndex=-1;panel.setAttribute('role','region');panel.setAttribute('aria-label','下載訂製資料');$('v42OrderSpec').textContent='下載設計檔 JSON';$('v42OrderImage').textContent='下載作品圖 PNG';
+  $('v42Order').textContent='我想訂製這副耳環';$('v42Order').setAttribute('aria-controls','v42OrderPanel');$('v42Order').setAttribute('aria-expanded','false');panel.tabIndex=-1;panel.setAttribute('role','region');panel.setAttribute('aria-label','下載訂製資料');$('v42OrderSpec').textContent='下載設計檔 JSON';$('v42OrderImage').textContent='下載作品圖 PNG';
   status.textContent='請將兩份檔案一起保存。設計檔含左右耳花紋與色票，也是跨裝置恢復作品的備份。';panel.prepend(status);
   // Local manual handoff: expose the existing design identifier, never a payment or receipt.
   const identity=document.createElement('p');identity.className='small-hint';
