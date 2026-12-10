@@ -1,0 +1,116 @@
+// ACC-04/06 real isolated member Auth + DB + private Storage through BFF. No real accounts or hosted data.
+// BFF receives synthetic same-origin requests, provider is the actual local stack.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {randomUUID,randomBytes} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+import sharp from 'sharp';
+import {normalizeGeometry} from '../cat-calibration-renderer.mjs';
+import {makeAccountHandler} from '../cat-account-api.mjs';
+const cfg=JSON.parse(fs.readFileSync(process.env.CAT_LOCAL_STATUS,'utf8'));
+assert.equal(cfg.API_URL,'http://127.0.0.1:54321');
+assert.match(cfg.DB_URL,/^postgresql:\/\/postgres:[^@]+@127\.0\.0\.1:54322\/postgres$/);
+const origin='https://account-ci.example.invalid', mailpit='http://127.0.0.1:54324';
+const env={CAT_ACCOUNT_ENABLED:'1',CAT_ACCOUNT_SIGNUP_ENABLED:'1',CAT_ACCOUNT_ORIGIN:origin,SUPABASE_URL:cfg.API_URL,SUPABASE_ANON_KEY:cfg.ANON_KEY,SUPABASE_SERVICE_ROLE_KEY:cfg.SERVICE_ROLE_KEY,GALLERY_MANAGEMENT_SECRET:randomBytes(32).toString('hex')};
+Object.assign(env,{GALLERY_MANUAL_REVIEW_ENABLED:'1',GALLERY_SUBMISSIONS_ENABLED:'1',GALLERY_MANAGEMENT_ENABLED:'1'});
+const handler=makeAccountHandler({env,allowLoopback:true,claimReady:true,privateReady:true,memberReady:true});
+const delay=ms=>new Promise(r=>setTimeout(r,ms));
+function browser(initial=[]){
+ const jar=new Map(initial);let context=null;
+ return {jar,async call(action,body={},extra={}){
+  if(action.endsWith('-private')||action==='import-one'||action==='list-account'||action.endsWith('-member')||action==='claim'){
+   if(!context&&jar.has('__Host-cat-account-access')){const probe=await this.call('status');if(probe.status===200)context=probe.body.context;}
+   if(context)extra={'x-cat-account-context':context,...extra};
+  }
+  const headers=new Map(),out={};
+  const res={setHeader:(k,v)=>headers.set(k,v),getHeader:k=>headers.get(k),status:n=>(out.status=n,res),json:v=>(out.body=v,res)};
+  await handler({method:'POST',query:{action},body,headers:{origin,'content-type':'application/json','x-vercel-forwarded-for':'192.0.2.41',cookie:[...jar].map(([k,v])=>k+'='+v).join('; '),...extra}},res);
+  for(const line of headers.get('Set-Cookie')||[]){
+   assert.match(line,/; HttpOnly; Secure; SameSite=Lax$/);
+   const [pair]=line.split(';'),i=pair.indexOf('=');
+   if(line.includes('Max-Age=0;'))jar.delete(pair.slice(0,i));else jar.set(pair.slice(0,i),pair.slice(i+1));
+  }
+  assert.match(headers.get('Cache-Control'),/no-store/);
+  if(action==='status'&&out.status===200)context=out.body.context;
+  if(action==='login'||action==='logout')context=null;
+  return out;
+ }};
+}
+function expect(result,code,label){assert.equal(result.status,code,label+': '+(result.body?.error||'unexpected status'));}
+// Pass SQL through stdin, never echo command arguments or the database URL in failures.
+const sql=q=>{
+ try{return execFileSync('psql',[cfg.DB_URL,'-X','-qAt','-v','ON_ERROR_STOP=1','-f','-'],{input:q,encoding:'utf8',stdio:['pipe','pipe','pipe']}).trim()}
+ catch(e){const reason=String(e.stderr||'').split('\n').filter(l=>/\bERROR:/.test(l)).map(l=>l.replace(/^.*?ERROR:\s*/,'')).join('; ');throw Error('SQL failed: '+(reason||'local command failed'))}
+};
+
+
+const file=process.env.CAT_ACCOUNT_MEMBER_SQL;
+assert.match(file||'',/[0-9]{14}_cat_account_member\.sql$/);
+const migration=fs.readFileSync(file,'utf8');
+assert.equal(migration,fs.readFileSync(new URL('../docs/ACCOUNT_MEMBER_CANDIDATE.sql',import.meta.url),'utf8'));
+assert.equal(sql("select to_regclass('public.cat_account_private_requests') is not null"),'t','apply A and private candidate first');
+assert.equal(sql("select to_regclass('public.cat_account_submission_requests') is null"),'t');
+sql(migration.replace(/\ncommit;\n$/,'\nrollback;\n'));
+assert.equal(sql("select to_regclass('public.cat_account_submission_requests') is null"),'t');
+sql(migration);sql("notify pgrst, 'reload schema'");
+assert.equal(sql("select relrowsecurity from pg_class where oid='public.cat_account_submission_requests'::regclass"),'t');
+assert.equal(sql("select has_column_privilege('service_role','public.cat_account_items','gallery_public_id','UPDATE')"),'f','binding only through narrow private definer');
+for(const role of ['anon','authenticated']){
+ assert.equal(sql("select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname like 'cat_account_%' and has_function_privilege('"+role+"',p.oid,'EXECUTE')"),'0');
+}
+async function makeUser(){
+ const email='acc-private-'+randomUUID()+'@example.test',password=randomBytes(24).toString('hex');
+ const res=await fetch(cfg.API_URL+'/auth/v1/admin/users',{method:'POST',headers:{apikey:cfg.SERVICE_ROLE_KEY,Authorization:'Bearer '+cfg.SERVICE_ROLE_KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password,email_confirm:true})});
+ assert(res.ok,'create synthetic Auth fixture failed');const b=browser();
+ expect(await b.call('login',{email,password}),200,'private fixture login');
+ return {b,email,password};
+}
+
+const u=await makeUser(),v=await makeUser(),second=browser();
+expect(await second.call('login',{email:u.email,password:u.password}),200,'second member session');
+let probe;for(let i=0;i<40;i++){probe=await u.b.call('list-account',{cursor:null});if(probe.status===200)break;await delay(250)}
+expect(probe,200,'member schema ready');
+const ear={mode:1,cols:['cream','cream','cream'],zones:Object.fromEntries(['leftEar','rightEar','leftForehead','rightForehead','centerForehead','leftCheek','rightCheek','muzzle'].map(k=>[k,0])),join:'meet',finish:'solid',muzzle:0,stripe:0,unpaintedBase:true,drawing:[{tool:'brush',color:'cream',width:8,points:[[42,52],[44,54]]}]};
+const design={format:'MILUBANBAN-CAT-DESIGN-V4',version:4,revision:'5.0.1',same:true,left:ear,right:ear,geometry:normalizeGeometry({}),palette:[{id:'cream',name:'奶油白',hex:'#E9D9C8',enabled:true}]};
+const input={requestId:randomUUID(),name:'private fixture',design,render:{renderer:'catlab-2d-v1',pigment:'natural',pearls:true}};
+
+const q=x=>"'"+String(x).replaceAll("'","''")+"'";
+const first=await u.b.call('save-private',input);expect(first,200,'private source');
+const itemId=first.body.itemId;
+const submission={requestId:randomUUID(),design,render:input.render,title:'Member fixture',author:'',story:'before',consent:{version:'gallery-consent-v1',public:true,remix:false}};
+const args={itemId,expected:1,submission};
+expect(await v.b.call('submit-member',args),404,'foreign private item submission denied');
+expect(await u.b.call('submit-member',{...args,expected:2}),409,'stale source denied');
+const [a,b]=await Promise.all([u.b.call('submit-member',args),second.call('submit-member',args)]);
+expect(a,200,'atomic submit');expect(b,200,'atomic replay');assert.equal(a.body.itemId,itemId);assert.equal(a.body.publicId,b.body.publicId);
+assert.deepEqual([a.body.status,b.body.status].sort(),['already_submitted','submitted']);
+const pid=a.body.publicId;assert.equal(sql("select count(*) from public.cat_account_items where gallery_public_id="+q(pid)+" and id="+q(itemId)),'1');
+assert.equal(sql("select count(*) from public.gallery_revisions where public_id="+q(pid)),'1');
+expect(await u.b.call('detail-private',{itemId}),404,'linked design authority now Gallery');
+expect(await second.call('submit-member',{...args,submission:{...submission,story:'mismatch'}}),409,'changed replay refused');
+const list=await second.call('list-account',{cursor:null});expect(list,200,'unified list');
+assert(list.body.items.some(x=>x.itemId===itemId&&x.publicId===pid&&x.status==='submitted'));
+assert(!list.body.items.some(x=>Object.hasOwn(x,'design')||Object.hasOwn(x,'managementHash')));
+expect(await v.b.call('manage-member',{publicId:pid}),404,'foreign read denied');
+expect(await browser().call('manage-member',{publicId:pid}),401,'anonymous read denied');
+const managed=await u.b.call('manage-member',{publicId:pid});expect(managed,200,'owner read');assert.equal(managed.body.story,'before');assert(!Object.hasOwn(managed.body,'managementHash'));
+const data=(await sharp({create:{width:1024,height:512,channels:3,background:'#E9D9C8'}}).png().toBuffer()).toString('base64');
+const img={publicId:pid,expected:1,revision:1,mime:'image/png',data};
+expect(await v.b.call('image-member',img),404,'foreign image denied');
+const im=await u.b.call('image-member',img);expect(im,200,'manual image private storage readback');assert.equal(im.body.state,'ready');
+const change={publicId:pid,expected:1,requestId:randomUUID(),title:'Member fixture',author:'',story:'after',consent:submission.consent};
+expect(await v.b.call('revise-story-member',change),404,'foreign story denied');
+const changed=await u.b.call('revise-story-member',change);expect(changed,200,'immutable story revision');assert.equal(changed.body.revision,2);
+const replay=await second.call('revise-story-member',change);expect(replay,200,'story replay');assert.equal(replay.body.revision,2);
+assert.equal(sql("select count(distinct design_hash) from public.gallery_revisions where public_id="+q(pid)),'1');
+assert.equal(sql("select count(distinct object_key) from public.gallery_manual_media where public_id="+q(pid)),'1');
+const status=await second.call('manage-member',{publicId:pid});expect(status,200,'second device read');assert.equal(status.body.story,'after');
+expect(await v.b.call('withdraw-member',{publicId:pid,expected:status.body.seq}),404,'foreign withdraw denied');
+env.CAT_ACCOUNT_ENABLED='0';env.GALLERY_SUBMISSIONS_ENABLED='0';env.GALLERY_MANAGEMENT_ENABLED='0';
+expect(await u.b.call('save-private',{...input,requestId:randomUUID()}),503,'stop new private saves');
+expect(await u.b.call('submit-member',{itemId:null,expected:null,submission:{...submission,requestId:randomUUID()}}),503,'stop new member intake');
+expect(await u.b.call('manage-member',{publicId:pid}),200,'member read retained on emergency stop');
+expect(await second.call('withdraw-member',{publicId:pid,expected:status.body.seq}),200,'member withdraw retained on emergency stop');
+assert.equal(sql("select visibility||':'||coalesce(published::text,'none') from public.gallery_works where public_id="+q(pid)),'withdrawn:none');
+assert.equal(sql("select count(*) from public.cat_account_items where gallery_public_id="+q(pid)+" and id="+q(itemId)),'1','withdraw does not unbind');
+console.log('PASS member atomic submission/replay, source item retained, private media, immutable story, foreign denial and emergency withdrawal (isolated fixtures only)');
