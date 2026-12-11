@@ -48,3 +48,7 @@ html:has(body.account-page){background:#FFFAF0;color:#3A4841}
 .account-page .account-card input{border-color:#849387}
 .account-page #accStatus{color:#53655A}
 .account-page :focus-visible{outline-color:#386653}
+
+/* Account only: small stationery-like welcome card, no management changes. */
+.account-page header{background:#DBECE9;border:1px solid #D9D4BF;border-radius:20px;padding:12px 14px}
+.account-page header h1{color:#3A4841}

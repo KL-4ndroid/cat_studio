@@ -39,3 +39,7 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline-color:var(--gre
 :root{--paper:#FFFAF0;--panel:#FFFDF8;--ink:#3A4841;--muted:#53655A;--line:#D5DED0;--green:#386653;--sage:#C8DCB1;--sage-edge:#386653;--primary:#386653;--control-edge:#849387}
 #cgIntro{background:#DBECE9;border-color:#D5DED0}
 .work .art,#cgDetail .art{background:#F4F2ED}
+
+/* R07-07: distinct editorial label, not a mixed product/customer feed. */
+.b02-gallery-source{font-size:14px;line-height:1.65;color:#53655A;margin:12px 0 0}
+.b02-gallery-source a{display:inline-flex;align-items:center;min-height:44px;color:#386653;text-decoration:underline;text-underline-offset:3px}

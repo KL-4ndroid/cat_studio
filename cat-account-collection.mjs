@@ -53,7 +53,7 @@ export async function mountAccountCollection(opts){
  const edit=button('繼續編輯原收藏',()=>withBusy(async()=>{if(!selected||caps.write===false)return;const c=await verifyCurrent(),g=epoch,current=selected;if(await opts.openLocalCopy(current,()=>verifySame(c,g),true)){if(c===context){active={itemId:current.itemId,seq:current.seq};canvasAccount=c;}}}));edit.hidden=caps.write===false;
  detail.append(detailTitle,preview,dl,edit,open,button('關閉預覽',closeDetail));
  const management=node('section',null,'cat-account-detail');management.hidden=true;
- const empty=node('section',null,'cat-cloud-empty');empty.hidden=true;const emptyHint=node('p');empty.append(node('h4','這裡還沒有貓咪'),emptyHint,button('查看裝置收藏',()=>{selectCollection('device',true);deviceTab.focus();}));
+ const empty=node('section',null,'cat-cloud-empty');empty.hidden=true;const emptyHint=node('p');empty.append(node('h4','下一隻小貓咪，等著你來上色'),emptyHint,button('查看裝置收藏',()=>{selectCollection('device',true);deviceTab.focus();}));
  const claimLink=link('透過管理碼加入以前的貓咪');claimLink.hidden=true;const accountTools=node('div',null,'cat-collection-tools');accountTools.append(access,claimLink,refresh);panel.append(title,notice,empty,list,more,detail,management,accountTools);const localTitle=node('h3','此裝置收藏（僅此瀏覽器）'),localPanel=node('section',null,'cat-device-collection');localPanel.id='catDeviceCollection';localPanel.setAttribute('aria-labelledby','catDeviceTitle');localTitle.id='catDeviceTitle';panel.id='catCloudCollection';
  const switcher=node('div',null,'cat-collection-switch');switcher.setAttribute('role','group');switcher.setAttribute('aria-label','收藏位置');
  let activeCollection='account',explicitCollection=false;

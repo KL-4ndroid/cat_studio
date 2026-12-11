@@ -274,3 +274,36 @@ html.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45 #v42Gallery .v42-gallery-empty{
 @media(prefers-reduced-motion:no-preference){
 html.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45 #v42Finish.lab45-reveal :is(.c1-finish-heading,.cozy-finish-stamp){animation-duration:300ms}
 }
+
+/* R07-04: one real tool group; separate display switch from selected draw tool. */
+html.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45.cat-b02-revise #drawTool{display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:4px}
+html.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45.cat-b02-revise #drawTool button{min-width:44px;min-height:44px}
+html.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45.cat-b02-revise #b02EditorPearl{border:1px solid #849387;background:#FFFDF8;color:#3A4841;border-radius:12px;font-weight:650;font-size:12px}
+html.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45.cat-b02-revise #b02EditorPearl[aria-checked=true]{background:#C8DCB1;border-color:#386653;color:#294A39}
+html.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45.cat-b02-revise #b02EditorPearl::before{content:"";display:block;width:13px;height:13px;border:1px solid #849387;border-radius:50%;background:#FFFEF9;flex:none}
+html.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45.cat-b02-revise #v42Mode button[aria-pressed=true]{background:#C8DCB1;color:#294A39;outline:1px solid #386653;outline-offset:-1px}
+html.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45.cat-b02-revise #v42PaletteMount{background:#FFFDF8;border:1px solid #D9D4BF;border-radius:12px;padding:3px}
+html.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45.cat-b02-revise #drawTool button:focus-visible{outline:2px solid #386653;outline-offset:1px}
+@media(max-width:430px){
+ html.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45.cat-b02-revise #drawTool button{flex-direction:column;gap:2px;padding:3px 1px;font-size:11px}
+}
+/* R07-05: actual paired artwork, paper-card framing is display only. */
+html.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45.cat-b02-revise #v42Finish .v42-final-art{background:#F4F2ED;border:1px solid #D9D4BF;border-radius:20px;box-shadow:0 3px 0 #D9D4BF55}
+html.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45.cat-b02-revise #v42Finish .v55-finish-design{background:#FFFEF9;border:1px solid #D9D4BF;border-radius:14px}
+html.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45.cat-b02-revise #v42Finish .v55-finish-brand,html.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45.cat-b02-revise #v42Finish .v55-finish-caption{color:#53655A;font-family:inherit}
+html.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45.cat-b02-revise #v42Finish .v55-finish-pair figcaption{color:#3A4841;font-weight:600}
+html.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45.cat-b02-revise #v42Finish #v42Name{border-color:#849387}
+html.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45.cat-b02-revise #v42Finish #v42Order{background:#FFFDF8;color:#386653;border-color:#849387}
+@media(prefers-reduced-motion:no-preference){
+ html.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45.cat-b02-revise #v42Finish.lab45-reveal :is(.v42-final-art,.c1-finish-heading,.cozy-finish-stamp){animation-duration:300ms}
+}
+@media(prefers-reduced-motion:reduce){
+ html.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45.cat-b02-revise #v42Finish :is(.v42-final-art,.c1-finish-heading,.cozy-finish-stamp){animation:none!important}
+}
+/* R07-06: real local collection empty state and artwork-first cards. */
+html.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45.cat-b02-revise #v42Gallery .b02-empty{display:grid;justify-items:center;gap:8px;padding:20px 12px;background:#DBECE9;border:1px solid #D9D4BF;border-radius:20px;text-align:center}
+html.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45.cat-b02-revise #v42Gallery .b02-empty b{font-size:18px}
+html.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45.cat-b02-revise #v42Gallery .b02-empty p{margin:0;font-size:14px;line-height:1.6}
+html.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45.cat-b02-revise #v42Gallery .b02-empty button{min-height:48px;background:#386653;color:white;border-color:#386653}
+html.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45.cat-b02-revise #v42Gallery .v42-gallery-card b{font-size:16px;line-height:1.45}
+html.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45.cat-b02-revise #v42Gallery .v42-gallery-card{box-shadow:0 3px 0 #D9D4BF44}

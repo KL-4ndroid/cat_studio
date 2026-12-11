@@ -46,3 +46,10 @@ html.cat-mvp.cat-cozy .cat-account-collection :is(.cat-account-card,.cat-account
 html.cat-mvp.cat-cozy .cat-collection-switch button[aria-pressed=true]{background:#C8DCB1;color:#294A39;border-color:#386653}
 html.cat-mvp.cat-cozy .cat-account-thumb{background:#F4F2ED;border-color:#D5DED0}
 html.cat-mvp.cat-cozy .cat-cloud-empty{background:#DBECE9;border-radius:16px;padding:20px 12px}
+
+/* R07-06: private previews remain observer-loaded and memory-only. */
+html.cat-mvp.cat-cozy .cat-b02-revise .cat-account-thumb{background:#F4F2ED;border:1px solid #D9D4BF;border-radius:14px}
+html.cat-mvp.cat-cozy .cat-b02-revise .cat-account-card-summary b{font-size:16px;color:#3A4841}
+html.cat-mvp.cat-cozy .cat-b02-revise .cat-account-collection .cat-account-card{background:#FFFEF9;box-shadow:0 3px 0 #D9D4BF44}
+html.cat-mvp.cat-cozy .cat-b02-revise .cat-cloud-empty{background:#DBECE9;border:1px solid #D9D4BF}
+@media(min-width:900px){html.cat-mvp.cat-cozy .cat-b02-revise .cat-account-collection .cat-account-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
