@@ -56,11 +56,11 @@ async function logout(){
 }
 for(const e of document.querySelectorAll('[data-logout]'))e.onclick=()=>run(logout);
 bindForm('accLogin',async()=>{
- const password=$('accPassword').value;$('accPassword').value='';
+ const password=$('accPassword').value;$('accPassword').value='';passwordToggles.get('accPassword')(false);
  await locked(()=>request('login',{email:$('accEmail').value,password}));changed();clearPrivate();await sync({allowRefresh:false});
 });
 bindForm('accSignupForm',async()=>{
- const password=$('accSignupPassword').value;$('accSignupPassword').value='';
+ const password=$('accSignupPassword').value;$('accSignupPassword').value='';passwordToggles.get('accSignupPassword')(false);
  await locked(()=>request('signup',{email:$('accSignupEmail').value,password}));
  guest();status('請查看信箱：若資料符合註冊條件，系統會寄出驗證信。請用原本的瀏覽器開啟連結；未收到請檢查垃圾郵件，稍後再建立帳號。');
 });
@@ -69,7 +69,7 @@ bindForm('accRecoverForm',async()=>{
  guest();status('若帳號符合重設條件，請查看信箱，並在這個瀏覽器開啟連結。');
 });
 bindForm('accResetForm',async()=>{
- const password=$('accNewPassword').value;$('accNewPassword').value='';
+ const password=$('accNewPassword').value;$('accNewPassword').value='';passwordToggles.get('accNewPassword')(false);
  const v=await locked(()=>request('reset',{password}));changed();guest();
  status(v.serverLogoutConfirmed?'密碼已重設，請以新密碼登入。':'密碼已重設，請重新登入；伺服器登出狀態尚未確認。');
 });

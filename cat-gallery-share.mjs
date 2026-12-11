@@ -28,12 +28,12 @@ export function mountGalleryShare({finish,collection,snapshot,renderSnapshot,acc
   form.hidden=!show;open.setAttribute('aria-expanded',String(show));
   if(shareLayout)shareLayout.hidden=show;
   if(!focus)return;
-  if(show){if(!pending&&!memberPending){q('catGalleryTitle').value=document.getElementById('v42Name')?.value||'';q('catGalleryTitle').focus();}else (memberPending?send:q('catGalleryCode')).focus();}
+  if(show){if(!pending&&!memberPending){q('catGalleryTitle').value=document.getElementById('v42Name')?.value||'';checkTitle();q('catGalleryTitle').focus();}else (memberPending?send:q('catGalleryCode')).focus();}
   else open.focus();
  }
  function lockDialog(value){const close=dialog?.querySelector('#cardClose');if(close)close.disabled=value;}
  if(dialog){q('catGalleryClose').textContent='返回分享選項';dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();});dialog.addEventListener('close',()=>{formOpen(false,false);});}
- function invalidateMember(){if(!memberPending)return;memberPending=null;completed=false;attempted=false;setMemberMode(false);backup.hidden=true;fields.hidden=false;fields.disabled=false;fields.querySelectorAll('input,textarea').forEach(el=>{if(el.type==='checkbox')el.checked=false;else el.value='';});say('登入狀態或頁面已變更，請到我的貓咪確認是否已收件，再重新準備。');checkReady();}
+ function invalidateMember(){if(!memberPending)return;memberPending=null;completed=false;attempted=false;setMemberMode(false);backup.hidden=true;fields.hidden=false;fields.disabled=false;fields.querySelectorAll('input,textarea').forEach(el=>{if(el.type==='checkbox')el.checked=false;else el.value='';});checkTitle();checkAuthor();checkStory();say('登入狀態或頁面已變更，請到我的貓咪確認是否已收件，再重新準備。');checkReady();}
  try{const channel=new BroadcastChannel('cat-account-auth-v1');channel.onmessage=invalidateMember;}catch{}
  window.addEventListener('pagehide',invalidateMember);
  const observer=new MutationObserver(capabilities);observer.observe(finish,{attributes:true,attributeFilter:['hidden']});if(collection)observer.observe(collection,{attributes:true,attributeFilter:['hidden']});void capabilities();

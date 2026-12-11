@@ -39,3 +39,8 @@ html.cat-cozy.cat-mvp :is(.cat-gallery-public-link,.cat-gallery-manage-link):not
 #catGalleryNav{display:inline-flex;align-items:center;justify-content:center;min-height:44px;color:#36503A;font-size:13px;font-weight:600;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 #catGalleryDirect{min-height:44px;width:100%;margin:4px 0}
 @media(max-width:360px){#catGalleryNav{font-size:12px}}
+
+/* Fit the existing fixed-height mobile header without stealing canvas height. */
+@media(max-width:360px){.lab46-mobile .site-header:has(#catGalleryNav:not([hidden])) .header-right{gap:6px}.lab46-mobile .site-header:has(#catGalleryNav:not([hidden])) #catPhotoLink{font-size:11px;padding-inline:5px}.lab46-mobile .site-header:has(#catGalleryNav:not([hidden])) .brand{min-width:0}}
+#catGalleryNav:focus-visible,#catGalleryDirect:focus-visible{outline:2px solid #36503A;outline-offset:2px}
+

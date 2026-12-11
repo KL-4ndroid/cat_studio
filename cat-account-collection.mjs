@@ -92,7 +92,7 @@ export async function mountAccountCollection(opts){
   importButton.disabled=select.options.length<=1;
  }
  async function refreshAccount(showList=false){
-  const g=++epoch;clearList();importPanel.hidden=true;authChecked=false;say('正在確認登入狀態…');
+  const g=++epoch;clearList();claimLink.hidden=true;importPanel.hidden=true;authChecked=false;say('正在確認登入狀態…');
   let next;try{next=await probe()}catch(e){if(g===epoch){say(error(e));saveSay('無法確認登入，收藏仍可保存在此裝置。');}return;}
   if(g!==epoch||document.visibilityState==='hidden')return;
   if(next!==context){pending=null;active=null;saveSay('');}context=next;authChecked=true;claimLink.hidden=!next||caps.claim!==true;
@@ -109,7 +109,7 @@ export async function mountAccountCollection(opts){
   for(const item of v.items){
    if(loaded>=60)break;
    const card=node('article',null,'cat-account-card'),name=node('b',item.name),meta=node('p',statusLabel(item)+' · '+new Date(item.updatedAt).toLocaleDateString('zh-TW'));
-   card.append(name,meta,button(item.publicId?'管理作品':'查看作品',()=>{detailTrigger=document.activeElement;return withBusy(()=>item.publicId?openMember(item.publicId):openDetail(item.itemId));}));list.append(card);loaded++;
+   card.append(name,meta,button(item.publicId?'管理作品':'查看作品',()=>{detailTrigger=card.querySelector('button');return withBusy(()=>item.publicId?openMember(item.publicId):openDetail(item.itemId));}));list.append(card);loaded++;
   }
   cursor=v.nextCursor;more.hidden=!cursor||loaded>=60;
   say(loaded?'帳號收藏｜'+loaded+' 份已載入':'還沒有帳號收藏。完成作品後按收藏，或匯入一件此裝置作品。');
@@ -207,7 +207,7 @@ export async function mountAccountCollection(opts){
  document.addEventListener('cat-account-canvas-reset',()=>{canvasRevision++;active=null;canvasAccount=null;saveSay('');});
  const observer=new MutationObserver(()=>{if(!opts.collection.hidden)void refreshAccount(true);else clearDetail();});
  observer.observe(opts.collection,{attributes:true,attributeFilter:['hidden']});
- document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){epoch++;clearList();importPanel.hidden=true;authChecked=false;}else void refreshAccount(true);});
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){epoch++;clearList();claimLink.hidden=true;importPanel.hidden=true;authChecked=false;}else void refreshAccount(true);});
  window.addEventListener('pagehide',resetContext);window.addEventListener('pageshow',e=>{if(e.persisted)void refreshAccount(true)});
  try{const channel=new BroadcastChannel('cat-account-auth-v1');channel.onmessage=()=>{storeJournal(null);resetContext();void refreshAccount(true)};}catch{}
  await refreshAccount(!opts.collection.hidden);

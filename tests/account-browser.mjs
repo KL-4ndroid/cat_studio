@@ -15,7 +15,7 @@ try{
  await p.route('**/api/studio?**',r=>r.fulfill({status:503,json:{error:'isolated'}}));
  await p.route('**/api/gallery?**',r=>{
   const action=new URL(r.request().url()).searchParams.get('action');
-  if(action==='capabilities')return r.fulfill({json:{submissions:true,management:true,manualReview:true,publicRead:false}});
+  if(action==='capabilities')return r.fulfill({json:{submissions:true,management:true,manualReview:true,publicRead:true}});
   guestPosts++;return r.fulfill({status:400,json:{error:'unexpected_guest'}});
  });
  await p.route('**/api/account?**',async r=>{
@@ -45,7 +45,7 @@ try{
   return deny(400,'unexpected_action');
  });
  await p.goto('http://127.0.0.1:8765/?release=mvp');
- await p.locator('#catAccountEntry').waitFor({state:'attached'});
+ await p.locator('#catAccountEntry').waitFor({state:'attached'});await p.locator('#catGalleryNav').waitFor({state:'visible'});for(const viewport of [{width:320,height:568},{width:390,height:844},{width:844,height:390},{width:1280,height:800}]){await p.setViewportSize(viewport);assert(await p.locator('#catGalleryNav').evaluate(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.height>=44}));assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));}await p.setViewportSize({width:390,height:844});
  await p.locator('#v42DoneTop').click();await p.locator('#v42Name').fill('Member QA');
  await p.locator('#v42SaveFinal').click();
  await p.locator('.cat-account-save-status').filter({hasText:'雲端尚未成功'}).first().waitFor({state:'attached'});
@@ -79,4 +79,13 @@ try{
  assert.equal(await p.locator('.cat-account-list article').count(),0);assert.equal(await p.locator('.cat-account-detail:visible').count(),0);
  assert.deepEqual(errors,[]);console.log('PASS '+engine+' member save retry, original edit CAS, member consent/no guest code, management/story/withdrawal, responsive, session UI clear (fixture)');
  await ctx.close();
+ // Standalone account screen uses synthetic responses only. Verify retry and
+ // password visibility without creating accounts or sending mail.
+ const authCtx=await browser.newContext({viewport:{width:320,height:568},isMobile:true,hasTouch:true,reducedMotion:'reduce'}),auth=await authCtx.newPage();
+ let unavailable=true,capCalls=0;const authPosts=[];
+ await auth.route('**/api/account?**',r=>{const a=new URL(r.request().url()).searchParams.get('action');if(a==='capabilities'){capCalls++;return unavailable?r.fulfill({status:503,json:{error:'account_unavailable'}}):r.fulfill({json:{enabled:true,signup:true,claim:true,private:true,member:true}});}authPosts.push(a);return r.fulfill({status:401,json:{error:'unauthorized'}});});
+ await auth.goto('http://127.0.0.1:8765/account.html');await auth.locator('#accRetry').waitFor({state:'visible'});assert.equal(await auth.locator('#accGuest').isVisible(),false);unavailable=false;await auth.locator('#accRetry').click();await auth.locator('#accGuest').waitFor({state:'visible'});assert.equal(capCalls,2);
+ await auth.locator('#accPassword').fill('fixture-only-password');await auth.getByRole('button',{name:'顯示密碼',exact:true}).click();assert.equal(await auth.locator('#accPassword').getAttribute('type'),'text');await auth.getByRole('button',{name:'隱藏密碼',exact:true}).click();assert.equal(await auth.locator('#accPassword').getAttribute('type'),'password');
+ await auth.locator('#accShowSignup').click();assert.equal(await auth.locator('#accPassword').inputValue(),'');assert.equal(await auth.locator('#accSignup').isVisible(),true);await auth.locator('#accSignup [data-back]').click();assert.equal(await auth.evaluate(()=>document.activeElement.id),'accEmail');
+ assert(await auth.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert(authPosts.every(a=>['status','refresh','recovery-status'].includes(a)));await auth.screenshot({path:'gallery-ui-results/'+engine+'-account-login-fixture.png'});await authCtx.close();
 }finally{await browser.close();}
