@@ -1,0 +1,25 @@
+name: CAT-B02 isolated design prototype
+on:
+  push:
+    branches: [feature/cat-brand-b02]
+    paths: ['prototypes/cat-brand-b02/**', '.github/workflows/cat-brand-b02.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prototype:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          mkdir -p "$RUNNER_TEMP/brand"
+          cp prototypes/cat-brand-b02/index.html "$RUNNER_TEMP/brand/CAT-B02.html"
+          cp prototypes/cat-brand-b02/README.md "$RUNNER_TEMP/brand/README.md"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: CAT-B02-review
+          path: ${{ runner.temp }}/brand/
+          retention-days: 14

@@ -1,0 +1,5 @@
+# CAT-BRAND 1.0 / CAT-B02 設計候選
+日期：2026-12-11。基準 main 68e6d592d84aa1c02761325ba403671b741fe3a6、production dpl_FGWBo2iKXuUc81PG7n8gaB5eeMnu READY。PR28 541472f / 48721985199 33/33，仍 draft，未安裝 vault。保留所有 HOLD、API、資料與已完成 ACC/GAL/POLISH/COLLECTION。
+本原型為單一 HTML、零 API/網路、三張現有 assets/cat-finished-* WebP 原樣嵌入；直接複用 main 的 cat-calibration-renderer.mjs 預覽及預設 palette，僅作平面示意。不是已批准 NPR 顧客 renderer、不是正式設計檔或會員服務。示意收藏在記憶體，重新載入會消失；PNG/JSON 名稱標為原型。分享、投稿、帳號及人工訂製為說明，不執行外部操作。保持正式功能、渲染及 schema 完全不動。
+設計 60/25/15：Cozy 基底奶油白 #FBF8F0 / 奶茶 #CDB69E，Playground 以操作狀態與輕回饋而非吉祥物/積分，Gallery 以真實照片和留白。色票為 UI only，主要按鈕選深灰綠 #465B47 而非淺色上白字。畫布中性 #F2EFE8，底材維持 #E9D9C8。首頁真實照片優先、一步進入創作、工藝與實拍。工作台少裝飾、可畫/色票/左右/復原/珍珠；完成頁收藏優先、清楚分離分享/投稿/下載/手工製作，收藏沿用裝置/會員區分。重量 2.3 g 單支或一副未確認不刊登。不可宣稱原型操作為正式可用能力。
+驗收需 320/390/844x390/1280、鍵盤焦點、對比、減少動效、無網路與真實寫入。先審核首頁首屏、CTA/文案、色彩與資訊密度；同意後才提出最小修改差異，待 PR28 獨立發布決策後 rebase。正式回歸必須現有 33-job gate、hosted smoke 與真機集中驗收。不得主動部署或合併。商用部署合規、真實 Auth 信件驗收仍需另查，不屬品牌原型授權。
