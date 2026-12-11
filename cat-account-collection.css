@@ -38,3 +38,11 @@
 .cat-device-notice{font-size:13px;line-height:1.55;margin:8px 0 12px;color:#716253}.cat-device-actions{display:grid;gap:6px}.cat-device-state{font-size:12px;color:#716253;margin:0}.cat-device-join{width:100%;min-height:44px}.cat-cloud-empty{padding:16px 4px;text-align:center}.cat-cloud-empty h4{font-size:17px}.cat-collection-tools{display:flex;flex-wrap:wrap;gap:6px;padding-top:10px;border-top:1px solid #DED4C7}.cat-collection-tools :is(a,button){margin:0;font-size:13px}.cat-account-collection{padding:12px;margin:8px 0 12px}.cat-device-collection>.quiet-btn{margin-top:10px}.cat-collection-links{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;margin:12px 0}.cat-collection-links a{margin:0!important;min-height:44px}
 
 .cat-account-collection .cat-account-card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.cat-account-thumb{grid-column:1/-1;aspect-ratio:2/1;background:#F0EDE4;border:1px solid #DED4C7;border-radius:12px;overflow:hidden}.cat-account-thumb img{display:block;width:100%;height:100%;object-fit:contain}.cat-account-thumb img[hidden]{display:none}.cat-account-thumb:has(img[hidden]){background:#F0EDE4}.cat-account-list{contain:layout}
+
+/* B02 collection presentation; private thumbnail and account logic unchanged. */
+html.cat-mvp.cat-cozy .cat-account-collection{background:#FFFDF8;border-color:#D5DED0}
+html.cat-mvp.cat-cozy .cat-account-collection :is(h3,h4,.cat-account-card-summary p){color:#3A4841}
+html.cat-mvp.cat-cozy .cat-account-collection :is(.cat-account-card,.cat-account-detail,.cat-account-import,.cat-collection-switch){background:#FFFAF0;border-color:#D5DED0}
+html.cat-mvp.cat-cozy .cat-collection-switch button[aria-pressed=true]{background:#C8DCB1;color:#294A39;border-color:#386653}
+html.cat-mvp.cat-cozy .cat-account-thumb{background:#F4F2ED;border-color:#D5DED0}
+html.cat-mvp.cat-cozy .cat-cloud-empty{background:#DBECE9;border-radius:16px;padding:20px 12px}
