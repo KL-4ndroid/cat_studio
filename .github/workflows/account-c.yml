@@ -1,5 +1,5 @@
 name: CAT ACCOUNT batch C final isolated acceptance
-# COLLECTION: exact candidate gate including cross-navigation receipt and canonical hash parity.
+# COLLECTION: revalidate exact receipt SQL and same-document collection deep link.
 # Exact candidate full current B baseline + Account. Hosted/Owner remain separate.
 # Revalidate the actual deployment factory, retained withdrawal and exact wrapper blob.
 on:

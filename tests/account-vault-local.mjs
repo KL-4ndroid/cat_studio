@@ -16,7 +16,7 @@ sql(migration.replace(/\ncommit;\n$/,'\nrollback;\n'));assert.equal(sql("select 
 assert.equal(sql("select count(*) from pg_class where oid in ('public.cat_account_vault'::regclass,'public.cat_account_vault_budget'::regclass) and relrowsecurity"),'2');
 for(const role of ['anon','authenticated']){
  assert.equal(sql("select has_table_privilege('"+role+"','public.cat_account_vault','SELECT') or has_table_privilege('"+role+"','public.cat_account_vault_budget','SELECT')"),'f');
- assert.equal(sql("select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','cat_account_internal') and p.proname like '%vault%' and has_function_privilege('"+role+"',p.oid,'EXECUTE')"),'0');
+ assert.equal(sql("select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','cat_account_internal') and (p.proname like '%vault%' or p.proname='cat_account_collection_import_status') and has_function_privilege('"+role+"',p.oid,'EXECUTE')"),'0');
 }
 const origin='https://account-ci.example.invalid',env={CAT_ACCOUNT_ENABLED:'1',CAT_ACCOUNT_ORIGIN:origin,SUPABASE_URL:cfg.API_URL,SUPABASE_ANON_KEY:cfg.ANON_KEY,SUPABASE_SERVICE_ROLE_KEY:cfg.SERVICE_ROLE_KEY,GALLERY_MANAGEMENT_SECRET:randomBytes(32).toString('hex'),CAT_VAULT_SECRET:randomBytes(32).toString('hex'),CAT_VAULT_READY:'1',CAT_VAULT_ENABLED:'1'};
 const handler=makeDeployedAccountHandler({env,allowLoopback:true});

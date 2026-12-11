@@ -463,3 +463,6 @@ COLLECTION-03/04 候選實作：隔離 SQL / BFF、獨立 CAT1 保管碼、明�
 
 ## COLLECTION｜最終候選修正
 0b5d6e6 / 48713300746 與 48713062018 均 33/33；local DB 149741653650、Chromium 149741653605、WebKit 149741653906 實際執行 vault tests。補首次 opt-in 先本機記錄 pending 再明確寫入、完整重載以原碼重播、備份碼手動重試、認領確認及 owner-only hash receipt 查詢；僅查 exact import/claim 快照，無全域去重，未傳送未選取的設計內容。候選總設計 JSON 上限 40 MiB（非 DB 實際磁碟容量保證）、1000 含 tombstones、期限 365 天並事前顯示；未核准正式保存政策前保持 flags OFF。正式 DB 唯讀 preflight 15,292,083 bytes、account_items=0、gallery_works=3、24 migrations、vault 不存在、3 既有 account RLS 表符合。正式安裝需 owner 另批及最新備份/回退，未變更資料庫、secret 或 flags；下一輪驗 exact candidate。
+
+## COLLECTION｜最終 CI 缺陷修正
+607a1e7 / 48719734372 與 e83fff5 / 48719606605 各 31/33；隔離 DB job 149762925801 / 149762491441 因新增 receipt RPC 的 dollar quote 和 regex 結尾被 JS replacement 展開破壞，psql line117 syntax error；Chromium job 149762926314 / 149762491514 因 reload 後同文件 #my-cats 未切換收藏，裝置 tab 隱藏。WebKit 通過。修復 SQL 使用明確 $receipt$ delimiter、regex 完整錨定及 callback literal replacement；補同頁 hashchange 導航與 receipt RPC anon/authenticated execute 拒絕檢查。保留全部原有測試門檻與失敗紀錄；最新候選重新集中驗收。無正式 DB/flag/部署變動。

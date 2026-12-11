@@ -112,10 +112,10 @@ revoke all on function public.cat_account_vault_create(uuid,text,text,text,jsonb
 grant execute on function public.cat_account_vault_create(uuid,text,text,text,jsonb,text,jsonb,text),public.cat_account_vault_access(uuid,text,text,text,uuid,uuid) to service_role;
 -- Owner-only metadata receipt lookup. No snapshots, credentials or foreign owner data.
 create function public.cat_account_collection_import_status(p_actor uuid,p_session uuid,p_hashes text[])
-returns jsonb language plpgsql security invoker set search_path='' as $
+returns jsonb language plpgsql security invoker set search_path='' as $receipt$
 begin
  if not cat_account_internal.session_valid(p_actor,p_session) then raise exception 'unauthorized';end if;
- if p_hashes is null or cardinality(p_hashes)>30 or exists(select 1 from unnest(p_hashes) h where h is null or h !~ '^[0-9a-f]{64}) then raise exception 'invalid_fields';end if;
+ if p_hashes is null or cardinality(p_hashes)>30 or exists(select 1 from unnest(p_hashes) h where h is null or h !~ '^[0-9a-f]{64}$') then raise exception 'invalid_fields';end if;
  return jsonb_build_object('items',coalesce((select jsonb_agg(jsonb_build_object('hash',s.input_hash,'itemId',s.item_id)) from (
   select distinct on (input_hash) input_hash,item_id from (
    select input_hash,item_id from public.cat_account_private_requests where owner_user_id=p_actor and operation='import' and input_hash=any(p_hashes)
@@ -123,7 +123,7 @@ begin
    select input_hash,item_id from public.cat_account_vault where owner_user_id=p_actor and state='claimed' and input_hash=any(p_hashes)
   ) x order by input_hash,item_id
  ) s),'[]'::jsonb));
-end $;
+end $receipt$;
 revoke all on function public.cat_account_collection_import_status(uuid,uuid,text[]) from public,anon,authenticated,service_role;
 grant execute on function public.cat_account_collection_import_status(uuid,uuid,text[]) to service_role;
 commit;
