@@ -58,7 +58,7 @@ try{
  await p.locator('#v42DoneTop').click();
  await p.locator('#v42SaveFinal').click();await p.locator('.cat-account-save-status').filter({hasText:'已保存到我的貓咪'}).first().waitFor({state:'attached'});
  assert.equal(writes.at(-1).itemId,itemId);assert.equal(writes.at(-1).expected,1);
- await p.locator('#v42Share').click();await p.locator('#catGalleryOpen').click();await p.locator('#catGalleryTitle').fill('Member QA');
+ await p.locator('#catGalleryDirect').click();await p.locator('#catGalleryTitle').fill('Member QA');await p.locator('#catGalleryStory').fill('貓'.repeat(501));assert.equal(await p.locator('#catGalleryStory').evaluate(e=>e.validity.valid),false);assert.match(await p.locator('#catGalleryCount').textContent(),/501 \/ 500/);await p.locator('#catGalleryStory').fill('🐱'.repeat(500));assert.equal(await p.locator('#catGalleryStory').evaluate(e=>e.validity.valid),true);await p.locator('#catGalleryStory').fill('Member QA story');
  await p.locator('#catGalleryConsent').check();await p.locator('#catGalleryPrepare').click();
  await p.locator('#catGalleryBackup').waitFor({state:'visible'});
  assert.equal(await p.locator('#catGalleryCode').isVisible(),false);assert.equal(await p.locator('#catGalleryCode').inputValue(),'');assert.equal(await p.locator('#catGallerySaved').isVisible(),false);

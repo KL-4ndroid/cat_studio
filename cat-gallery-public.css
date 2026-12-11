@@ -26,3 +26,6 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline-color:var(--gre
 /* GAL-PERF: quiet, fixed-aspect-ratio placeholders, no animation or external assets. */
 #cgLoading{margin-top:88px}#cgLoading .cg-skeleton .art{background:#f5f1e8}#cgLoading .cg-skeleton span{display:block;height:10px;width:60%;border-radius:999px;background:#e9e3d9;margin:13px 3px 7px}#cgLoading .cg-skeleton span:last-child{height:7px;width:36%;margin-top:0;margin-bottom:6px}
 @media(max-width:700px){#cgLoading .cg-skeleton:nth-child(n+3){display:none}}
+
+.gallery-nav{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:flex-end}.gallery-nav a{color:var(--primary);font-weight:600;text-decoration:underline;text-underline-offset:3px}#cgReturn{display:flex;justify-content:center;margin:20px auto 0}.pick{letter-spacing:.02em}
+@media(max-width:360px){.gallery-nav{gap:4px 10px}.gallery-nav a{font-size:12px}.bar .brand{min-width:0}}

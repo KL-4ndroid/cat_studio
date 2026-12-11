@@ -64,7 +64,7 @@ try{
  const protectedCtx=await browser.newContext({viewport:{width:390,height:844}});
  try{
   const p=await protectedCtx.newPage();await p.goto('http://127.0.0.1:'+server.address().port+'/gallery.html');
-  await p.locator('#cgStatus').filter({hasText:'請確認已登入 Vercel'}).waitFor({state:'visible'});assert.equal(await p.locator('#cgGrid .work').count(),0);
+  await p.locator('#cgStatus').filter({hasText:'目前無法連線至藝廊'}).waitFor({state:'visible'});assert.equal(await p.locator('#cgGrid .work').count(),0);
   await p.evaluate(()=>fetch('/auth-fixture',{credentials:'same-origin'}).then(r=>r.json()));
   await p.locator('#cgRetry').click();await p.locator('#cgGrid .work').first().waitFor({state:'visible'});await imageReady(p,'#cgGrid .work:first-child img');
   assert.deepEqual(protectedCalls.filter(x=>x.a==='bootstrap').map(x=>x.allowed),[false,true]);assert(protectedCalls.some(x=>x.a==='image-batch'&&x.allowed));assert.equal(protectedCalls.filter(x=>x.a==='design-image').length,0);assert(protectedCalls.filter(x=>x.a==='image-batch').every(x=>x.targets.length<=4));assert(await p.locator('#cgGrid .work').first().locator('img').evaluate(e=>e.src.startsWith('blob:')));assert(protectedCalls.every(x=>!x.authorization&&!x.management));
