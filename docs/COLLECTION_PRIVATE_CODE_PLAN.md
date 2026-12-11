@@ -22,3 +22,5 @@ COLLECTION-03/04 候選實作：隔離 SQL / BFF、獨立 CAT1 保管碼、明�
 
 ## COLLECTION｜最終候選修正
 0b5d6e6 / 48713300746 與 48713062018 均 33/33；local DB 149741653650、Chromium 149741653605、WebKit 149741653906 實際執行 vault tests。補首次 opt-in 先本機記錄 pending 再明確寫入、完整重載以原碼重播、備份碼手動重試、認領確認及 owner-only hash receipt 查詢；僅查 exact import/claim 快照，無全域去重，未傳送未選取的設計內容。候選總設計 JSON 上限 40 MiB（非 DB 實際磁碟容量保證）、1000 含 tombstones、期限 365 天並事前顯示；未核准正式保存政策前保持 flags OFF。正式 DB 唯讀 preflight 15,292,083 bytes、account_items=0、gallery_works=3、24 migrations、vault 不存在、3 既有 account RLS 表符合。正式安裝需 owner 另批及最新備份/回退，未變更資料庫、secret 或 flags；下一輪驗 exact candidate。
+
+補充最後一批測試：重新載入後 owner receipt 還原「已加入帳號」、client/server canonical hash 一致、31 筆 lookup 拒絕、錯 context 拒絕、撤銷重播及清除本機碼前明確確認。e83fff5 run 48719606605 保留原始證據，最新候選另一次集中驗收；未取得 PASS 前不合併。

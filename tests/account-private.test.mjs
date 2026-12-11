@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
-import {localImportRequestId,localImportSnapshot} from '../cat-account-collection.mjs';
+import {localImportRequestId,localImportSnapshot,localImportHash} from '../cat-account-collection.mjs';
 import {privateWrite,privateCursor,privateListReceipt,privateDetailReceipt,privateWriteReceipt} from '../cat-account-private.mjs';
 import {normalizeGeometry} from '../cat-calibration-renderer.mjs';
 const ear={mode:1,cols:['cream','cream','cream'],zones:Object.fromEntries(['leftEar','rightEar','leftForehead','rightForehead','centerForehead','leftCheek','rightCheek','muzzle'].map(k=>[k,0])),join:'meet',finish:'solid',muzzle:0,stripe:0,unpaintedBase:true,drawing:[{tool:'brush',color:'cream',width:8,points:[[42,52],[44,54]]}]};
@@ -44,4 +44,6 @@ test('card import reuses exact snapshot request across independent sessions but 
  assert.equal(id,await localImportRequestId(structuredClone(snapshot)));
  assert.notEqual(id,await localImportRequestId({...snapshot,name:'第二隻'}));
  assert.equal(privateWrite('import-one',{...snapshot,requestId:id}).p_request,id);
+ assert.equal(await localImportHash(snapshot),privateWrite('import-one',{...snapshot,requestId:id}).p_input_hash);
+ assert.notEqual(await localImportHash(snapshot),await localImportHash({...snapshot,name:'第二隻'}));
 });

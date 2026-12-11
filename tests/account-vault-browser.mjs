@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {execFileSync} from 'node:child_process';
+import {vaultSnapshot} from '../cat-account-vault.mjs';
 const require=createRequire(import.meta.url),{chromium,webkit}=require(process.env.RUNNER_TEMP+'/cat-qa/node_modules/playwright');
 const engine=process.env.CAT_BROWSER||'chromium',browser=await(engine==='webkit'?webkit:chromium).launch(engine==='webkit'?{headless:true}:{headless:true,executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim()});
 await fs.mkdir('gallery-ui-results',{recursive:true});
@@ -15,7 +16,7 @@ try{
  await p.route('**/api/gallery?**',r=>r.fulfill({json:{publicRead:true,management:true,submissions:true,manualReview:true}}));
  await p.route('**/api/account?**',async r=>{
   const req=r.request(),action=new URL(req.url()).searchParams.get('action'),b=req.postDataJSON(),ok=json=>r.fulfill({json}),deny=(status,error)=>r.fulfill({status,json:{error}});
-  if(action==='capabilities')return ok({enabled:true,signup:true,claim:true,private:true,member:true,intake:true,write:true,vault:true,vaultWrite:true});
+  if(action==='capabilities')return ok({enabled:true,signup:true,claim:true,private:true,member:true,intake:true,write:true,vault:true,vaultWrite:true,importStatus:true});
   if(action==='session-mode')return ok(member?{mode:'member',context}:{mode:'guest'});
   if(action==='vault-create'){
    createCalls++;assert.equal(typeof b.code,'string');assert.equal(b.code.startsWith('CAT1.'),true);
@@ -25,6 +26,7 @@ try{
   if(action==='vault-read'){readCalls++;if(claimed||!saved||b.code!==saved.code)return deny(404,'not_found');return ok({id:b.code.split('.')[1],name:saved.name,design:saved.design,render:saved.render,expiresAt:'2027-12-11T00:00:00Z'});}
   if(action==='vault-claim'){assert.equal(member&&req.headers()['x-cat-account-context']===context,true);assert.equal(b.code===saved.code,true);claimCalls++;claimed=true;return ok({itemId,status:'claimed'});}
   if(action==='import-one'){imports++;return deny(400,'unexpected_import');}
+  if(action==='collection-import-status'){assert.equal(member&&req.headers()['x-cat-account-context']===context,true);assert.equal(Object.keys(b).join(','),'hashes');assert(b.hashes.length<=30);if(!claimed||!saved)return ok({items:[]});const h=vaultSnapshot(saved.code.split('.')[1],{name:saved.name,design:saved.design,render:saved.render}).p_input_hash;return ok({items:b.hashes.includes(h)?[{hash:h,itemId}]:[]});}
   if(action==='list-account')return ok({items:[],nextCursor:null});
   return deny(401,'unauthorized');
  });
@@ -51,6 +53,7 @@ try{
  await p.locator('#catVaultRead').click();await p.locator('#catVaultStatus').filter({hasText:'找到'}).waitFor();assert.equal(readCalls,1);assert.equal(await p.locator('#catVaultClaim').isVisible(),false);await p.locator('#catVaultClose').click();
  member=true;await p.goto(root+'#my-cats');await p.locator('#catDeviceTab').click();await p.locator('.cat-device-join').first().click();await p.getByRole('button',{name:'加入帳號',exact:true}).click();
  await p.locator('.cat-device-join:disabled').first().waitFor();assert.equal(claimCalls,1);assert.equal(imports,0);assert.equal(await p.evaluate(()=>Object.keys(JSON.parse(localStorage.getItem('cat-private-vault-codes-v1'))).length),0);
- assert.deepEqual(errors,[]);console.log('PASS '+engine+' vault explicit create, same-token full-navigation interrupted retry, opt-in storage, masked reopen, read, authenticated claim, local retention (fixture)');
+ await p.goto(root+'?release=mvp#my-cats');await p.locator('#catDeviceTab').click();await p.locator('.cat-device-join:disabled').first().waitFor();assert.equal(claimCalls,1);assert.equal(imports,0);assert.equal(await p.locator('.cat-device-vault').count(),0);
+ assert.deepEqual(errors,[]);console.log('PASS '+engine+' vault explicit create, same-token full-navigation interrupted retry, opt-in storage, masked reopen, read, authenticated claim, local retention, reloaded owner receipt status (fixture)');
  await ctx.close();
 }finally{await browser.close();}
