@@ -35,11 +35,11 @@ begin
  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('cat-vault-budget-v1',20261212));
  delete from public.cat_account_vault_budget where day<d;
  select used into g from public.cat_account_vault_budget where day=d and bucket='global' and kind=p_kind;
- if coalesce(g,0)>=case when p_kind='create' then 60 else 1200 end then return false;end if;
+ if coalesce(g,0)>=(case when p_kind='create' then 60 else 1200 end) then return false;end if;
  insert into public.cat_account_vault_budget(day,bucket,kind,used) values(d,'global',p_kind,1)
  on conflict(day,bucket,kind) do update set used=public.cat_account_vault_budget.used+1;
  select used into n from public.cat_account_vault_budget where day=d and bucket=p_bucket and kind=p_kind;
- if coalesce(n,0)>=case when p_kind='create' then 6 else 60 end then return false;end if;
+ if coalesce(n,0)>=(case when p_kind='create' then 6 else 60 end) then return false;end if;
  insert into public.cat_account_vault_budget(day,bucket,kind,used) values(d,p_bucket,p_kind,1)
  on conflict(day,bucket,kind) do update set used=public.cat_account_vault_budget.used+1;
  return true;
