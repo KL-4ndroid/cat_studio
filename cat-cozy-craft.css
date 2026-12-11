@@ -187,3 +187,28 @@ html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Gallery .cat-collection-swi
 html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Gallery .cat-device-join:not(:disabled){background:var(--cozy-primary);border-color:var(--cozy-primary);color:white;font-weight:650}
 html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Gallery .cat-device-join:disabled{background:var(--cozy-sage);border-color:var(--cozy-sage-edge);color:var(--cozy-sage-ink);opacity:1}
 html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Gallery.c1-gallery .v42-gallery-card{padding:10px;gap:8px}
+
+
+/* CAT-B02 A2-01: Little Cat World candidate; UI only. */
+html.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45{
+ --cozy-paper:#FFFAF0;--cozy-panel:#FFFDF8;--cozy-ink:#3A4841;--cozy-primary:#386653;
+ --cozy-sage:#C8DCB1;--cozy-sage-edge:#386653;--cozy-sage-ink:#294A39;
+ --cozy-coral:#EFC4BA;--cozy-honey:#F6D989;--cozy-control-edge:#849387;
+ --c1-paper:var(--cozy-paper);--c1-panel:var(--cozy-panel);--c1-ink:var(--cozy-ink);
+ --c1-primary:var(--cozy-primary);--c1-selected:var(--cozy-sage);--c1-muted:#53655A;
+ --c1-line:#D5DED0;--c1-focus:#386653;--c1-stage:#F4F2ED;
+ --lab-blue:#DBECE9;--lab-pink:#EFC4BA;--lab-yellow:#F6D989;
+}
+html.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45 #v42Editor .draw-stage{
+ background-color:#F4F2ED;background-image:none;
+}
+html.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45 #v42Finish.c1-finish #v42SaveFinal{
+ background:#386653;color:#fff;border-color:#386653;
+}
+html.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45 #v42Finish .v42-final-art{
+ background:#F4F2ED;border:1px solid #D5DED0;
+}
+html.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45 #v42Finish .cozy-finish-stamp{background:#A07830}
+html.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45 #v42Gallery.c1-gallery .v42-gallery-card{
+ background:#FFFDF8;border-color:#D5DED0;
+}
