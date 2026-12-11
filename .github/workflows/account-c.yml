@@ -1,4 +1,5 @@
 name: CAT ACCOUNT batch C final isolated acceptance
+# UIUX-INTEGRATED: rerun the complete candidate with both account-browser engines.
 # Exact candidate full current B baseline + Account. Hosted/Owner remain separate.
 # Revalidate the actual deployment factory, retained withdrawal and exact wrapper blob.
 on:

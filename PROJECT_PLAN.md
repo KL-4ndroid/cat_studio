@@ -309,3 +309,7 @@ Owner 明確授權「合併並啟用會員服務，目前整個網頁未對外�
 
 ## UIUX-INTEGRATED｜2026-12-11 Owner 核准 A/B/C 集中優化
 Owner 已核准全站 UIUX 審查建議。基準 main 648524286ea5c6cbce44f7b81cc719f8e4dce331，正式 READY deployment dpl_Ddg34pidL89XrD2nCwSnFwbNUfrG。候選以 feature/uiux-integrated 隔離，統一既有導航入口與收藏文案、會員表單/連線重試/顯示密碼、原分享 dialog 的直接投稿入口、可見欄位標籤及 Unicode 40/24/500 客戶端約束、管理取消焦點、公開藝廊錯誤/返回、窄螢幕字級與 Cozy 色系。保留原 API、schema、授權、資料、筆畫/顏料/珍珠、舊 guest management、備份與全部 HOLD，不新增圖片儲存、社群、交易或付費。新增 direct entry/Unicode fixture 斷言；CI 未取得，不宣稱完成實機或可發布。工作台/後台的進一步視覺變更以實際截圖與既有門檻決定，不先改核心。一次集中 account-c 集合工作流，不啟動 HOLD。
+
+
+## UIUX-INTEGRATED｜首輪集中 CI 與修正（2026-12-11）
+ad86055 / run 48696560179 全部 33 jobs 查核：31 SUCCESS、2 FAILURE（Cozy WebKit 149685139355 / Chromium 149685140119）。WebKit log 四尺寸在舊名稱「我的貓咪手帳」與核准新名「我的貓咪」不符；其他繪圖/顏料/效能及隔離 Auth/DB/藝廊測試維持 PASS。gallery-share workflow 原僅 feature/cat-account 執行 account-browser，故首輪不可宣稱新 member/direct UI fixture 已執行。803c49d 修正兩處舊文案斷言、新直達入口 disabled-state 及舊按鈕數斷言（不刪除舊按鈕/尺寸/像素/資料限制），納入新分支雙引擎 account-browser，新增四尺寸 header 邊界、Unicode 長度、獨立帳號頁首次連線失敗重試、顯示密碼及返回焦點；修正 programmatic title validity 與 member claim link session 清理，Studio navigation focus 與狹窄 header 局部調整。未改 renderer、資料庫或服務開關。Studio 獨立 run 48697490096 已觸發，結果待核對。此提交重啟集中 account-c，未取得新 CI 或真機證據，不合併 main、不主動正式部署、不恢復 HOLD。
