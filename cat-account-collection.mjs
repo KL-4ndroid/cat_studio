@@ -33,6 +33,12 @@ export function localImportSnapshot(d){
  const {format,version,revision,same,left,right,geometry,palette}=d;
  return {design:structuredClone({format,version,revision,same,left,right,geometry,palette}),name:String(d.title||d.left?.name||'我的貓咪').trim().slice(0,40)||'我的貓咪',render:{renderer:'catlab-2d-v1',pigment:'natural',pearls:true}};
 }
+// Stable per-snapshot request id. The existing SQL ledger scopes it to the
+// verified owner and checks the canonical input hash on every replay.
+export async function localImportRequestId(snapshot){
+ const h=await digest(new TextEncoder().encode(JSON.stringify(['cat-local-import-v1',snapshot])));
+ return h.slice(0,8)+'-'+h.slice(8,12)+'-4'+h.slice(13,16)+'-8'+h.slice(17,20)+'-'+h.slice(20,32);
+}
 export async function mountAccountCollection(opts){
  const caps=await request('capabilities');if(caps?.private!==true||caps.enabled!==true)return null;
  let context=null,epoch=0,busy=false,selected=null,previewUrl=null,pending=null,active=null,cursor=null,loaded=0,authChecked=false,canvasRevision=0,canvasAccount=null;
@@ -47,28 +53,46 @@ export async function mountAccountCollection(opts){
  const edit=button('繼續編輯原收藏',()=>withBusy(async()=>{if(!selected||caps.write===false)return;const c=await verifyCurrent(),g=epoch,current=selected;if(await opts.openLocalCopy(current,()=>verifySame(c,g),true)){if(c===context){active={itemId:current.itemId,seq:current.seq};canvasAccount=c;}}}));edit.hidden=caps.write===false;
  detail.append(detailTitle,preview,dl,edit,open,button('關閉預覽',closeDetail));
  const management=node('section',null,'cat-account-detail');management.hidden=true;
- const importPanel=node('section',null,'cat-account-import');importPanel.hidden=true;
- const importTitle=node('h4','匯入一件此裝置收藏'),select=node('select');select.setAttribute('aria-label','選擇一份本機收藏');
- const importHint=node('p','只上傳選取的作品，保留原件。舊收藏沒有外觀設定紀錄，使用自然紋理及珍珠。');
- const importButton=button('匯入選取作品',()=>withBusy(importOne));importPanel.append(importTitle,select,importHint,importButton);
- const claimLink=link('透過管理碼加入以前的貓咪');claimLink.hidden=true;panel.append(title,notice,access,claimLink,refresh,list,more,detail,management,importPanel);const localTitle=node('h3','此裝置收藏（僅此瀏覽器）'),localPanel=node('section',null,'cat-device-collection');localPanel.id='catDeviceCollection';localPanel.setAttribute('aria-labelledby','catDeviceTitle');localTitle.id='catDeviceTitle';panel.id='catCloudCollection';
+ const empty=node('section',null,'cat-cloud-empty');empty.hidden=true;const emptyHint=node('p');empty.append(node('h4','這裡還沒有貓咪'),emptyHint,button('查看裝置收藏',()=>{selectCollection('device',true);deviceTab.focus();}));
+ const claimLink=link('透過管理碼加入以前的貓咪');claimLink.hidden=true;const accountTools=node('div',null,'cat-collection-tools');accountTools.append(access,claimLink,refresh);panel.append(title,notice,empty,list,more,detail,management,accountTools);const localTitle=node('h3','此裝置收藏（僅此瀏覽器）'),localPanel=node('section',null,'cat-device-collection');localPanel.id='catDeviceCollection';localPanel.setAttribute('aria-labelledby','catDeviceTitle');localTitle.id='catDeviceTitle';panel.id='catCloudCollection';
  const switcher=node('div',null,'cat-collection-switch');switcher.setAttribute('role','group');switcher.setAttribute('aria-label','收藏位置');
  let activeCollection='account',explicitCollection=false;
  const accountTab=button('帳號收藏',()=>selectCollection('account',true)),deviceTab=button('裝置收藏',()=>selectCollection('device',true));accountTab.id='catCloudTab';deviceTab.id='catDeviceTab';accountTab.setAttribute('aria-controls',panel.id);deviceTab.setAttribute('aria-controls',localPanel.id);switcher.append(accountTab,deviceTab);
- const selectCollection=(which,explicit=false)=>{if(explicit)explicitCollection=true;activeCollection=which;accountTab.setAttribute('aria-pressed',String(which==='account'));deviceTab.setAttribute('aria-pressed',String(which==='device'));panel.hidden=which!=='account';localPanel.hidden=which!=='device';if(which==='device')clearDetail();};
+ const selectCollection=(which,explicit=false)=>{if(explicit)explicitCollection=true;activeCollection=which;accountTab.setAttribute('aria-pressed',String(which==='account'));deviceTab.setAttribute('aria-pressed',String(which==='device'));panel.hidden=which!=='account';localPanel.hidden=which!=='device';if(which==='device'){clearDetail();clearThumbs();}else observeThumbs();};
  opts.localGrid.before(switcher,panel,localPanel);localPanel.append(localTitle);
- const deviceCount=$('c1GalleryCount');if(deviceCount)localPanel.append(deviceCount);localPanel.append(opts.localGrid);const localAccess=link('登入或管理帳號');localPanel.append(localAccess);
+ const deviceCount=$('c1GalleryCount');if(deviceCount)localPanel.append(deviceCount);const localNotice=node('p','作品只留在此裝置，除非你選擇加入帳號。','cat-device-notice');localNotice.setAttribute('role','status');localPanel.append(localNotice,opts.localGrid);const localAccess=link('會員登入');localPanel.append(localAccess);const imports=new Map();
  accountTab.setAttribute('aria-pressed','true');deviceTab.setAttribute('aria-pressed','false');localPanel.hidden=true;
  const top=link('會員登入／帳號管理');top.id='catAccountEntry';$('catGalleryPublicLink')?.before(top);const nav=$('catAccountNav');if(nav)nav.hidden=false;
  const saveNotice=node('p','','cat-account-save-status');saveNotice.setAttribute('role','status');$('v42SaveFinal').parentElement.after(saveNotice);
  const quickNotice=node('p','','cat-account-save-status');quickNotice.setAttribute('role','status');$('v42SaveQuick').parentElement.after(quickNotice);
- const say=s=>{notice.textContent=s;};
+ const say=s=>{notice.textContent=s;};const localSay=s=>{localNotice.textContent=s;};
  const saveSay=s=>{saveNotice.textContent=s;quickNotice.textContent=s;};
  let detailTrigger=null;function closeDetail(){clearDetail();if(detailTrigger?.isConnected)detailTrigger.focus();detailTrigger=null;}
  function clearDetail(){management.replaceChildren();management.hidden=true;selected=null;detail.hidden=true;preview.hidden=true;preview.removeAttribute('src');detailTitle.textContent='';if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=null;}
- function clearList(){clearDetail();list.replaceChildren();cursor=null;loaded=0;more.hidden=true;}
- function resetContext(){claimLink.hidden=true;epoch++;context=null;pending=null;active=null;authChecked=false;clearList();importPanel.hidden=true;select.replaceChildren();saveSay('');}
- async function withBusy(fn){if(busy)return;busy=true;try{await fn()}catch(e){if(e?.code==='unauthorized'||e?.code==='request_conflict')resetContext();say(error(e));}finally{busy=false;}}
+ // Read only visible cards, at most one private preview request at a time.
+ // Never persist design pixels, raw account snapshots or blob URLs.
+ const thumbs=new Map(),thumbUrls=new Map(),thumbQueue=new Set();let thumbObserver=null,thumbGeneration=0,thumbRunning=false;
+ function clearThumbs(){thumbGeneration++;thumbObserver?.disconnect();thumbQueue.clear();for(const [el,url] of thumbUrls){const img=el.querySelector('img');img?.removeAttribute('src');if(img)img.hidden=true;URL.revokeObjectURL(url);}thumbUrls.clear();}
+ function observeThumbs(){
+  if(typeof IntersectionObserver!=='function'||!context||!authChecked||opts.collection.hidden||activeCollection!=='account'||document.visibilityState==='hidden')return;
+  thumbObserver??=new IntersectionObserver(entries=>{for(const entry of entries){if(entry.isIntersecting&&!thumbUrls.has(entry.target)){thumbQueue.add(entry.target);thumbObserver.unobserve(entry.target);}}void drainThumbs();},{rootMargin:'0px',threshold:.15});
+  for(const el of thumbs.keys())if(!thumbUrls.has(el))thumbObserver.observe(el);
+ }
+ async function drainThumbs(){
+  if(thumbRunning)return;thumbRunning=true;
+  try{while(thumbQueue.size){const el=thumbQueue.values().next().value;thumbQueue.delete(el);const item=thumbs.get(el),c=context,g=epoch,t=thumbGeneration;
+   const current=()=>c&&g===epoch&&t===thumbGeneration&&c===context&&authChecked&&activeCollection==='account'&&!opts.collection.hidden&&document.visibilityState!=='hidden'&&el.isConnected&&thumbs.has(el);
+   if(!item||!current())continue;
+   try{const d=await request(item.publicId?'snapshot-member':'detail-private',item.publicId?{publicId:item.publicId,expected:item.seq}:{itemId:item.itemId},c);
+    if(!current())continue;await verifySame(c,g);if(!current())continue;
+    const svg=opts.renderSnapshot(d.design,d.render);if(!current())continue;
+    const img=el.querySelector('img'),url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));thumbUrls.set(el,url);img.src=url;img.hidden=false;
+   }catch{ /* preview optional; full owner-verified detail remains available */ }
+  }}finally{thumbRunning=false;}
+ }
+ function clearList(){clearDetail();clearThumbs();thumbs.clear();list.replaceChildren();cursor=null;loaded=0;more.hidden=true;empty.hidden=true;}
+ function resetContext(){claimLink.hidden=true;epoch++;context=null;pending=null;active=null;authChecked=false;clearList();imports.clear();refreshDeviceCards();saveSay('');}
+ async function withBusy(fn){if(busy)return;busy=true;try{await fn()}catch(e){if(e?.code==='unauthorized'||e?.code==='request_conflict')resetContext();say(error(e));if(activeCollection==='device')localSay(error(e));}finally{busy=false;}}
  async function probe(){
   const v=await request('session-mode');
   if(v.mode==='guest')return null;
@@ -93,19 +117,28 @@ export async function mountAccountCollection(opts){
   return current;
  }
  async function verifySame(c,g){if(c!==context||g!==epoch)throw conflict();await verifyCurrent();if(c!==context||g!==epoch)throw conflict();}
- function refillLocal(){
-  select.replaceChildren(new Option('選擇一份作品',''));
-  opts.localItems().slice(0,30).forEach((d,i)=>select.add(new Option(String(d.title||d.left?.name||'我的貓咪').slice(0,40),String(i))));
-  importButton.disabled=select.options.length<=1;
+ function refreshDeviceCards(){
+  const signed=authChecked&&!!context;access.textContent=localAccess.textContent=top.textContent=signed?'帳號管理':'會員登入';
+  const cards=[...opts.localGrid.querySelectorAll('.v42-gallery-card')],items=opts.localItems();
+  deviceTab.textContent='裝置收藏 '+items.length;
+  cards.forEach((card,i)=>{
+   const d=items[i];if(!d)return;
+   let actions=card.querySelector('.cat-device-actions');if(!actions){actions=node('div',null,'cat-device-actions');card.querySelector('.v42-quick').before(actions);}
+   actions.replaceChildren();const status=node('p','此裝置收藏','cat-device-state');actions.append(status);
+   if(d.remixMeta)return;
+   if(!signed||caps.write===false)return;
+   const fingerprint=JSON.stringify(localImportSnapshot(d)),joined=imports.has(fingerprint);
+   status.textContent=joined?'已加入帳號 · 保留裝置副本':'尚可加入帳號';
+   const add=button(joined?'已加入帳號':'加入帳號收藏',()=>withBusy(()=>importOne(d)));add.classList.add('cat-device-join');add.disabled=joined;actions.append(add);
+  });
  }
  async function refreshAccount(showList=false){
-  const g=++epoch;clearList();claimLink.hidden=true;importPanel.hidden=true;authChecked=false;say('正在確認登入狀態…');
+  const g=++epoch;clearList();claimLink.hidden=true;authChecked=false;refreshDeviceCards();say('正在確認登入狀態…');
   let next;try{next=await probe()}catch(e){if(g===epoch){say(error(e));saveSay('無法確認登入，收藏仍可保存在此裝置。');}return;}
   if(g!==epoch||document.visibilityState==='hidden')return;
-  if(next!==context){pending=null;active=null;saveSay('');}context=next;authChecked=true;claimLink.hidden=!next||caps.claim!==true;
+  if(next!==context){pending=null;active=null;imports.clear();saveSay('');}context=next;authChecked=true;claimLink.hidden=!next||caps.claim!==true;refreshDeviceCards();
   if(!next){if(!explicitCollection)selectCollection('device');say('登入即可跨裝置保存。也可以繼續免登入創作。');return;}if(!explicitCollection)selectCollection('account');
   say('已登入｜只在明確保存或匯入時上傳。');
-  refillLocal();importPanel.hidden=caps.write===false;
   if(showList&&!opts.collection.hidden)await withBusy(()=>loadPage(true));
  }
  async function loadPage(reset){
@@ -116,10 +149,10 @@ export async function mountAccountCollection(opts){
   for(const item of v.items){
    if(loaded>=60)break;
    const card=node('article',null,'cat-account-card'),name=node('b',item.name),meta=node('p',statusLabel(item)+' · '+new Date(item.updatedAt).toLocaleDateString('zh-TW'));
-   const summary=node('div',null,'cat-account-card-summary');summary.append(name,meta);card.append(summary,button(item.publicId?'管理作品':'查看作品',()=>{detailTrigger=card.querySelector('button');return withBusy(()=>item.publicId?openMember(item.publicId):openDetail(item.itemId));}));list.append(card);loaded++;
+   const art=node('div',null,'cat-account-thumb'),img=node('img');img.alt='';img.hidden=true;art.append(img);thumbs.set(art,item);const summary=node('div',null,'cat-account-card-summary');summary.append(name,meta);card.append(art,summary,button(item.publicId?'管理作品':'查看作品',()=>{detailTrigger=card.querySelector('button');return withBusy(()=>item.publicId?openMember(item.publicId):openDetail(item.itemId));}));list.append(card);loaded++;
   }
-  cursor=v.nextCursor;more.hidden=!cursor||loaded>=60;
-  say(loaded?'帳號收藏｜'+loaded+' 份已載入':'還沒有帳號收藏。完成作品後按收藏，或匯入一件此裝置作品。');
+  cursor=v.nextCursor;more.hidden=!cursor||loaded>=60;observeThumbs();
+  empty.hidden=loaded>0;emptyHint.textContent=opts.localItems().length?'裝置中有 '+opts.localItems().length+' 隻貓咪，可以選擇加入帳號。':'完成創作後，將喜歡的貓咪收藏到這裡。';say(loaded?'已載入 '+loaded+' 份帳號作品':'已登入會員');
  }
  function statusLabel(v){
   const labels={private:'私人收藏',submitted:'等待審核',approved:'已通過審核，尚未發布',rejected:'未通過審核',published:'已公開',hidden:'暫停展示',withdrawn:'已撤回'};
@@ -178,14 +211,17 @@ export async function mountAccountCollection(opts){
    await settleJournal(c,action,{...snapshot,...slot},pending.requestId);pending=null;return v;
   }catch(e){if(!['network_error','account_unavailable','rate_limited'].includes(e.code)){if(pending)await settleJournal(c,action,{...snapshot,...slot},pending.requestId);pending=null;}throw e;}
  }
- async function importOne(){
-  if(select.value==='')return;
-  const d=opts.localItems()[Number(select.value)];if(!d)return;
-  const snap=localImportSnapshot(d),c=await verifyCurrent(),g=epoch;
-  if(!await opts.confirm('匯入這一隻貓咪？','只會建立自己的私人副本，不會取得原藝廊作品的管理權，也不會刪除本機原件。','匯入'))return;
-  await verifySame(c,g);
-  const v=await write('import-one',snap,null);
-  if(v){await loadPage(true);say('已匯入帳號收藏，本機原件仍保留。');}
+ async function importOne(d){
+  if(!opts.localItems().includes(d)||caps.write===false)return;
+  const snap=localImportSnapshot(d),fingerprint=JSON.stringify(snap),c=await verifyCurrent(),g=epoch;
+  if(imports.has(fingerprint))return;
+  if(!await opts.confirm('加入「'+snap.name+'」到帳號？','建立私人帳號收藏，裝置原件仍保留，不會投稿或公開。舊作品使用自然紋理及珍珠。','加入帳號'))return;
+  await verifySame(c,g);const requestId=await localImportRequestId(snap);await verifySame(c,g);
+  const v=await request('import-one',{...snap,requestId},c);
+  if(g!==epoch||c!==context||document.visibilityState==='hidden')return;
+  if(!['saved','already_saved'].includes(v.status)||typeof v.itemId!=='string')throw conflict();
+  imports.set(fingerprint,v.itemId);refreshDeviceCards();localSay('「'+snap.name+'」已加入帳號，裝置原件仍保留。');
+  await loadPage(true);
  }
  async function save(e,id){
   // The original listener runs when guest. Authenticated saves keep the local
@@ -212,9 +248,9 @@ export async function mountAccountCollection(opts){
  }
  for(const id of ['v42SaveFinal','v42SaveQuick'])$(id).addEventListener('click',e=>{void save(e,id)},true);
  document.addEventListener('cat-account-canvas-reset',()=>{canvasRevision++;active=null;canvasAccount=null;saveSay('');});
- const observer=new MutationObserver(()=>{if(!opts.collection.hidden)void refreshAccount(true);else clearDetail();});
+ const observer=new MutationObserver(()=>{if(!opts.collection.hidden)void refreshAccount(true);else{clearDetail();clearThumbs();}});const deviceObserver=new MutationObserver(()=>refreshDeviceCards());deviceObserver.observe(opts.localGrid,{childList:true});
  observer.observe(opts.collection,{attributes:true,attributeFilter:['hidden']});
- document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){epoch++;clearList();claimLink.hidden=true;importPanel.hidden=true;authChecked=false;}else void refreshAccount(true);});
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){epoch++;clearList();claimLink.hidden=true;authChecked=false;refreshDeviceCards();}else void refreshAccount(true);});
  window.addEventListener('pagehide',resetContext);window.addEventListener('pageshow',e=>{if(e.persisted)void refreshAccount(true)});
  try{const channel=new BroadcastChannel('cat-account-auth-v1');channel.onmessage=()=>{storeJournal(null);resetContext();void refreshAccount(true)};}catch{}
  await refreshAccount(!opts.collection.hidden);

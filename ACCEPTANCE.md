@@ -257,3 +257,6 @@ f5b4909 / 48701339545 全 33/33 PASS；5b95a25 / 48701548930 32/33，唯一 FAIL
 
 ## POLISH｜候選驗收完成（2026-12-11）
 306f1a673df48ef12f5703314d0db0f8331be8e6 / run 48703084006 全分頁 33/33 SUCCESS。WebKit job 149707308412 390/1280 紋理 sourceTileRange=8、range=8、meanDrift=.36467、coverage=.86368、adjacent=1.2897，完整 SVG、PNG 輸出及原 journey PASS；gallery WebKit 149707308563 SUCCESS。此前各輪 FAIL 保留。Owner 回覆「已完成驗收」，依原核准 POLISH 收尾合併；此回覆未逐項列明真實手機、郵件或 hosted 會員旅程證據，不自行標示個別 PASS。只追加文件，合併後核對 exact tree 與 Git 自動部署，不改正式 flags、DB、HOLD、繪圖引擎或外部開放狀態。
+
+## COLLECTION 第一階段｜驗收完成（2026-12-11）
+候選 7a32f355a2e5c0eefeaa06ab5c2a3fc7a44a0ede，CI 48710692477 完整分頁 33/33 SUCCESS；上一輪 48710315711 亦 33/33。Chromium 149732943878 / WebKit 149732943734 實際執行 account-browser.mjs fixture，包含直接卡片匯入、可見私人預覽及既有會員/藝廊回歸。Owner 回覆「驗收完畢」；未提供獨立實機細項，不能自行標記實機 PASS。第一批 01/02/05 依核准合併；防重限相同 import 快照重播，跨保存方式與新 session 的已加入標記仍有限制。COLLECTION-03/04 私人保管碼僅設計，未實作新 schema/API/flags，不安裝正式 migration。保留 COLLECTION-06 全流程驗收未完成、B/HOLD、安全及所有資料。合併後核對 Git tree、Git 自動部署及正式 smoke。

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
+import {localImportRequestId,localImportSnapshot} from '../cat-account-collection.mjs';
 import {privateWrite,privateCursor,privateListReceipt,privateDetailReceipt,privateWriteReceipt} from '../cat-account-private.mjs';
 import {normalizeGeometry} from '../cat-calibration-renderer.mjs';
 const ear={mode:1,cols:['cream','cream','cream'],zones:Object.fromEntries(['leftEar','rightEar','leftForehead','rightForehead','centerForehead','leftCheek','rightCheek','muzzle'].map(k=>[k,0])),join:'meet',finish:'solid',muzzle:0,stripe:0,unpaintedBase:true,drawing:[{tool:'brush',color:'cream',width:8,points:[[42,52],[44,54]]}]};
@@ -35,4 +36,12 @@ test('detail checks hash, id and render and discards unrecognized fields',()=>{
 test('receipt supports stable idempotency and refuses cross-item response',()=>{
  assert.deepEqual(privateWriteReceipt({itemId:id,seq:2,status:'already_saved',ownerUserId:'hidden'},id),{itemId:id,seq:2,status:'already_saved'});
  assert.throws(()=>privateWriteReceipt({itemId:id,seq:1,status:'saved'},randomUUID()),/account_unavailable/);
+});
+
+test('card import reuses exact snapshot request across independent sessions but distinguishes changed content',async()=>{
+ const snapshot=localImportSnapshot({...d,title:'私人貓咪'}),id=await localImportRequestId(snapshot);
+ assert.match(id,/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+ assert.equal(id,await localImportRequestId(structuredClone(snapshot)));
+ assert.notEqual(id,await localImportRequestId({...snapshot,name:'第二隻'}));
+ assert.equal(privateWrite('import-one',{...snapshot,requestId:id}).p_request,id);
 });
