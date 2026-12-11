@@ -18,6 +18,7 @@ try{
  await p.route('**/api/studio?**',r=>r.fulfill({status:503,json:{error:'isolated remix QA'}}));
  await p.route('**/api/gallery?**',async r=>{const u=new URL(r.request().url()),action=u.searchParams.get('action');calls.push(action);assert.equal(r.request().method(),'GET');
  if(action==='capabilities')return r.fulfill({json:{publicRead:true,remix:allowed,management:true,submissions:true,largeUpload:false,publish:false}});
+ if(action==='bootstrap')return r.fulfill({json:{capabilities:{publicRead:true,remix:allowed,management:true,submissions:true,largeUpload:false,publish:false},result:{...detail,remixAllowed:consent}}});
  if(action==='detail')return r.fulfill({json:{...detail,remixAllowed:consent}});
  if(action==='design-image')return r.fulfill({body:webp,contentType:'image/webp'});
  if(action==='remix'){assert.equal(u.searchParams.get('id'),id);assert.equal(u.searchParams.get('revision'),'1');assert.equal(r.request().headers()['x-gallery-management'],undefined);return withdrawn?r.fulfill({status:404,json:{error:'not_found'}}):r.fulfill({json:projection});}

@@ -9,12 +9,13 @@ try{
  for(const theme of ['classic','cozy'])for(const enabled of [false,true]){
  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true}),p=await ctx.newPage(),errors=[],posts=[];
  p.on('pageerror',e=>errors.push(e.message));
+ await p.route('**/api/account?**',r=>r.fulfill({json:{enabled:false,signup:false,claim:false}}));
  await p.route('**/api/studio?**',r=>r.fulfill({status:503,json:{error:'isolated'}}));
  await p.route('**/api/gallery?**',async r=>{const req=r.request(),action=new URL(req.url()).searchParams.get('action');if(action==='capabilities')return r.fulfill({json:{submissions:enabled,management:enabled,largeUpload:true}});assert.equal(action,'submit');assert(enabled);posts.push({body:req.postDataJSON(),token:req.headers()['x-gallery-management'],url:req.url()});if(posts.length===1)return r.fulfill({status:503,json:{error:'unavailable'}});return r.fulfill({json:{publicId:posts[0].body.publicId,revision:1,seq:1}});});
  await p.goto('http://127.0.0.1:8765/?release=mvp&theme='+theme);await p.waitForFunction(()=>!document.getElementById('v42Editor').inert&&!!document.getElementById('cloud50Status'));
  await p.locator('#v42DoneTop').click();await p.locator('#catGalleryShare').waitFor({state:'attached'});
- if(!enabled){await p.waitForTimeout(400);assert.equal(await p.locator('#catGalleryShare').isVisible(),false);assert.equal(posts.length,0);await ctx.close();continue;}
- await p.locator('#catGalleryOpen').click();
+ if(!enabled){await p.waitForTimeout(400);await p.locator('#v42Share').click();assert.equal(await p.locator('#catGalleryShare').isVisible(),false);assert(await p.locator('#c1ShareExport').isVisible());assert.equal(posts.length,0);await ctx.close();continue;}
+ await p.locator('#v42Share').click();await p.locator('#catGalleryOpen').click();assert.equal(await p.locator('#catFinishShareDialog').isVisible(),true);assert.equal(await p.locator('.c1-share-layout').isVisible(),false);
  assert.equal(await p.locator('html.cat-cozy').count(),1);assert.equal(await p.locator('#catGalleryShare').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(255, 253, 249)');assert(await p.locator('#catGalleryOpen').evaluate(e=>e.getBoundingClientRect().height>=44));assert.equal(await p.evaluate(()=>Math.max(0,document.documentElement.scrollWidth-innerWidth)),0);await p.locator('#catGalleryShare').scrollIntoViewIfNeeded();await p.screenshot({path:'gallery-ui-results/'+engine+'-'+theme+'-submission.png'});
  const before=await p.evaluate(()=>Object.fromEntries(Object.keys(localStorage).map(k=>[k,localStorage.getItem(k)])));
  await p.locator('#catGalleryTitle').fill('奶茶的午後');await p.locator('#catGalleryStory').fill('測試故事');assert.equal(await p.locator('#catGalleryConsent').isChecked(),false);assert.equal(await p.locator('#catGalleryRemix').isChecked(),false);
@@ -22,7 +23,7 @@ try{
  await p.locator('#catGallerySaved').check();await p.locator('#catGallerySend').click();await p.waitForFunction(()=>document.getElementById('catGallerySend').textContent==='重試同一份投稿');
  await p.locator('#catGallerySend').click();await p.waitForFunction(()=>document.getElementById('catGallerySend').textContent==='已送出');assert.deepEqual(posts[0],posts[1]);assert(!posts[0].url.includes(posts[0].token));assert.equal(posts[0].body.submission.author,'');assert.equal(posts[0].body.submission.consent.remix,false);assert.equal(posts[0].body.submission.design.format,'MILUBANBAN-CAT-DESIGN-V4');
  assert.deepEqual(await p.evaluate(()=>Object.fromEntries(Object.keys(localStorage).map(k=>[k,localStorage.getItem(k)]))),before);assert.equal(await p.evaluate(()=>Math.max(0,document.documentElement.scrollWidth-innerWidth)),0);assert.deepEqual(errors,[]);
- await p.locator('#catGalleryClose').click();assert(await p.locator('#v42SaveFinal').isVisible());assert(await p.locator('#v42Share').isVisible());console.log('PASS '+engine+' consent default off, no upload before backup, anonymous, retry identity, no draft rewrite or overflow');await ctx.close();
+ await p.locator('#catGalleryClose').click();assert(await p.locator('.c1-share-layout').isVisible());await p.locator('#cardClose').click();assert(await p.locator('#v42SaveFinal').isVisible());assert(await p.locator('#v42Share').isVisible());console.log('PASS '+engine+' consent default off, no upload before backup, anonymous, retry identity, no draft rewrite or overflow');await ctx.close();
  }
 
  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true}),p=await ctx.newPage(),calls=[],errors=[];

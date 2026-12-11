@@ -1,0 +1,158 @@
+name: CAT ACCOUNT batch A isolated acceptance
+on:
+  # Batch A evidence is frozen; B/C call this intact suite once at their batch gate.
+  workflow_call:
+    inputs:
+      batch_b:
+        type: boolean
+        default: false
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  account-a:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      SUPABASE_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Account syntax and synthetic contract tests
+        run: |
+          node --check cat-account-auth.mjs
+          node --check cat-account-api.mjs
+          node --check cat-account-client.mjs
+          node --check api/account.js
+          node --test tests/account-auth.test.mjs tests/account-api.test.mjs
+      - name: Batch B syntax and contract tests
+        if: inputs.batch_b
+        run: |
+          node --check cat-account-member.mjs
+          node --check cat-account-collection.mjs
+          node --check cat-account-private.mjs
+          node --check cat-gallery-share.mjs
+          node --check tests/account-private-local.mjs
+          node --check tests/account-member-local.mjs
+          node --test tests/account-private.test.mjs tests/gallery-client.test.mjs
+      - name: Install pinned CLI from verified release
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 https://github.com/supabase/cli/releases/download/v2.79.0/supabase_linux_amd64.tar.gz -o "$RUNNER_TEMP/supabase.tar.gz"
+          echo "624dc29c696345dcc4fbe5293925c10c163f99f2952adeaeae892200740a3a27  $RUNNER_TEMP/supabase.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/cat-cli" "$RUNNER_TEMP/cat-local-stack"
+          tar -xzf "$RUNNER_TEMP/supabase.tar.gz" -C "$RUNNER_TEMP/cat-cli" supabase
+          echo "$RUNNER_TEMP/cat-cli" >> "$GITHUB_PATH"
+      - name: Start fresh isolated local stack
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/cat-local-stack"
+          supabase --version
+          supabase init --help
+          supabase start --help
+          supabase status --help
+          supabase stop --help
+          supabase init
+          python3 - <<'PY'
+          import pathlib,re,tomllib
+          p=pathlib.Path('supabase/config.toml')
+          text=p.read_text()
+          for section,key,value in [('auth','site_url','"https://account-ci.example.invalid"'),('auth','additional_redirect_urls','["https://account-ci.example.invalid/account.html"]'),('auth.email','enable_confirmations','true')]:
+              pattern=r'(?ms)(^\['+re.escape(section)+r'\]\s*\n)(.*?)(?=^\[|\Z)'
+              match=re.search(pattern,text)
+              assert match, section
+              body,n=re.subn(r'(?m)^'+re.escape(key)+r'\s*=.*$',key+' = '+value,match.group(2),count=1)
+              assert n==1, key
+              text=text[:match.start(2)]+body+text[match.end(2):]
+          cfg=tomllib.loads(text)
+          assert cfg['auth']['email']['enable_confirmations'] is True
+          assert cfg['auth']['site_url']=='https://account-ci.example.invalid'
+          p.write_text(text)
+          PY
+          # Retry only the disposable local stack startup, never schema or test assertions.
+          # CLI output may contain local keys: report categories, not raw output.
+          umask 077
+          for attempt in 1 2; do
+            if supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,postgres-meta > "$RUNNER_TEMP/cat-start.log" 2>&1; then
+              echo "Local stack startup succeeded on attempt $attempt"
+              break
+            fi
+            echo "Local stack startup failed on attempt $attempt"
+            for category in rate_limit network image_pull health_check disk_space port_conflict; do
+              case "$category" in
+                rate_limit) pattern='429|toomanyrequests|rate limit' ;;
+                network) pattern='timeout|connection refused|connection reset|no such host|TLS handshake' ;;
+                image_pull) pattern='pull access denied|manifest unknown|failed to pull|error pulling|failed to resolve' ;;
+                health_check) pattern='unhealthy|health check|healthcheck' ;;
+                disk_space) pattern='no space left|disk quota' ;;
+                port_conflict) pattern='address already in use|port is already allocated' ;;
+              esac
+              if grep -Eqi "$pattern" "$RUNNER_TEMP/cat-start.log"; then echo "Startup diagnostic: $category"; fi
+            done
+            docker ps -a --format '{{.Names}} {{.Status}}' || true
+            if [ "$attempt" -eq 2 ]; then exit 1; fi
+            supabase stop --no-backup >/dev/null 2>&1 || true
+            sleep 5
+          done
+          umask 077
+          supabase status -o json > "$RUNNER_TEMP/cat-local-status.json"
+      - name: Build actual migration using pinned CLI and install baseline only
+        run: |
+          set -euo pipefail
+          node -e 'const s=require(process.env.RUNNER_TEMP+"/cat-local-status.json");if(s.API_URL!=="http://127.0.0.1:54321"||!/^postgresql:\/\/postgres:[^@]+@127\.0\.0\.1:54322\/postgres$/.test(s.DB_URL))process.exit(1)'
+          DB_URL="$(node -p 'require(process.env.RUNNER_TEMP+"/cat-local-status.json").DB_URL')"
+          cd "$RUNNER_TEMP/cat-local-stack"
+          supabase migration new --help
+          supabase migration new cat_account
+          file="$(find supabase/migrations -maxdepth 1 -type f -name '*_cat_account.sql' -print)"
+          test -n "$file"
+          cp "$GITHUB_WORKSPACE/docs/ACCOUNT_DB_CANDIDATE.sql" "$file"
+          mkdir -p "$RUNNER_TEMP/cat-account-candidate"
+          cp "$file" "$RUNNER_TEMP/cat-account-candidate/"
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/studio_v50.sql" -f "$GITHUB_WORKSPACE/supabase/studio_v501_service_grants.sql" -f "$GITHUB_WORKSPACE/supabase/gallery_schema_v1.sql" -f "$GITHUB_WORKSPACE/supabase/gallery_manual_review.sql"
+      - name: Ownership atomicity and all legacy guest denials (real local REST and DB)
+        run: |
+          set -euo pipefail
+          file="$(find "$RUNNER_TEMP/cat-account-candidate" -maxdepth 1 -type f -name '*_cat_account.sql' -print)"
+          CAT_LOCAL_STATUS="$RUNNER_TEMP/cat-local-status.json" CAT_ACCOUNT_SQL="$file" node tests/account-ownership-local.mjs
+      - name: Real local Auth signup and password recovery with Mailpit
+        run: CAT_LOCAL_STATUS="$RUNNER_TEMP/cat-local-status.json" node tests/account-auth-local.mjs
+      - name: Batch B CLI candidates and private / member integration
+        if: inputs.batch_b
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/cat-local-stack"
+          supabase migration new cat_account_private
+          # Ensure the next CLI timestamp is distinct, not manually fabricated.
+          sleep 1
+          supabase migration new cat_account_member
+          for kind in private member; do
+            file="$(find supabase/migrations -maxdepth 1 -type f -name "*_cat_account_${kind}.sql" -print)"
+            test -f "$file"
+            if test "$kind" = private; then source=ACCOUNT_PRIVATE_CANDIDATE.sql; else source=ACCOUNT_MEMBER_CANDIDATE.sql; fi
+            cp "$GITHUB_WORKSPACE/docs/$source" "$file"
+            cp "$file" "$RUNNER_TEMP/cat-account-candidate/"
+          done
+          cd "$GITHUB_WORKSPACE"
+          private="$(find "$RUNNER_TEMP/cat-account-candidate" -maxdepth 1 -type f -name '*_cat_account_private.sql' -print)"
+          member="$(find "$RUNNER_TEMP/cat-account-candidate" -maxdepth 1 -type f -name '*_cat_account_member.sql' -print)"
+          CAT_LOCAL_STATUS="$RUNNER_TEMP/cat-local-status.json" CAT_ACCOUNT_PRIVATE_SQL="$private" node tests/account-private-local.mjs
+          CAT_LOCAL_STATUS="$RUNNER_TEMP/cat-local-status.json" CAT_ACCOUNT_MEMBER_SQL="$member" node tests/account-member-local.mjs
+      - name: Upload CLI-generated SQL only (no customer data, no keys)
+        if: success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: cat-account-cli-migration-candidate
+          path: ${{ runner.temp }}/cat-account-candidate/*.sql
+          if-no-files-found: error
+          retention-days: 14
+      - name: Stop disposable local stack
+        if: always()
+        run: |
+          if test -d "$RUNNER_TEMP/cat-local-stack"; then
+            cd "$RUNNER_TEMP/cat-local-stack"
+            if command -v supabase >/dev/null && test -f supabase/config.toml; then supabase stop --no-backup >/dev/null 2>&1; fi
+          fi
+          rm -f "$RUNNER_TEMP/cat-local-status.json" "$RUNNER_TEMP/cat-start.log"

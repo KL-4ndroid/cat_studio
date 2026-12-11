@@ -17,7 +17,7 @@ function show(v){
  $('gmState').textContent=v.visibility==='published'&&v.published===v.latest?'已公開 · 最新版本':visibility+' · '+review;
  $('gmVersion').textContent='最新版本 '+v.latest+(v.published?'｜公開版本 '+v.published:'');
  $('gmEditOpen').hidden=caps?.submissions!==true;
- $('gmRevoke').hidden=v.revoked?.remix===true||v.consent?.remix!==true;
+ $('gmRevoke').hidden=caps?.manualReview===true||v.revoked?.remix===true||v.consent?.remix!==true;
  $('gmWithdraw').hidden=v.visibility==='withdrawn';
  $('gmEdit').hidden=true;$('gmConfirm').hidden=true;confirmAction=null;pending=null;lockEdit(false);
 }
@@ -30,7 +30,7 @@ $('gmEditOpen').onclick=()=>{if(!work||busy||pending||rotation||!caps?.submissio
 $('gmCancel').onclick=()=>{if(busy||pending)return;$('gmEdit').hidden=true;};
 function lockEdit(v){for(const id of ['gmTitle','gmAuthor','gmStory','gmConsent','gmRemix'])$(id).disabled=v;$('gmCancel').hidden=v;$('gmSave').textContent=v?'重試同一份修訂':'送交重新審核';}
 $('gmEdit').onsubmit=async e=>{e.preventDefault();if(busy||!work||rotation||!caps?.submissions)return;try{
- if(!pending)pending=makeStoryRevision({publicId:work.publicId,expected:work.seq,title:$('gmTitle').value,author:$('gmAuthor').value,story:$('gmStory').value,consent:$('gmConsent').checked,remix:$('gmRemix').checked});
+ if(!pending)pending=makeStoryRevision({publicId:work.publicId,expected:work.seq,title:$('gmTitle').value,author:$('gmAuthor').value,story:$('gmStory').value,consent:$('gmConsent').checked,remix:caps?.manualReview===true?false:$('gmRemix').checked});
  setBusy(true);lockEdit(true);await request('revise-story',pending);await load();lockEdit(false);status('已送交新版本審核，原始設計沒有改變。');
  }catch(e){sayError(e);if(e?.code==='stale_revision')status(messages.stale_revision+' 請按重新查詢。');}finally{setBusy(false);}};
 function confirm(action){if(busy||!work||rotation)return;confirmAction=action;$('gmConfirmText').textContent=action==='withdraw'?'確定撤回所有公開版本及目前待審核投稿？':'確定撤回複作授權？';$('gmConfirm').hidden=false;$('gmConfirmYes').focus();}
@@ -47,4 +47,4 @@ $('gmRotateConfirm').onclick=async()=>{if(!rotation||busy||!$('gmNewSaved').chec
  catch(e){if(rotation){$('gmRotateConfirm').textContent='重試同一次更新';status('尚未確認更新結果，請保留新舊碼，重試或重新開啟管理頁查詢。');}else status('新碼已更新，請使用新碼重新查詢。');}
  finally{setBusy(false);}
 };
-try{caps=await galleryRequest('capabilities');if(caps?.management===true){$('gmLogin').hidden=false;status('請輸入私人管理碼。');}else status('目前尚未開放作品管理。');}catch{status('目前無法連線至作品管理服務。');}
+try{caps=await galleryRequest('capabilities');if(caps?.management===true){$('gmRemix').closest('label').hidden=caps?.manualReview===true;$('gmLogin').hidden=false;status('請輸入私人管理碼。');}else status('目前尚未開放作品管理。');}catch{status('目前無法連線至作品管理服務。');}

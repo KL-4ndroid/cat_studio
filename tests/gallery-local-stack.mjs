@@ -89,7 +89,7 @@ async function main(){
  const fetchOrig=globalThis.fetch,origin='https://gallery-fixture.example.test',fake='https://gallery-fixture.supabase.co';
  const env={SUPABASE_URL:fake,SUPABASE_ANON_KEY:cfg.ANON_KEY,SUPABASE_SERVICE_ROLE_KEY:cfg.SERVICE_ROLE_KEY,GALLERY_MANAGEMENT_SECRET:secret.toString('hex'),GALLERY_ORIGIN:origin,GALLERY_SUBMISSIONS_ENABLED:'1',GALLERY_MANAGEMENT_ENABLED:'1',GALLERY_MODERATION_ENABLED:'1',GALLERY_PUBLIC_ENABLED:'1'};
  globalThis.fetch=(input,opts)=>{const u=new URL(input);assert.equal(u.origin,fake);return fetchOrig(cfg.API_URL+u.pathname+u.search,{...opts,redirect:'error'});};
- const api=async(action,{method='POST',body,query={},managementToken=token,auth,flags=env,status=200,requestOrigin=origin}={})=>{const r={code:0,headers:{},value:null,setHeader(k,v){this.headers[k]=v},status(c){this.code=c;return this},json(v){this.value=v;return this},send(v){this.value=v;return this}};await galleryHandler({method,query:{action,...query},headers:{origin:requestOrigin,'content-type':'application/json','x-gallery-management':managementToken,'x-vercel-forwarded-for':'192.0.2.42',...(auth?{authorization:'Bearer '+auth}:{})},body},r,flags);assert.equal(r.code,status,action+' '+JSON.stringify(r.value));assert.match(r.headers['Cache-Control'],/no-store/);return r.value;};
+ const api=async(action,{method='POST',body,query={},managementToken=token,auth,flags=env,status=200,requestOrigin=origin,fixtureIp='192.0.2.42'}={})=>{const r={code:0,headers:{},value:null,setHeader(k,v){this.headers[k]=v},status(c){this.code=c;return this},json(v){this.value=v;return this},send(v){this.value=v;return this}};await galleryHandler({method,query:{action,...query},headers:{origin:requestOrigin,'content-type':'application/json','x-gallery-management':managementToken,'x-vercel-forwarded-for':fixtureIp,...(auth?{authorization:'Bearer '+auth}:{})},body},r,flags);assert.equal(r.code,status,action+' '+JSON.stringify(r.value));assert.match(r.headers['Cache-Control'],/no-store/);return r.value;};
  try{
   const pid=randomUUID(),i={requestId:randomUUID(),design,title:'API 合成作品',consent:{version:CONSENT_VERSION,public:true},render:{renderer:'catlab-2d-v1',pigment:'natural',pearls:true}},b={publicId:pid,submission:i};
   assert.deepEqual(await api('capabilities',{method:'GET',flags:{}}),{submissions:false,management:false,publicRead:false,largeUpload:false,publish:false,remix:false});
@@ -455,6 +455,28 @@ async function main(){
    await api('design-image',{method:'GET',query:{id:feedIds[0],revision:'1'},status:404});
    assert(!(await directWorker('public_list',{p_filter:'all',p_before_at:null,p_before_id:null},cfg.ANON_KEY,cfg.ANON_KEY)).ok);
    ok('public feed 25 published fixtures, exact timestamp keyset, featured, invalid proof and consent visibility, withdrawal and direct RPC denial');
+
+   // B migration candidate applies ONLY after all original schema gates, on disposable loopback.
+   sql(fs.readFileSync(new URL('../supabase/gallery_manual_review.sql',import.meta.url),'utf8'));
+   const manualAuditSource=fs.readFileSync(new URL('../supabase/gallery_manual_release_preflight.sql',import.meta.url),'utf8');
+   const manualAudit=JSON.parse(sql(manualAuditSource));
+   assert.equal(manualAudit.checks.length,13);assert.equal(manualAudit.ok,true,JSON.stringify(manualAudit.checks.filter(c=>!c.pass)));
+   const manualDrift=JSON.parse(sql('begin; grant update(media_hash) on public.gallery_manual_media to service_role; '+manualAuditSource+' rollback;'));
+   assert.equal(manualDrift.ok,false);assert.equal(manualDrift.checks.find(c=>c.id==='manual_media_exact_column_update').pass,false);
+   const browserDrift=JSON.parse(sql('begin; grant select(media_hash) on public.gallery_manual_media to anon; '+manualAuditSource+' rollback;'));
+   assert.equal(browserDrift.ok,false);assert.equal(browserDrift.checks.find(c=>c.id==='browser_table_and_column_denial').pass,false);
+   assert.equal(JSON.parse(sql(manualAuditSource)).ok,true);
+   ok('B exact catalog 9 tables / 38 RPC, manual update columns, browser grant drift rejection and rollback');
+   sql("notify pgrst, 'reload schema'");
+   let manualReady=false;
+   for(let i=0;i<40;i++){
+    const r=await fetchOrig(cfg.API_URL+'/rest/v1/rpc/gallery_manual_public_detail',{method:'POST',headers:{apikey:cfg.SERVICE_ROLE_KEY,Authorization:'Bearer '+cfg.SERVICE_ROLE_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_id:randomUUID()})});
+    if(r.ok){assert.equal(await r.json(),null);manualReady=true;break;}await r.body?.cancel();await new Promise(r=>setTimeout(r,200));
+   }
+   assert(manualReady,'manual RPC schema not visible');
+   const {testManualGallery}=await import('./gallery-manual-local.mjs');
+   // Distinct RFC 5737 documentation IP for the new synthetic customer. No rate-limit bypass.
+   await testManualGallery({api:(action,opts)=>api(action,{...opts,fixtureIp:'192.0.2.43'}),sql,owner,staff,inactive,outsider,env,design,fetchOrig,cfg});
 
    // GAL-06b: scale the real loopback DB and Storage, not the browser's mocked list.
    // All media are synthetic tiny fixtures uploaded through the Storage API; never edit storage.objects.

@@ -14,6 +14,7 @@ async function journey(w,h,oldLink){
  const p=await ctx.newPage(),errors=[],requests=[];p.on('pageerror',e=>errors.push(e.message));p.on('request',r=>requests.push({url:r.url(),method:r.method()}));
  await p.route('**/api/studio?**',r=>r.fulfill(new URL(r.request().url()).searchParams.get('action')==='calibrated-inspiration'?{json:{paletteVersion:null,items:[],hiddenIds:[]}}:{status:503,json:{error:'isolated COZY QA'}}));
  await p.route('**/api/gallery?**',r=>{const req=r.request();assert.equal(req.method(),'GET','disabled gallery must never POST');assert.equal(new URL(req.url()).searchParams.get('action'),'capabilities');return r.fulfill({json:{submissions:false,management:false,publicRead:false,largeUpload:false,publish:false}});});
+ await p.route('**/api/account?**',r=>{const req=r.request();assert.equal(req.method(),'GET','disabled account must never POST');assert.equal(new URL(req.url()).searchParams.get('action'),'capabilities');assert.equal(req.postData(),null);return r.fulfill({json:{enabled:false,signup:false,claim:false}});});
  const shot=async n=>p.screenshot({path:dir+'/'+w+'x'+h+'-'+(oldLink?'old-link':'default')+'-'+n+'.png',animations:'disabled'});
  try{
   await p.goto('http://127.0.0.1:8765/?release=mvp'+(oldLink?'&theme=classic':''));
@@ -44,6 +45,10 @@ async function journey(w,h,oldLink){
    await p.locator('#drawUndo').click();assert.equal((await pair(p)).left.drawing.length,0);await p.locator('#drawRedo').click();assert.deepEqual(await pair(p),before);await shot('appearance');
   }
   await p.locator('#v42DoneTop').focus();await p.keyboard.press('Enter');await p.waitForFunction(()=>document.activeElement.id==='v42Finish');if(await p.locator('#catGalleryPublicLink').count()){await p.locator('#catGalleryShare').waitFor({state:'attached'});assert.equal(await p.locator('#catGalleryShare').isVisible(),false);assert.equal(await p.locator('#catGalleryOpen').isVisible(),false);assert.equal(await p.locator('#catGalleryPublicLink').isVisible(),false);assert.equal(await p.locator('.cat-gallery-manage-link:visible,.cat-gallery-public-link:visible').count(),0);}await shot('finish');
+  const landscape=w>=600&&w>h&&h<=500;
+  assert.equal(await p.locator('#v42Finish .c1-finish-showcase').locator('#v55Finish3D,#nprFinishSwitch').count(),landscape?0:2);
+  assert.equal(await p.locator('#v42Finish .c1-finish-main-actions button').count(),landscape?4:2);
+  assert.equal(await p.locator('#v55Finish3D,#nprFinishSwitch').count(),2);assert.equal(await p.locator('#v42Share').textContent(),'分享作品');
   await p.locator('#v42Name').fill('Cozy QA');
   if(cozy){
    const placement=await p.locator('#v42Order').evaluate(e=>{const r=e.getBoundingClientRect();return {early:!!(e.compareDocumentPosition(document.getElementById('v42SaveFinal'))&Node.DOCUMENT_POSITION_FOLLOWING),bottom:r.bottom,top:r.top,h:r.height,unique:document.querySelectorAll('#v42Order').length===1}});
@@ -64,7 +69,7 @@ async function journey(w,h,oldLink){
    try{await p.locator('#v42SaveFinal').click();await p.waitForFunction(()=>document.getElementById('c1CollectionStatus').textContent.includes('本次未能收藏'));assert.equal(await p.locator('#c1CollectionStatus').getAttribute('data-cozy-saved'),'false');assert.equal(await p.evaluate(()=>localStorage.getItem('mb-cat-v4-saved')),saved);}finally{await p.evaluate(()=>{Storage.prototype.setItem=window.__cozySetItem;delete window.__cozySetItem});}
   }
   await p.locator('#v42SaveFinal').click();await p.waitForFunction(()=>document.getElementById('c1CollectionStatus').textContent==='已收藏於此裝置');
-  if(cozy){assert.equal(await p.locator('#c1CollectionStatus').getAttribute('data-cozy-saved'),'true');assert.equal(await p.locator('#c1CollectionStatus').evaluate(e=>e.getAnimations().length),0);await shot('saved');await p.emulateMedia({reducedMotion:'no-preference'});await p.locator('#v42SaveFinal').click();await p.waitForFunction(()=>document.getElementById('c1CollectionStatus').getAnimations().some(a=>a.playState==='running'));await p.waitForFunction(()=>document.getElementById('c1CollectionStatus').getAnimations().length===0);await p.emulateMedia({reducedMotion:'reduce'});}
+  if(cozy){assert.equal(await p.locator('#c1CollectionStatus').getAttribute('data-cozy-saved'),'true');assert.equal(await p.locator('#v42SaveFinal').textContent(),'已收藏');assert.equal(await p.locator('#v42SaveFinal').evaluate(e=>e.getAnimations().length),0);assert.equal(await p.locator('#c1CollectionStatus').evaluate(e=>e.getBoundingClientRect().height),1);await shot('saved');await p.emulateMedia({reducedMotion:'no-preference'});await p.locator('#v42SaveFinal').click();await p.waitForFunction(()=>document.getElementById('v42SaveFinal').getAnimations().some(a=>a.playState==='running'));await p.waitForFunction(()=>document.getElementById('v42SaveFinal').getAnimations().length===0);await p.emulateMedia({reducedMotion:'reduce'});}
 
   await p.locator('#v42FinishGallery').click();await p.waitForFunction(()=>document.activeElement.id==='v42Gallery');assert.equal(await p.locator('.cat-gallery-manage-link:visible,.cat-gallery-public-link:visible').count(),0);await shot('collection');
   assert.equal(await p.locator('#v42GalleryGrid [data-open42]').count(),1);
@@ -97,6 +102,7 @@ async function appearanceReliability(){
  p.on('pageerror',e=>errors.push(e.message));
  await p.route('**/api/studio?**',r=>r.fulfill(new URL(r.request().url()).searchParams.get('action')==='calibrated-inspiration'?{json:{paletteVersion:null,items:[],hiddenIds:[]}}:{status:503,json:{error:'isolated COZY QA'}}));
  await p.route('**/api/gallery?**',r=>{const req=r.request();assert.equal(req.method(),'GET','disabled gallery must never POST');assert.equal(new URL(req.url()).searchParams.get('action'),'capabilities');return r.fulfill({json:{submissions:false,management:false,publicRead:false,largeUpload:false,publish:false}});});
+ await p.route('**/api/account?**',r=>{const req=r.request();assert.equal(req.method(),'GET','disabled account must never POST');assert.equal(new URL(req.url()).searchParams.get('action'),'capabilities');assert.equal(req.postData(),null);return r.fulfill({json:{enabled:false,signup:false,claim:false}});});
  const base='http://127.0.0.1:8765/',route='**/cat-cozy-craft.css*';
  const boot=async query=>{await p.goto(base+query);await p.locator('[data-tool=bucket][data-ready=true]').waitFor();await p.waitForFunction(()=>!document.getElementById('v42Editor').inert&&!!document.getElementById('cloud50Status'));};
  const svg=p.locator('#drawSvg'),status=p.locator('#catCozyLoadStatus');

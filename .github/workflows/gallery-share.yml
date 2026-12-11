@@ -58,6 +58,8 @@ jobs:
             sleep 1
           done
           node tests/gallery-share-browser.mjs
+          if test "$GITHUB_REF_NAME" = feature/cat-account; then node tests/account-browser.mjs; fi
+          node tests/gallery-manual-browser.mjs
           node tests/gallery-public-browser.mjs
           node tests/gallery-remix-browser.mjs
           node tests/gallery-scale-browser.mjs
