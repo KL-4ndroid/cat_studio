@@ -460,3 +460,6 @@ COLLECTION 第一批追加：帳號作品卡片以 IntersectionObserver 逐一�
 COLLECTION-03/04 候選實作：隔離 SQL / BFF、獨立 CAT1 保管碼、明確建立及本機 opt-in、找回與認領、撤銷；新增 CLI 生成 migration 與隔離測試。正式 CAT_VAULT_READY / CAT_VAULT_ENABLED 均未設定；READY 控制已安裝之讀取/撤銷，ENABLED 控制新保存/認領，暫停 intake 仍保留已存在憑證讀取及撤銷。尚待完整 CI、瀏覽器操作測試、實際容量與期限政策核准及正式 migration 安裝批准。第一階段正式版 68e6d59 / dpl_FGWBo2iKXuUc81PG7n8gaB5eeMnu READY，3/3 main 觸發 workflow PASS。
 
 追加雙引擎 vault UI fixture：明確同意前零寫入、同憑證重送、opt-in 本機儲存、遮蔽重開、guest read、member claim 而非另建 import、清除本機憑證與尺寸檢查。候選尚未取得結果；未啟用正式服務。
+
+## COLLECTION｜最終候選修正
+0b5d6e6 / 48713300746 與 48713062018 均 33/33；local DB 149741653650、Chromium 149741653605、WebKit 149741653906 實際執行 vault tests。補首次 opt-in 先本機記錄 pending 再明確寫入、完整重載以原碼重播、備份碼手動重試、認領確認及 owner-only hash receipt 查詢；僅查 exact import/claim 快照，無全域去重，未傳送未選取的設計內容。候選總設計 JSON 上限 40 MiB（非 DB 實際磁碟容量保證）、1000 含 tombstones、期限 365 天並事前顯示；未核准正式保存政策前保持 flags OFF。正式 DB 唯讀 preflight 15,292,083 bytes、account_items=0、gallery_works=3、24 migrations、vault 不存在、3 既有 account RLS 表符合。正式安裝需 owner 另批及最新備份/回退，未變更資料庫、secret 或 flags；下一輪驗 exact candidate。

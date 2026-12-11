@@ -36,9 +36,11 @@ try{
  assert.equal(await code.getAttribute('type'),'password');assert.equal(await p.locator('#catVaultCreate').isDisabled(),true);assert.equal(createCalls,0);
  assert.equal(await p.evaluate(()=>localStorage.getItem('cat-private-vault-codes-v1')),null);
  await p.locator('#catVaultRemember').check();await p.locator('#catVaultCreate').click();await p.locator('#catVaultStatus').filter({hasText:'暫時無法使用'}).waitFor();
- assert.equal(createCalls,1);assert.equal(await p.evaluate(()=>localStorage.getItem('cat-private-vault-codes-v1')),null);
+ assert.equal(createCalls,1);assert.equal(await p.evaluate(()=>Object.values(JSON.parse(localStorage.getItem('cat-private-vault-codes-v1')))[0].confirmed),false);
+ // First save may have committed before its response. Restart the entire page.
+ await p.goto(root+'?release=mvp#my-cats');await p.locator('#catDeviceTab').click();await p.locator('.cat-device-vault').first().click();await p.locator('#catVaultStatus').filter({hasText:'上次保存結果尚未確認'}).waitFor();assert.equal((await code.inputValue())===saved.code,true);assert.equal(await p.locator('#catVaultRemember').isChecked(),true);
  await p.locator('#catVaultCreate').click();await p.locator('#catVaultStatus').filter({hasText:'私人保存成功'}).waitFor();
- assert.equal(createCalls,2);assert.equal(await p.evaluate(()=>Object.keys(JSON.parse(localStorage.getItem('cat-private-vault-codes-v1'))).length),1);
+ assert.equal(createCalls,2);assert.equal(await p.evaluate(()=>Object.values(JSON.parse(localStorage.getItem('cat-private-vault-codes-v1')))[0].confirmed),true);
  for(const viewport of [{width:320,height:568},{width:390,height:844},{width:844,height:390},{width:1280,height:800}]){
   await p.setViewportSize(viewport);assert.equal(await p.locator('.cat-vault-dialog').evaluate(e=>e.scrollWidth<=e.clientWidth+1),true);
  }
@@ -49,6 +51,6 @@ try{
  await p.locator('#catVaultRead').click();await p.locator('#catVaultStatus').filter({hasText:'找到'}).waitFor();assert.equal(readCalls,1);assert.equal(await p.locator('#catVaultClaim').isVisible(),false);await p.locator('#catVaultClose').click();
  member=true;await p.goto(root+'#my-cats');await p.locator('#catDeviceTab').click();await p.locator('.cat-device-join').first().click();await p.getByRole('button',{name:'加入帳號',exact:true}).click();
  await p.locator('.cat-device-join:disabled').first().waitFor();assert.equal(claimCalls,1);assert.equal(imports,0);assert.equal(await p.evaluate(()=>Object.keys(JSON.parse(localStorage.getItem('cat-private-vault-codes-v1'))).length),0);
- assert.deepEqual(errors,[]);console.log('PASS '+engine+' vault explicit create, same-token retry, opt-in storage, masked reopen, read, authenticated claim, local retention (fixture)');
+ assert.deepEqual(errors,[]);console.log('PASS '+engine+' vault explicit create, same-token full-navigation interrupted retry, opt-in storage, masked reopen, read, authenticated claim, local retention (fixture)');
  await ctx.close();
 }finally{await browser.close();}

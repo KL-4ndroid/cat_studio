@@ -151,11 +151,19 @@ export function makeAccountHandler({env=process.env,fetcher=globalThis.fetch,cla
     const c=config(env,allowLoopback);
     if(req.method==='POST')requireAccountOrigin(req,c.origin);
     else if((req.headers?.origin!==undefined&&req.headers.origin!==c.origin)||req.headers?.['sec-fetch-site']==='cross-site')fail(403,'forbidden');
-    return res.status(200).json({enabled:true,signup:registration(env),claim:enabled(env)&&claimReady===true,...(privateReady===true?{private:true}:{}),...(privateReady&&env.CAT_VAULT_READY==='1'&&/^[a-f0-9]{64}$/.test(env.CAT_VAULT_SECRET||'')?{vault:true,vaultWrite:enabled(env)&&env.CAT_VAULT_ENABLED==='1'}:{}),...(memberReady===true?{member:true,intake:memberIntake(env),write:enabled(env)}:{})});
+    return res.status(200).json({enabled:true,signup:registration(env),claim:enabled(env)&&claimReady===true,...(privateReady===true?{private:true}:{}),...(privateReady&&env.CAT_VAULT_READY==='1'&&/^[a-f0-9]{64}$/.test(env.CAT_VAULT_SECRET||'')?{vault:true,vaultWrite:enabled(env)&&env.CAT_VAULT_ENABLED==='1',importStatus:true}:{}),...(memberReady===true?{member:true,intake:memberIntake(env),write:enabled(env)}:{})});
    }
    if(!enabled(env)&&action!=='logout'&&!['vault-read','vault-revoke'].includes(action)&&!(memberReady===true&&memberReadOnly(action)))fail(503,'account_unavailable');
    const c=config(env,allowLoopback);requireAccountOrigin(req,c.origin);
    const jar=cookies(req);
+   if(action==='collection-import-status'){
+    if(!privateReady||env.CAT_VAULT_READY!=='1')fail(503,'account_unavailable');
+    const b=fields(req,['hashes'],4096);if(!Array.isArray(b.hashes)||b.hashes.length>30||b.hashes.some(h=>typeof h!=='string'||!/^[a-f0-9]{64}$/.test(h)))fail(400,'invalid_fields');
+    const actor=await normalIdentity(c,jar,fetcher);requireContext(c,actor,req);
+    const v=await rpc(c,'collection_import_status',{p_actor:actor.userId,p_session:actor.sessionId,p_hashes:b.hashes},fetcher);
+    if(!Array.isArray(v?.items)||v.items.length>30||v.items.some(x=>!b.hashes.includes(x?.hash)||!UUID.test(x?.itemId||'')))fail(503,'account_unavailable');
+    return res.status(200).json({items:v.items.map(({hash,itemId})=>({hash,itemId}))});
+   }
    if(['vault-create','vault-read','vault-claim','vault-revoke'].includes(action)){
     if(!privateReady||env.CAT_VAULT_READY!=='1'||! /^[a-f0-9]{64}$/.test(env.CAT_VAULT_SECRET||'')||(['vault-create','vault-claim'].includes(action)&&(!enabled(env)||env.CAT_VAULT_ENABLED!=='1')))fail(503,'account_unavailable');
     const b=fields(req,action==='vault-create'?['code','name','design','render']:['code'],action==='vault-create'?PRIVATE_BODY_LIMIT:512);

@@ -23,7 +23,7 @@ const handler=makeDeployedAccountHandler({env,allowLoopback:true});
 function browser(ip){
  const jar=new Map();let context=null;
  return {async call(action,body={},extra={}){
-  if(action==='vault-claim'&&jar.has('__Host-cat-account-access')&&!context){const s=await this.call('status');assert.equal(s.status,200);}
+  if(['vault-claim','collection-import-status'].includes(action)&&jar.has('__Host-cat-account-access')&&!context){const s=await this.call('status');assert.equal(s.status,200);}
   const headers=new Map(),out={};const res={setHeader:(k,v)=>headers.set(k,v),getHeader:k=>headers.get(k),status:n=>(out.status=n,res),json:v=>(out.body=v,res)};
   await handler({method:'POST',query:{action},body,headers:{origin,'content-type':'application/json','x-vercel-forwarded-for':ip,cookie:[...jar].map(([k,v])=>k+'='+v).join('; '),...(context?{'x-cat-account-context':context}:{}),...extra}},res);
   for(const line of headers.get('Set-Cookie')||[]){const [pair]=line.split(';'),i=pair.indexOf('=');if(line.includes('Max-Age=0;'))jar.delete(pair.slice(0,i));else jar.set(pair.slice(0,i),pair.slice(i+1));}
@@ -53,5 +53,9 @@ expect(await guest.call('vault-read',{code:'CAT1.'+proof.id+'.'+randomBytes(32).
 const claims=await Promise.all([u.call('vault-claim',{code:c}),v.call('vault-claim',{code:c})]);assert.deepEqual(claims.map(r=>r.status).sort(),[200,404]);const winner=claims[0].status===200?u:v;const item=claims.find(r=>r.status===200).body.itemId;
 const again=await winner.call('vault-claim',{code:c});expect(again,200,'same owner replay');assert.equal(again.body.itemId,item);assert.equal(again.body.status,'already_joined');
 expect(await guest.call('vault-read',{code:c}),404,'claimed guest denied');assert.equal(sql("select state||':'||(design is null)::text from public.cat_account_vault where id='"+proof.id+"'"),'claimed:true');
+const hash=sql("select input_hash from public.cat_account_vault where id='"+proof.id+"'");
+const loser=winner===u?v:u;const receipt=await winner.call('collection-import-status',{hashes:[hash]});expect(receipt,200,'owner receipt');assert.deepEqual(receipt.body.items,[{hash,itemId:item}]);
+const denied=await loser.call('collection-import-status',{hashes:[hash]});expect(denied,200,'other owner receipt');assert.deepEqual(denied.body.items,[]);
+expect(await guest.call('collection-import-status',{hashes:[hash]}),401,'guest receipt denied');
 const c2=code();expect(await guest.call('vault-create',{...input,code:c2}),200,'second create');env.CAT_VAULT_ENABLED='0';expect(await guest.call('vault-create',{...input,code:code()}),503,'intake pause');expect(await guest.call('vault-read',{code:c2}),200,'read retained');expect(await guest.call('vault-revoke',{code:c2}),200,'revoke retained');expect(await guest.call('vault-read',{code:c2}),404,'revoked denied');
-console.log('PASS vault isolated RLS, create/replay/hash, origin, cross-account atomic claim, same-owner replay, guest invalidation, intake pause read/revoke');
+console.log('PASS vault isolated RLS, create/replay/hash, origin, cross-account atomic claim, same-owner replay, guest invalidation, intake pause read/revoke, owner-only receipt lookup');

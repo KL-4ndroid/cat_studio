@@ -1,5 +1,5 @@
 name: CAT ACCOUNT batch C final isolated acceptance
-# COLLECTION: vault acceptance including prepared-only and attempted code distinction.
+# COLLECTION: interrupted first-save recovery, owner receipt lookup and bounded payload capacity.
 # Exact candidate full current B baseline + Account. Hosted/Owner remain separate.
 # Revalidate the actual deployment factory, retained withdrawal and exact wrapper blob.
 on:
