@@ -129,7 +129,7 @@ async function switchStudioView(next,{initial=false}={}){
  else if(next==='palette'){await paletteAdjust.resume();}
  else if(next==='gallery'){const {mountStudioGallery}=await import('./cat-gallery-studio.mjs');if(e!==sessionEpoch||!token||role!=='owner')return;galleryPanel??=mountStudioGallery({getSession:()=>({token,role,epoch:sessionEpoch,view:studioView}),run,ask});await galleryPanel.open();}
  else await loadStudioOnce();
- if(e===sessionEpoch&&token&&!initial){$('studioNav').scrollIntoView({block:'start',behavior:'auto'});}
+ if(e===sessionEpoch&&token&&!initial){$('studioNav').scrollIntoView({block:'start',behavior:'auto'});const selectedNav=$('studioNav').querySelector('[aria-pressed="true"]');if(selectedNav){requestAnimationFrame(()=>{if(e===sessionEpoch&&token&&studioView===next&&!selectedNav.disabled&&(document.activeElement===document.body||document.activeElement?.closest('#studioNav')))selectedNav.focus({preventScroll:true});});}}
 }
 $('studioNav').addEventListener('click',e=>{const b=e.target.closest('[data-studio-view]');if(b)void run(()=>switchStudioView(b.dataset.studioView))});
 $('studioRelatedCalibration').onclick=()=>void run(()=>switchStudioView('calibration'));

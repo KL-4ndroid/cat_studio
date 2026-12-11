@@ -116,3 +116,9 @@ export async function restoreRecovery(file,code){
  if(!UUID.test(submission?.requestId||'')||submission?.design?.format!=='MILUBANBAN-CAT-DESIGN-V4'||submission?.consent?.version!=='gallery-consent-v1'||submission.consent.public!==true||typeof submission.consent.remix!=='boolean'||typeof submission.title!=='string'||[...submission.title].length>40||typeof submission.author!=='string'||[...submission.author].length>24||typeof submission.story!=='string'||[...submission.story].length>500)fail('invalid_recovery');
  return Object.freeze({...cred,submissionJson,...(manualMedia?{manualMedia}:{})});
 }
+
+// UI-only Unicode code point limits, identical to makeSubmission/makeStoryRevision.
+export function bindGalleryTextLimit(input,max,counter){
+ const check=()=>{const n=[...input.value].length;input.setCustomValidity(n>max?'最多 '+max+' 字，目前 '+n+' 字，請縮短內容。':'');if(counter)counter.textContent=n+' / '+max+' 字';return n<=max;};
+ input.addEventListener('input',check);input.addEventListener('change',check);check();return check;
+}

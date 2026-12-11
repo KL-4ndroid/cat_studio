@@ -16,3 +16,6 @@
 .cat-account-detail label{display:flex;align-items:flex-start;gap:8px;min-height:44px;font-size:14px}
 .cat-account-detail input[type=checkbox]{width:20px;height:20px;flex:none}
 .cat-account-collection [hidden],#catGalleryBackup [hidden]{display:none!important}
+
+.cat-account-detail label:not(:has(input)){display:block;min-height:0;margin:12px 0 2px;font-weight:550}
+.cat-account-collection h4:focus-visible{outline:2px solid #36503A;outline-offset:3px}
