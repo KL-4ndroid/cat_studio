@@ -51,8 +51,15 @@ export async function mountAccountCollection(opts){
  const importTitle=node('h4','匯入一件此裝置收藏'),select=node('select');select.setAttribute('aria-label','選擇一份本機收藏');
  const importHint=node('p','只上傳選取的作品，保留原件。舊收藏沒有外觀設定紀錄，使用自然紋理及珍珠。');
  const importButton=button('匯入選取作品',()=>withBusy(importOne));importPanel.append(importTitle,select,importHint,importButton);
- const claimLink=link('透過管理碼加入以前的貓咪');claimLink.hidden=true;panel.append(title,notice,access,claimLink,refresh,list,more,detail,management,importPanel);opts.localGrid.before(panel,node('h3','此裝置收藏（僅此瀏覽器）'));
- const top=link('會員登入／帳號管理');top.id='catAccountEntry';$('catGalleryPublicLink')?.before(top);
+ const claimLink=link('透過管理碼加入以前的貓咪');claimLink.hidden=true;panel.append(title,notice,access,claimLink,refresh,list,more,detail,management,importPanel);const localTitle=node('h3','此裝置收藏（僅此瀏覽器）'),localPanel=node('section',null,'cat-device-collection');localPanel.id='catDeviceCollection';localPanel.setAttribute('aria-labelledby','catDeviceTitle');localTitle.id='catDeviceTitle';panel.id='catCloudCollection';
+ const switcher=node('div',null,'cat-collection-switch');switcher.setAttribute('role','group');switcher.setAttribute('aria-label','收藏位置');
+ let activeCollection='account',explicitCollection=false;
+ const accountTab=button('帳號收藏',()=>selectCollection('account',true)),deviceTab=button('裝置收藏',()=>selectCollection('device',true));accountTab.id='catCloudTab';deviceTab.id='catDeviceTab';accountTab.setAttribute('aria-controls',panel.id);deviceTab.setAttribute('aria-controls',localPanel.id);switcher.append(accountTab,deviceTab);
+ const selectCollection=(which,explicit=false)=>{if(explicit)explicitCollection=true;activeCollection=which;accountTab.setAttribute('aria-pressed',String(which==='account'));deviceTab.setAttribute('aria-pressed',String(which==='device'));panel.hidden=which!=='account';localPanel.hidden=which!=='device';if(which==='device')clearDetail();};
+ opts.localGrid.before(switcher,panel,localPanel);localPanel.append(localTitle);
+ const deviceCount=$('c1GalleryCount');if(deviceCount)localPanel.append(deviceCount);localPanel.append(opts.localGrid);const localAccess=link('登入或管理帳號');localPanel.append(localAccess);
+ accountTab.setAttribute('aria-pressed','true');deviceTab.setAttribute('aria-pressed','false');localPanel.hidden=true;
+ const top=link('會員登入／帳號管理');top.id='catAccountEntry';$('catGalleryPublicLink')?.before(top);const nav=$('catAccountNav');if(nav)nav.hidden=false;
  const saveNotice=node('p','','cat-account-save-status');saveNotice.setAttribute('role','status');$('v42SaveFinal').parentElement.after(saveNotice);
  const quickNotice=node('p','','cat-account-save-status');quickNotice.setAttribute('role','status');$('v42SaveQuick').parentElement.after(quickNotice);
  const say=s=>{notice.textContent=s;};
@@ -96,7 +103,7 @@ export async function mountAccountCollection(opts){
   let next;try{next=await probe()}catch(e){if(g===epoch){say(error(e));saveSay('無法確認登入，收藏仍可保存在此裝置。');}return;}
   if(g!==epoch||document.visibilityState==='hidden')return;
   if(next!==context){pending=null;active=null;saveSay('');}context=next;authChecked=true;claimLink.hidden=!next||caps.claim!==true;
-  if(!next){say('登入即可跨裝置保存。也可以繼續免登入創作。');return;}
+  if(!next){if(!explicitCollection)selectCollection('device');say('登入即可跨裝置保存。也可以繼續免登入創作。');return;}if(!explicitCollection)selectCollection('account');
   say('已登入｜只在明確保存或匯入時上傳。');
   refillLocal();importPanel.hidden=caps.write===false;
   if(showList&&!opts.collection.hidden)await withBusy(()=>loadPage(true));
@@ -109,7 +116,7 @@ export async function mountAccountCollection(opts){
   for(const item of v.items){
    if(loaded>=60)break;
    const card=node('article',null,'cat-account-card'),name=node('b',item.name),meta=node('p',statusLabel(item)+' · '+new Date(item.updatedAt).toLocaleDateString('zh-TW'));
-   card.append(name,meta,button(item.publicId?'管理作品':'查看作品',()=>{detailTrigger=card.querySelector('button');return withBusy(()=>item.publicId?openMember(item.publicId):openDetail(item.itemId));}));list.append(card);loaded++;
+   const summary=node('div',null,'cat-account-card-summary');summary.append(name,meta);card.append(summary,button(item.publicId?'管理作品':'查看作品',()=>{detailTrigger=card.querySelector('button');return withBusy(()=>item.publicId?openMember(item.publicId):openDetail(item.itemId));}));list.append(card);loaded++;
   }
   cursor=v.nextCursor;more.hidden=!cursor||loaded>=60;
   say(loaded?'帳號收藏｜'+loaded+' 份已載入':'還沒有帳號收藏。完成作品後按收藏，或匯入一件此裝置作品。');
@@ -120,7 +127,7 @@ export async function mountAccountCollection(opts){
  }
  async function openMember(pid){
   const c=await verifyCurrent(),g=epoch;clearDetail();
-  const v=await request('manage-member',{publicId:pid},c);if(g!==epoch||c!==context)return;
+  const v=await request('manage-member',{publicId:pid},c);if(g!==epoch||c!==context||activeCollection!=='account')return;
   const state=v.visibility==='withdrawn'?'withdrawn':v.visibility==='hidden'?'hidden':v.published===v.latest?'published':v.review==='approve'?'approved':v.review==='reject'?'rejected':'submitted';
   const heading=node('h4',v.title),label=node('p',statusLabel({...v,status:state})),story=node('textarea');story.value=v.story;story.maxLength=500;story.rows=4;story.setAttribute('aria-label','創作故事');
   const author=node('input');author.value=v.author;author.maxLength=24;author.setAttribute('aria-label','創作者暱稱');
@@ -156,7 +163,7 @@ export async function mountAccountCollection(opts){
  async function openDetail(id){
   const c=await verifyCurrent(),g=epoch;clearDetail();
   const d=await request('detail-private',{itemId:id},c);
-  if(g!==epoch||c!==context||document.visibilityState==='hidden')return;
+  if(g!==epoch||c!==context||document.visibilityState==='hidden'||activeCollection!=='account')return;
   selected=d;detailTitle.textContent=d.name+' · 私人收藏';detail.hidden=false;detailTitle.tabIndex=-1;detailTitle.focus({preventScroll:true});detailTitle.scrollIntoView({block:'nearest'});
   try{const svg=opts.renderSnapshot(d.design,d.render);previewUrl=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));preview.src=previewUrl;preview.hidden=false;}catch{say('預覽暫時無法顯示，仍可下載設計檔。');}
  }

@@ -73,6 +73,8 @@ body[data-studio-view=gallery] #app>:not(#studioNav):not(#studioGalleryCenter){d
 #studioGalleryCenter :is(button,select,summary,#sgName):focus-visible{outline:2px solid #36503A;outline-offset:2px}
 @media(max-width:700px){#studioGalleryCenter{padding:12px}#studioGalleryCenter .sg-workspace{grid-template-columns:minmax(0,1fr);gap:18px}#studioGalleryCenter .sg-toolbar{grid-template-columns:minmax(0,1fr) auto;align-items:end}#studioGalleryCenter .sg-content{scroll-margin-top:12px}#studioGalleryCenter #sgPreviewGrid{grid-template-columns:minmax(0,1fr)}#studioGalleryCenter .sg-pagination{justify-content:end}#studioGalleryCenter #sgList button{font-size:14px}}
 
+/* POLISH-06: stronger review hierarchy; approval and publication remain independent. */
+#studioGalleryCenter .sg-review-actions{gap:8px}#studioGalleryCenter .sg-review-actions button{min-height:44px}#studioGalleryCenter #sgPublish:not(:disabled){background:#78614B;border-color:#78614B;color:white}#studioGalleryCenter #sgReject:not(:disabled),#studioGalleryCenter #sgHide:not(:disabled){color:#783D2E;border-color:#986553}#studioGalleryCenter .sg-review-hint{color:#514638}
 </style></head><body><main>
 <header><div><small id="studioVersion">MILU BANBAN · STUDIO 5.0.4</small><h1 id="studioHeading">STUDIO</h1></div><div id="session" hidden><span id="role" class="pill"></span> <button id="logout">登出</button></div></header>
 <div id="notice" class="status" role="status" hidden></div>

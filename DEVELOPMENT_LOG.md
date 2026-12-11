@@ -430,3 +430,21 @@ ad86055 / run 48696560179 全部 33 jobs 查核：31 SUCCESS、2 FAILURE（Cozy 
 
 ## UIUX-INTEGRATED｜集中回歸通過（2026-12-11）
 候選 5f4b781747a97e7217f68a48aff32e1267d66dfa：run 48697570190 全分頁 33/33 SUCCESS，Studio 獨立 run 48697490096 1/1 SUCCESS。原 48696560179 31/33 舊收藏名稱失敗歷史保留。Chromium job 149688613374 / WebKit job 149688613389 日誌實際執行 account-browser member fixture 並通過（新增 header、direct、Unicode、登入重試與密碼控制斷言）；Cozy 149688613321 / 149688613595 均 SUCCESS，Studio 149688613747 SUCCESS。批准範圍內最小介面修正可合併；工作台與後台未進行大改版或新增功能。實機/正式 Auth 郵件、會員與藝廊旅程仍未取得現場證據；不得將 isolated fixture 當成 hosted PASS。無 DB、flags、renderer、HOLD 變更。本次證據封存只追加文件。
+
+
+## POLISH-01～06｜2026-12-11 Owner 核准 UIUX 收尾
+複審基準 main 78c519749068d26e7ccaa62766ee6d36770bba4b，production READY dpl_d4uR58VAuUJhHXn3SyAC9cWBQzBE；隔離 33/33、main 16/17、hosted smoke PASS（390/1280、Account enabled/signup/claim/private/member/intake/write=true 及匿名拒絕）。獨立 worker run 48698421750 renderer_failed 保留 HOLD；不可視為 PASS。實際畫面取自 hosted CI 與隔離 WebKit 截圖，非真人裝置。Owner 批准前述 6 項局部修整。
+候選 feature/uiux-polish：84095cd 導航/安全的 #my-cats 深連結/收藏優先/會員雙選項與密碼同列/藝廊導航；974ac34 帳號與裝置收藏分組、原稿預覽仍按需、手機對比字級及 Studio 審核操作；後續小修保留未收藏草稿入口不受分組隱藏、補裝置登入入口及深連結測試。無新增 DB schema、API、付款、圖檔儲存或 renderer 變動。舊訂製優先位置斷言改成 owner 核准收藏優先，保留 44px、下載與原資料、緊湊首屏控制、隔離權限等既有門檻。首輪 run 48700466873 及 Studio 48700466693 已觸發但未收齊；本提交因小修需驗 exact runtime，記錄完整結果後才合併。未開新服務/部署，不擴大 B/HOLD，不宣稱實機或郵件驗收。
+
+
+## POLISH｜首輪缺陷修正
+974ac34 run 48700466873 30/33，Studio 48700466693 1/1；fc12374 run 48700657241 於查核時 30 PASS/2 FAIL/1 running。Cozy Chromium 149699102839 與 release 149699103186：844×390 首屏收藏/分享底部 403.17px 超出 390px；上一輪 WebKit 149698468527 同樣超出 13px。不是單純斷言問題。修正短橫向 header 單列、縮減裝飾及間距，不改 artwork、44px hit targets 或既有 gate；新增已開啟藝廊時五個操作首屏及截圖證據。保留上一輪 FAIL，合併前須重新驗 exact candidate；不將尚未取得的 screenshot/CI 當 PASS。
+
+POLISH 實際 WebKit artifact 16481907065 複審：320 登入主按鈕首屏、390 藝廊導航與卡片可讀；會員收藏分組 pressed 狀態被舊 Cozy 高 specificity 樣式覆蓋（兩選項均白底）。修正高 specificity 選中 sage 與未選中 panel，forced-colors 保留輪廓；新增雙向 computed color/aria-pressed 及裝置收藏截圖。fc12374 run 48700657241 最終 30/33，兩 Cozy + release 同一 landscape 失敗；f5b4909 run 48701339545 保留，不宣稱 PASS。新候選須集中 CI 及 screenshot 複審，正式 main 不變。
+
+
+## POLISH｜WebKit NPR 取樣缺陷（2026-12-11）
+f5b4909 / 48701339545 全 33/33 PASS；5b95a25 / 48701548930 32/33，唯一 FAIL 149702121310 MVP-05 WebKit 390 natural swatch at L146 {range:0,meanDrift:0,coverage:0,adjacent:0,tile:true,tone:F0AC6D-3}，1280 自然圖樣、完整 SVG、輸出與壓力皆 PASS；同一候選 Cozy WebKit、Chromium、雙引擎會員/藝廊、UIUX-06 皆 PASS。曾在 main 48678852213 出現相同偶發症狀。最新 artifact 16481172554 實看 landscape 844×390 五操作均可見、裝置收藏 sage 選中清楚。疑似離屏 SVG 複製整組 defs 後 WebKit nested PNG paint readiness，根因尚未證實。test-only：獨立 decode 真實 560×520 tile 並查非純色/alpha，swatch 僅複製實際引用的自足 pattern，outer decode 後兩幀取樣；不重試吞錯、不放寬 range/coverage/mean/adjacent、完整 composed SVG、PNG export、stress 及資料斷言，未修改任何 renderer 或 UI runtime。新候選須取得 CI PASS 才可合併；所有舊 FAIL 保留。
+
+## POLISH｜候選驗收完成（2026-12-11）
+306f1a673df48ef12f5703314d0db0f8331be8e6 / run 48703084006 全分頁 33/33 SUCCESS。WebKit job 149707308412 390/1280 紋理 sourceTileRange=8、range=8、meanDrift=.36467、coverage=.86368、adjacent=1.2897，完整 SVG、PNG 輸出及原 journey PASS；gallery WebKit 149707308563 SUCCESS。此前各輪 FAIL 保留。Owner 回覆「已完成驗收」，依原核准 POLISH 收尾合併；此回覆未逐項列明真實手機、郵件或 hosted 會員旅程證據，不自行標示個別 PASS。只追加文件，合併後核對 exact tree 與 Git 自動部署，不改正式 flags、DB、HOLD、繪圖引擎或外部開放狀態。

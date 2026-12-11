@@ -431,3 +431,9 @@ html.cat-ui-concept1 body.lab45{
 .cat-mvp .c1-action-error:not(:empty){margin:6px 0;padding:8px 10px;border-inline-start:3px solid #934c55;background:#FFFDF9;}
 
 @media(max-width:360px){.cat-ui-concept1 body.lab45.lab46-mobile #v42Editor .v42-editor-head.concept1-compact-actions :is(#v42Back,#v42DoneTop){font-size:12px;}}
+
+/* POLISH-05: readability without increasing the fixed editor workspace height. */
+html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Editor .v42-editor-head h2{color:#514638}
+html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Editor .v42-canvas-note{color:#716253}
+@media(max-width:430px){html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Editor .v42-editor-head :is(#v42Back,#v42DoneTop){font-size:12px}html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Editor .v42-editor-head h2{font-size:15px}}
+

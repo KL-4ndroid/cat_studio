@@ -132,16 +132,30 @@ async function journey(width,height,mobile){
     if(!shape)throw Error('missing natural pigment fill');
     const id=shape.getAttribute('fill').slice(5,-1),pattern=svg.querySelector('#'+id);
     if(!pattern)throw Error('missing pattern');
-    const defs=pattern.parentNode.cloneNode(true),root=document.createElementNS(svg.namespaceURI,'svg');
+    // A swatch references only this self-contained pattern. Copying all live defs
+     // needlessly schedules unrelated embedded PNG decodes in WebKit.
+     const source=pattern.querySelector('image')?.getAttribute('href');
+     if(!source?.startsWith('data:image/png;base64,'))throw Error('missing pigment PNG');
+     const tileImage=new Image();tileImage.src=source;await tileImage.decode();
+     if(tileImage.naturalWidth!==560||tileImage.naturalHeight!==520)throw Error('unexpected NPR-02.2 tile dimensions');
+     const tileCanvas=document.createElement('canvas');tileCanvas.width=560;tileCanvas.height=520;
+     const tileCtx=tileCanvas.getContext('2d');tileCtx.drawImage(tileImage,0,0);
+     const tilePixels=tileCtx.getImageData(0,0,560,520).data;let tileMin=255,tileMax=0;
+     for(let i=0;i<tilePixels.length;i+=4){if(tilePixels[i+3]!==255)throw Error('unexpected tile alpha');tileMin=Math.min(tileMin,tilePixels[i]);tileMax=Math.max(tileMax,tilePixels[i]);}
+     if(tileMax<=tileMin)throw Error('decoded source tile is flat');
+     const defs=document.createElementNS(svg.namespaceURI,'defs'),root=document.createElementNS(svg.namespaceURI,'svg');defs.append(pattern.cloneNode(true));
     root.setAttribute('xmlns',svg.namespaceURI);root.setAttribute('width','140');root.setAttribute('height','130');root.append(defs);
     const rect=document.createElementNS(svg.namespaceURI,'rect');rect.setAttribute('width','140');rect.setAttribute('height','130');rect.setAttribute('fill','url(#'+id+')');root.append(rect);
     const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(root));await img.decode();
-    const canvas=document.createElement('canvas');canvas.width=140;canvas.height=130;const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0);
+     // The outer SVG decode can precede nested image paint readiness. Wait for
+     // two rendering frames before sampling; keep every pixel threshold intact.
+     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+     const canvas=document.createElement('canvas');canvas.width=140;canvas.height=130;const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0);
     const data=ctx.getImageData(30,20,85,80).data;let lo=255,hi=0;for(let i=0;i<data.length;i+=4){if(data[i+3]!==255)throw Error('unexpected alpha');const l=.2126*data[i]+.7152*data[i+1]+.0722*data[i+2];lo=Math.min(lo,l);hi=Math.max(hi,l);}
     const all=ctx.getImageData(0,0,140,130).data,base=pattern.querySelector('rect').getAttribute('fill'),rgb=[1,3,5].map(i=>parseInt(base.slice(i,i+2),16)),sums=[0,0,0];let changed=0,adjacent=0;
     for(let y=0;y<130;y++)for(let x=0;x<140;x++){const i=(y*140+x)*4;for(let k=0;k<3;k++)sums[k]+=all[i+k];if(Math.max(...rgb.map((v,k)=>Math.abs(v-all[i+k])))>=1)changed++;if(x>0)adjacent+=Math.abs(all[i]-all[i-4]);}
     const meanDrift=Math.max(...sums.map((v,k)=>Math.abs(v/(140*130)-rgb[k])));
-    return {range:hi-lo,meanDrift,coverage:changed/(140*130),adjacent:adjacent/(139*130),tile:pattern.querySelector('image')?.getAttribute('href')?.startsWith('data:image/png;base64,'),tone:pattern.dataset.pigmentTone,nose:svg.querySelector('[data-cat-nose]').getAttribute('fill'),fineBrush:[...svg.querySelectorAll('path[stroke-width="2"]')].some(x=>/^#[0-9a-f]{6}$/i.test(x.getAttribute('stroke')||''))};
+    return {sourceTileRange:tileMax-tileMin,range:hi-lo,meanDrift,coverage:changed/(140*130),adjacent:adjacent/(139*130),tile:pattern.querySelector('image')?.getAttribute('href')?.startsWith('data:image/png;base64,'),tone:pattern.dataset.pigmentTone,nose:svg.querySelector('[data-cat-nose]').getAttribute('fill'),fineBrush:[...svg.querySelectorAll('path[stroke-width="2"]')].some(x=>/^#[0-9a-f]{6}$/i.test(x.getAttribute('stroke')||''))};
    });
    assert(evidence.range>=1&&evidence.range<=10,JSON.stringify(evidence));assert(evidence.tile&&evidence.meanDrift<=2&&evidence.coverage>.05&&evidence.adjacent<3,JSON.stringify(evidence));assert(evidence.fineBrush);assert.equal(evidence.nose,'url(#draw-gold)');assert.deepEqual(await get(p),d);await shot('natural-pigment');
    // Compare the actual composed drawing SVG, not just a standalone swatch.

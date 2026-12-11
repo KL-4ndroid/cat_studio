@@ -29,3 +29,8 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline-color:var(--gre
 
 .gallery-nav{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:flex-end}.gallery-nav a{color:var(--primary);font-weight:600;text-decoration:underline;text-underline-offset:3px}#cgReturn{display:flex;justify-content:center;margin:20px auto 0}.pick{letter-spacing:.02em}
 @media(max-width:360px){.gallery-nav{gap:4px 10px}.gallery-nav a{font-size:12px}.bar .brand{min-width:0}}
+
+/* POLISH-06: same destinations and compact introduction, keep immutable artwork grid. */
+.gallery-nav a[aria-current=page]{background:var(--sage);color:var(--green);padding:6px 9px;border-radius:10px;text-decoration:none}
+@media(max-width:700px){.bar:has(.gallery-nav){flex-wrap:wrap;gap:4px;padding-block:8px}.gallery-nav{justify-content:flex-start;gap:4px 12px}#cgIntro{padding:16px 12px}}
+
