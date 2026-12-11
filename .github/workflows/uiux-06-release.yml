@@ -24,17 +24,29 @@ jobs:
         run: |
           set -euo pipefail
           git diff --exit-code 19123940cfd0f1af6f564e074ba5d4cbb79186dd HEAD -- 'cat-preview-3d*.js' assets
+          # ACC-07: the approved account branch adds exactly one server wrapper.
+          # Verify the exact additive path and default-off blob against the
+          # complete frozen B head before excluding it from older baseline checks.
+          account_exclusions=()
+          if git cat-file -e HEAD:api/account.js 2>/dev/null; then
+            account_base=ff0e84893713756be9e4a893cb1532b808289206
+            git merge-base --is-ancestor "$account_base" HEAD
+            test "$(git diff --no-renames --name-status "$account_base" HEAD -- api supabase 'cat-physical-*.mjs' package.json package-lock.json)" = "$(printf 'A\tapi/account.js')"
+            test "$(git rev-parse HEAD:api/account.js)" = "bcaeeacda6a97a69b065ecd67db4f38bd258520c"
+            account_exclusions=(':!api/account.js')
+            echo 'PASS exact Account-only default-off wrapper with retained withdrawal; existing B API, SQL, physical modules and packages unchanged'
+          fi
           # GAL-SYNC: recognize only the five reviewed additive gallery backend/audit paths.
           # No wildcard exemption, no modification/deletion of existing backend or migrations.
           if git cat-file -e HEAD:api/gallery.js 2>/dev/null || git cat-file -e HEAD:supabase/gallery_schema_v1.sql 2>/dev/null; then
             gallery_base=07759d9388866bb1ad9a7478eb7bc126d11520dd
             git merge-base --is-ancestor "$gallery_base" HEAD
-            test "$(git diff --no-renames --name-status "$gallery_base" HEAD -- api supabase 'cat-physical-*.mjs' package.json package-lock.json)" = "$(printf 'A\tapi/gallery.js\nA\tsupabase/gallery_manual_release_preflight.sql\nA\tsupabase/gallery_manual_review.sql\nA\tsupabase/gallery_release_preflight.sql\nA\tsupabase/gallery_schema_v1.sql')"
-            git diff --exit-code "$gallery_base" HEAD -- api supabase 'cat-physical-*.mjs' package.json package-lock.json ':!api/gallery.js' ':!supabase/gallery_schema_v1.sql' ':!supabase/gallery_release_preflight.sql' ':!supabase/gallery_manual_review.sql' ':!supabase/gallery_manual_release_preflight.sql'
+            test "$(git diff --no-renames --name-status "$gallery_base" HEAD -- api supabase 'cat-physical-*.mjs' package.json package-lock.json "${account_exclusions[@]}")" = "$(printf 'A\tapi/gallery.js\nA\tsupabase/gallery_manual_release_preflight.sql\nA\tsupabase/gallery_manual_review.sql\nA\tsupabase/gallery_release_preflight.sql\nA\tsupabase/gallery_schema_v1.sql')"
+            git diff --exit-code "$gallery_base" HEAD -- api supabase 'cat-physical-*.mjs' package.json package-lock.json ':!api/gallery.js' ':!supabase/gallery_schema_v1.sql' ':!supabase/gallery_release_preflight.sql' ':!supabase/gallery_manual_review.sql' ':!supabase/gallery_manual_release_preflight.sql' "${account_exclusions[@]}"
             echo 'PASS existing backend byte-identical to Cozy release; five gallery-only additions (manual review SQL and two read-only catalog audits)'
           fi
-          git diff --exit-code 46adca56578b3528cb62be3ae40e56a1a6182f6b HEAD -- api supabase 'cat-physical-*.mjs' package.json package-lock.json ':!api/studio.js' ':!supabase/studio_v148_display_photos.sql' ':!cat-physical-display-photo.mjs' ':!cat-physical-display-source.mjs' ':!supabase/studio_v149_display_photo_visibility.sql' ':!supabase/studio_v150_display_photo_sources.sql' ':!supabase/studio_v151_display_source_webp.sql' ':!supabase/studio_v152_display_source_publish_guard.sql' ':!api/gallery.js' ':!supabase/gallery_schema_v1.sql' ':!supabase/gallery_release_preflight.sql' ':!supabase/gallery_manual_review.sql' ':!supabase/gallery_manual_release_preflight.sql'
-          test "$(git diff --name-only 46adca56578b3528cb62be3ae40e56a1a6182f6b HEAD -- api supabase 'cat-physical-*.mjs' ':!api/gallery.js' ':!supabase/gallery_schema_v1.sql' ':!supabase/gallery_release_preflight.sql' ':!supabase/gallery_manual_review.sql' ':!supabase/gallery_manual_release_preflight.sql')" = "$(printf '%s\n' api/studio.js cat-physical-display-photo.mjs cat-physical-display-source.mjs supabase/studio_v148_display_photos.sql supabase/studio_v149_display_photo_visibility.sql supabase/studio_v150_display_photo_sources.sql supabase/studio_v151_display_source_webp.sql supabase/studio_v152_display_source_publish_guard.sql)"
+          git diff --exit-code 46adca56578b3528cb62be3ae40e56a1a6182f6b HEAD -- api supabase 'cat-physical-*.mjs' package.json package-lock.json ':!api/studio.js' ':!supabase/studio_v148_display_photos.sql' ':!cat-physical-display-photo.mjs' ':!cat-physical-display-source.mjs' ':!supabase/studio_v149_display_photo_visibility.sql' ':!supabase/studio_v150_display_photo_sources.sql' ':!supabase/studio_v151_display_source_webp.sql' ':!supabase/studio_v152_display_source_publish_guard.sql' ':!api/gallery.js' ':!supabase/gallery_schema_v1.sql' ':!supabase/gallery_release_preflight.sql' ':!supabase/gallery_manual_review.sql' ':!supabase/gallery_manual_release_preflight.sql' "${account_exclusions[@]}"
+          test "$(git diff --name-only 46adca56578b3528cb62be3ae40e56a1a6182f6b HEAD -- api supabase 'cat-physical-*.mjs' ':!api/gallery.js' ':!supabase/gallery_schema_v1.sql' ':!supabase/gallery_release_preflight.sql' ':!supabase/gallery_manual_review.sql' ':!supabase/gallery_manual_release_preflight.sql' "${account_exclusions[@]}")" = "$(printf '%s\n' api/studio.js cat-physical-display-photo.mjs cat-physical-display-source.mjs supabase/studio_v148_display_photos.sql supabase/studio_v149_display_photo_visibility.sql supabase/studio_v150_display_photo_sources.sql supabase/studio_v151_display_source_webp.sql supabase/studio_v152_display_source_publish_guard.sql)"
           test "$(git diff --name-only 38b59dafe5555ad142124653311dc76d9ed5cad8 46adca56578b3528cb62be3ae40e56a1a6182f6b -- api supabase 'cat-physical-*.mjs' package.json package-lock.json)" = "$(printf '%s\n' api/studio.js supabase/studio_v147_inspiration_visibility.sql)"
           # Audited physical/cloud and publication additions since the customer MVP baseline.
           expected_cloud=$(printf '%s\n' api/studio.js cat-physical-api.mjs supabase/physical_postflight.sql supabase/studio_mvp_legacy_seed.sql supabase/studio_v143_physical_immutable_name.sql supabase/studio_v144_physical_publication.sql supabase/studio_v145_palette_adjustment.sql supabase/studio_v146_palette_management.sql)

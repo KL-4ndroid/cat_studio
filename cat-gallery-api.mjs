@@ -20,7 +20,7 @@ const errors={not_found:404,request_conflict:409,stale_revision:409,invalid_tran
 async function call(c,path,{method='GET',body,auth=c.service,key=c.service,binary=false}={}){const r=await fetch(c.url+path,{method,headers:{apikey:key,Authorization:'Bearer '+auth,...(body===undefined?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)}),redirect:'error',signal:AbortSignal.timeout(12000)});if(binary){if(!r.ok){await r.body?.cancel();error(404,'not_found');}const max=2000000,reader=r.body?.getReader();if(!reader)error(404,'not_found');const chunks=[];let n=0;try{while(true){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>max)error(404,'not_found');chunks.push(Buffer.from(value));}}finally{await reader.cancel().catch(()=>{});}return Buffer.concat(chunks,n);}
  let v;try{v=await r.json()}catch{error(502,'unavailable');}if(!r.ok){if(path==='/auth/v1/user')error(401,'unauthorized');const code=v?.message;if(Object.hasOwn(errors,code))error(errors[code],code);if(v?.code==='23505')error(404,'not_found');error(502,'unavailable');}return v;}
 const rpc=(c,name,b)=>call(c,'/rest/v1/rpc/gallery_'+name,{method:'POST',body:b});
-async function putManual(c,key,bytes){
+export async function putManual(c,key,bytes){
  const r=await fetch(c.url+'/storage/v1/object/gallery-private/'+key,{method:'POST',headers:{apikey:c.service,Authorization:'Bearer '+c.service,'Content-Type':'image/webp','x-upsert':'false'},body:bytes,redirect:'error',signal:AbortSignal.timeout(12000)});
  if(!r.ok&&r.status!==409){
   // Storage versions may return 400 with a Duplicate code. Never overwrite.
@@ -28,7 +28,7 @@ async function putManual(c,key,bytes){
   if(r.status!==400||!(['Duplicate','ResourceAlreadyExists','23505'].includes(v?.code)||['409','Duplicate'].includes(String(v?.statusCode))))error(502,'unavailable');
  }else await r.body?.cancel();
 }
-async function readManual(c,pid,v){
+export async function readManual(c,pid,v){
  if(!v||!HASH.test(v.mediaHash||'')||v.key!==pid+'/'+v.mediaHash+'.webp')error(409,'unverified_design');
  const bytes=await call(c,'/storage/v1/object/authenticated/gallery-private/'+v.key,{binary:true});
  if(sha256(bytes)!==v.mediaHash||bytes.length<20||bytes.toString('ascii',0,4)!=='RIFF'||bytes.toString('ascii',8,12)!=='WEBP'||bytes.readUInt32LE(4)+8!==bytes.length)error(409,'unverified_design');
