@@ -35,3 +35,7 @@ html.cat-cozy.cat-mvp :is(.cat-gallery-public-link,.cat-gallery-manage-link):not
 #catFinishShareDialog #catGalleryShare .cat-gallery-intro>p{margin:0 0 5px;font-size:12px;}
 #catFinishShareDialog #catGalleryOpen{width:100%;}
 #catFinishShareDialog #catGalleryShare form:not([hidden]){margin-top:10px;}
+
+#catGalleryNav{display:inline-flex;align-items:center;justify-content:center;min-height:44px;color:#36503A;font-size:13px;font-weight:600;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+#catGalleryDirect{min-height:44px;width:100%;margin:4px 0}
+@media(max-width:360px){#catGalleryNav{font-size:12px}}
