@@ -21,7 +21,7 @@ async function journey(w,h,oldLink){
   await p.waitForFunction(()=>!document.getElementById('v42Editor').inert&&!!document.getElementById('cloud50Status'));
   await p.locator('[data-tool=bucket][data-ready=true]').waitFor();
   assert.equal(await p.locator('html.cat-cozy').count(),1);assert.equal(await p.locator('#catAppearance,[data-cat-theme]').count(),0);
-  if(cozy)await p.waitForFunction(()=>getComputedStyle(document.body).getPropertyValue('--cozy-primary').trim()==='#78614B');
+  if(cozy)await p.waitForFunction(()=>getComputedStyle(document.body).getPropertyValue('--cozy-primary').trim()==='#386653');
   const metrics=await p.evaluate(()=>{const svg=document.getElementById('drawSvg'),r=svg.getBoundingClientRect();return {w:r.width,h:r.height,top:r.top,overflow:document.documentElement.scrollWidth-innerWidth,tool:[...document.querySelectorAll('#drawTool button')].filter(b=>b.getBoundingClientRect().width>0).map(b=>{const q=b.getBoundingClientRect();return [q.width,q.height]}),bg:getComputedStyle(svg.parentElement).backgroundColor}});
   assert(metrics.overflow<=1);assert(metrics.w>80&&metrics.h>80);assert(metrics.tool.length>=3&&metrics.tool.every(([w,h])=>w>=44&&h>=44));
   const initial=await pair(p);assert.equal(initial.left.unpaintedBase,true);assert.equal(await p.locator('#v42Base').isVisible(),false);assert.equal(await p.locator('#v42Base').isDisabled(),true);assert.equal(await p.locator('#colorSelectors [data-color-slot="0"]:enabled,#colorSelectors select[data-color="0"]:enabled').count(),0);assert(await p.locator('#drawSvg').evaluate(e=>!!e.querySelector('path[fill="#E9D9C8"]')));await p.locator('#v42Base').evaluate(e=>e.dispatchEvent(new MouseEvent('click',{bubbles:true})));assert.deepEqual(await pair(p),initial);if(cozy)assert.equal(await p.locator('#v42Hint').textContent(),'先挑個顏色，再畫第一筆。');await shot('editor');
@@ -107,7 +107,7 @@ async function appearanceReliability(){
  const boot=async query=>{await p.goto(base+query);await p.locator('[data-tool=bucket][data-ready=true]').waitFor();await p.waitForFunction(()=>!document.getElementById('v42Editor').inert&&!!document.getElementById('cloud50Status'));};
  const svg=p.locator('#drawSvg'),status=p.locator('#catCozyLoadStatus');
  const snapshot=async()=>({pair:await pair(p),svg:await svg.innerHTML(),view:await svg.getAttribute('viewBox'),saved:await p.evaluate(()=>localStorage.getItem('mb-cat-v4-saved'))});
- const active=async()=>{await p.waitForFunction(()=>document.documentElement.classList.contains('cat-cozy')&&getComputedStyle(document.body).getPropertyValue('--cozy-primary').trim()==='#78614B');assert.equal(await p.locator('#catAppearance,[data-cat-theme]').count(),0);assert.equal(await status.isVisible(),false);};
+ const active=async()=>{await p.waitForFunction(()=>document.documentElement.classList.contains('cat-cozy')&&getComputedStyle(document.body).getPropertyValue('--cozy-primary').trim()==='#386653');assert.equal(await p.locator('#catAppearance,[data-cat-theme]').count(),0);assert.equal(await status.isVisible(),false);};
  try{
   await boot('?release=mvp');await active();const start=await snapshot();
   await p.evaluate(()=>localStorage.setItem('mb-cat-ui-theme-v1','classic'));

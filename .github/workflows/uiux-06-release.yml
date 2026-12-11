@@ -23,7 +23,22 @@ jobs:
       - name: Verify frozen product and backend sources
         run: |
           set -euo pipefail
-          git diff --exit-code 19123940cfd0f1af6f564e074ba5d4cbb79186dd HEAD -- 'cat-preview-3d*.js' assets
+          # B02 REVISE: only the six Owner-approved immutable photos and their index
+          # may be added; all historical assets and rendering source stay frozen.
+          brand_exclusions=()
+          if git cat-file -e HEAD:assets/cat-b02/manifest.json 2>/dev/null; then
+            brand_base=68e6d592d84aa1c02761325ba403671b741fe3a6
+            git merge-base --is-ancestor "$brand_base" HEAD
+            test "$(git diff --no-renames --name-status "$brand_base" HEAD -- assets/cat-b02)" = "$(printf 'A\tassets/cat-b02/calico.webp\nA\tassets/cat-b02/cocoa.webp\nA\tassets/cat-b02/honey.webp\nA\tassets/cat-b02/manifest.json\nA\tassets/cat-b02/oat.webp\nA\tassets/cat-b02/pink.webp\nA\tassets/cat-b02/tuxedo.webp')"
+            echo '8db8183d37d7dceae2a892978c88e6aba3ddf2e1ab8ad15af8d9421b491160ee  assets/cat-b02/calico.webp' | sha256sum -c -
+            echo 'f19d9f0ed0bb9dca365e8b8d36695f17c9528aed9fe3173bea97ffa5f2e8096d  assets/cat-b02/cocoa.webp' | sha256sum -c -
+            echo '1d34196b62fa8a9f9eae15aae4e765344f8a71ee78339b7de53fb575acdd75de  assets/cat-b02/honey.webp' | sha256sum -c -
+            echo 'f5001edf86c762bcda2dc88b8854856aff8dcf0441ed58ab79498b6f7624653f  assets/cat-b02/oat.webp' | sha256sum -c -
+            echo '644aa8029f81910fb1cd7f7ee3cd92d9fb0b006c016268857fbc350ad2948b75  assets/cat-b02/pink.webp' | sha256sum -c -
+            echo '72911c4c59b7be9d4e772831e6f7762a064d579cf5854508ea910e051a60c9e2  assets/cat-b02/tuxedo.webp' | sha256sum -c -
+            brand_exclusions=(':!assets/cat-b02/calico.webp' ':!assets/cat-b02/cocoa.webp' ':!assets/cat-b02/honey.webp' ':!assets/cat-b02/manifest.json' ':!assets/cat-b02/oat.webp' ':!assets/cat-b02/pink.webp' ':!assets/cat-b02/tuxedo.webp')
+          fi
+          git diff --exit-code 19123940cfd0f1af6f564e074ba5d4cbb79186dd HEAD -- 'cat-preview-3d*.js' assets "${brand_exclusions[@]}"
           # ACC-07: the approved account branch adds exactly one server wrapper.
           # Verify the exact additive path and default-off blob against the
           # complete frozen B head before excluding it from older baseline checks.

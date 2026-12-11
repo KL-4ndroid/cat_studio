@@ -1,0 +1,58 @@
+name: CAT-B02 REVISE concentrated candidate acceptance
+# Candidate only. Existing product/ACC/GAL assertions retained; no hosted writes.
+on:
+  push:
+    branches: [feature/cat-brand-b02]
+    paths:
+      - '.github/workflows/cat-brand-b02-revise.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  product:
+    uses: ./.github/workflows/handover-regression.yml
+  account-and-gallery:
+    uses: ./.github/workflows/account-b.yml
+  brand-visual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: npm install --prefix "$RUNNER_TEMP/cat-qa" --no-audit --no-fund --ignore-scripts playwright@1.51.1
+      - if: matrix.browser == 'webkit'
+        run: node "$RUNNER_TEMP/cat-qa/node_modules/playwright/cli.js" install --with-deps webkit
+      - run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+      - name: Isolated real candidate and exact main baseline
+        env:
+          CAT_BROWSER: ${{ matrix.browser }}
+        run: |
+          set -euo pipefail
+          mkdir -p cat-b02-results
+          node --check tests/cat-brand-b02-revise-browser.mjs
+          git worktree add --detach "$RUNNER_TEMP/cat-b02-base" 68e6d592d84aa1c02761325ba403671b741fe3a6
+          python3 -m http.server 8765 --bind 127.0.0.1 >cat-b02-results/head-server.log 2>&1 &
+          headpid=$!
+          python3 -m http.server 8766 --bind 127.0.0.1 --directory "$RUNNER_TEMP/cat-b02-base" >cat-b02-results/base-server.log 2>&1 &
+          basepid=$!
+          trap 'kill "$headpid" "$basepid" 2>/dev/null || true' EXIT
+          for port in 8765 8766; do
+            for i in $(seq 1 20); do
+              if curl -fsS "http://127.0.0.1:$port/" >/dev/null; then break; fi
+              sleep 1
+            done
+            curl -fsS "http://127.0.0.1:$port/" >/dev/null
+          done
+          node tests/cat-brand-b02-revise-browser.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: cat-b02-revise-${{ matrix.browser }}
+          path: cat-b02-results/
+          retention-days: 14

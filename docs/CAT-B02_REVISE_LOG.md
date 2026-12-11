@@ -22,3 +22,6 @@ All visual/functional implementation UNVERIFIED, R07-08 and B02-V02/V04–07/E02
 
 ## R07-03 — asset import unblocked
 Six exact HQ WebP blobs created; Git object SHA matched local original for 6/6, total 81152 bytes. Original SHA-256 manifest in assets/cat-b02/manifest.json. No regeneration, no recoloring, no recompression. Activation flag true; hero 3 and inspiration 6. Internal process.webp excluded. Deep link #my-cats now additionally guarded by actual screen42 to avoid landing overlay after hash normalization. Browser image loading/visual verification pending. Full CI pending; no production changes.
+
+## R07-08 concentrated candidate gate
+Preserve original QA anchor cloudCustomer50(); before IIFE exit; ensure landing native hidden state and route isolation. Update only approved MVP color assertions, not legacy Concept 1 or artwork/share exports. Asset freeze guard permits exactly six hash-verified original HQ additions + index; historical assets/renderer/API/SQL/packages remain protected. Full existing product + account/gallery reusable gates plus Chromium/WebKit B02 actual-runtime visual matrix and same-runner main comparison; screenshots/report include SHA, viewport and timestamp, fixture scope. CI is evidence only after result; no production mutations. Real hosted and physical device checks remain separate.

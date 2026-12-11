@@ -2415,7 +2415,9 @@ if(!manualPreviewFrame&&mvpRelease&&customer2DOnly&&!adminMode){
  syncNavigation();
  if(location.hash==='#my-cats'&&!remixRouteRequested){history.replaceState(history.state,'',location.pathname+location.search);gallery42();}
 }
-cloudCustomer50();
+const b02CloudCustomer=cloudCustomer50;
+cloudCustomer50=function(){
+ b02CloudCustomer();
 // R07-04/05: present existing controls; no change to pigment, drawing or save engines.
 if(!manualPreviewFrame&&mvpRelease&&customer2DOnly&&!adminMode){
  document.body.classList.add('cat-b02-revise');
@@ -2440,12 +2442,14 @@ if(!manualPreviewFrame&&mvpRelease&&customer2DOnly&&!adminMode&&screen42==='edit
  const cards=(items,eager)=>items.map(x=>'<figure><img src="'+x.src+'" width="'+x.w+'" height="'+x.h+'" '+(eager?'':'loading="lazy" decoding="async"')+' alt="'+x.label+'實體作品"><figcaption>'+x.label+'</figcaption></figure>').join('');
  const scene='<svg class="b02-land" viewBox="0 0 600 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><rect width="600" height="360" fill="#dcece8"/><circle cx="489" cy="65" r="34" fill="#f8df9c"/><g fill="#fffdf5" opacity=".8"><path d="M38 63Q32 44 54 44Q67 18 89 42Q117 36 120 61Z"/><path d="M354 48Q355 32 370 34Q381 13 399 31Q419 27 426 47Z"/></g><path d="M0 193Q110 102 252 198Q390 103 600 187V360H0Z" fill="#b9d0aa"/><path d="M0 259Q121 195 275 248Q436 203 600 244V360H0Z" fill="#d0dfb3"/><path d="M60 360Q180 276 301 285Q435 300 555 360" fill="#eee3c0"/><g stroke="#88a47b" stroke-width="3" stroke-linecap="round" fill="none"><path d="M32 290v-18m0 9-8-6m8 9 9-6M543 290v-22m0 12-8-8m8 12 9-8M480 315v-17m0 10-7-5"/></g><g fill="#fff3c8" stroke="#c1a361"><circle cx="33" cy="269" r="5"/><circle cx="543" cy="267" r="5"/><circle cx="480" cy="296" r="4"/></g><g transform="translate(440 130)"><rect x="0" y="-36" width="110" height="90" rx="5" fill="#fff3d6" stroke="#9f997d" stroke-width="2"/><path d="M-7-36 55-77 117-36Z" fill="#ce9e84" stroke="#9f806c" stroke-width="2"/><rect x="18" y="-12" width="25" height="28" rx="4" fill="#a9c8c4" stroke="#9f997d"/><rect x="68" y="0" width="24" height="54" rx="5" fill="#d0b28c" stroke="#9f997d"/><path d="M-3-18H112L116-5H-7Z" fill="#f6dca1" stroke="#ad9a72"/></g><g fill="#e6c889"><path d="M112 94l4 10 10 4-10 4-4 10-4-10-10-4 10-4z"/><path d="M335 82l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/></g></svg>';
  home.innerHTML='<div class="b02-hero"><div class="b02-copy"><p class="b02-tag">✦ 歡迎來到貓咪創作室</p><h1 id="catB02Title">今天，想畫一隻<br>什麼樣的貓？</h1><p>畫出家裡的貓咪，或創造一隻想像中的貓。喜歡的設計，還能洽詢手工製作成耳環。</p><button type="button" class="action primary" id="catB02Start">開始畫我的貓咪　→</button><nav class="b02-links" aria-label="其他創作入口"><a href="#b02Inspiration">逛逛花色靈感</a><a href="./?brand=b#my-cats">我的收藏</a></nav></div><div class="b02-scene">'+scene+'<span class="b02-sign">LITTLE CAT WORLD</span><div class="b02-polaroids">'+cards(photos.slice(0,3),true)+'</div><span class="b02-scene-note">實體作品參考 · 手工上色</span></div></div><ol class="b02-steps" aria-label="三步創作流程"><li><span aria-hidden="true">01</span><div><b>畫一隻貓</b><p>選顏色、畫花紋</p></div></li><li><span aria-hidden="true">02</span><div><b>收藏作品</b><p>取名字、分享給朋友</p></div></li><li><span aria-hidden="true">03</span><div><b>手工實現</b><p>依確認設計洽詢製作</p></div></li></ol><section id="b02Inspiration" aria-labelledby="b02InspirationTitle"><p class="b02-kicker">FIND YOUR COLORS</p><h2 id="b02InspirationTitle">今天的花色靈感</h2><p>品牌實體作品參考，不代表在售清單或庫存。</p><div class="b02-photos">'+cards(photos,false)+'</div></section><section class="b02-craft" aria-labelledby="b02CraftTitle"><p class="b02-kicker">MADE BY HAND</p><h2 id="b02CraftTitle">你負責想像，我們負責手工實現。</h2><p>貓咪尺寸約 1.1 × 1.0 cm，黃銅鑄造、依確認設計圖手工上色。螢幕色彩與實體手作可能有細微差異。</p><p>此處僅提供製作資訊，不建立訂單或付款。</p></section><section class="b02-story"><h2>貓咪故事藝廊</h2><p>探索顧客投稿並經審核公開的創作故事。</p><a href="./gallery.html">探索故事藝廊 →</a></section>';
- $('v42Editor').before(home);document.body.classList.add('cat-b02-landing');
+ $('v42Editor').before(home);document.body.classList.add('cat-b02-landing');document.body.dataset.catView='home';$('v42Editor').hidden=true;$('cat-color-photos').hidden=true;$('catPhotoLink').hidden=true;
  const originalShow=show42;
  show42=function(which){home.hidden=true;document.body.classList.remove('cat-b02-landing');originalShow(which);};
  $('catB02Start').addEventListener('click',()=>{if(location.hash==='#b02Inspiration')history.replaceState(history.state,'',location.pathname+location.search);show42('editor');const title=$('v42EditorTitle');title.tabIndex=-1;title.focus({preventScroll:true});});
  if(location.hash==='#b02Inspiration')requestAnimationFrame(()=>$('b02Inspiration')?.scrollIntoView({block:'start',behavior:'instant'}));
 }
+};
+cloudCustomer50();
 })();
 </script>
 </body>
