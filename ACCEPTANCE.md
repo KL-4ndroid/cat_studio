@@ -254,3 +254,6 @@ Owner 明確授權「合併並啟用會員服務，目前整個網頁未對外�
 
 ## POLISH｜WebKit NPR 取樣缺陷（2026-12-11）
 f5b4909 / 48701339545 全 33/33 PASS；5b95a25 / 48701548930 32/33，唯一 FAIL 149702121310 MVP-05 WebKit 390 natural swatch at L146 {range:0,meanDrift:0,coverage:0,adjacent:0,tile:true,tone:F0AC6D-3}，1280 自然圖樣、完整 SVG、輸出與壓力皆 PASS；同一候選 Cozy WebKit、Chromium、雙引擎會員/藝廊、UIUX-06 皆 PASS。曾在 main 48678852213 出現相同偶發症狀。最新 artifact 16481172554 實看 landscape 844×390 五操作均可見、裝置收藏 sage 選中清楚。疑似離屏 SVG 複製整組 defs 後 WebKit nested PNG paint readiness，根因尚未證實。test-only：獨立 decode 真實 560×520 tile 並查非純色/alpha，swatch 僅複製實際引用的自足 pattern，outer decode 後兩幀取樣；不重試吞錯、不放寬 range/coverage/mean/adjacent、完整 composed SVG、PNG export、stress 及資料斷言，未修改任何 renderer 或 UI runtime。新候選須取得 CI PASS 才可合併；所有舊 FAIL 保留。
+
+## POLISH｜候選驗收完成（2026-12-11）
+306f1a673df48ef12f5703314d0db0f8331be8e6 / run 48703084006 全分頁 33/33 SUCCESS。WebKit job 149707308412 390/1280 紋理 sourceTileRange=8、range=8、meanDrift=.36467、coverage=.86368、adjacent=1.2897，完整 SVG、PNG 輸出及原 journey PASS；gallery WebKit 149707308563 SUCCESS。此前各輪 FAIL 保留。Owner 回覆「已完成驗收」，依原核准 POLISH 收尾合併；此回覆未逐項列明真實手機、郵件或 hosted 會員旅程證據，不自行標示個別 PASS。只追加文件，合併後核對 exact tree 與 Git 自動部署，不改正式 flags、DB、HOLD、繪圖引擎或外部開放狀態。
