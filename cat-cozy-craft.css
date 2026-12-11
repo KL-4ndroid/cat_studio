@@ -178,3 +178,8 @@ html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Finish.c1-finish #catGaller
  html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Finish.c1-finish .c1-finish-main-actions{gap:4px;margin-top:3px}
  html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Finish.c1-finish .c1-finish-info>p{margin-block:2px}
 }
+
+/* POLISH-04: keep the pressed collection location visually distinct from shared quiet buttons. */
+html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Gallery .cat-collection-switch button[aria-pressed=true]{background:var(--cozy-sage);border-color:var(--cozy-sage-edge);color:var(--cozy-sage-ink);font-weight:650}
+html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Gallery .cat-collection-switch button[aria-pressed=false]{background:var(--cozy-panel);border-color:var(--cozy-control-edge);color:var(--cozy-ink)}
+@media(forced-colors:active){html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Gallery .cat-collection-switch button[aria-pressed=true]{outline:2px solid Highlight;outline-offset:-2px}}

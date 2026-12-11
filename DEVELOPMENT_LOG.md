@@ -439,3 +439,5 @@ ad86055 / run 48696560179 全部 33 jobs 查核：31 SUCCESS、2 FAILURE（Cozy 
 
 ## POLISH｜首輪缺陷修正
 974ac34 run 48700466873 30/33，Studio 48700466693 1/1；fc12374 run 48700657241 於查核時 30 PASS/2 FAIL/1 running。Cozy Chromium 149699102839 與 release 149699103186：844×390 首屏收藏/分享底部 403.17px 超出 390px；上一輪 WebKit 149698468527 同樣超出 13px。不是單純斷言問題。修正短橫向 header 單列、縮減裝飾及間距，不改 artwork、44px hit targets 或既有 gate；新增已開啟藝廊時五個操作首屏及截圖證據。保留上一輪 FAIL，合併前須重新驗 exact candidate；不將尚未取得的 screenshot/CI 當 PASS。
+
+POLISH 實際 WebKit artifact 16481907065 複審：320 登入主按鈕首屏、390 藝廊導航與卡片可讀；會員收藏分組 pressed 狀態被舊 Cozy 高 specificity 樣式覆蓋（兩選項均白底）。修正高 specificity 選中 sage 與未選中 panel，forced-colors 保留輪廓；新增雙向 computed color/aria-pressed 及裝置收藏截圖。fc12374 run 48700657241 最終 30/33，兩 Cozy + release 同一 landscape 失敗；f5b4909 run 48701339545 保留，不宣稱 PASS。新候選須集中 CI 及 screenshot 複審，正式 main 不變。
