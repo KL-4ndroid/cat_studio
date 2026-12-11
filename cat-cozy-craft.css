@@ -231,3 +231,13 @@ body.cat-b02-landing #v42Editor,body.cat-b02-landing #cat-color-photos,body.cat-
 #catB02Home :is(a,button):focus-visible{outline:2px solid #386653;outline-offset:3px}
 @media(max-height:500px){#catB02Home .b02-scene svg{max-height:90px}}
 @media(prefers-reduced-motion:no-preference){#catB02Start{transition:background-color 150ms ease}#catB02Start:hover{background:#294A39}}
+
+/* B02: preserve editor geometry and existing touch targets. */
+html.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45 #v42Editor .v42-mode{background:#DBECE9;border-color:#D5DED0}
+html.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45 #v42Editor .v42-controls{background:#FFFDF8}
+html.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45 #v42Finish.c1-finish{border-color:#D5DED0;background:#FFFDF8}
+html.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45 #v42Finish .c1-finish-heading{color:#3A4841}
+html.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45 #v42Gallery .v42-gallery-empty{background:#DBECE9;color:#3A4841;border-radius:16px;padding:24px 12px}
+@media(prefers-reduced-motion:no-preference){
+html.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45 #v42Finish.lab45-reveal :is(.c1-finish-heading,.cozy-finish-stamp){animation-duration:300ms}
+}
