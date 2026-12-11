@@ -68,9 +68,9 @@ export async function mountAccountCollection(opts){
  const quickNotice=node('p','','cat-account-save-status');quickNotice.setAttribute('role','status');$('v42SaveQuick').parentElement.after(quickNotice);
  const say=s=>{notice.textContent=s;};const localSay=s=>{localNotice.textContent=s;};
  const saveSay=s=>{saveNotice.textContent=s;quickNotice.textContent=s;};
- const vault=caps.vault===true?mountVaultUI({request,identity:()=>authChecked&&context,claim:async code=>{
+ const vault=caps.vault===true?mountVaultUI({request,identity:()=>authChecked&&context,writeEnabled:caps.vaultWrite===true,claim:async code=>{
   const c=await verifyCurrent(),g=epoch;const v=await request('vault-claim',{code},c);await verifySame(c,g);await loadPage(true);localSay('已將私人雲端作品加入帳號。');return v;
- },openCopy:opts.openLocalCopy,download:opts.download,onChange:()=>refreshDeviceCards()}):null;
+ },openCopy:opts.openLocalCopy,download:opts.download,onChange:(snap,v)=>{if(snap&&v?.itemId)imports.set(JSON.stringify(snap),v.itemId);refreshDeviceCards();}}):null;
  if(vault){const find=button('使用保管碼找回貓咪',()=>vault.openFind(find));accountTools.append(find);const findLocal=button('使用保管碼找回貓咪',()=>vault.openFind(findLocal));localPanel.append(findLocal);}
  let detailTrigger=null;function closeDetail(){clearDetail();if(detailTrigger?.isConnected)detailTrigger.focus();detailTrigger=null;}
  function clearDetail(){management.replaceChildren();management.hidden=true;selected=null;detail.hidden=true;preview.hidden=true;preview.removeAttribute('src');detailTitle.textContent='';if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=null;}
@@ -223,7 +223,7 @@ export async function mountAccountCollection(opts){
   if(imports.has(fingerprint))return;
   if(!await opts.confirm('加入「'+snap.name+'」到帳號？','建立私人帳號收藏，裝置原件仍保留，不會投稿或公開。舊作品使用自然紋理及珍珠。','加入帳號'))return;
   await verifySame(c,g);const code=vault?await vault.codeFor(snap):null;const requestId=await localImportRequestId(snap);await verifySame(c,g);
-  const v=code?await request('vault-claim',{code},c):await request('import-one',{...snap,requestId},c);
+  if(code&&caps.vaultWrite!==true)throw Object.assign(Error('account_unavailable'),{code:'account_unavailable'});const v=code?await request('vault-claim',{code},c):await request('import-one',{...snap,requestId},c);
   if(g!==epoch||c!==context||document.visibilityState==='hidden')return;
   if(!(code?['claimed','already_joined']:['saved','already_saved']).includes(v.status)||typeof v.itemId!=='string')throw conflict();if(code)await vault.forgetFor(snap);
   imports.set(fingerprint,v.itemId);refreshDeviceCards();localSay('「'+snap.name+'」已加入帳號，裝置原件仍保留。');

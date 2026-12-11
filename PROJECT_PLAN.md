@@ -342,3 +342,5 @@ COLLECTION 第一批追加：帳號作品卡片以 IntersectionObserver 逐一�
 
 ## COLLECTION 第一階段｜驗收完成（2026-12-11）
 候選 7a32f355a2e5c0eefeaa06ab5c2a3fc7a44a0ede，CI 48710692477 完整分頁 33/33 SUCCESS；上一輪 48710315711 亦 33/33。Chromium 149732943878 / WebKit 149732943734 實際執行 account-browser.mjs fixture，包含直接卡片匯入、可見私人預覽及既有會員/藝廊回歸。Owner 回覆「驗收完畢」；未提供獨立實機細項，不能自行標記實機 PASS。第一批 01/02/05 依核准合併；防重限相同 import 快照重播，跨保存方式與新 session 的已加入標記仍有限制。COLLECTION-03/04 私人保管碼僅設計，未實作新 schema/API/flags，不安裝正式 migration。保留 COLLECTION-06 全流程驗收未完成、B/HOLD、安全及所有資料。合併後核對 Git tree、Git 自動部署及正式 smoke。
+
+COLLECTION-03/04 候選實作：隔離 SQL / BFF、獨立 CAT1 保管碼、明確建立及本機 opt-in、找回與認領、撤銷；新增 CLI 生成 migration 與隔離測試。正式 CAT_VAULT_READY / CAT_VAULT_ENABLED 均未設定；READY 控制已安裝之讀取/撤銷，ENABLED 控制新保存/認領，暫停 intake 仍保留已存在憑證讀取及撤銷。尚待完整 CI、瀏覽器操作測試、實際容量與期限政策核准及正式 migration 安裝批准。第一階段正式版 68e6d59 / dpl_FGWBo2iKXuUc81PG7n8gaB5eeMnu READY，3/3 main 觸發 workflow PASS。

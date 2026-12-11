@@ -151,13 +151,13 @@ export function makeAccountHandler({env=process.env,fetcher=globalThis.fetch,cla
     const c=config(env,allowLoopback);
     if(req.method==='POST')requireAccountOrigin(req,c.origin);
     else if((req.headers?.origin!==undefined&&req.headers.origin!==c.origin)||req.headers?.['sec-fetch-site']==='cross-site')fail(403,'forbidden');
-    return res.status(200).json({enabled:true,signup:registration(env),claim:enabled(env)&&claimReady===true,...(privateReady===true?{private:true}:{}),...(privateReady&&enabled(env)&&env.CAT_VAULT_ENABLED==='1'&&/^[a-f0-9]{64}$/.test(env.CAT_VAULT_SECRET||'')?{vault:true}:{}),...(memberReady===true?{member:true,intake:memberIntake(env),write:enabled(env)}:{})});
+    return res.status(200).json({enabled:true,signup:registration(env),claim:enabled(env)&&claimReady===true,...(privateReady===true?{private:true}:{}),...(privateReady&&env.CAT_VAULT_READY==='1'&&/^[a-f0-9]{64}$/.test(env.CAT_VAULT_SECRET||'')?{vault:true,vaultWrite:enabled(env)&&env.CAT_VAULT_ENABLED==='1'}:{}),...(memberReady===true?{member:true,intake:memberIntake(env),write:enabled(env)}:{})});
    }
-   if(!enabled(env)&&action!=='logout'&&!(memberReady===true&&memberReadOnly(action)))fail(503,'account_unavailable');
+   if(!enabled(env)&&action!=='logout'&&!['vault-read','vault-revoke'].includes(action)&&!(memberReady===true&&memberReadOnly(action)))fail(503,'account_unavailable');
    const c=config(env,allowLoopback);requireAccountOrigin(req,c.origin);
    const jar=cookies(req);
    if(['vault-create','vault-read','vault-claim','vault-revoke'].includes(action)){
-    if(!privateReady||!enabled(env)||env.CAT_VAULT_ENABLED!=='1'||! /^[a-f0-9]{64}$/.test(env.CAT_VAULT_SECRET||''))fail(503,'account_unavailable');
+    if(!privateReady||env.CAT_VAULT_READY!=='1'||! /^[a-f0-9]{64}$/.test(env.CAT_VAULT_SECRET||'')||(['vault-create','vault-claim'].includes(action)&&(!enabled(env)||env.CAT_VAULT_ENABLED!=='1')))fail(503,'account_unavailable');
     const b=fields(req,action==='vault-create'?['code','name','design','render']:['code'],action==='vault-create'?PRIVATE_BODY_LIMIT:512);
     const proof=vaultProof(b.code,env.CAT_VAULT_SECRET);
     const raw=req.headers?.['x-vercel-forwarded-for'],ip=typeof raw==='string'?raw.split(',')[0].trim():'';

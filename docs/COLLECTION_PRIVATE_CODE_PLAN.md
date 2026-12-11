@@ -17,3 +17,5 @@
 
 ### 第一批 SQL/API 候選實作
 CAT1.<UUID>.<256-bit token>；獨立 CAT_VAULT_SECRET、CAT_VAULT_ENABLED 預設關閉。暫定驗收上限 1000 筆含 tombstones、365 天可取回、建立每日每 IP 6/全域60、存取每日每 IP60/全域1200。候選數值非正式營運承諾；到期資料仍在庫內，需另確認清除/備份政策才能開啟。明確 revoke 清除設計而留 tombstone；claim 轉移設計至會員並清除 vault 原文。無修改 Gallery 或 Auth 既有路徑。
+
+COLLECTION-03/04 候選實作：隔離 SQL / BFF、獨立 CAT1 保管碼、明確建立及本機 opt-in、找回與認領、撤銷；新增 CLI 生成 migration 與隔離測試。正式 CAT_VAULT_READY / CAT_VAULT_ENABLED 均未設定；READY 控制已安裝之讀取/撤銷，ENABLED 控制新保存/認領，暫停 intake 仍保留已存在憑證讀取及撤銷。尚待完整 CI、瀏覽器操作測試、實際容量與期限政策核准及正式 migration 安裝批准。第一階段正式版 68e6d59 / dpl_FGWBo2iKXuUc81PG7n8gaB5eeMnu READY，3/3 main 觸發 workflow PASS。

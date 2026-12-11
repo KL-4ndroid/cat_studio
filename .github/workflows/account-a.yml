@@ -140,6 +140,20 @@ jobs:
           member="$(find "$RUNNER_TEMP/cat-account-candidate" -maxdepth 1 -type f -name '*_cat_account_member.sql' -print)"
           CAT_LOCAL_STATUS="$RUNNER_TEMP/cat-local-status.json" CAT_ACCOUNT_PRIVATE_SQL="$private" node tests/account-private-local.mjs
           CAT_LOCAL_STATUS="$RUNNER_TEMP/cat-local-status.json" CAT_ACCOUNT_MEMBER_SQL="$member" node tests/account-member-local.mjs
+      - name: COLLECTION private vault isolated candidate
+        if: inputs.batch_b && github.ref_name == 'feature/collection-private-code'
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/cat-local-stack"
+          supabase migration new cat_account_vault
+          file="$(find supabase/migrations -maxdepth 1 -type f -name '*_cat_account_vault.sql' -print)"
+          test -f "$file"
+          cp "$GITHUB_WORKSPACE/docs/COLLECTION_VAULT_CANDIDATE.sql" "$file"
+          cp "$file" "$RUNNER_TEMP/cat-account-candidate/"
+          cd "$GITHUB_WORKSPACE"
+          file="$(find "$RUNNER_TEMP/cat-account-candidate" -maxdepth 1 -type f -name '*_cat_account_vault.sql' -print)"
+          node --check cat-vault-ui.mjs
+          CAT_LOCAL_STATUS="$RUNNER_TEMP/cat-local-status.json" CAT_VAULT_SQL="$file" node tests/account-vault-local.mjs
       - name: Upload CLI-generated SQL only (no customer data, no keys)
         if: success()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
