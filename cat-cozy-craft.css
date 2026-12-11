@@ -183,3 +183,7 @@ html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Finish.c1-finish #catGaller
 html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Gallery .cat-collection-switch button[aria-pressed=true]{background:var(--cozy-sage);border-color:var(--cozy-sage-edge);color:var(--cozy-sage-ink);font-weight:650}
 html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Gallery .cat-collection-switch button[aria-pressed=false]{background:var(--cozy-panel);border-color:var(--cozy-control-edge);color:var(--cozy-ink)}
 @media(forced-colors:active){html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Gallery .cat-collection-switch button[aria-pressed=true]{outline:2px solid Highlight;outline-offset:-2px}}
+
+html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Gallery .cat-device-join:not(:disabled){background:var(--cozy-primary);border-color:var(--cozy-primary);color:white;font-weight:650}
+html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Gallery .cat-device-join:disabled{background:var(--cozy-sage);border-color:var(--cozy-sage-edge);color:var(--cozy-sage-ink);opacity:1}
+html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Gallery.c1-gallery .v42-gallery-card{padding:10px;gap:8px}

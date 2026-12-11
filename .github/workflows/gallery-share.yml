@@ -58,7 +58,7 @@ jobs:
             sleep 1
           done
           node tests/gallery-share-browser.mjs
-          if test "$GITHUB_REF_NAME" = feature/cat-account || test "$GITHUB_REF_NAME" = feature/uiux-integrated || test "$GITHUB_REF_NAME" = feature/uiux-polish; then node tests/account-browser.mjs; fi
+          if test "$GITHUB_REF_NAME" = feature/cat-account || test "$GITHUB_REF_NAME" = feature/uiux-integrated || test "$GITHUB_REF_NAME" = feature/uiux-polish || test "$GITHUB_REF_NAME" = feature/collection-management; then node tests/account-browser.mjs; fi
           node tests/gallery-manual-browser.mjs
           node tests/gallery-public-browser.mjs
           node tests/gallery-remix-browser.mjs
