@@ -441,3 +441,7 @@ ad86055 / run 48696560179 全部 33 jobs 查核：31 SUCCESS、2 FAILURE（Cozy 
 974ac34 run 48700466873 30/33，Studio 48700466693 1/1；fc12374 run 48700657241 於查核時 30 PASS/2 FAIL/1 running。Cozy Chromium 149699102839 與 release 149699103186：844×390 首屏收藏/分享底部 403.17px 超出 390px；上一輪 WebKit 149698468527 同樣超出 13px。不是單純斷言問題。修正短橫向 header 單列、縮減裝飾及間距，不改 artwork、44px hit targets 或既有 gate；新增已開啟藝廊時五個操作首屏及截圖證據。保留上一輪 FAIL，合併前須重新驗 exact candidate；不將尚未取得的 screenshot/CI 當 PASS。
 
 POLISH 實際 WebKit artifact 16481907065 複審：320 登入主按鈕首屏、390 藝廊導航與卡片可讀；會員收藏分組 pressed 狀態被舊 Cozy 高 specificity 樣式覆蓋（兩選項均白底）。修正高 specificity 選中 sage 與未選中 panel，forced-colors 保留輪廓；新增雙向 computed color/aria-pressed 及裝置收藏截圖。fc12374 run 48700657241 最終 30/33，兩 Cozy + release 同一 landscape 失敗；f5b4909 run 48701339545 保留，不宣稱 PASS。新候選須集中 CI 及 screenshot 複審，正式 main 不變。
+
+
+## POLISH｜WebKit NPR 取樣缺陷（2026-12-11）
+f5b4909 / 48701339545 全 33/33 PASS；5b95a25 / 48701548930 32/33，唯一 FAIL 149702121310 MVP-05 WebKit 390 natural swatch at L146 {range:0,meanDrift:0,coverage:0,adjacent:0,tile:true,tone:F0AC6D-3}，1280 自然圖樣、完整 SVG、輸出與壓力皆 PASS；同一候選 Cozy WebKit、Chromium、雙引擎會員/藝廊、UIUX-06 皆 PASS。曾在 main 48678852213 出現相同偶發症狀。最新 artifact 16481172554 實看 landscape 844×390 五操作均可見、裝置收藏 sage 選中清楚。疑似離屏 SVG 複製整組 defs 後 WebKit nested PNG paint readiness，根因尚未證實。test-only：獨立 decode 真實 560×520 tile 並查非純色/alpha，swatch 僅複製實際引用的自足 pattern，outer decode 後兩幀取樣；不重試吞錯、不放寬 range/coverage/mean/adjacent、完整 composed SVG、PNG export、stress 及資料斷言，未修改任何 renderer 或 UI runtime。新候選須取得 CI PASS 才可合併；所有舊 FAIL 保留。

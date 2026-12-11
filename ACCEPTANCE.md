@@ -250,3 +250,7 @@ Owner 明確授權「合併並啟用會員服務，目前整個網頁未對外�
 ## POLISH-01～06｜2026-12-11 Owner 核准 UIUX 收尾
 複審基準 main 78c519749068d26e7ccaa62766ee6d36770bba4b，production READY dpl_d4uR58VAuUJhHXn3SyAC9cWBQzBE；隔離 33/33、main 16/17、hosted smoke PASS（390/1280、Account enabled/signup/claim/private/member/intake/write=true 及匿名拒絕）。獨立 worker run 48698421750 renderer_failed 保留 HOLD；不可視為 PASS。實際畫面取自 hosted CI 與隔離 WebKit 截圖，非真人裝置。Owner 批准前述 6 項局部修整。
 候選 feature/uiux-polish：84095cd 導航/安全的 #my-cats 深連結/收藏優先/會員雙選項與密碼同列/藝廊導航；974ac34 帳號與裝置收藏分組、原稿預覽仍按需、手機對比字級及 Studio 審核操作；後續小修保留未收藏草稿入口不受分組隱藏、補裝置登入入口及深連結測試。無新增 DB schema、API、付款、圖檔儲存或 renderer 變動。舊訂製優先位置斷言改成 owner 核准收藏優先，保留 44px、下載與原資料、緊湊首屏控制、隔離權限等既有門檻。首輪 run 48700466873 及 Studio 48700466693 已觸發但未收齊；本提交因小修需驗 exact runtime，記錄完整結果後才合併。未開新服務/部署，不擴大 B/HOLD，不宣稱實機或郵件驗收。
+
+
+## POLISH｜WebKit NPR 取樣缺陷（2026-12-11）
+f5b4909 / 48701339545 全 33/33 PASS；5b95a25 / 48701548930 32/33，唯一 FAIL 149702121310 MVP-05 WebKit 390 natural swatch at L146 {range:0,meanDrift:0,coverage:0,adjacent:0,tile:true,tone:F0AC6D-3}，1280 自然圖樣、完整 SVG、輸出與壓力皆 PASS；同一候選 Cozy WebKit、Chromium、雙引擎會員/藝廊、UIUX-06 皆 PASS。曾在 main 48678852213 出現相同偶發症狀。最新 artifact 16481172554 實看 landscape 844×390 五操作均可見、裝置收藏 sage 選中清楚。疑似離屏 SVG 複製整組 defs 後 WebKit nested PNG paint readiness，根因尚未證實。test-only：獨立 decode 真實 560×520 tile 並查非純色/alpha，swatch 僅複製實際引用的自足 pattern，outer decode 後兩幀取樣；不重試吞錯、不放寬 range/coverage/mean/adjacent、完整 composed SVG、PNG export、stress 及資料斷言，未修改任何 renderer 或 UI runtime。新候選須取得 CI PASS 才可合併；所有舊 FAIL 保留。
