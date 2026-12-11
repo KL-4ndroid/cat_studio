@@ -548,6 +548,9 @@ if(catB02Startup.eligible){
 // Temporarily suspend public 3D. Explicit existing preview modes are retained for internal regression/calibration.
 const manualParentOrigin=document.querySelector('meta[name="cat-gallery-manual-parent"]')?.content;
 const manualPreviewFrame=window.parent!==window&&(!!manualParentOrigin||new URLSearchParams(location.search).get('galleryManualPreview')==='1');
+// The independent gallery verifier deliberately extracts only this main script.
+// Its opaque offline document must not depend on any earlier landing scripts.
+const b02Startup=typeof catB02Startup==='undefined'?{}:catB02Startup;
 const mvpRelease=document.documentElement.classList.contains('cat-mvp');
 const previewChoice=mvpRelease?null:new URLSearchParams(location.search).get('preview');
 const explicitPreviewModes=Object.freeze(['legacy','physical-v19','visual-v23','visual-v24']);
@@ -1752,9 +1755,9 @@ $('adminToggle').hidden=true;
 if(new URLSearchParams(location.search).get('studio')==='1')location.replace('/studio.html');
 function lab45(){
  const body=document.body,brand=document.querySelector('.site-header .brand'),conceptFinish=document.documentElement.classList.contains('cat-ui-concept1');
- const originalBrand=catB02Startup.originalBrand??brand.innerHTML;
- const newBrand=conceptFinish?catB02Startup.brandMarkup:'MILU BANBAN<span class="lab45-wordmark">CAT LAB<span class="lab45-spark" aria-hidden="true">✦</span></span><small>麋鹿斑斑 · 貓咪 DIY 實驗室</small>';
- const tag=catB02Startup.tag||document.createElement('span');tag.className='lab45-tag';tag.textContent='MAKE IT YOURS';if(!tag.isConnected)document.querySelector('.header-right').prepend(tag);
+ const originalBrand=b02Startup.originalBrand??brand.innerHTML;
+ const newBrand=conceptFinish?'MILU BANBAN<span class="lab45-wordmark">CAT LAB</span><small>麋鹿斑斑 · 手作貓咪耳環</small>':'MILU BANBAN<span class="lab45-wordmark">CAT LAB<span class="lab45-spark" aria-hidden="true">✦</span></span><small>麋鹿斑斑 · 貓咪 DIY 實驗室</small>';
+ const tag=b02Startup.tag||document.createElement('span');tag.className='lab45-tag';tag.textContent='MAKE IT YOURS';if(!tag.isConnected)document.querySelector('.header-right').prepend(tag);
  function theme(){body.classList.toggle('lab45',!adminMode);brand.innerHTML=adminMode?originalBrand:newBrand;tag.hidden=adminMode;}
  if(conceptFinish){
   // The editor remains the landing screen. Reuse the published photo nodes and captions.
@@ -2494,19 +2497,19 @@ if(!manualPreviewFrame&&mvpRelease&&customer2DOnly&&!adminMode){
 }
 // CAT-B02 R07-02/03: opt-in candidate, no replacement of real editor or account data.
 if(!manualPreviewFrame&&mvpRelease&&customer2DOnly&&!adminMode&&screen42==='editor'&&candidateParams.get('brand')==='b'&&!remixRouteRequested&&(!location.hash||location.hash==='#b02Inspiration')){
- const home=catB02Startup.home||createCatB02Home();
+ const home=b02Startup.home||createCatB02Home();
  if(!home.isConnected)$('v42Editor').before(home);
  document.body.classList.add('cat-b02-landing');document.body.dataset.catView='home';$('v42Editor').hidden=true;$('cat-color-photos').hidden=true;$('catPhotoLink').hidden=true;
  const originalShow=show42;
  show42=function(which){home.hidden=true;document.body.classList.remove('cat-b02-landing');originalShow(which);};
  const start=()=>{if(location.hash==='#b02Inspiration')history.replaceState(history.state,'',location.pathname+location.search);show42('editor');const title=$('v42EditorTitle');title.tabIndex=-1;title.focus({preventScroll:true});};
- if(catB02Startup.earlyStart)$('catB02Start').removeEventListener('click',catB02Startup.earlyStart);
+ if(b02Startup.earlyStart)$('catB02Start').removeEventListener('click',b02Startup.earlyStart);
  $('catB02Start').addEventListener('click',start);
- if(catB02Startup.pendingStart)start();
+ if(b02Startup.pendingStart)start();
  else if(location.hash==='#b02Inspiration')requestAnimationFrame(()=>$('b02Inspiration')?.scrollIntoView({block:'start',behavior:'instant'}));
-}else if(catB02Startup.home){
+}else if(b02Startup.home){
  // A route that changed during startup must not retain the preselected landing.
- catB02Startup.home.remove();document.body.classList.remove('cat-b02-landing');
+ b02Startup.home.remove();document.body.classList.remove('cat-b02-landing');
 }
 };
 cloudCustomer50();

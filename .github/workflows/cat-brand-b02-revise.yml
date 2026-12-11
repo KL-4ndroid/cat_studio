@@ -1,6 +1,6 @@
 name: CAT-B02 REVISE concentrated candidate acceptance
 # Candidate only. Existing product/ACC/GAL assertions retained; no hosted writes.
-# HQ CLOSEOUT: homepage first-paint timing only; repeat exact SHA full gate and same-runner CLS.
+# HQ CLOSEOUT: homepage first paint plus offline-extractor compatibility and early CTA regression.
 on:
   push:
     branches: [feature/cat-brand-b02]

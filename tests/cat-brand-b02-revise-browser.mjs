@@ -102,6 +102,20 @@ try{
    assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);assert.deepEqual(writes,[]);
   }finally{await ctx.close()}
  });
+ await result('R07-08 first visible homepage CTA before editor bootstrap',async()=>{
+  const {ctx,p,errors,outside,writes}=await context(390,844);
+  let release,seenResolve;const blocked=new Promise(r=>release=r),seen=new Promise(r=>seenResolve=r);
+  try{
+   await p.route('**/cat-creative.js',async route=>{seenResolve();await blocked;return route.continue()});
+   await p.goto(base+'?release=mvp&brand=b',{waitUntil:'commit'});
+   await Promise.race([seen,p.waitForTimeout(15000).then(()=>{throw Error('bootstrap script not intercepted')})]);
+   await p.locator('#catB02Start').waitFor({state:'visible'});
+   assert.equal(await p.locator('#cloud50Status').count(),0);
+   await p.locator('#catB02Start').click();release();
+   await ready(p);await p.locator('#v42Editor').waitFor({state:'visible'});
+   assert(await p.locator('#catB02Home').isHidden());assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);assert.deepEqual(writes,[]);
+  }finally{release();await ctx.close()}
+ });
  await result('R07-01 route isolation, R07-06 empty collection',async()=>{
   const {ctx,p,errors,outside}=await context(390,844);
   try{
