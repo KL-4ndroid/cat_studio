@@ -213,23 +213,56 @@ html.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45 #v42Gallery.c1-gallery .v42-gal
  background:#FFFDF8;border-color:#D5DED0;
 }
 
-/* CAT-B02 landing is opt-in until consolidated acceptance. */
-body.cat-b02-landing #v42Editor,body.cat-b02-landing #cat-color-photos,body.cat-b02-landing #catPhotoLink,body.cat-b02-landing .cloud50-bar{display:none!important}
+/* CAT-B02 R07-02 — HQ original scene, real paper cards, responsive hero. */
+body.cat-b02-landing :is(#v42Editor,#cat-color-photos,#catPhotoLink,.cloud50-bar,.mobile-mini){display:none!important}
 #catB02Home[hidden]{display:none!important}
-#catB02Home{max-width:760px;margin:8px auto 24px;padding:clamp(12px,3vw,28px);text-align:center;background:#FFFAF0;color:#3A4841;border:1px solid #D5DED0;border-radius:24px}
-#catB02Home .b02-scene{overflow:hidden;border-radius:16px}
-#catB02Home .b02-scene svg{display:block;width:100%;height:auto;max-height:160px}
-#catB02Home h1{font-size:clamp(24px,4vw,38px);line-height:1.4;margin:8px 0}
-#catB02Home h2{font-size:18px;margin:24px 0 10px}
-#catB02Home p{color:#53655A}
-#catB02Start{background:#386653;color:white;border:1px solid #386653;border-radius:999px;min-height:48px;padding:12px 24px}
-#catB02Home a{color:#386653;text-underline-offset:3px}
-#catB02Home .b02-photos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-#catB02Home figure{margin:0;min-width:0;background:#FFFDF8;border:1px solid #D5DED0;border-radius:14px;overflow:hidden}
-#catB02Home img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover}
-#catB02Home figcaption{padding:8px 3px;font-size:12px}
+#catB02Home{box-sizing:border-box;width:min(1190px,calc(100% - 40px));margin:24px auto 48px;color:#3A4841;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif;text-align:left}
+#catB02Home *{box-sizing:border-box}
+#catB02Home .b02-hero{display:grid;grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr);gap:32px;align-items:center}
+#catB02Home .b02-copy{display:grid;gap:16px;justify-items:start;min-width:0}
+#catB02Home h1{font-size:clamp(48px,4.5vw,62px);font-weight:800;line-height:1.18;letter-spacing:-.04em;margin:0;color:#3A4841}
+#catB02Home h2{font-size:clamp(21px,2.3vw,30px);line-height:1.4;margin:4px 0 8px;color:#3A4841}
+#catB02Home p{font-size:15px;line-height:1.7;margin:0;color:#53655A}
+#catB02Home .b02-tag{display:inline-flex;background:#C8DCB1;border:1px solid #386653;color:#294A39;border-radius:99px;padding:5px 12px;font-size:13px;font-weight:700}
+#catB02Start{background:#386653;color:white;border:1px solid #386653;border-radius:15px;min-height:52px;max-width:100%;padding:12px 20px;font-size:16px;font-weight:750}
+#catB02Home a{color:#386653;display:inline-flex;align-items:center;min-height:44px;text-underline-offset:4px}
+#catB02Home .b02-links{display:flex;flex-wrap:wrap;gap:0 20px}
+#catB02Home .b02-scene{min-width:0;aspect-ratio:1.45;position:relative;isolation:isolate;display:grid;place-items:center;border:1px solid #b9d1c2;border-radius:24px;overflow:hidden;background:#DBECE9}
+#catB02Home .b02-land{position:absolute;width:100%;height:100%;inset:0;z-index:-1}
+#catB02Home .b02-sign{position:absolute;top:12px;left:16px;padding:5px 10px;background:#FFFAF0;border:1px solid #ab9b71;border-radius:9px;transform:rotate(-3deg);font-size:12px;letter-spacing:.08em;font-weight:800}
+#catB02Home .b02-polaroids{display:flex;align-items:center;justify-content:center;width:94%;margin-top:30px;gap:4px}
+#catB02Home figure{margin:0;min-width:0;background:#FFFEF9;border:1px solid #D9D4BF;border-radius:16px;padding:8px}
+#catB02Home .b02-polaroids figure{width:30%;box-shadow:0 4px 0 #62785830;position:relative}
+#catB02Home .b02-polaroids figure:first-child{transform:rotate(-8deg) translateY(12px)}
+#catB02Home .b02-polaroids figure:nth-child(2){z-index:1;transform:translateY(24px)}
+#catB02Home .b02-polaroids figure:last-child{transform:rotate(7deg) translateY(14px)}
+#catB02Home .b02-polaroids figure:before{content:"";position:absolute;width:36%;height:16px;top:-8px;left:32%;background:#F6D989cc;transform:rotate(-4deg)}
+#catB02Home img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain;background:white;border-radius:9px}
+#catB02Home figcaption{padding:6px 0 0;font-size:12px;text-align:center;font-weight:650}
+#catB02Home .b02-scene-note{position:absolute;bottom:8px;right:12px;font-size:12px;background:#FFFAF0;border-radius:8px;padding:4px 8px}
+#catB02Home .b02-steps{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:0;margin:28px 0 36px}
+#catB02Home .b02-steps li{display:flex;align-items:center;gap:12px;background:#FFFDF8;border:1px solid #D9D4BF;border-radius:18px;padding:16px}
+#catB02Home .b02-steps li>span{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:14px;background:#C8DCB1;font-weight:800;color:#294A39}
+#catB02Home .b02-steps li:nth-child(2)>span{background:#EFC4BA;color:#3A4841}
+#catB02Home .b02-steps li:nth-child(3)>span{background:#F6D989;color:#3A4841}
+#catB02Home .b02-steps p{font-size:13px}
+#catB02Home .b02-kicker{font-size:12px;font-weight:700;letter-spacing:.12em;color:#386653}
+#catB02Home .b02-photos{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-top:16px}
+#catB02Home .b02-craft,#catB02Home .b02-story{margin-top:24px;padding:24px;border:1px solid #D9D4BF;border-radius:20px;background:#FFFDF8}
+#catB02Home .b02-story{background:#DBECE9}
 #catB02Home :is(a,button):focus-visible{outline:2px solid #386653;outline-offset:3px}
-@media(max-height:500px){#catB02Home .b02-scene svg{max-height:90px}}
+@media(max-width:760px){
+ #catB02Home{width:calc(100% - 32px);margin-top:16px}
+ #catB02Home .b02-hero{grid-template-columns:minmax(0,1fr);gap:16px}
+ #catB02Home .b02-copy{gap:10px}
+ #catB02Home h1{font-size:clamp(32px,8.6vw,36px)}
+ #catB02Start{width:100%}
+ #catB02Home .b02-scene{aspect-ratio:1.25}
+ #catB02Home .b02-steps{grid-template-columns:minmax(0,1fr);gap:8px;margin:20px 0 28px}
+ #catB02Home .b02-steps li{padding:10px 12px}
+ #catB02Home .b02-photos{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #catB02Home .b02-craft,#catB02Home .b02-story{padding:16px}
+}
 @media(prefers-reduced-motion:no-preference){#catB02Start{transition:background-color 150ms ease}#catB02Start:hover{background:#294A39}}
 
 /* B02: preserve editor geometry and existing touch targets. */
