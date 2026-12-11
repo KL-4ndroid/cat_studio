@@ -1,6 +1,6 @@
 name: CAT-B02 REVISE concentrated candidate acceptance
 # Candidate only. Existing product/ACC/GAL assertions retained; no hosted writes.
-# HQ closeout R07-06 only; repeat existing full gate on the exact new SHA.
+# HQ CLOSEOUT: homepage first-paint timing only; repeat exact SHA full gate and same-runner CLS.
 on:
   push:
     branches: [feature/cat-brand-b02]
@@ -56,4 +56,31 @@ jobs:
         with:
           name: cat-b02-revise-${{ matrix.browser }}
           path: cat-b02-results/
+          retention-days: 14
+  cls-performance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: npm install --prefix "$RUNNER_TEMP/cat-qa" --no-audit --no-fund --ignore-scripts playwright@1.51.1
+      - run: node "$RUNNER_TEMP/cat-qa/node_modules/playwright/cli.js" install --with-deps webkit
+      - run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+      - name: Same runner baseline and candidate (all samples)
+        run: |
+          set -euo pipefail
+          mkdir -p cls-comparison
+          git worktree add --detach "$RUNNER_TEMP/cls-base" ab56df5c63d1d44d3ade664ccaba109e0761dd80
+          node --check tests/cat-b02-cls-probe.mjs
+          node --check tests/cat-b02-cls-gate.mjs
+          (cd "$RUNNER_TEMP/cls-base" && CAT_CLS_OUTPUT="$GITHUB_WORKSPACE/cls-comparison/baseline" node "$GITHUB_WORKSPACE/tests/cat-b02-cls-probe.mjs")
+          CAT_CLS_OUTPUT="$GITHUB_WORKSPACE/cls-comparison/candidate" node tests/cat-b02-cls-probe.mjs
+          node tests/cat-b02-cls-gate.mjs cls-comparison/baseline/report.json cls-comparison/candidate/report.json cls-comparison/gate.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: cat-b02-cls-comparison
+          path: cls-comparison/
           retention-days: 14

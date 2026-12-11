@@ -7,7 +7,7 @@ import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 const {chromium,webkit}=createRequire(import.meta.url)(process.env.RUNNER_TEMP+'/cat-qa/node_modules/playwright');
 const sha=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
-const root=process.cwd(),out='cls-evidence',route='/?release=mvp&brand=b';
+const root=process.cwd(),out=process.env.CAT_CLS_OUTPUT||'cls-evidence',route='/?release=mvp&brand=b';
 await fs.mkdir(out,{recursive:true});
 const mime={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.woff2':'font/woff2'};
 const server=http.createServer(async(req,res)=>{
@@ -92,14 +92,14 @@ async function sample(browser,engine,w,h,condition,i,diagnostic=false){
   const started=new Date().toISOString();
   await p.goto(url,{waitUntil:'load',timeout:45000});
   await p.waitForTimeout(3000);
-  const data=await p.evaluate(()=>({metrics:window.__clsProbe,resources:performance.getEntriesByType('resource').map(e=>({name:e.name,initiator:e.initiatorType,start:e.startTime,responseEnd:e.responseEnd,transferSize:e.transferSize,encodedBodySize:e.encodedBodySize})),navigation:performance.getEntriesByType('navigation')[0]?.toJSON(),fonts:document.fonts.status,viewport:{width:innerWidth,height:innerHeight},cta:(()=>{const e=document.getElementById('catB02Start'),r=e?.getBoundingClientRect();return r?{x:r.x,y:r.y,w:r.width,h:r.height,bottom:r.bottom}:null})(),overflow:Math.max(0,document.documentElement.scrollWidth-innerWidth),home:!!document.getElementById('catB02Home'),photos:[...document.querySelectorAll('#catB02Home img')].map(e=>({src:e.getAttribute('src'),complete:e.complete,naturalWidth:e.naturalWidth})),css:[...document.querySelectorAll('link[rel=stylesheet]')].map(e=>({href:e.href,media:e.media,loaded:!!e.sheet}))}));
+  const data=await p.evaluate(()=>({metrics:window.__clsProbe,resources:performance.getEntriesByType('resource').map(e=>({name:e.name,initiator:e.initiatorType,start:e.startTime,responseEnd:e.responseEnd,transferSize:e.transferSize,encodedBodySize:e.encodedBodySize})),navigation:performance.getEntriesByType('navigation')[0]?.toJSON(),fonts:document.fonts.status,viewport:{width:innerWidth,height:innerHeight},cta:(()=>{const e=document.getElementById('catB02Start'),r=e?.getBoundingClientRect();return r?{x:r.x,y:r.y,w:r.width,h:r.height,bottom:r.bottom}:null})(),overflow:Math.max(0,document.documentElement.scrollWidth-innerWidth),home:!!document.getElementById('catB02Home'),homeMarkup:document.getElementById('catB02Home')?.innerHTML||null,geometry:Object.fromEntries(['.site-header','.brand','main.shell','#catB02Home','.b02-hero','.b02-scene','#catB02Title','#catB02Start','.b02-steps','.b02-photos'].map(q=>{const e=document.querySelector(q),r=e?.getBoundingClientRect();return[q,r?{x:r.x,y:r.y,w:r.width,h:r.height,font:getComputedStyle(e).fontSize}:null]})),photos:[...document.querySelectorAll('#catB02Home img')].map(e=>({src:e.getAttribute('src'),complete:e.complete,naturalWidth:e.naturalWidth})),css:[...document.querySelectorAll('link[rel=stylesheet]')].map(e=>({href:e.href,media:e.media,loaded:!!e.sheet}))}));
   if(diagnostic&&cdp){await cdp.send('Page.stopScreencast');await Promise.all(frameWrites);await fs.writeFile(out+'/'+name+'/index.json',JSON.stringify({frames,timeOrigin:data.navigation?.startTime,started},null,2))}
   const external=requests.filter(r=>!r.url.startsWith(origin+'/')&&!r.url.startsWith('data:')&&!r.url.startsWith('blob:'));
   const valid=!!data.home&&!!data.cta&&errors.length===0&&external.length===0;
-  const rec={name,sha,engine,browser:browser.version(),condition,iteration:i,started,ended:new Date().toISOString(),width:w,height:h,valid,invalidReason:valid?null:{errors,external,home:data.home,cta:data.cta},cache,requests,...data};
+  const rec={name,sha,engine,browser:browser.version(),condition,iteration:i,started,ended:new Date().toISOString(),width:w,height:h,valid,invalidReason:valid?null:{errors,external,home:data.home,cta:data.cta},cache,requests,...data,homeMarkupSHA256:data.homeMarkup?createHash('sha256').update(data.homeMarkup).digest('hex'):null};delete rec.homeMarkup;
   if(diagnostic||i===1){
    await p.screenshot({path:out+'/'+name+'-first.png',animations:'disabled'});
-   await p.screenshot({path:out+'/'+name+'-full.png',animations:'disabled'});
+   await p.screenshot({path:out+'/'+name+'-full.png',fullPage:true,animations:'disabled'});
   }
   return rec;
  }catch(e){return {name,sha,engine,condition,iteration:i,width:w,height:h,valid:false,invalidReason:String(e.stack||e),errors,requests}}
