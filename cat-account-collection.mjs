@@ -57,7 +57,7 @@ export async function mountAccountCollection(opts){
  const accountTab=button('帳號收藏',()=>selectCollection('account',true)),deviceTab=button('裝置收藏',()=>selectCollection('device',true));accountTab.id='catCloudTab';deviceTab.id='catDeviceTab';accountTab.setAttribute('aria-controls',panel.id);deviceTab.setAttribute('aria-controls',localPanel.id);switcher.append(accountTab,deviceTab);
  const selectCollection=(which,explicit=false)=>{if(explicit)explicitCollection=true;activeCollection=which;accountTab.setAttribute('aria-pressed',String(which==='account'));deviceTab.setAttribute('aria-pressed',String(which==='device'));panel.hidden=which!=='account';localPanel.hidden=which!=='device';if(which==='device')clearDetail();};
  opts.localGrid.before(switcher,panel,localPanel);localPanel.append(localTitle);
- for(const id of ['v43DraftRow','c1GalleryCount']){const el=$(id);if(el)localPanel.append(el);}localPanel.append(opts.localGrid);
+ const deviceCount=$('c1GalleryCount');if(deviceCount)localPanel.append(deviceCount);localPanel.append(opts.localGrid);const localAccess=link('登入或管理帳號');localPanel.append(localAccess);
  accountTab.setAttribute('aria-pressed','true');deviceTab.setAttribute('aria-pressed','false');localPanel.hidden=true;
  const top=link('會員登入／帳號管理');top.id='catAccountEntry';$('catGalleryPublicLink')?.before(top);const nav=$('catAccountNav');if(nav)nav.hidden=false;
  const saveNotice=node('p','','cat-account-save-status');saveNotice.setAttribute('role','status');$('v42SaveFinal').parentElement.after(saveNotice);

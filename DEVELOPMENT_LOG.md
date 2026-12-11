@@ -430,3 +430,8 @@ ad86055 / run 48696560179 全部 33 jobs 查核：31 SUCCESS、2 FAILURE（Cozy 
 
 ## UIUX-INTEGRATED｜集中回歸通過（2026-12-11）
 候選 5f4b781747a97e7217f68a48aff32e1267d66dfa：run 48697570190 全分頁 33/33 SUCCESS，Studio 獨立 run 48697490096 1/1 SUCCESS。原 48696560179 31/33 舊收藏名稱失敗歷史保留。Chromium job 149688613374 / WebKit job 149688613389 日誌實際執行 account-browser member fixture 並通過（新增 header、direct、Unicode、登入重試與密碼控制斷言）；Cozy 149688613321 / 149688613595 均 SUCCESS，Studio 149688613747 SUCCESS。批准範圍內最小介面修正可合併；工作台與後台未進行大改版或新增功能。實機/正式 Auth 郵件、會員與藝廊旅程仍未取得現場證據；不得將 isolated fixture 當成 hosted PASS。無 DB、flags、renderer、HOLD 變更。本次證據封存只追加文件。
+
+
+## POLISH-01～06｜2026-12-11 Owner 核准 UIUX 收尾
+複審基準 main 78c519749068d26e7ccaa62766ee6d36770bba4b，production READY dpl_d4uR58VAuUJhHXn3SyAC9cWBQzBE；隔離 33/33、main 16/17、hosted smoke PASS（390/1280、Account enabled/signup/claim/private/member/intake/write=true 及匿名拒絕）。獨立 worker run 48698421750 renderer_failed 保留 HOLD；不可視為 PASS。實際畫面取自 hosted CI 與隔離 WebKit 截圖，非真人裝置。Owner 批准前述 6 項局部修整。
+候選 feature/uiux-polish：84095cd 導航/安全的 #my-cats 深連結/收藏優先/會員雙選項與密碼同列/藝廊導航；974ac34 帳號與裝置收藏分組、原稿預覽仍按需、手機對比字級及 Studio 審核操作；後續小修保留未收藏草稿入口不受分組隱藏、補裝置登入入口及深連結測試。無新增 DB schema、API、付款、圖檔儲存或 renderer 變動。舊訂製優先位置斷言改成 owner 核准收藏優先，保留 44px、下載與原資料、緊湊首屏控制、隔離權限等既有門檻。首輪 run 48700466873 及 Studio 48700466693 已觸發但未收齊；本提交因小修需驗 exact runtime，記錄完整結果後才合併。未開新服務/部署，不擴大 B/HOLD，不宣稱實機或郵件驗收。

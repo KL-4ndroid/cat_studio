@@ -77,7 +77,7 @@ try{
  await p.screenshot({path:'gallery-ui-results/'+engine+'-account-member-fixture.png'});
  mode='guest';await p.getByRole('button',{name:'重新整理',exact:true}).click();await p.locator('.cat-account-collection [role=status]').filter({hasText:'登入即可'}).waitFor({state:'visible'});
  assert.equal(await p.locator('.cat-account-list article').count(),0);assert.equal(await p.locator('.cat-account-detail:visible').count(),0);
- assert.deepEqual(errors,[]);console.log('PASS '+engine+' member save retry, original edit CAS, member consent/no guest code, management/story/withdrawal, responsive, session UI clear (fixture)');
+ await p.goto('http://127.0.0.1:8765/#my-cats');await p.locator('#v42Gallery').waitFor({state:'visible'});await p.locator('#catDeviceTab').waitFor({state:'visible'});await p.locator('#catDeviceTab').click();assert.equal(await p.locator('#catDeviceCollection').isVisible(),true);assert.equal(await p.locator('#catCloudCollection').isVisible(),false);await p.locator('#catCreateNav').click();assert.equal(await p.locator('#v42Editor').isVisible(),true);assert.deepEqual(errors,[]);console.log('PASS '+engine+' member save retry, original edit CAS, member consent/no guest code, management/story/withdrawal, responsive, session UI clear (fixture)');
  await ctx.close();
  // Standalone account screen uses synthetic responses only. Verify retry and
  // password visibility without creating accounts or sending mail.
