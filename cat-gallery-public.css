@@ -34,3 +34,8 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline-color:var(--gre
 .gallery-nav a[aria-current=page]{background:var(--sage);color:var(--green);padding:6px 9px;border-radius:10px;text-decoration:none}
 @media(max-width:700px){.bar:has(.gallery-nav){flex-wrap:wrap;gap:4px;padding-block:8px}.gallery-nav{justify-content:flex-start;gap:4px 12px}#cgIntro{padding:16px 12px}}
 
+
+/* B02 public story gallery; no feed or moderation changes. */
+:root{--paper:#FFFAF0;--panel:#FFFDF8;--ink:#3A4841;--muted:#53655A;--line:#D5DED0;--green:#386653;--sage:#C8DCB1;--sage-edge:#386653;--primary:#386653;--control-edge:#849387}
+#cgIntro{background:#DBECE9;border-color:#D5DED0}
+.work .art,#cgDetail .art{background:#F4F2ED}
