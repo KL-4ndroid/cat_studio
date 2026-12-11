@@ -415,3 +415,6 @@ Owner 已核准全站 UIUX 審查建議。基準 main 648524286ea5c6cbce44f7b81c
 
 ## UIUX-INTEGRATED｜首輪集中 CI 與修正（2026-12-11）
 ad86055 / run 48696560179 全部 33 jobs 查核：31 SUCCESS、2 FAILURE（Cozy WebKit 149685139355 / Chromium 149685140119）。WebKit log 四尺寸在舊名稱「我的貓咪手帳」與核准新名「我的貓咪」不符；其他繪圖/顏料/效能及隔離 Auth/DB/藝廊測試維持 PASS。gallery-share workflow 原僅 feature/cat-account 執行 account-browser，故首輪不可宣稱新 member/direct UI fixture 已執行。803c49d 修正兩處舊文案斷言、新直達入口 disabled-state 及舊按鈕數斷言（不刪除舊按鈕/尺寸/像素/資料限制），納入新分支雙引擎 account-browser，新增四尺寸 header 邊界、Unicode 長度、獨立帳號頁首次連線失敗重試、顯示密碼及返回焦點；修正 programmatic title validity 與 member claim link session 清理，Studio navigation focus 與狹窄 header 局部調整。未改 renderer、資料庫或服務開關。Studio 獨立 run 48697490096 已觸發，結果待核對。此提交重啟集中 account-c，未取得新 CI 或真機證據，不合併 main、不主動正式部署、不恢復 HOLD。
+
+## UIUX-INTEGRATED｜集中回歸通過（2026-12-11）
+候選 5f4b781747a97e7217f68a48aff32e1267d66dfa：run 48697570190 全分頁 33/33 SUCCESS，Studio 獨立 run 48697490096 1/1 SUCCESS。原 48696560179 31/33 舊收藏名稱失敗歷史保留。Chromium job 149688613374 / WebKit job 149688613389 日誌實際執行 account-browser member fixture 並通過（新增 header、direct、Unicode、登入重試與密碼控制斷言）；Cozy 149688613321 / 149688613595 均 SUCCESS，Studio 149688613747 SUCCESS。批准範圍內最小介面修正可合併；工作台與後台未進行大改版或新增功能。實機/正式 Auth 郵件、會員與藝廊旅程仍未取得現場證據；不得將 isolated fixture 當成 hosted PASS。無 DB、flags、renderer、HOLD 變更。本次證據封存只追加文件。
