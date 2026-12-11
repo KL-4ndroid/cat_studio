@@ -81,7 +81,8 @@ bindForm('accClaimForm',async()=>{
   const session=await request('status');if(caps.member===true&&(!session.authenticated||!session.context||session.context!==memberContext))throw Object.assign(Error('unauthorized'),{code:'unauthorized'});
   if(pendingClaimContext!==null&&pendingClaimContext!==session.context){clearPrivate();throw Object.assign(Error('request_conflict'),{code:'request_conflict'});}
   pendingClaimContext=session.context??null;
-  const v=await request('claim',pendingClaim,pendingClaimContext);
+  const isVault=pendingClaim.code.startsWith('CAT1.');if(isVault&&caps.vault!==true)throw Object.assign(Error('account_unavailable'),{code:'account_unavailable'});
+  const v=await request(isVault?'vault-claim':'claim',isVault?{code:pendingClaim.code}:pendingClaim,pendingClaimContext);
   if(!['claimed','already_joined'].includes(v.status))throw Error('invalid receipt');
   $('accCode').value='';pendingClaim=null;pendingClaimContext=null;
   status('這隻貓咪已加入你的帳號，之後登入即可管理。原管理憑證不再提供訪客管理權限。');

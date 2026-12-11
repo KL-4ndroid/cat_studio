@@ -456,3 +456,13 @@ COLLECTION 第一批追加：帳號作品卡片以 IntersectionObserver 逐一�
 
 ## COLLECTION 第一階段｜驗收完成（2026-12-11）
 候選 7a32f355a2e5c0eefeaa06ab5c2a3fc7a44a0ede，CI 48710692477 完整分頁 33/33 SUCCESS；上一輪 48710315711 亦 33/33。Chromium 149732943878 / WebKit 149732943734 實際執行 account-browser.mjs fixture，包含直接卡片匯入、可見私人預覽及既有會員/藝廊回歸。Owner 回覆「驗收完畢」；未提供獨立實機細項，不能自行標記實機 PASS。第一批 01/02/05 依核准合併；防重限相同 import 快照重播，跨保存方式與新 session 的已加入標記仍有限制。COLLECTION-03/04 私人保管碼僅設計，未實作新 schema/API/flags，不安裝正式 migration。保留 COLLECTION-06 全流程驗收未完成、B/HOLD、安全及所有資料。合併後核對 Git tree、Git 自動部署及正式 smoke。
+
+COLLECTION-03/04 候選實作：隔離 SQL / BFF、獨立 CAT1 保管碼、明確建立及本機 opt-in、找回與認領、撤銷；新增 CLI 生成 migration 與隔離測試。正式 CAT_VAULT_READY / CAT_VAULT_ENABLED 均未設定；READY 控制已安裝之讀取/撤銷，ENABLED 控制新保存/認領，暫停 intake 仍保留已存在憑證讀取及撤銷。尚待完整 CI、瀏覽器操作測試、實際容量與期限政策核准及正式 migration 安裝批准。第一階段正式版 68e6d59 / dpl_FGWBo2iKXuUc81PG7n8gaB5eeMnu READY，3/3 main 觸發 workflow PASS。
+
+追加雙引擎 vault UI fixture：明確同意前零寫入、同憑證重送、opt-in 本機儲存、遮蔽重開、guest read、member claim 而非另建 import、清除本機憑證與尺寸檢查。候選尚未取得結果；未啟用正式服務。
+
+## COLLECTION｜最終候選修正
+0b5d6e6 / 48713300746 與 48713062018 均 33/33；local DB 149741653650、Chromium 149741653605、WebKit 149741653906 實際執行 vault tests。補首次 opt-in 先本機記錄 pending 再明確寫入、完整重載以原碼重播、備份碼手動重試、認領確認及 owner-only hash receipt 查詢；僅查 exact import/claim 快照，無全域去重，未傳送未選取的設計內容。候選總設計 JSON 上限 40 MiB（非 DB 實際磁碟容量保證）、1000 含 tombstones、期限 365 天並事前顯示；未核准正式保存政策前保持 flags OFF。正式 DB 唯讀 preflight 15,292,083 bytes、account_items=0、gallery_works=3、24 migrations、vault 不存在、3 既有 account RLS 表符合。正式安裝需 owner 另批及最新備份/回退，未變更資料庫、secret 或 flags；下一輪驗 exact candidate。
+
+## COLLECTION｜最終 CI 缺陷修正
+607a1e7 / 48719734372 與 e83fff5 / 48719606605 各 31/33；隔離 DB job 149762925801 / 149762491441 因新增 receipt RPC 的 dollar quote 和 regex 結尾被 JS replacement 展開破壞，psql line117 syntax error；Chromium job 149762926314 / 149762491514 因 reload 後同文件 #my-cats 未切換收藏，裝置 tab 隱藏。WebKit 通過。修復 SQL 使用明確 $receipt$ delimiter、regex 完整錨定及 callback literal replacement；補同頁 hashchange 導航與 receipt RPC anon/authenticated execute 拒絕檢查。保留全部原有測試門檻與失敗紀錄；最新候選重新集中驗收。無正式 DB/flag/部署變動。

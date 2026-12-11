@@ -1,10 +1,10 @@
 name: CAT ACCOUNT batch C final isolated acceptance
-# COLLECTION: concentrated per-card import, lazy private preview and current product gate.
+# COLLECTION: revalidate exact receipt SQL and same-document collection deep link.
 # Exact candidate full current B baseline + Account. Hosted/Owner remain separate.
 # Revalidate the actual deployment factory, retained withdrawal and exact wrapper blob.
 on:
   push:
-    branches: [feature/cat-account, feature/uiux-integrated, feature/uiux-polish, feature/collection-management]
+    branches: [feature/cat-account, feature/uiux-integrated, feature/uiux-polish, feature/collection-management, feature/collection-private-code]
     paths:
       - '.github/workflows/account-c.yml'
   workflow_dispatch:

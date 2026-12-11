@@ -260,3 +260,6 @@ f5b4909 / 48701339545 全 33/33 PASS；5b95a25 / 48701548930 32/33，唯一 FAIL
 
 ## COLLECTION 第一階段｜驗收完成（2026-12-11）
 候選 7a32f355a2e5c0eefeaa06ab5c2a3fc7a44a0ede，CI 48710692477 完整分頁 33/33 SUCCESS；上一輪 48710315711 亦 33/33。Chromium 149732943878 / WebKit 149732943734 實際執行 account-browser.mjs fixture，包含直接卡片匯入、可見私人預覽及既有會員/藝廊回歸。Owner 回覆「驗收完畢」；未提供獨立實機細項，不能自行標記實機 PASS。第一批 01/02/05 依核准合併；防重限相同 import 快照重播，跨保存方式與新 session 的已加入標記仍有限制。COLLECTION-03/04 私人保管碼僅設計，未實作新 schema/API/flags，不安裝正式 migration。保留 COLLECTION-06 全流程驗收未完成、B/HOLD、安全及所有資料。合併後核對 Git tree、Git 自動部署及正式 smoke。
+
+## COLLECTION｜最終 CI 缺陷修正
+607a1e7 / 48719734372 與 e83fff5 / 48719606605 各 31/33；隔離 DB job 149762925801 / 149762491441 因新增 receipt RPC 的 dollar quote 和 regex 結尾被 JS replacement 展開破壞，psql line117 syntax error；Chromium job 149762926314 / 149762491514 因 reload 後同文件 #my-cats 未切換收藏，裝置 tab 隱藏。WebKit 通過。修復 SQL 使用明確 $receipt$ delimiter、regex 完整錨定及 callback literal replacement；補同頁 hashchange 導航與 receipt RPC anon/authenticated execute 拒絕檢查。保留全部原有測試門檻與失敗紀錄；最新候選重新集中驗收。無正式 DB/flag/部署變動。

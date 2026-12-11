@@ -2413,7 +2413,8 @@ if(!manualPreviewFrame&&mvpRelease&&customer2DOnly&&!adminMode){
  const old=show42;show42=function(which){old(which);syncNavigation();};
  create.onclick=()=>show42('editor');collection.onclick=()=>{if(screen42!=='gallery')gallery42();};
  syncNavigation();
- if(location.hash==='#my-cats'&&!remixRouteRequested){history.replaceState(history.state,'',location.pathname+location.search);gallery42();}
+ const openCollectionLink=()=>{if(location.hash==='#my-cats'&&!remixRouteRequested){history.replaceState(history.state,'',location.pathname+location.search);if(screen42!=='gallery')gallery42();}};
+ window.addEventListener('hashchange',openCollectionLink);openCollectionLink();
 }
 cloudCustomer50();
 })();
