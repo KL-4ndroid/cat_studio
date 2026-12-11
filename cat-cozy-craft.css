@@ -212,3 +212,22 @@ html.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45 #v42Finish .cozy-finish-stamp{b
 html.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45 #v42Gallery.c1-gallery .v42-gallery-card{
  background:#FFFDF8;border-color:#D5DED0;
 }
+
+/* CAT-B02 landing is opt-in until consolidated acceptance. */
+body.cat-b02-landing #v42Editor,body.cat-b02-landing #cat-color-photos,body.cat-b02-landing #catPhotoLink,body.cat-b02-landing .cloud50-bar{display:none!important}
+#catB02Home[hidden]{display:none!important}
+#catB02Home{max-width:760px;margin:8px auto 24px;padding:clamp(12px,3vw,28px);text-align:center;background:#FFFAF0;color:#3A4841;border:1px solid #D5DED0;border-radius:24px}
+#catB02Home .b02-scene{overflow:hidden;border-radius:16px}
+#catB02Home .b02-scene svg{display:block;width:100%;height:auto;max-height:160px}
+#catB02Home h1{font-size:clamp(24px,4vw,38px);line-height:1.4;margin:8px 0}
+#catB02Home h2{font-size:18px;margin:24px 0 10px}
+#catB02Home p{color:#53655A}
+#catB02Start{background:#386653;color:white;border:1px solid #386653;border-radius:999px;min-height:48px;padding:12px 24px}
+#catB02Home a{color:#386653;text-underline-offset:3px}
+#catB02Home .b02-photos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#catB02Home figure{margin:0;min-width:0;background:#FFFDF8;border:1px solid #D5DED0;border-radius:14px;overflow:hidden}
+#catB02Home img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover}
+#catB02Home figcaption{padding:8px 3px;font-size:12px}
+#catB02Home :is(a,button):focus-visible{outline:2px solid #386653;outline-offset:3px}
+@media(max-height:500px){#catB02Home .b02-scene svg{max-height:90px}}
+@media(prefers-reduced-motion:no-preference){#catB02Start{transition:background-color 150ms ease}#catB02Start:hover{background:#294A39}}
