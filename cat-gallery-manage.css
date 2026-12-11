@@ -37,3 +37,14 @@ a{color:#36503A}button:focus-visible,a:focus-visible,input:focus-visible,textare
 .account-nav{justify-content:center;gap:0 16px;margin-top:8px}.account-nav a{font-size:.82rem}
 @media(max-width:360px){.account-card{padding:12px}.account-topnav{gap:12px}.account-page header{margin:8px 0}.account-page main{margin-top:6px}}
 
+
+/* B02 account only; management and recovery routes retain their original style. */
+html:has(body.account-page){background:#FFFAF0;color:#3A4841}
+.account-page .account-card{background:#FFFDF8;border-color:#D5DED0}
+.account-page .account-switch{background:#DBECE9}
+.account-page .account-switch h2{background:#C8DCB1;color:#294A39}
+.account-page .account-card button[type=submit]{background:#386653;border-color:#386653;color:white}
+.account-page :is(a,.kicker){color:#386653}
+.account-page .account-card input{border-color:#849387}
+.account-page #accStatus{color:#53655A}
+.account-page :focus-visible{outline-color:#386653}
