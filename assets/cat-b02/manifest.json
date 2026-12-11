@@ -1,0 +1,36 @@
+{
+  "source": "CAT-B02_HQ_HANDOFF_v2.zip, original approved WebP",
+  "files": {
+    "calico.webp": {
+      "git_blob": "69eb8c0ebf69fe490c7eb393b162bf67716882aa",
+      "bytes": 14938,
+      "sha256": "8db8183d37d7dceae2a892978c88e6aba3ddf2e1ab8ad15af8d9421b491160ee"
+    },
+    "cocoa.webp": {
+      "git_blob": "ad0df1fd93ee7d8db479e421f82d0e8ed791058f",
+      "bytes": 14750,
+      "sha256": "f19d9f0ed0bb9dca365e8b8d36695f17c9528aed9fe3173bea97ffa5f2e8096d"
+    },
+    "honey.webp": {
+      "git_blob": "b4933b29f71c704e730e33a5ec04d05f41abd46d",
+      "bytes": 13104,
+      "sha256": "1d34196b62fa8a9f9eae15aae4e765344f8a71ee78339b7de53fb575acdd75de"
+    },
+    "oat.webp": {
+      "git_blob": "ed2afb316a0fb9f338a107b7fdb5026063fc8bf5",
+      "bytes": 10648,
+      "sha256": "f5001edf86c762bcda2dc88b8854856aff8dcf0441ed58ab79498b6f7624653f"
+    },
+    "pink.webp": {
+      "git_blob": "01cd092591e6aa4716f2a96366ef3061949bc273",
+      "bytes": 11952,
+      "sha256": "644aa8029f81910fb1cd7f7ee3cd92d9fb0b006c016268857fbc350ad2948b75"
+    },
+    "tuxedo.webp": {
+      "git_blob": "5421508b5dac4a2b1a2397af49e0f2c94cb93959",
+      "bytes": 15760,
+      "sha256": "72911c4c59b7be9d4e772831e6f7762a064d579cf5854508ea910e051a60c9e2"
+    }
+  },
+  "process": "Not published; internal reference only."
+}

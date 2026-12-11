@@ -2430,10 +2430,10 @@ if(!manualPreviewFrame&&mvpRelease&&customer2DOnly&&!adminMode){
  const hint=$('cozyOrderHint');if(hint)hint.textContent='依確認設計圖手工上色，實際製作由工作室確認。';
 }
 // CAT-B02 R07-02/03: opt-in candidate, no replacement of real editor or account data.
-if(!manualPreviewFrame&&mvpRelease&&customer2DOnly&&!adminMode&&candidateParams.get('brand')==='b'&&!remixRouteRequested&&(!location.hash||location.hash==='#b02Inspiration')){
+if(!manualPreviewFrame&&mvpRelease&&customer2DOnly&&!adminMode&&screen42==='editor'&&candidateParams.get('brand')==='b'&&!remixRouteRequested&&(!location.hash||location.hash==='#b02Inspiration')){
  const home=document.createElement('section');home.id='catB02Home';home.setAttribute('aria-labelledby','catB02Title');
  // Set true only when the original HQ binary assets have been imported and hash-checked.
- const b02HQAssetsReady=false;
+ const b02HQAssetsReady=true;
  const hq=[['oat','奶茶斑貓',460,451],['calico','黑黃三花',460,448],['pink','櫻花粉',460,454],['tuxedo','黑白賓士',460,446],['honey','蜂蜜橘',460,451],['cocoa','可可棕',460,450]].map(([id,label,w,h])=>({src:'./assets/cat-b02/'+id+'.webp',label,w,h}));
  const current=[['calico','黑黃三花'],['beige','淺米斑貓'],['gray-tabby','藍灰虎斑']].map(([id,label])=>({src:'./assets/cat-finished-'+id+'.webp',label,w:560,h:560}));
  const photos=b02HQAssetsReady?hq:current;
