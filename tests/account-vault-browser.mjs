@@ -44,10 +44,10 @@ try{
  }
  await p.setViewportSize({width:390,height:844});await p.screenshot({path:'gallery-ui-results/'+engine+'-vault-masked.png'});
  await p.locator('#catVaultClose').click();assert.equal(await code.inputValue(),'');
- await p.reload();await p.locator('#catAccountEntry').waitFor({state:'attached'});await p.goto(root+'#my-cats');await p.locator('#catDeviceTab').click();await p.locator('.cat-device-vault').first().click();
+ await p.reload();await p.locator('#catAccountEntry').waitFor({state:'attached'});await p.goto(root+'?release=mvp#my-cats');await p.locator('#catDeviceTab').click();await p.locator('.cat-device-vault').first().click();
  await p.locator('#catVaultStatus').filter({hasText:'已建立私人保存'}).waitFor();assert.equal((await code.inputValue())===saved.code,true);assert.equal(await code.getAttribute('type'),'password');
  await p.locator('#catVaultRead').click();await p.locator('#catVaultStatus').filter({hasText:'找到'}).waitFor();assert.equal(readCalls,1);assert.equal(await p.locator('#catVaultClaim').isVisible(),false);await p.locator('#catVaultClose').click();
- member=true;await p.reload();await p.locator('#catDeviceTab').click();await p.locator('.cat-device-join').first().click();await p.getByRole('button',{name:'加入帳號',exact:true}).click();
+ member=true;await p.goto(root+'#my-cats');await p.locator('#catDeviceTab').click();await p.locator('.cat-device-join').first().click();await p.getByRole('button',{name:'加入帳號',exact:true}).click();
  await p.locator('.cat-device-join:disabled').first().waitFor();assert.equal(claimCalls,1);assert.equal(imports,0);assert.equal(await p.evaluate(()=>Object.keys(JSON.parse(localStorage.getItem('cat-private-vault-codes-v1'))).length),0);
  assert.deepEqual(errors,[]);console.log('PASS '+engine+' vault explicit create, same-token retry, opt-in storage, masked reopen, read, authenticated claim, local retention (fixture)');
  await ctx.close();
