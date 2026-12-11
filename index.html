@@ -2421,6 +2421,25 @@ cloudCustomer50=function(){
 // R07-04/05: present existing controls; no change to pigment, drawing or save engines.
 if(!manualPreviewFrame&&mvpRelease&&customer2DOnly&&!adminMode){
  document.body.classList.add('cat-b02-revise');
+ // HQ closeout R07-06 only: collection header and protected new-work entry.
+ const book=$('v42Gallery'),bookTitle=$('v42GalleryTitle'),bookIntro=book.querySelector(':scope > p:not(.c1-action-error)');
+ const bookHead=document.createElement('header');bookHead.className='b02-book-head';
+ const bookCopy=document.createElement('div'),bookKicker=document.createElement('p');bookKicker.className='b02-book-kicker';bookKicker.textContent='MY LITTLE CAT BOOK';
+ // Retain existing heading identity and legacy theme text contracts.
+ const bookLabel=document.createElement('span');bookLabel.className='b02-book-title';bookLabel.textContent='我的貓咪收藏冊';
+ bookTitle.before(bookHead);bookHead.append(bookCopy);bookCopy.append(bookKicker,bookTitle);
+ bookTitle.classList.add('b02-book-original-title');bookTitle.setAttribute('aria-label','我的貓咪收藏冊');
+ bookCopy.append(bookLabel);if(bookIntro)bookCopy.append(bookIntro);
+ const bookNew=document.createElement('button');bookNew.id='b02BookNew';bookNew.type='button';bookNew.className='action primary';bookNew.textContent='＋ 畫一隻';bookHead.append(bookNew);
+ bookNew.addEventListener('click',async()=>{
+  // No automatic replacement of an unsaved canvas or prior archived draft.
+  const current=fullDesign(),alreadySaved=savedDesigns.some(d=>sameCollectionIdentity(d,current)&&d.code===current.code&&(d.title||'')===(current.title||''));
+  if(meaningfulPair43()&&!alreadySaved){
+   if(!await catUX.ask('先保留目前的創作？','目前畫布還有未收藏作品。先返回創作室收藏或下載設計檔，就能安全開始下一隻貓咪。','繼續目前創作',false,'取消'))return;
+  }else{new42();}
+  show42('editor');const title=$('v42EditorTitle');title.tabIndex=-1;title.focus({preventScroll:true});
+ });
+
  const tools=$('drawTool'),pearl=document.createElement('button');
  tools.setAttribute('role','group');tools.setAttribute('aria-label','常用創作工具');
  $('v42Mode').setAttribute('role','group');$('v42Mode').setAttribute('aria-label','雙耳設計模式');

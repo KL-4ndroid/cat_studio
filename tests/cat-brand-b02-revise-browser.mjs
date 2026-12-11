@@ -16,7 +16,7 @@ const context=async(w,h,root=base)=>{
  const ctx=await browser.newContext({viewport:{width:w,height:h},isMobile:w<=760||h<500,hasTouch:w<=760||h<500,reducedMotion:'reduce',deviceScaleFactor:1,acceptDownloads:true});
  const p=await ctx.newPage(),errors=[],outside=[],writes=[];
  p.on('pageerror',e=>errors.push(e.message));
- await p.addInitScript(()=>{window.__b02Metrics={lcp:null,cls:null};try{new PerformanceObserver(l=>{for(const e of l.getEntries())window.__b02Metrics.lcp=e.startTime}).observe({type:'largest-contentful-paint',buffered:true})}catch{}try{window.__b02Metrics.cls=0;new PerformanceObserver(l=>{for(const e of l.getEntries())if(!e.hadRecentInput)window.__b02Metrics.cls+=e.value}).observe({type:'layout-shift',buffered:true})}catch{window.__b02Metrics.cls=null}});
+ await p.addInitScript(()=>{const m=window.__b02Metrics={lcp:null,cls:null,clsSession:null,shifts:[],lcpElement:null};let start=-Infinity,last=-Infinity,sum=0;try{new PerformanceObserver(l=>{for(const e of l.getEntries()){m.lcp=e.startTime;m.lcpElement=e.element?.id||e.element?.tagName||null}}).observe({type:'largest-contentful-paint',buffered:true})}catch{}try{if(!PerformanceObserver.supportedEntryTypes.includes('layout-shift'))return;m.cls=0;m.clsSession=0;new PerformanceObserver(l=>{for(const e of l.getEntries())if(!e.hadRecentInput){m.cls+=e.value;if(e.startTime-last>1000||e.startTime-start>5000){start=e.startTime;sum=0;}last=e.startTime;sum+=e.value;m.clsSession=Math.max(m.clsSession,sum);m.shifts.push({ms:e.startTime,value:e.value,sources:(e.sources||[]).map(s=>({id:s.node?.id||null,tag:s.node?.tagName||null,cls:typeof s.node?.className==='string'?s.node.className:null,previous:s.previousRect?.toJSON(),current:s.currentRect?.toJSON()}))});}}).observe({type:'layout-shift',buffered:true})}catch{m.cls=null;m.clsSession=null}});
  await p.route('**/*',route=>{
   const req=route.request(),u=new URL(req.url());
   if(u.origin!==new URL(root).origin){outside.push(u.origin);return route.abort()}
@@ -121,6 +121,23 @@ try{
    const durations=()=>p.locator('#v42Finish :is(.v42-final-art,.c1-finish-heading,.cozy-finish-stamp)').evaluateAll(es=>es.flatMap(e=>getComputedStyle(e).animationDuration.split(',').map(x=>x.trim().endsWith('ms')?parseFloat(x):parseFloat(x)*1000)));
    const normal=await durations();assert(normal.every(x=>x<=350),'completion exceeds 350ms');await p.emulateMedia({reducedMotion:'reduce'});const reduced=await durations();assert(reduced.every(x=>x===0),'reduced motion not respected');return {ctaContrast:contrast,normalMs:normal,reducedMs:reduced};
   }finally{await ctx.close()}
+ });
+ for(const [w,h] of [[320,568],[390,844],[430,932],[844,390],[1280,900]])await result('P04 closeout 0/1/multiple and draft protection '+w+'x'+h,async()=>{
+  const {ctx,p,errors,writes,outside}=await context(w,h);
+  const cards=p.locator('#v42GalleryGrid .v42-gallery-card');
+  const check=async(label)=>{assert.equal(await overflow(p),0);assert(await p.locator('.b02-book-title').isVisible());await shot(p,label,w,h);await shot(p,label,w,h,true);const targets=await p.locator('#v42Gallery button:visible,#v42Gallery a:visible').evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return {name:e.textContent,w:r.width,h:r.height}}));assert(targets.every(e=>e.w>=44&&e.h>=44),JSON.stringify(targets.filter(e=>e.w<44||e.h<44)));};
+  const save=async name=>{await p.locator('#v42DoneTop').click();await p.locator('#v42Name').fill(name);await p.locator('#v42SaveFinal').click();await p.waitForFunction(n=>JSON.parse(localStorage.getItem('mb-cat-v4-saved')||'[]').some(d=>d.title===n),name);await p.locator('#v42FinishGallery').click();};
+  try{
+   await p.goto(base+'?release=mvp#my-cats');await ready(p);await p.locator('[data-b02-start]').waitFor();assert.equal(await cards.count(),0);assert(await p.locator('#b02BookNew').isHidden());await check('collection-zero');
+   await p.locator('[data-b02-start]').click();await p.locator('#drawTool [data-tool=brush]').click();await draw(p);await save('QA 第一隻');assert.equal(await cards.count(),1);await check('collection-one');
+   await p.locator('#b02BookNew').click();await p.locator('#v42Editor').waitFor({state:'visible'});assert.equal((await pair(p)).left.drawing.length,0);
+   await p.locator('#drawTool [data-tool=brush]').click();await draw(p);const draft=await pair(p);await p.locator('#v42Back').click();await p.locator('#b02BookNew').click();await p.getByRole('button',{name:'取消',exact:true}).click();assert(await p.locator('#v42Gallery').isVisible());assert.deepEqual(await pair(p),draft);
+   await p.locator('#b02BookNew').click();await p.getByRole('button',{name:'繼續目前創作',exact:true}).click();assert(await p.locator('#v42Editor').isVisible());assert.deepEqual(await pair(p),draft);
+   await p.locator('#drawTool [data-tool=brush]').click();await draw(p);await save('QA 第二隻');assert.equal(await cards.count(),2);await check('collection-multiple');assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);assert.deepEqual(outside,[]);
+  }finally{await ctx.close()}
+ });
+ for(const [w,h] of [[390,844],[1280,900]])await result('R07-08 homepage load '+w+'x'+h,async()=>{
+  const {ctx,p}=await context(w,h);try{await p.goto(base+'?release=mvp&brand=b');await ready(p);await p.locator('#catB02Home').waitFor();await p.waitForTimeout(1200);const data=await timings(p);report.performance.push({label:'candidate-home',viewport:{width:w,height:h},...data});await shot(p,'home-load',w,h);return data;}finally{await ctx.close()}
  });
  for(const [w,h] of [[390,844],[1280,900]])for(const [label,root] of [['main',baseline],['candidate',base]])await result('R07-08 lab comparison '+label+' '+w+'x'+h,async()=>{
   const {ctx,p}=await context(w,h,root);try{await p.goto(root+'?release=mvp');await p.waitForFunction(()=>!!document.getElementById('cloud50Status')&&!document.getElementById('v42Editor').inert);await p.locator('[data-tool=bucket][data-ready=true]').waitFor();await p.waitForTimeout(1000);const metrics=await timings(p);await p.locator('#drawTool [data-tool=brush]').click();const drawMs=await draw(p);const data={label,viewport:{width:w,height:h},...metrics,drawAutomationMs:drawMs};report.performance.push(data);return data}finally{await ctx.close()}

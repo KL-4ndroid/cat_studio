@@ -53,3 +53,27 @@ html.cat-mvp.cat-cozy .cat-b02-revise .cat-account-card-summary b{font-size:16px
 html.cat-mvp.cat-cozy .cat-b02-revise .cat-account-collection .cat-account-card{background:#FFFEF9;box-shadow:0 3px 0 #D9D4BF44}
 html.cat-mvp.cat-cozy .cat-b02-revise .cat-cloud-empty{background:#DBECE9;border:1px solid #D9D4BF}
 @media(min-width:900px){html.cat-mvp.cat-cozy .cat-b02-revise .cat-account-collection .cat-account-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* CAT-B02 HQ closeout: collection only. No changes to saved data or other routes. */
+html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery .b02-book-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px;margin:8px 0 16px;background:#C8DCB1;border:1px solid #849387;border-radius:22px}
+html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery .b02-book-head>div{min-width:0}
+html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery .b02-book-kicker{font-size:12px;letter-spacing:.1em;font-weight:700;color:#294A39;margin:0 0 4px}
+html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery .b02-book-original-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0;padding:0}
+html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery .b02-book-title{display:block;font-size:clamp(21px,5vw,30px);font-weight:800;line-height:1.25;color:#294A39}
+html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery .b02-book-head p:not(.b02-book-kicker){font-size:13px;line-height:1.55;color:#294A39;margin:6px 0 0}
+html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery #b02BookNew{display:none;min-height:48px;min-width:44px;flex:none;padding:8px 12px;background:#386653;color:white;border:1px solid #386653;border-radius:14px;font-weight:700}
+html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery:has(#v42GalleryGrid .v42-gallery-card) #b02BookNew,html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery:has(#catCloudCollection .cat-account-card) #b02BookNew{display:inline-flex;align-items:center;justify-content:center}
+html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery .v42-gallery-card{display:grid;align-content:start;gap:8px;background:#FFFEF9;border:1px solid #D9D4BF;border-radius:18px;padding:10px;min-width:0}
+html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery .v42-gallery-card>svg{display:block;width:100%;height:auto;aspect-ratio:520/190;object-fit:contain;background:#F4F2ED;border-radius:12px}
+html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery .v42-gallery-card>b,html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery .cat-account-card-summary>b{font-size:16px;line-height:1.4;color:#3A4841;overflow-wrap:anywhere}
+html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery .v42-quick{display:flex;flex-wrap:wrap;gap:4px}
+html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery .v42-quick [data-open42]{flex:1 1 100%;border-color:#849387;color:#294A39}
+html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery .v42-quick [data-del42]{flex:0 0 auto;border-color:transparent;background:transparent;text-decoration:underline;text-underline-offset:3px;font-size:13px}
+html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery :is(.cat-device-state,.cat-device-notice,.c1-gallery-count,.cat-account-card-summary p){font-size:12px;line-height:1.55;color:#53655A}
+html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery #v42Import{font-size:13px;border-color:transparent;background:transparent;text-decoration:underline;text-underline-offset:3px}
+html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery .cat-account-card{grid-template-columns:minmax(0,1fr);padding:10px;gap:8px;border-radius:18px}
+html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery .cat-account-card>button{justify-self:stretch;border:1px solid #849387;color:#294A39;background:#FFFDF8;min-height:44px}
+html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery .cat-account-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery :is(button,a):not([hidden]){min-height:44px;min-width:44px}
+html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery :is(button,a):focus-visible{outline:2px solid #386653;outline-offset:2px}
+@media(max-width:350px){html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery :is(.v42-gallery-grid,.cat-account-list){grid-template-columns:minmax(0,1fr)}html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery .b02-book-head{flex-wrap:wrap}}
