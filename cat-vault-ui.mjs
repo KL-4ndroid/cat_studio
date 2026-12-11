@@ -28,11 +28,11 @@ export function mountVaultUI({request,identity,writeEnabled,claim,openCopy,onCha
  function clear(){close();memory.clear();}
  function sync(){
   const editing=mode==='create'&&!confirmed,stored=!!key&&read()[key]===current;
-  q('Create').hidden=!editing||!writeEnabled;q('BackupRow').hidden=!editing;q('RememberRow').hidden=mode==='find';
+  q('Create').hidden=!editing||!writeEnabled;q('BackupRow').hidden=!editing;q('RememberRow').hidden=mode==='find'||(!confirmed&&!writeEnabled);
   q('Read').hidden=editing;q('Claim').hidden=editing||!identity()||!writeEnabled;q('Forget').hidden=!stored;
   q('Revoke').hidden=editing||mode==='find'&&!found;q('Open').hidden=!found;
   q('Copy').hidden=q('Download').hidden=mode==='find'&&!found;
-  field.readOnly=mode!=='find'||busy;q('Create').disabled=busy||!writeEnabled||!(q('Backup').checked||q('Remember').checked);
+  field.readOnly=mode!=='find'||busy;q('Create').disabled=busy||!writeEnabled||!snapshot||!current||!(q('Backup').checked||q('Remember').checked);
   for(const id of ['Read','Claim','Forget','Revoke','Open','Close'])q(id).disabled=busy;
  }
  async function run(fn){if(busy)return;const g=generation;busy=true;sync();try{await fn(g);}catch(e){if(g===generation)status(errText[e?.code]||'服務暫時無法使用，請保留原稿及保管碼。');}finally{busy=false;if(g===generation)sync();}}
@@ -46,7 +46,7 @@ export function mountVaultUI({request,identity,writeEnabled,claim,openCopy,onCha
  async function openFor(snap,source){
   if(!start('create',source))return;const g=generation;q('Intro').textContent='只保存這隻貓咪的私人設計，不投稿、不公開。保管碼等同作品存取權限。';
   field.value='';sync();
-  try{const k=await vaultKey(snap);active(g);key=k;snapshot=snap;const old=memory.get(k),saved=read()[k];confirmed=!!saved||old?.confirmed===true;if(!confirmed&&!writeEnabled){close();return;}setRecord(saved||old?.code||newVaultCode());memory.set(k,{code:current,confirmed});q('Remember').checked=!!saved;status(confirmed?'已建立私人保存，請妥善保管。':'先保存保管碼，再明確按下私人雲端保存。');sync();q('Reveal').focus();}catch{if(g===generation)status('無法準備保管碼。');}
+  try{const k=await vaultKey(snap);active(g);key=k;snapshot=snap;const old=memory.get(k),saved=read()[k];confirmed=!!saved||old?.confirmed===true;if(!confirmed&&!writeEnabled){status('目前暫停新增私人保存。既有保管碼仍可找回或撤銷。');sync();return;}setRecord(saved||old?.code||newVaultCode());memory.set(k,{code:current,confirmed});q('Remember').checked=!!saved;status(confirmed?'已建立私人保存，請妥善保管。':'先保存保管碼，再明確按下私人雲端保存。');sync();q('Reveal').focus();}catch{if(g===generation)status('無法準備保管碼。');}
  }
  function openFind(source){if(!start('find',source))return;q('Intro').textContent='輸入 CAT1 開頭的私人保管碼。舊藝廊管理碼請使用原藝廊管理入口。';sync();field.focus();}
  q('Reveal').onclick=()=>{field.type=field.type==='password'?'text':'password';q('Reveal').textContent=field.type==='password'?'顯示保管碼':'隱藏保管碼';};
@@ -62,5 +62,5 @@ export function mountVaultUI({request,identity,writeEnabled,claim,openCopy,onCha
  q('Revoke').onclick=()=>run(async g=>{if(!window.confirm('撤銷私人雲端保存？保管碼將失效，本機原稿不會刪除。'))return;const code=currentCode();const v=await request('vault-revoke',{code});active(g);if(v.status!=='revoked')throw Error('invalid receipt');if(key){memory.delete(key);store(key,null);}for(const [k,record] of Object.entries(read()))if(record===code)store(k,null);for(const [k,record] of memory)if(record.code===code)memory.delete(k);close();onChange();});
  q('Close').onclick=()=>{close();if(trigger?.isConnected)trigger.focus();};dialog.addEventListener('cancel',e=>{e.preventDefault();if(!busy){close();if(trigger?.isConnected)trigger.focus();}});
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')close();});window.addEventListener('pagehide',clear);
- return {openFor,openFind,clear,async codeFor(snap){const k=await vaultKey(snap);return read()[k]||memory.get(k)?.code||null;},async forgetFor(snap){const k=await vaultKey(snap);memory.delete(k);store(k,null);}};
+ return {openFor,openFind,clear,async codeFor(snap){const k=await vaultKey(snap);const stored=read()[k],record=memory.get(k);return stored||record?.code||null;},async forgetFor(snap){const k=await vaultKey(snap);memory.delete(k);store(k,null);}};
 }

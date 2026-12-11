@@ -1,5 +1,5 @@
 name: CAT ACCOUNT batch C final isolated acceptance
-# COLLECTION: concentrated per-card import, lazy private preview and current product gate.
+# COLLECTION: full private vault SQL/API and browser acceptance.
 # Exact candidate full current B baseline + Account. Hosted/Owner remain separate.
 # Revalidate the actual deployment factory, retained withdrawal and exact wrapper blob.
 on:
