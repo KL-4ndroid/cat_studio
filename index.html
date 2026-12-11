@@ -373,7 +373,7 @@ html.cat-mvp body.lab45 #catCozyLoadStatus[hidden]{display:none!important;}
 <link rel="stylesheet" href="./cat-ui-concept1.css?v=uiux11-2" media="not all" id="concept1Style">
 <link rel="stylesheet" href="./cat-gallery-share.css">
 <script>if(document.documentElement.classList.contains('cat-ui-concept1'))document.getElementById('concept1Style').media='all';</script>
-<script>{const root=document.documentElement;if(root.classList.contains('cat-mvp'))root.classList.add('cat-cozy');if(root.classList.contains('cat-mvp')&&!document.querySelector('meta[name="cat-gallery-manual-parent"]')){const css=document.createElement('link');css.id='catCozyStyle';css.rel='stylesheet';css.href='./cat-cozy-craft.css?v=cozy-remix-01';const fail=()=>{clearTimeout(timer);if(!css.isConnected)return;css.remove();root.dataset.catThemeError='true';document.dispatchEvent(new Event('cat-theme-change'));};const timer=setTimeout(fail,8000);css.addEventListener('load',()=>clearTimeout(timer),{once:true});css.addEventListener('error',fail,{once:true});document.head.append(css);}}</script>
+<script>{const root=document.documentElement;if(root.classList.contains('cat-mvp'))root.classList.add('cat-cozy');if(root.classList.contains('cat-mvp')&&!document.querySelector('meta[name="cat-gallery-manual-parent"]')){const css=document.createElement('link');css.id='catCozyStyle';css.rel='stylesheet';css.href='./cat-cozy-craft.css?v=brand-b02-a2';const fail=()=>{clearTimeout(timer);if(!css.isConnected)return;css.remove();root.dataset.catThemeError='true';document.dispatchEvent(new Event('cat-theme-change'));};const timer=setTimeout(fail,8000);css.addEventListener('load',()=>clearTimeout(timer),{once:true});css.addEventListener('error',fail,{once:true});document.head.append(css);}}</script>
 <link rel="stylesheet" href="./cat-account-collection.css">
 </head>
 <body>
@@ -2416,6 +2416,14 @@ if(!manualPreviewFrame&&mvpRelease&&customer2DOnly&&!adminMode){
  if(location.hash==='#my-cats'&&!remixRouteRequested){history.replaceState(history.state,'',location.pathname+location.search);gallery42();}
 }
 cloudCustomer50();
+// CAT-B02 candidate landing: explicit opt-in; existing editor and deep links unchanged.
+if(!manualPreviewFrame&&mvpRelease&&customer2DOnly&&!adminMode&&candidateParams.get('brand')==='b'&&!remixRouteRequested&&!location.hash){
+ const home=document.createElement('section');home.id='catB02Home';home.className='v42-home';home.setAttribute('aria-labelledby','catB02Title');
+ home.innerHTML='<div class="b02-scene" aria-hidden="true"><svg viewBox="0 0 600 160" xmlns="http://www.w3.org/2000/svg"><path fill="#DBECE9" d="M0 0H600V160H0Z"/><circle cx="490" cy="40" r="23" fill="#F6D989"/><path fill="#C8DCB1" d="M0 110Q130 40 300 115T600 90V160H0Z"/><path fill="#FFFAF0" d="M240 78H330V140H240Z"/><path fill="#EFC4BA" d="M225 80L285 34L345 80Z"/><path fill="#386653" d="M275 105H295V140H275Z"/></svg></div><p class="v42-kicker">LITTLE CAT WORLD</p><h1 id="catB02Title">今天，想畫一隻什麼樣的貓？</h1><p>從一點喜歡的顏色開始，畫出專屬於你的貓咪。</p><button type="button" class="action primary" id="catB02Start">開始畫我的貓咪</button><h2>花色靈感</h2><div class="b02-photos"><figure><img src="./assets/cat-finished-calico.webp" width="560" height="560" loading="lazy" alt="黑黃三花貓耳夾實拍"><figcaption>黑黃三花</figcaption></figure><figure><img src="./assets/cat-finished-beige.webp" width="560" height="560" loading="lazy" alt="淺米斑貓耳夾實拍"><figcaption>淺米斑貓</figcaption></figure><figure><img src="./assets/cat-finished-gray-tabby.webp" width="560" height="560" loading="lazy" alt="藍灰虎斑貓耳夾實拍"><figcaption>藍灰虎斑</figcaption></figure></div><p>每隻貓咪皆由工作室手工上色，實際成品與設計圖可能略有差異。</p><p><a href="./gallery.html">探索故事藝廊</a> · <a href="./account.html">我的帳號</a></p>';
+ $('v42Editor').before(home);document.body.classList.add('cat-b02-landing');
+ const leave=()=>{home.hidden=true;document.body.classList.remove('cat-b02-landing');show42('editor');$('v42Editor').focus({preventScroll:true});};
+ $('catB02Start').addEventListener('click',leave);
+}
 })();
 </script>
 </body>
