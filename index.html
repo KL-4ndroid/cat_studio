@@ -377,7 +377,7 @@ html.cat-mvp body.lab45 #catCozyLoadStatus[hidden]{display:none!important;}
 <link rel="stylesheet" href="./cat-account-collection.css">
 </head>
 <body>
-<header class="site-header"><div class="brand">MILU BANBAN<small>麋鹿斑斑 · CAT COLOR STUDIO</small></div><div class="header-right"><a id="catGalleryNav" href="./gallery.html" hidden>故事藝廊</a><a id="catPhotoLink" class="cat-photo-nav" href="#cat-color-photos" hidden>看成品色號</a><div class="header-note">小小一隻，配成你喜歡的樣子。</div><button id="adminToggle" hidden type="button" class="top-admin" aria-pressed="false"><span>⚙</span> 管理員編輯</button></div></header>
+<header class="site-header"><div class="brand">MILU BANBAN<small>麋鹿斑斑 · CAT COLOR STUDIO</small></div><div class="header-right"><button id="catCreateNav" class="quiet-btn" type="button" hidden>創作</button><button id="catCollectionNav" class="quiet-btn" type="button" hidden>我的貓咪</button><a id="catAccountNav" href="./account.html" hidden>帳號</a><a id="catGalleryNav" href="./gallery.html" hidden>故事藝廊</a><a id="catPhotoLink" class="cat-photo-nav" href="#cat-color-photos" hidden>看成品色號</a><div class="header-note">小小一隻，配成你喜歡的樣子。</div><button id="adminToggle" hidden type="button" class="top-admin" aria-pressed="false"><span>⚙</span> 管理員編輯</button></div></header>
 <div class="mobile-mini" id="mobileMini" aria-label="隨時更新的迷你預覽">
  <svg id="miniSvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 320" role="img" aria-label="目前的配色"></svg>
  <div class="mobile-mini-text"><b>你的貓咪耳環</b><span id="miniTitle">即時預覽</span></div>
@@ -1788,7 +1788,7 @@ function lab45(){
   const current=!!saved&&saved.code===getDesignCode()&&(saved.title||'')===title&&JSON.stringify(saved.remixMeta?.render||null)===JSON.stringify(remixMeta?.render||null);
   if(!mvpRelease||status.dataset.saveFailed!=='true')status.textContent=current?'已收藏於此裝置':saved?'名稱已修改，請再次收藏':'尚未收藏｜可先保存於此裝置';
   const save=$('v42SaveFinal'),failed=status.dataset.saveFailed==='true';
-  if(mvpRelease){save.textContent=failed?'重試收藏':current?'已收藏':saved?'更新收藏':'收藏作品';save.dataset.finishSaved=String(current&&!failed);}
+  if(mvpRelease){save.textContent=failed?'重試收藏':current?'已收藏':saved?'更新收藏':'收藏我的貓咪';save.dataset.finishSaved=String(current&&!failed);}
   else save.textContent=current?'更新收藏':'收藏作品';
   if(document.documentElement.classList.contains('cat-cozy'))status.dataset.cozySaved=String(current&&status.dataset.saveFailed!=='true');
  }
@@ -1814,7 +1814,7 @@ function lab45(){
   info.append(nameLabel,name.parentElement,mainActions,savedStatus,caption,$('v42EditAgain').parentElement);
   orderArea.append(checkBox,order.parentElement,$('v42OrderPanel'),disclaimer);
   layout.append(showcase,info);finish.append(heading,layout,orderArea);
-  finish.classList.add('c1-finish');save.textContent='收藏作品';newShare.textContent=mvpRelease&&customer2DOnly?'分享作品':'分享／下載';
+  finish.classList.add('c1-finish');save.textContent=mvpRelease?'收藏我的貓咪':'收藏作品';newShare.textContent=mvpRelease&&customer2DOnly?'分享作品':'分享／下載';
   subtitle.textContent=customer2DOnly?'珍珠開關僅供外觀預覽，實際配件由工作室確認。':'設計完成圖・可查看 3D 商品質感';
   caption.textContent='作品卡可下載為限時動態或貼文尺寸。';
   name.addEventListener('input',syncFinishCollection);save.addEventListener('cat-collection-result',e=>{if(mvpRelease){if(e.detail)delete savedStatus.dataset.saveFailed;else savedStatus.dataset.saveFailed='true';}syncFinishCollection();if(!e.detail)savedStatus.textContent='本次未能收藏｜請確認收藏容量或瀏覽器儲存空間，可下載設計檔備份後重試。';});
@@ -1835,7 +1835,7 @@ function lab45(){
    const galleryTitle=gallery.querySelector('#v42GalleryTitle'),classicTitle=galleryTitle.textContent,intro=gallery.querySelector(':scope > p:not(.c1-action-error)'),classicIntro=intro?.textContent;
    function applyFinishTheme(){
     const cozy=document.documentElement.classList.contains('cat-cozy');
-    if(cozy){heading.prepend(stamp);orderRow.append(orderHint);if(compactFinish.matches)mainActions.after(orderRow);else mainActions.before(orderRow);orderRow.classList.add('cozy-order-entry');order.setAttribute('aria-describedby',orderHint.id);}
+    if(cozy){heading.prepend(stamp);orderRow.append(orderHint);mainActions.after(orderRow);orderRow.classList.add('cozy-order-entry');order.setAttribute('aria-describedby',orderHint.id);}
     else{stamp.remove();orderHint.remove();orderArea.insertBefore(orderRow,$('v42OrderPanel'));orderRow.classList.remove('cozy-order-entry');if(classicDescription===null)order.removeAttribute('aria-describedby');else order.setAttribute('aria-describedby',classicDescription);savedStatus.getAnimations?.().forEach(a=>a.cancel());delete savedStatus.dataset.cozySaved;}
     kicker.textContent=cozy?'MADE WITH LOVE · CAT LAB':classicKicker;galleryTitle.textContent=cozy?'我的貓咪':classicTitle;if(intro)intro.textContent=cozy?'每一隻都是你親手畫的貓咪。選擇作品繼續創作；裝置收藏只保存在此瀏覽器。':classicIntro;if(mvpRelease)$('v42FinishGallery').textContent='我的貓咪';
    }
@@ -2079,7 +2079,7 @@ function mobileCanvas46(){
   else{closeSize();closeSheet(false);focused=false;document.body.classList.remove('lab46-focus');focusBtn.innerHTML=icon(iconPaths.expand);focusBtn.setAttribute('aria-label','專注創作');focusBtn.title='專注創作';focusBtn.setAttribute('aria-pressed','false');applyView()}
  }
  const oldDraw=renderDraw;renderDraw=function(refreshArt=true){const row=$('drawPalette');if(mobile)scrollLeft=row.scrollLeft;oldDraw(refreshArt);if(mobile){row.scrollLeft=scrollLeft;refreshPalette()}};
- const oldShow=show42;show42=function(which){const previous=screen42;if(which!=='editor'){closeSize();closeSheet(false)}oldShow(which);setMobile();if(mvpRelease&&!adminMode&&previous!==which){const id={editor:'v42Editor',finish:'v42Finish',gallery:'v42Gallery'}[which];const view=$(id);if(view&&!view.hidden&&!view.inert){view.focus({preventScroll:true});document.title=({editor:'我的貓咪',finish:'完成作品',gallery:'我的收藏冊'}[which])+'｜CAT LAB 貓咪 DIY 實驗室';}}};
+ const oldShow=show42;show42=function(which){const previous=screen42;if(which!=='editor'){closeSize();closeSheet(false)}oldShow(which);setMobile();if(mvpRelease&&!adminMode&&previous!==which){const id={editor:'v42Editor',finish:'v42Finish',gallery:'v42Gallery'}[which];const view=$(id);if(view&&!view.hidden&&!view.inert){view.focus({preventScroll:true});document.title=({editor:'創作貓咪',finish:'完成作品',gallery:'我的貓咪'}[which])+'｜CAT LAB 貓咪 DIY 實驗室';}}};
  const oldEnter=enterAdmin;enterAdmin=function(yes){oldEnter(yes);setMobile()};
  // Guard layout and tool changes from a second touch while a stroke is active.
  editor.addEventListener('click',e=>{if(mobile&&(drawPointer!==null||touches.size>0)&&!svg.contains(e.target)){e.preventDefault();e.stopImmediatePropagation()}},true);
@@ -2404,6 +2404,16 @@ if(manualPreviewFrame){
   finally{if(url)URL.revokeObjectURL(url);}
  });
  if(manualParentOrigin)window.parent.postMessage({type:'cat-gallery-manual-ready'},manualParentOrigin);
+}
+// POLISH: reuse in-document transitions; do not add a route or alter saved designs.
+if(!manualPreviewFrame&&mvpRelease&&customer2DOnly&&!adminMode){
+ const create=$('catCreateNav'),collection=$('catCollectionNav'),account=$('catAccountNav'),gallery=$('catGalleryNav');
+ $('v42EditorTitle').textContent='創作貓咪';
+ const syncNavigation=()=>{const editing=screen42==='editor';create.hidden=editing;collection.hidden=editing;collection.setAttribute('aria-current',screen42==='gallery'?'page':'false');document.body.dataset.catView=screen42;};
+ const old=show42;show42=function(which){old(which);syncNavigation();};
+ create.onclick=()=>show42('editor');collection.onclick=()=>{if(screen42!=='gallery')gallery42();};
+ syncNavigation();
+ if(location.hash==='#my-cats'&&!remixRouteRequested){history.replaceState(history.state,'',location.pathname+location.search);gallery42();}
 }
 cloudCustomer50();
 })();

@@ -44,3 +44,10 @@ html.cat-cozy.cat-mvp :is(.cat-gallery-public-link,.cat-gallery-manage-link):not
 @media(max-width:360px){.lab46-mobile .site-header:has(#catGalleryNav:not([hidden])) .header-right{gap:6px}.lab46-mobile .site-header:has(#catGalleryNav:not([hidden])) #catPhotoLink{font-size:11px;padding-inline:5px}.lab46-mobile .site-header:has(#catGalleryNav:not([hidden])) .brand{min-width:0}}
 #catGalleryNav:focus-visible,#catGalleryDirect:focus-visible{outline:2px solid #36503A;outline-offset:2px}
 
+
+/* POLISH-01: context navigation uses existing editor/collection transitions. */
+#catCreateNav,#catCollectionNav,#catAccountNav{min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;background:transparent;color:#36503A;border:0;padding:4px 6px;font-size:13px;font-weight:600;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+#catCollectionNav[aria-current=page]{background:#DDE8D9;border-radius:10px;text-decoration:none}
+#catCreateNav:focus-visible,#catCollectionNav:focus-visible,#catAccountNav:focus-visible{outline:2px solid #36503A;outline-offset:2px}
+@media(max-width:760px){body[data-cat-view=editor] #catAccountNav{display:none}body:not([data-cat-view=editor]) .site-header:has(#catCreateNav:not([hidden])){height:auto;flex-wrap:wrap}body:not([data-cat-view=editor]) .header-right:has(#catCreateNav:not([hidden])){display:flex;flex-direction:row;flex-wrap:wrap;justify-content:flex-start;gap:4px}body:not([data-cat-view=editor]) .header-right:has(#catCreateNav:not([hidden])) .lab45-tag{display:none}}
+
