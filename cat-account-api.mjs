@@ -1,6 +1,7 @@
 // CAT-ACCOUNT server-only BFF. Do not enable in hosted environments until ACC-07.
 import {createHash,createHmac,randomBytes,timingSafeEqual} from 'node:crypto';
 import {isIP} from 'node:net';
+import {vaultProof,vaultSnapshot,vaultReceipt} from './cat-account-vault.mjs';
 import {verifiedAccountIdentity,requireAccountOrigin} from './cat-account-auth.mjs';
 import {credentialHash} from './cat-gallery-contract.mjs';
 import {memberAction,MEMBER_ACTIONS,memberIntake,memberReadOnly} from './cat-account-member.mjs';
@@ -150,11 +151,27 @@ export function makeAccountHandler({env=process.env,fetcher=globalThis.fetch,cla
     const c=config(env,allowLoopback);
     if(req.method==='POST')requireAccountOrigin(req,c.origin);
     else if((req.headers?.origin!==undefined&&req.headers.origin!==c.origin)||req.headers?.['sec-fetch-site']==='cross-site')fail(403,'forbidden');
-    return res.status(200).json({enabled:true,signup:registration(env),claim:enabled(env)&&claimReady===true,...(privateReady===true?{private:true}:{}),...(memberReady===true?{member:true,intake:memberIntake(env),write:enabled(env)}:{})});
+    return res.status(200).json({enabled:true,signup:registration(env),claim:enabled(env)&&claimReady===true,...(privateReady===true?{private:true}:{}),...(privateReady&&enabled(env)&&env.CAT_VAULT_ENABLED==='1'&&/^[a-f0-9]{64}$/.test(env.CAT_VAULT_SECRET||'')?{vault:true}:{}),...(memberReady===true?{member:true,intake:memberIntake(env),write:enabled(env)}:{})});
    }
    if(!enabled(env)&&action!=='logout'&&!(memberReady===true&&memberReadOnly(action)))fail(503,'account_unavailable');
    const c=config(env,allowLoopback);requireAccountOrigin(req,c.origin);
    const jar=cookies(req);
+   if(['vault-create','vault-read','vault-claim','vault-revoke'].includes(action)){
+    if(!privateReady||!enabled(env)||env.CAT_VAULT_ENABLED!=='1'||! /^[a-f0-9]{64}$/.test(env.CAT_VAULT_SECRET||''))fail(503,'account_unavailable');
+    const b=fields(req,action==='vault-create'?['code','name','design','render']:['code'],action==='vault-create'?PRIVATE_BODY_LIMIT:512);
+    const proof=vaultProof(b.code,env.CAT_VAULT_SECRET);
+    const raw=req.headers?.['x-vercel-forwarded-for'],ip=typeof raw==='string'?raw.split(',')[0].trim():'';
+    const bucket=createHmac('sha256',Buffer.from(env.CAT_VAULT_SECRET,'hex')).update('cat-vault-ip-v1\0'+(isIP(ip)?ip:'unknown')).digest('hex');
+    const args={p_id:proof.id,p_proof:proof.proof,p_bucket:bucket};
+    let v;
+    if(action==='vault-create')v=await rpc(c,'vault_create',{...args,...vaultSnapshot(proof.id,{name:b.name,design:b.design,render:b.render})},fetcher);
+    else {
+     let actor=null;if(action==='vault-claim'){actor=await normalIdentity(c,jar,fetcher);requireContext(c,actor,req);}
+     v=await rpc(c,'vault_access',{...args,p_operation:action.slice(6),p_actor:actor?.userId??null,p_session:actor?.sessionId??null},fetcher);
+    }
+    if(Object.hasOwn(errors,v?.error))fail(errors[v.error],v.error);
+    return res.status(200).json(vaultReceipt(action,v,proof.id));
+   }
    if(action==='session-mode'){
     fields(req,[]);
     if(!privateReady&&!memberReady)fail(503,'account_unavailable');

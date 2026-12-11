@@ -14,3 +14,6 @@
 2. 設計一致性（name / V4 / render / hash）、重播、撞碼、配額、並行不同帳號、未登入 claim、session 變更、token 失效、撤銷與錯誤恢復。
 3. 320/390/844/1280、Chromium/WebKit、鍵盤、觸控、私人圖像清除，保持現行 Gallery/Account/RLS/renderer 全回歸。
 4. 新 migration 先由隔離 Supabase CLI 建立和驗證、顧及 production schema 差異、備份和回退；正式安裝須另依 AGENTS.md 取得批准。功能旗標預設 OFF，真實資料不得做測試，無付費服務。
+
+### 第一批 SQL/API 候選實作
+CAT1.<UUID>.<256-bit token>；獨立 CAT_VAULT_SECRET、CAT_VAULT_ENABLED 預設關閉。暫定驗收上限 1000 筆含 tombstones、365 天可取回、建立每日每 IP 6/全域60、存取每日每 IP60/全域1200。候選數值非正式營運承諾；到期資料仍在庫內，需另確認清除/備份政策才能開啟。明確 revoke 清除設計而留 tombstone；claim 轉移設計至會員並清除 vault 原文。無修改 Gallery 或 Auth 既有路徑。
