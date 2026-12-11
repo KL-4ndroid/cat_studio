@@ -377,7 +377,7 @@ html.cat-mvp body.lab45 #catCozyLoadStatus[hidden]{display:none!important;}
 <link rel="stylesheet" href="./cat-account-collection.css">
 </head>
 <body>
-<header class="site-header"><div class="brand">MILU BANBAN<small>麋鹿斑斑 · CAT COLOR STUDIO</small></div><div class="header-right"><a id="catPhotoLink" class="cat-photo-nav" href="#cat-color-photos" hidden>看成品色號</a><div class="header-note">小小一隻，配成你喜歡的樣子。</div><button id="adminToggle" hidden type="button" class="top-admin" aria-pressed="false"><span>⚙</span> 管理員編輯</button></div></header>
+<header class="site-header"><div class="brand">MILU BANBAN<small>麋鹿斑斑 · CAT COLOR STUDIO</small></div><div class="header-right"><a id="catGalleryNav" href="./gallery.html" hidden>故事藝廊</a><a id="catPhotoLink" class="cat-photo-nav" href="#cat-color-photos" hidden>看成品色號</a><div class="header-note">小小一隻，配成你喜歡的樣子。</div><button id="adminToggle" hidden type="button" class="top-admin" aria-pressed="false"><span>⚙</span> 管理員編輯</button></div></header>
 <div class="mobile-mini" id="mobileMini" aria-label="隨時更新的迷你預覽">
  <svg id="miniSvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 320" role="img" aria-label="目前的配色"></svg>
  <div class="mobile-mini-text"><b>你的貓咪耳環</b><span id="miniTitle">即時預覽</span></div>
@@ -1763,7 +1763,7 @@ function lab45(){
   }catch(_){if(active()){checkTitle.textContent='手工製作提醒｜由工作室確認';checkBody.textContent=mvpRelease?'作品仍可正常下載。':'作品仍可正常送出。'}}
  }
  $('v42Editor').querySelector('.v42-editor-head h2').textContent='我的貓咪';
- $('v42Back').textContent='♡ 收藏冊';$('v42DoneTop').textContent='完成作品';
+ $('v42Back').textContent=mvpRelease?'我的貓咪':'♡ 收藏冊';$('v42DoneTop').textContent='完成作品';
  $('v42Mode').querySelector('[data-focus=same]').textContent='一起畫';
  $('v42Base').textContent='換個底色';if(baseLocked()){$('v42Base').hidden=true;$('v42Base').disabled=true;}$('v42Random').textContent='✦ 給我靈感';$('v42Blank').textContent='重新開始';
  $('v42ToolGroup').querySelector('h3').textContent='挑個喜歡的顏色';
@@ -1837,7 +1837,7 @@ function lab45(){
     const cozy=document.documentElement.classList.contains('cat-cozy');
     if(cozy){heading.prepend(stamp);orderRow.append(orderHint);if(compactFinish.matches)mainActions.after(orderRow);else mainActions.before(orderRow);orderRow.classList.add('cozy-order-entry');order.setAttribute('aria-describedby',orderHint.id);}
     else{stamp.remove();orderHint.remove();orderArea.insertBefore(orderRow,$('v42OrderPanel'));orderRow.classList.remove('cozy-order-entry');if(classicDescription===null)order.removeAttribute('aria-describedby');else order.setAttribute('aria-describedby',classicDescription);savedStatus.getAnimations?.().forEach(a=>a.cancel());delete savedStatus.dataset.cozySaved;}
-    kicker.textContent=cozy?'MADE WITH LOVE · CAT LAB':classicKicker;galleryTitle.textContent=cozy?'我的貓咪手帳':classicTitle;if(intro)intro.textContent=cozy?'每一隻都是你親手畫的貓咪。收藏在這台裝置，隨時回來繼續創作。':classicIntro;
+    kicker.textContent=cozy?'MADE WITH LOVE · CAT LAB':classicKicker;galleryTitle.textContent=cozy?'我的貓咪':classicTitle;if(intro)intro.textContent=cozy?'每一隻都是你親手畫的貓咪。選擇作品繼續創作；裝置收藏只保存在此瀏覽器。':classicIntro;if(mvpRelease)$('v42FinishGallery').textContent='我的貓咪';
    }
    applyFinishTheme();document.addEventListener('cat-theme-change',applyFinishTheme);compactFinish.addEventListener('change',applyFinishTheme);
    save.addEventListener('cat-collection-result',e=>{if(document.documentElement.classList.contains('cat-cozy')&&e.detail===true&&savedStatus.dataset.cozySaved==='true'&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&typeof save.animate==='function'){save.getAnimations().forEach(a=>a.cancel());save.animate([{opacity:.85},{opacity:1}],{duration:150,easing:'ease-out'});}});

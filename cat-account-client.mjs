@@ -7,9 +7,10 @@ let authEvents;try{authEvents=new BroadcastChannel('cat-account-auth-v1')}catch{
 const changed=()=>authEvents?.postMessage('changed');
 const msg={unauthorized:'登入狀態已失效，請重新登入。',forbidden:'請先完成 Email 驗證。',not_found:'無法加入作品，請確認私人管理碼。',request_conflict:'已有登入狀態或操作衝突，請先登出或重試。',invalid_fields:'請確認資料格式與密碼長度。',invalid_link:'驗證連結已失效，請在原本申請的瀏覽器重新寄信。',rate_limited:'操作太頻繁，請稍後再試。',account_unavailable:'會員服務尚未開放或暫時無法使用。',network_error:'連線中斷，尚未確認結果，請重試。'};
 const status=s=>{$('accStatus').textContent=s};
-const show=id=>{for(const name of sections)$(name).hidden=name!==id;};
-function clearPrivate(){epoch++;pendingClaim=null;pendingClaimContext=null;memberContext=null;for(const id of ['accPassword','accSignupPassword','accNewPassword','accCode'])$(id).value='';}
-function error(e){status(msg[e?.code]||msg.network_error);}
+const show=id=>{for(const name of sections)$(name).hidden=name!==id;if(id)$('accRetry').hidden=true;};
+const passwordToggles=new Map();for(const id of ['accPassword','accSignupPassword','accNewPassword']){const input=$(id),toggle=document.createElement('button');toggle.type='button';toggle.className='account-quiet password-toggle';toggle.setAttribute('aria-controls',id);const reveal=v=>{input.type=v?'text':'password';toggle.textContent=v?'隱藏密碼':'顯示密碼';toggle.setAttribute('aria-pressed',String(v));};toggle.onclick=()=>reveal(input.type==='password');input.after(toggle);passwordToggles.set(id,reveal);reveal(false);}
+function clearPrivate(){for(const reveal of passwordToggles.values())reveal(false);epoch++;pendingClaim=null;pendingClaimContext=null;memberContext=null;for(const id of ['accPassword','accSignupPassword','accNewPassword','accCode'])$(id).value='';}
+function error(e){status(msg[e?.code]||msg.network_error);if(sections.every(id=>$(id).hidden))$('accRetry').hidden=false;}
 async function request(action,body={},context=null){
  let r;try{r=await fetch('./api/account?action='+encodeURIComponent(action),{...(action==='capabilities'?{method:'GET',credentials:'omit'}:{method:'POST',headers:{'Content-Type':'application/json',...(context?{'x-cat-account-context':context}:{})},body:JSON.stringify(body),credentials:'same-origin'}),cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)})}catch{throw Object.assign(Error('network_error'),{code:'network_error'})}
  let v;try{v=await r.json()}catch{throw Object.assign(Error('account_unavailable'),{code:'account_unavailable'})}
@@ -23,7 +24,7 @@ const locked=fn=>navigator.locks?.request?navigator.locks.request(authLock,fn):f
 async function run(fn){
  if(busy)return;busy=true;
  for(const el of document.querySelectorAll('button,input'))el.disabled=true;
- try{await fn()}catch(e){error(e)}finally{busy=false;for(const el of document.querySelectorAll('button,input'))el.disabled=false;}
+ const before=sections.find(id=>!$(id).hidden);try{await fn()}catch(e){error(e)}finally{busy=false;for(const el of document.querySelectorAll('button,input'))el.disabled=false;const after=sections.find(id=>!$(id).hidden);if(before!==after)$('accStatus').focus({preventScroll:true});}
 }
 function member(v){memberContext=v?.context??null;show('accMember');$('accClaim').hidden=caps?.claim!==true;status('已登入。');}
 function guest(){clearPrivate();show('accGuest');$('accShowSignup').hidden=caps?.signup!==true;}
@@ -47,7 +48,7 @@ async function sync({allowRefresh=true}={}){
 function bindForm(id,fn){$(id).addEventListener('submit',e=>{e.preventDefault();run(fn);});}
 $('accShowSignup').onclick=()=>{clearPrivate();show('accSignup');$('accSignupEmail').focus();};
 $('accShowRecover').onclick=()=>{clearPrivate();show('accRecover');$('accRecoverEmail').focus();};
-for(const e of document.querySelectorAll('[data-back]'))e.onclick=()=>guest();
+for(const e of document.querySelectorAll('[data-back]'))e.onclick=()=>{guest();$('accEmail').focus();};
 async function logout(){
  clearPrivate();show(null);let v;
  try{v=await locked(()=>request('logout'));}catch(e){guest();throw e;}
@@ -61,7 +62,7 @@ bindForm('accLogin',async()=>{
 bindForm('accSignupForm',async()=>{
  const password=$('accSignupPassword').value;$('accSignupPassword').value='';
  await locked(()=>request('signup',{email:$('accSignupEmail').value,password}));
- guest();status('若資料符合註冊條件，請查看信箱。請在這個瀏覽器開啟驗證信；未收到可稍後重試。');
+ guest();status('請查看信箱：若資料符合註冊條件，系統會寄出驗證信。請用原本的瀏覽器開啟連結；未收到請檢查垃圾郵件，稍後再建立帳號。');
 });
 bindForm('accRecoverForm',async()=>{
  await locked(()=>request('recover',{email:$('accRecoverEmail').value}));
@@ -100,10 +101,14 @@ const query=new URLSearchParams(location.search),hadFragment=!!location.hash;
 const hasCallback=location.search.length>0||hadFragment;
 const code=query.getAll('code').length===1&&[...query.keys()].every(k=>k==='code')&&!hadFragment?query.get('code'):null;
 if(hasCallback)history.replaceState(null,'',location.pathname);
-try{
+let callbackPending=hasCallback;
+async function initialize(){
+ $('accRetry').hidden=true;status('正在確認會員服務…');
+ try{
  caps=await request('capabilities');
  if(!caps?.enabled){status('目前尚未開放會員功能，仍可自由創作。');}
- else if(hasCallback){
+ else if(callbackPending){
+  callbackPending=false;
   if(!code){guest();status(msg.invalid_link);}
   else{
    try{const v=await locked(()=>request('callback',{code}));if(v.recovery){show('accReset');status('請設定新的密碼。');}else if(v.authenticated){changed();await sync({allowRefresh:false});}else{guest();status(msg.invalid_link);}}
@@ -111,3 +116,6 @@ try{
   }
  }else await sync();
 }catch(e){show(null);error(e);}
+}
+$('accRetry').onclick=()=>run(initialize);
+await initialize();

@@ -12,3 +12,12 @@ button{border-color:#647D65;border-radius:14px;background:#DDE8D9;color:#36503A}
 .check input{accent-color:#647D65}progress{max-width:100%;accent-color:#647D65}
 a{color:#36503A}button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline-color:#36503A}
 @media(max-width:360px){main{width:calc(100% - 24px)}section#gmLogin,section#gmWork{padding:14px}}
+
+.account-card{padding:20px;background:#FFFDF9;border:1px solid #DED4C7;border-radius:20px;display:grid;gap:12px}
+.account-card h2{margin:0 0 4px}.account-card p{margin:0}
+.account-card button[type=submit]{background:#78614B;border-color:#78614B;color:white;font-weight:600}
+.account-card .account-quiet{background:transparent;border-color:transparent;text-decoration:underline;text-underline-offset:3px;justify-self:start}
+.account-switch{display:flex;justify-content:flex-end}.account-card details summary{cursor:pointer;min-height:44px;padding:10px 0}
+.account-card .password-toggle{margin-top:-8px;justify-self:end}.account-nav{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:16px}
+#accStatus:focus-visible{outline:2px solid #36503A;outline-offset:3px}
+@media(max-width:360px){.account-card{padding:14px}}
