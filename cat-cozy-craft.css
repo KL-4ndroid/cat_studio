@@ -307,3 +307,35 @@ html.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45.cat-b02-revise #v42Gallery .b02
 html.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45.cat-b02-revise #v42Gallery .b02-empty button{min-height:48px;background:#386653;color:white;border-color:#386653}
 html.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45.cat-b02-revise #v42Gallery .v42-gallery-card b{font-size:16px;line-height:1.45}
 html.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45.cat-b02-revise #v42Gallery .v42-gallery-card{box-shadow:0 3px 0 #D9D4BF44}
+
+/* R07-02 visual verification: compact short landscape; align mobile composition to HQ board. */
+@media(min-width:761px) and (orientation:landscape) and (max-height:500px){
+ body.cat-b02-landing .site-header{padding-block:6px;min-height:48px}
+ body.cat-b02-landing .site-header .lab45-wordmark{font-size:24px}
+ #catB02Home{margin-top:8px;width:calc(100% - 24px)}
+ #catB02Home .b02-hero{grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:16px;align-items:start}
+ #catB02Home .b02-copy{gap:7px}
+ #catB02Home .b02-copy h1{font-size:48px;line-height:1.12}
+ #catB02Home .b02-copy p:not(.b02-tag){font-size:14px;line-height:1.45}
+ #catB02Home .b02-tag{padding:3px 10px}
+ #catB02Home .b02-scene{align-self:center;aspect-ratio:1.55}
+ #catB02Home .b02-links{gap:0 12px}
+ #catB02Home .b02-steps{margin-top:16px}
+}
+@media(max-width:760px){
+ #catB02Home .b02-scene{aspect-ratio:1.55}
+ #catB02Home .b02-polaroids{margin-top:16px}
+ #catB02Home .b02-polaroids figure{width:29%;padding:6px}
+ #catB02Home .b02-polaroids figure:first-child{transform:rotate(-8deg) translateY(16px)}
+ #catB02Home .b02-polaroids figure:nth-child(2){width:34%;transform:translateY(0)}
+ #catB02Home .b02-polaroids figure:last-child{transform:rotate(7deg) translateY(18px)}
+}
+@media(min-width:360px) and (max-width:760px){
+ #catB02Home .b02-steps{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ #catB02Home .b02-steps li{display:grid;align-content:start;gap:6px;padding:10px 8px}
+ #catB02Home .b02-steps li>span{width:32px;height:32px;border-radius:10px;font-size:13px}
+ #catB02Home .b02-steps li b{font-size:13px}
+ #catB02Home .b02-steps p{font-size:12px;line-height:1.45}
+ #catB02Home .b02-photos{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ #catB02Home .b02-photos figure{padding:6px}
+}

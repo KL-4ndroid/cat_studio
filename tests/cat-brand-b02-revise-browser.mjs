@@ -10,7 +10,7 @@ const dir='cat-b02-results/'+engine,sha=process.env.GITHUB_SHA||'local',base='ht
 await fs.mkdir(dir,{recursive:true});
 const report={sha,engine,browser:browser.version(),environment:'isolated localhost, actual candidate runtime, API fixtures only, no production account/data',started:new Date().toISOString(),cases:[],screenshots:[],performance:[],assets:[],limitations:['Desktop browser mobile viewport emulation, not physical iPhone.','Public gallery empty fixture and account guest fixture; actual authenticated/hosted checks separate.','LCP/CLS laboratory observer where supported; draw timing includes automation.']};
 const fail=[];
-const result=async(name,fn)=>{try{const data=await fn();report.cases.push({name,status:'PASS',...data});console.log('PASS',name)}catch(e){report.cases.push({name,status:'FAIL',error:String(e.stack||e)});fail.push(name);console.error('FAIL',name,String(e.message))}};
+const result=async(name,fn)=>{const start=report.screenshots.length;let status='PASS';try{const data=await fn();report.cases.push({name,status,...data});console.log('PASS',name)}catch(e){status='FAIL';report.cases.push({name,status,error:String(e.stack||e)});fail.push(name);console.error('FAIL',name,String(e.message))}finally{for(const screenshot of report.screenshots.slice(start)){screenshot.caseName=name;screenshot.result=status}}};
 const widths=[[320,568],[360,800],[390,844],[430,932],[768,1024],[1280,900],[844,390]];
 const context=async(w,h,root=base)=>{
  const ctx=await browser.newContext({viewport:{width:w,height:h},isMobile:w<=760||h<500,hasTouch:w<=760||h<500,reducedMotion:'reduce',deviceScaleFactor:1,acceptDownloads:true});
@@ -63,12 +63,12 @@ try{
   try{
    await p.goto(base+'?release=mvp&brand=b');await ready(p);await p.locator('#catB02Home').waitFor({state:'visible'});assert(await p.locator('#v42Editor').isHidden());
    const cta=await rect(p,'#catB02Start'),title=await rect(p,'#catB02Title');
-   assert(cta.h>=48&&cta.w>=44&&cta.bottom<=h+1&&cta.y>=0,'CTA not wholly above fold');
+   if(capture)await shot(p,'home',w,h);
+   assert(cta.h>=48&&cta.w>=44&&cta.bottom<=h+1&&cta.y>=0,'CTA not wholly above fold '+JSON.stringify(cta));
    assert(w<=760?title.font>=32&&title.font<=36:title.font>=48&&title.font<=62,'headline font');
    assert.equal(await p.locator('#catB02Home .b02-polaroids figure').count(),3);assert.equal(await p.locator('#catB02Home .b02-photos figure').count(),6);assert.equal(await p.locator('.b02-steps li').count(),3);
    assert.equal(await overflow(p),0);
    if(w===1280){const scene=await rect(p,'.b02-scene'),copy=await rect(p,'.b02-copy');assert(scene.x>=copy.x+copy.w-1,'desktop hero not two columns')}
-   if(capture)await shot(p,'home',w,h);
    for(const img of await p.locator('#catB02Home img').all()){await img.scrollIntoViewIfNeeded();await img.evaluate(e=>e.decode());assert(await img.evaluate(e=>e.naturalWidth>0))}
    if(capture)await shot(p,'home',w,h,true);
    await p.evaluate(()=>window.scrollTo(0,0));await p.locator('#catB02Start').click();
@@ -109,6 +109,17 @@ try{
    await p.goto(base+'?release=mvp&brand=b#my-cats');await ready(p);assert.equal(await p.locator('#catB02Home').count(),0);assert(await p.locator('#v42Gallery').isVisible());if(await p.locator('#catDeviceTab').isVisible())await p.locator('#catDeviceTab').click();
    await p.locator('[data-b02-start]').waitFor({state:'visible'});await shot(p,'collection-empty',390,844);await p.locator('[data-b02-start]').click();assert(await p.locator('#v42Editor').isVisible());
    assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);
+  }finally{await ctx.close()}
+ });
+ await result('R07-08 home keyboard, contrast and completion motion',async()=>{
+  const {ctx,p}=await context(390,844);
+  try{
+   await p.goto(base+'?release=mvp&brand=b');await ready(p);await p.locator('#catB02Start').focus();assert.equal(await p.evaluate(()=>document.activeElement.id),'catB02Start');
+   const contrast=await p.locator('#catB02Start').evaluate(e=>{const s=getComputedStyle(e),lum=v=>{const c=v.match(/\d+(?:\.\d+)?/g).slice(0,3).map(n=>Number(n)/255).map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2]};const a=lum(s.color),b=lum(s.backgroundColor);return(Math.max(a,b)+.05)/(Math.min(a,b)+.05)});
+   assert(contrast>=4.5);await p.keyboard.press('Enter');assert(await p.locator('#v42Editor').isVisible());assert.equal(await p.evaluate(()=>document.activeElement.id),'v42EditorTitle');
+   await p.emulateMedia({reducedMotion:'no-preference'});await p.locator('#v42DoneTop').click();await p.locator('#v42Finish').waitFor({state:'visible'});
+   const durations=()=>p.locator('#v42Finish :is(.v42-final-art,.c1-finish-heading,.cozy-finish-stamp)').evaluateAll(es=>es.flatMap(e=>getComputedStyle(e).animationDuration.split(',').map(x=>x.trim().endsWith('ms')?parseFloat(x):parseFloat(x)*1000)));
+   const normal=await durations();assert(normal.every(x=>x<=350),'completion exceeds 350ms');await p.emulateMedia({reducedMotion:'reduce'});const reduced=await durations();assert(reduced.every(x=>x===0),'reduced motion not respected');return {ctaContrast:contrast,normalMs:normal,reducedMs:reduced};
   }finally{await ctx.close()}
  });
  for(const [w,h] of [[390,844],[1280,900]])for(const [label,root] of [['main',baseline],['candidate',base]])await result('R07-08 lab comparison '+label+' '+w+'x'+h,async()=>{

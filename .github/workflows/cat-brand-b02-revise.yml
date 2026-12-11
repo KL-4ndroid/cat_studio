@@ -1,5 +1,6 @@
 name: CAT-B02 REVISE concentrated candidate acceptance
 # Candidate only. Existing product/ACC/GAL assertions retained; no hosted writes.
+# R07-02 short-landscape correction: repeat full gate on the new exact SHA.
 on:
   push:
     branches: [feature/cat-brand-b02]
