@@ -15,11 +15,42 @@ for(let i=0;i<15;i++){
 }
 assert(verified,'deployed HTML does not match this checkout; do not certify a different deployment');
 console.log('PASS deployed index exact SHA256 '+expected);
+ // Account capability discovery is public/read-only; no session or credentials.
+ const accountURL=origin+'/api/account?action=';
+ const capsResponse=await fetch(accountURL+'capabilities',{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)});
+ assert.equal(capsResponse.status,200);assert.match(capsResponse.headers.get('cache-control')||'',/no-store/i);assert.equal(capsResponse.headers.get('set-cookie'),null);
+ const accountCaps=await capsResponse.json();assert.equal(typeof accountCaps.enabled,'boolean');assert.equal(typeof accountCaps.signup,'boolean');assert.equal(typeof accountCaps.claim,'boolean');
+ if(accountCaps.enabled&&accountCaps.private===true){
+  const read=async(action,body={},source=origin)=>fetch(accountURL+action,{method:'POST',headers:{Origin:source,'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)});
+  const guest=await read('session-mode');assert.equal(guest.status,200);assert.deepEqual(await guest.json(),{mode:'guest'});assert.match(guest.headers.get('cache-control')||'',/no-store/i);assert.equal(guest.headers.get('set-cookie'),null);
+  const cross=await read('session-mode',{},'https://invalid.example');assert.equal(cross.status,403);
+  for(const action of ['list-account','save-private','submit-member','withdraw-member']){
+   const denied=await read(action);assert.equal(denied.status,401,action+' must deny anonymous access');assert.equal(denied.headers.get('set-cookie'),null);
+  }
+  if(accountCaps.claim){const denied=await read('claim',{code:'invalid',requestId:'c55566b0-6afd-45a0-a210-b00fb8206a90'});assert.equal(denied.status,401);assert.equal(denied.headers.get('set-cookie'),null);}
+ }
+ console.log('PASS hosted Account capabilities and anonymous boundary '+JSON.stringify(accountCaps));
+
 const browser=await chromium.launch({executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim(),headless:true});
 try{for(const pigment of [false,true])for(const [width,height,mobile] of [[390,844,true],[1280,900,false]]){
  const ctx=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,acceptDownloads:true,reducedMotion:'reduce'}),p=await ctx.newPage(),errors=[],writes=[],external=[],three=[];
  p.on('pageerror',e=>errors.push(e.message));p.on('request',r=>{if(/cat-preview-3d.*\.js|cat6-preview\.glb/.test(r.url()))three.push(r.url())});
- await ctx.route('**/*',r=>{const req=r.request(),u=new URL(req.url());if(!['GET','HEAD','OPTIONS'].includes(req.method())){writes.push(req.method());return r.abort()}if(u.protocol==='http:'||u.protocol==='https:'){if(u.origin!==origin){external.push(u.origin);return r.abort()}}return r.continue()});
+ await ctx.route('**/*',async r=>{const req=r.request(),u=new URL(req.url());
+  if(!['GET','HEAD','OPTIONS'].includes(req.method())){
+   // Only the empty, same-origin anonymous session probe is read-only. All
+   // other non-read requests are still blocked and fail the regression.
+   const h=await req.allHeaders();
+   if(accountCaps.enabled&&accountCaps.private===true&&req.method()==='POST'&&u.href===accountURL+'session-mode'&&req.postData()==='{}'&&h.origin===origin&&!h.cookie&&!h.authorization&&!h['x-cat-account-context']){
+    try{const probe=await r.fetch({maxRedirects:0,timeout:10000});
+     assert.equal(probe.status(),200);assert.deepEqual(await probe.json(),{mode:'guest'});assert.match(probe.headers()['cache-control']||'',/no-store/i);assert.equal(probe.headers()['set-cookie'],undefined);
+     return r.fulfill({response:probe});
+    }catch(e){errors.push('anonymous session probe: '+e.message);return r.abort();}
+   }
+   writes.push(req.method()+' '+u.pathname+' '+u.search);return r.abort();
+  }
+  if(u.protocol==='http:'||u.protocol==='https:'){if(u.origin!==origin){external.push(u.origin);return r.abort()}}
+  return r.continue();
+ });
  try{
   const feedResponse=p.waitForResponse(r=>r.url()===origin+'/api/studio?action=calibrated-inspiration').then(r=>({r}),error=>({error}));
   const response=await p.goto(url+(pigment?'':'?pigment=flat'),{waitUntil:'domcontentloaded'});assert.equal(response.status(),200);assert.equal(hash(await response.body()),expected);
