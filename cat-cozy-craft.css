@@ -173,3 +173,8 @@ html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Finish.c1-finish #catGaller
  html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Finish.c1-finish .v42-actionbar:has(#catGalleryDirect:not([hidden])){grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 
+
+@media(orientation:landscape) and (max-height:500px) and (min-width:600px){
+ html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Finish.c1-finish .c1-finish-main-actions{gap:4px;margin-top:3px}
+ html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Finish.c1-finish .c1-finish-info>p{margin-block:2px}
+}

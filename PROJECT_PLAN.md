@@ -321,3 +321,7 @@ ad86055 / run 48696560179 全部 33 jobs 查核：31 SUCCESS、2 FAILURE（Cozy 
 ## POLISH-01～06｜2026-12-11 Owner 核准 UIUX 收尾
 複審基準 main 78c519749068d26e7ccaa62766ee6d36770bba4b，production READY dpl_d4uR58VAuUJhHXn3SyAC9cWBQzBE；隔離 33/33、main 16/17、hosted smoke PASS（390/1280、Account enabled/signup/claim/private/member/intake/write=true 及匿名拒絕）。獨立 worker run 48698421750 renderer_failed 保留 HOLD；不可視為 PASS。實際畫面取自 hosted CI 與隔離 WebKit 截圖，非真人裝置。Owner 批准前述 6 項局部修整。
 候選 feature/uiux-polish：84095cd 導航/安全的 #my-cats 深連結/收藏優先/會員雙選項與密碼同列/藝廊導航；974ac34 帳號與裝置收藏分組、原稿預覽仍按需、手機對比字級及 Studio 審核操作；後續小修保留未收藏草稿入口不受分組隱藏、補裝置登入入口及深連結測試。無新增 DB schema、API、付款、圖檔儲存或 renderer 變動。舊訂製優先位置斷言改成 owner 核准收藏優先，保留 44px、下載與原資料、緊湊首屏控制、隔離權限等既有門檻。首輪 run 48700466873 及 Studio 48700466693 已觸發但未收齊；本提交因小修需驗 exact runtime，記錄完整結果後才合併。未開新服務/部署，不擴大 B/HOLD，不宣稱實機或郵件驗收。
+
+
+## POLISH｜首輪缺陷修正
+974ac34 run 48700466873 30/33，Studio 48700466693 1/1；fc12374 run 48700657241 於查核時 30 PASS/2 FAIL/1 running。Cozy Chromium 149699102839 與 release 149699103186：844×390 首屏收藏/分享底部 403.17px 超出 390px；上一輪 WebKit 149698468527 同樣超出 13px。不是單純斷言問題。修正短橫向 header 單列、縮減裝飾及間距，不改 artwork、44px hit targets 或既有 gate；新增已開啟藝廊時五個操作首屏及截圖證據。保留上一輪 FAIL，合併前須重新驗 exact candidate；不將尚未取得的 screenshot/CI 當 PASS。
