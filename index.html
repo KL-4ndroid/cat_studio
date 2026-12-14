@@ -373,7 +373,7 @@ body.cat-b02-landing :is(#v42Editor,#cat-color-photos,#catPhotoLink,.cloud50-bar
 #drawSvg:not([role=button]:focus) .bucket-key-marker{display:none}
 .draw-stage:has(#drawSvg[role=button]){position:relative}
 #bucketKeyHelp{display:none;position:absolute;z-index:2;inset:6px 6px auto;margin:0 auto;width:fit-content;max-width:calc(100% - 12px);padding:4px 8px;border-radius:8px;background:#fffdf8;color:#294a39;font-size:12px;line-height:1.5;pointer-events:none}
-#drawSvg[role=button]:focus-visible ~ #bucketKeyHelp{display:block}
+#drawSvg[role=button]:is(:focus-visible,[data-bucket-keyboard]:focus) ~ #bucketKeyHelp{display:block}
 .bucket-key-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 </style>
 <script>{const p=new URLSearchParams(location.search);if(window.parent!==window&&p.get('galleryManualPreview')==='1'){const m=document.createElement('meta');m.httpEquiv='Content-Security-Policy';m.content="default-src 'none'; script-src 'unsafe-inline' "+location.origin+"; style-src 'unsafe-inline' "+location.origin+"; img-src "+location.origin+" data: blob:; font-src "+location.origin+"; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";document.head.append(m);}}</script>
@@ -1347,7 +1347,7 @@ $('drawTool').addEventListener('click',e=>{
  if(!button||drawPointer!==null||button.disabled)return;
  drawTool=button.dataset.tool;
  renderDraw(!useDrawingUpdate()&&!nprLiveEnabled());
- if(drawTool==='bucket'&&e.detail===0)drawSvg.focus();
+ if(drawTool==='bucket'&&e.detail===0){drawSvg.setAttribute('data-bucket-keyboard','');drawSvg.focus();}
 });
 $('drawPalette').addEventListener('click',e=>{const b=e.target.closest('[data-draw-color]');if(b){drawColor=b.dataset.drawColor;renderDraw(!useDrawingUpdate()&&!nprLiveEnabled());}});
 $('drawSize').addEventListener('input',()=>{$('drawSizeText').textContent=$('drawSize').value;});
@@ -1429,7 +1429,7 @@ function fillWithKeyboard(){
  else toast('請移到貓頭花紋，金鼻與珍珠不填色。');
 }
 drawSvg.addEventListener('focus',()=>{if(drawTool==='bucket')announceBucketCursor();});
-drawSvg.addEventListener('blur',()=>{$('bucketKeyStatus').textContent='';});
+drawSvg.addEventListener('blur',()=>{drawSvg.removeAttribute('data-bucket-keyboard');$('bucketKeyStatus').textContent='';});
 drawSvg.addEventListener('keydown',e=>{
  if(drawTool!=='bucket'||!bucketEngine||drawPointer!==null||e.ctrlKey||e.altKey||e.metaKey)return;
  if(Object.hasOwn(bucketArrows,e.key)){
@@ -2187,7 +2187,10 @@ function lab45(){
  function clearCard(){if(conceptFinish)$('c1CardRetry').hidden=true;cardRevision++;if(cardURL)URL.revokeObjectURL(cardURL);cardURL='';cardBlob=null;$('cardPreview').removeAttribute('src');$('cardDownload').disabled=$('cardShare').disabled=true;}
  async function refreshCard(){clearCard();const rev=cardRevision,format=$('cardFormat').value,artMode=$('cardArtwork').value;$('cardStatus').textContent='正在製作作品卡…';try{const name=getDesignCode()+'_CAT-LAB_'+format+'_'+artMode+(studTrial24&&artMode==='3d'?'_'+previewHardware24:'')+'.png',blob=await makeCard(format,artMode,rev);if(rev!==cardRevision||!shareDialog.open)return;cardBlob=blob;cardName=name;cardURL=URL.createObjectURL(blob);$('cardPreview').src=cardURL;$('cardDownload').disabled=$('cardShare').disabled=false;$('cardStatus').textContent='預覽完成，可下載或分享。'}catch(_){if(rev===cardRevision){$('cardStatus').textContent=artMode==='3d'?'3D 圖片暫時無法輸出，請改選設計圖。':'無法製作作品卡，請重新嘗試。';if(conceptFinish)$('c1CardRetry').hidden=false}}}
  newShare.addEventListener('click',()=>{if(!shareDialog.open){shareDialog.showModal();void refreshCard()}});
- $('cardFormat').onchange=refreshCard;$('cardArtwork').onchange=refreshCard;$('cardClose').onclick=()=>shareDialog.close();shareDialog.addEventListener('close',clearCard);
+ $('cardFormat').onchange=refreshCard;$('cardArtwork').onchange=refreshCard;$('cardClose').onclick=()=>shareDialog.close();shareDialog.addEventListener('close',()=>{
+  clearCard();
+  if(screen42==='finish'&&newShare.getClientRects().length)newShare.focus({preventScroll:true});
+ });
  $('cardDownload').onclick=()=>{if(cardBlob)downloadBlob(cardBlob,cardName)};
  $('cardShare').onclick=async()=>{if(!cardBlob)return;const file=new File([cardBlob],cardName,{type:'image/png'});if(navigator.share&&navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],title:'我的貓咪耳環'});return}catch(e){if(e.name==='AbortError')return;}}downloadBlob(cardBlob,cardName)};
 
@@ -2368,8 +2371,8 @@ function mobileCanvas46(){
   if(!sheet)return;sheet=null;editor.classList.remove('lab46-sheet-open');controls.removeAttribute('data-lab46-tab');controls.removeAttribute('data-lab46-expanded');controls.removeAttribute('role');controls.removeAttribute('aria-modal');controls.removeAttribute('aria-labelledby');canvas.inert=false;editor.querySelector('.v42-editor-head').inert=false;
   if(restore&&previousFocus?.isConnected)previousFocus.focus({preventScroll:true});previousFocus=null;
  }
- function openSheet(tab){
-  if(!mobile||drawPointer!==null||touches.size)return;closeSize();if(!sheet)previousFocus=document.activeElement;
+ function openSheet(tab,trigger){
+  if(!mobile||drawPointer!==null||touches.size)return;closeSize();if(!sheet)previousFocus=trigger||document.activeElement;
   if(c1Palette&&tab==='colors'&&sheet!=='colors')$('c1PaletteSearch').value='';
   sheet=tab;editor.classList.add('lab46-sheet-open');controls.dataset.lab46Tab=tab;expandSheet(tab==='more');controls.setAttribute('role','dialog');controls.setAttribute('aria-modal','true');controls.setAttribute('aria-labelledby','lab46SheetTitle');
   for(const b of tabs.children)b.setAttribute('aria-selected',String(b.dataset.lab46Tab===tab));
@@ -2423,7 +2426,7 @@ function mobileCanvas46(){
  symBtn.addEventListener('click',()=>{if(drawPointer!==null||drawTool==='bucket')return;const checkbox=$('v42Sym');checkbox.checked=!checkbox.checked;checkbox.dispatchEvent(new Event('change',{bubbles:true}));refreshPalette()});
  sizeBtn.addEventListener('click',()=>{if(drawPointer!==null||drawTool==='bucket')return;sizeOpen=!sizeOpen;$('v42SizeMount').classList.toggle('lab46-size-open',sizeOpen);sizeBtn.setAttribute('aria-expanded',String(sizeOpen))});
  $('drawTool').addEventListener('click',()=>{if(drawTool==='bucket')closeSize()});
- $('drawSize').addEventListener('change',closeSize);$('lab46Colors').addEventListener('click',()=>openSheet('colors'));$('lab46More').addEventListener('click',()=>openSheet('more'));
+ $('drawSize').addEventListener('change',closeSize);$('lab46Colors').addEventListener('click',e=>openSheet('colors',e.currentTarget));$('lab46More').addEventListener('click',e=>openSheet('more',e.currentTarget));
  $('lab46Close').addEventListener('click',()=>closeSheet());backdrop.addEventListener('click',()=>closeSheet());
  let handleStart=null,swiped=false;
  handle.addEventListener('pointerdown',e=>{handleStart=e.clientY;swiped=false;try{handle.setPointerCapture(e.pointerId)}catch(_){}});
@@ -2752,7 +2755,42 @@ if(manualPreviewFrame){
 if(!manualPreviewFrame&&mvpRelease&&customer2DOnly&&!adminMode){
  const create=$('catCreateNav'),collection=$('catCollectionNav'),account=$('catAccountNav'),gallery=$('catGalleryNav');
  $('v42EditorTitle').textContent='創作貓咪';
- const syncNavigation=()=>{const editing=screen42==='editor';create.hidden=editing;collection.hidden=editing;collection.setAttribute('aria-current',screen42==='gallery'?'page':'false');document.body.dataset.catView=screen42;};
+ let placeClayMenu;
+ if(clayCandidate){
+  const header=create.parentElement,items=[create,collection,account,gallery,$('catPhotoLink')];
+  const narrow=matchMedia('(max-width:760px)');
+  const menu=document.createElement('details'),summary=document.createElement('summary'),links=document.createElement('nav');
+  menu.id='clayMobileMenu';summary.textContent='選單';
+  links.setAttribute('aria-label','CAT LAB 導覽');
+  menu.append(summary,links);
+  placeClayMenu=()=>{
+   const active=document.activeElement;
+   menu.open=false;
+   if(narrow.matches&&screen42!=='gallery'){
+    collection.hidden=false;
+    if(!menu.isConnected){header.insertBefore(menu,create);links.append(...items);}
+    if(links.contains(active))summary.focus({preventScroll:true});
+   }else if(menu.isConnected){
+    menu.before(...items);menu.remove();
+    collection.hidden=screen42==='editor';
+    if(active===summary)items.find(item=>!item.hidden)?.focus({preventScroll:true});
+    if(items.includes(active)&&!active.hidden)active.focus({preventScroll:true});
+   }
+  };
+  narrow.addEventListener('change',placeClayMenu);
+  menu.addEventListener('keydown',event=>{
+   if(event.key!=='Escape'||!menu.open)return;
+   event.preventDefault();
+   menu.open=false;summary.focus({preventScroll:true});
+  });
+  document.addEventListener('pointerdown',event=>{
+   if(menu.open&&!menu.contains(event.target))menu.open=false;
+  });
+  menu.addEventListener('focusout',event=>{
+   if(event.relatedTarget&&!menu.contains(event.relatedTarget))menu.open=false;
+  });
+ }
+ const syncNavigation=()=>{const editing=screen42==='editor';create.hidden=editing;collection.hidden=editing;collection.setAttribute('aria-current',screen42==='gallery'?'page':'false');document.body.dataset.catView=screen42;placeClayMenu?.();};
  const old=show42;show42=function(which){old(which);syncNavigation();};
  create.onclick=()=>show42('editor');collection.onclick=()=>{if(screen42!=='gallery')gallery42();};
  syncNavigation();

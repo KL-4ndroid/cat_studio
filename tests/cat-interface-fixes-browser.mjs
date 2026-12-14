@@ -4,9 +4,11 @@ import path from 'node:path';
 import {createRequire} from 'node:module';
 
 const require=createRequire(import.meta.url);
-const {chromium}=require(process.env.CAT_PLAYWRIGHT || path.join(process.env.RUNNER_TEMP,'cat-qa/node_modules/playwright'));
-const browser=await chromium.launch({headless:true,executablePath:process.env.CAT_CHROME});
-const origin='http://127.0.0.1:8777',root=process.cwd(),evidence=process.env.CAT_INTERFACE_EVIDENCE;
+const {chromium,webkit}=require(process.env.CAT_PLAYWRIGHT || path.join(process.env.RUNNER_TEMP,'cat-qa/node_modules/playwright'));
+const useWebKit=process.env.CAT_BROWSER==='webkit';
+const browser=useWebKit?await webkit.launch({headless:true}):await chromium.launch({headless:true,executablePath:process.env.CAT_CHROME});
+const server=process.env.CAT_INTERFACE_ORIGIN;
+const origin=server||'http://127.0.0.1:8777',root=process.cwd(),evidence=process.env.CAT_INTERFACE_EVIDENCE;
 const publicId='e81c0231-156a-4b29-baa2-100000000101';
 const mime={'.html':'text/html; charset=utf-8','.mjs':'text/javascript','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png'};
 if(evidence)await fs.mkdir(evidence,{recursive:true});
@@ -24,6 +26,7 @@ async function run(name,width,touch,fixture,exercise){
   if(url.origin!==origin){otherOrigins.push(url.origin);return route.abort();}
   if(url.pathname.startsWith('/api/'))return route.fulfill(fixture(url.searchParams.get('action'),url.pathname,request.method()));
   if(request.method()!=='GET')return route.abort();
+  if(server)return route.continue();
   const file=path.resolve(root,'.'+(url.pathname==='/'?'/index.html':decodeURIComponent(url.pathname)));
   if(!file.startsWith(root+path.sep))return route.abort();
   try{return route.fulfill({body:await fs.readFile(file),contentType:mime[path.extname(file)]||'application/octet-stream'});}
@@ -56,6 +59,17 @@ async function drawing(page,context,shot,{brand,touch,clay=false}){
  if(clay){
   assert.equal(await page.locator('html.cat-clay').count(),1);
   await inFirstViewport(page,'#catB02Start');
+  if(touch){
+   const menu=page.locator('#clayMobileMenu'),summary=menu.locator('summary'),collection=menu.locator('#catCollectionNav');
+   await inFirstViewport(page,'#clayMobileMenu > summary');
+   assert.equal(await collection.isVisible(),false);
+   await summary.press('Enter');
+   assert(await collection.isVisible());
+   await collection.focus();
+   await page.keyboard.press('Escape');
+   assert.equal(await summary.evaluate(node=>node===document.activeElement),true);
+   assert.equal(await collection.isVisible(),false);
+  }else assert.equal(await page.locator('#clayMobileMenu').count(),0);
   await shot('home');
  }else assert.equal(await page.locator('html.cat-clay').count(),0);
  if(brand)await page.locator('#catB02Start').click();
@@ -71,7 +85,7 @@ async function drawing(page,context,shot,{brand,touch,clay=false}){
  }),pts);
  const box=[[47,66],[60,66],[60,88],[47,88],[47,66]];
  const coords=await pixels(box.slice(0,-1).flatMap(([x,y],i)=>Array.from({length:9},(_,j)=>[x+(box[i+1][0]-x)*j/9,y+(box[i+1][1]-y)*j/9])).concat([box.at(-1)]));
- if(touch){
+ if(touch&&!useWebKit){
   const cdp=await context.newCDPSession(page);
   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[coords[0]]});
   for(const point of coords.slice(1))await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[point]});
@@ -196,7 +210,7 @@ async function finishClayCandidate(page,shot,touch){
  assert.deepEqual(saved.find(item=>item.title==='橘光小貓')?.left.drawing,beforeFinish);
  await page.locator('#v42Share').click();
  await page.locator('#cardDownload:enabled').waitFor();
- const result=page.waitForEvent('download');
+ const result=page.waitForEvent('download',{timeout:10000});
  await page.locator('#cardDownload').click();
  const png=await fs.readFile(await (await result).path());
  assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
@@ -205,6 +219,17 @@ async function finishClayCandidate(page,shot,touch){
  await page.locator('#v42EditAgain').click();
  assert.deepEqual(await lastDraw(page),beforeFinish);
  await page.locator('#v42Editor').waitFor();
+ if(touch){
+  const menu=page.locator('#clayMobileMenu');
+  await menu.locator('summary').tap();
+  await menu.locator('#catCollectionNav').tap();
+  await page.locator('#v42Gallery').waitFor();
+  assert.equal(await menu.count(),0);
+  await page.locator('#v42GalleryBack').click();
+  await page.locator('#v42Editor').waitFor();
+  assert.equal(await menu.getAttribute('open'),null);
+  assert.deepEqual(await lastDraw(page),beforeFinish);
+ }
 }
 
 try{
@@ -213,6 +238,7 @@ try{
    (page,context,shot)=>drawing(page,context,shot,{brand,touch}));
   await run('clay-journey-'+width,width,touch,isolated,
    (page,context,shot)=>drawing(page,context,shot,{brand:true,touch,clay:true}));
+  if(process.env.CAT_INTERFACE_DRAWING_ONLY==='1')continue;
   for(const submissions of [false,true])for(const management of [false,true]){
    await run('resume-'+width+'-'+Number(submissions)+Number(management),width,touch,action=>{
     assert.equal(action,'capabilities');return {json:{submissions,management}};

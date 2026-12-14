@@ -310,3 +310,77 @@ html.cat-clay body.lab45.lab46-mobile #v42Editor .v42-controls:not([data-lab46-t
 @media (max-width:360px) {
  html.cat-clay #catB02Home .clay-portraits img {aspect-ratio:3 / 2}
 }
+
+@media (max-width:760px) {
+ html.cat-clay body:is([data-cat-view=home],[data-cat-view=editor],[data-cat-view=finish]) .site-header:has(#clayMobileMenu) {
+  display:grid;
+  grid-template-columns:1fr auto 1fr;
+  align-items:center;
+  position:relative;
+ }
+ html.cat-clay body:is([data-cat-view=home],[data-cat-view=editor],[data-cat-view=finish]) .site-header:has(#clayMobileMenu) .brand {
+  grid-column:2;
+  display:flex;
+  flex-direction:column-reverse;
+  justify-content:center;
+  gap:1px;
+  font-size:9px;
+  letter-spacing:.13em;
+  line-height:1.1;
+  color:var(--clay-ink);
+ }
+ html.cat-clay body:is([data-cat-view=home],[data-cat-view=editor],[data-cat-view=finish]) .site-header:has(#clayMobileMenu) .brand .lab45-wordmark {
+  margin:0;
+  font-size:20px;
+  letter-spacing:.045em;
+ }
+ html.cat-clay .site-header:has(#clayMobileMenu) .brand small {display:none}
+ html.cat-clay .site-header:has(#clayMobileMenu) .header-right {justify-self:end;min-width:0}
+ html.cat-clay #clayMobileMenu > summary {
+  display:grid;
+  place-items:center;
+  min-width:44px;
+  min-height:44px;
+  padding-inline:8px;
+  list-style:none;
+  font-size:13px;
+  font-weight:600;
+  color:var(--clay-ink);
+  cursor:pointer;
+ }
+ html.cat-clay #clayMobileMenu > summary::-webkit-details-marker {display:none}
+ html.cat-clay #clayMobileMenu[open] > summary {text-decoration:underline;text-underline-offset:4px}
+ html.cat-clay #clayMobileMenu > nav {
+  position:absolute;
+  inset-block-start:calc(100% - 3px);
+  inset-inline-end:12px;
+  z-index:25;
+  display:grid;
+  gap:2px;
+  inline-size:min(200px,calc(100% - 24px));
+  padding:8px;
+  border:1px solid var(--clay-line);
+  border-radius:12px;
+  background:var(--clay-card);
+  box-shadow:0 7px 18px #3f233025;
+ }
+ html.cat-clay #clayMobileMenu:not([open]) > nav {display:none}
+ html.cat-clay body .site-header #clayMobileMenu :is(a,button) {
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  padding:7px 10px;
+  border:0;
+  background:transparent;
+  color:var(--clay-ink);
+  font-size:14px;
+  text-decoration:none;
+ }
+ html.cat-clay #clayMobileMenu :is(summary,a,button):focus-visible {
+  outline:2px solid var(--clay-accent);
+  outline-offset:1px;
+ }
+}
+@media (max-width:760px) {
+ html.cat-clay body[data-cat-view=home]:has(#clayMobileMenu) #catB02Home .b02-links a[href$="#my-cats"] {display:none}
+}

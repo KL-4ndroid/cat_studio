@@ -461,3 +461,6 @@ COLLECTION 第一批追加：帳號作品卡片以 IntersectionObserver 逐一�
 
 ## CAT LAB｜行動版候選第二輪
 沿用本機 `feature/cat-lab-mobile-candidate` 與 `?release=mvp&brand=b&look=clay`，第一輪基準 `8e598bf`。手機面板可用 Esc 收合並返回觸發控制。作品可直接收藏，選填名稱可更新同一作品。下載 PNG、手工製作入口及返回修改沿用既有流程。驗收與前後畫面位於工作區 `cat-interface-audit/mobile-candidate/refined`。手機實機及系統分享尚未驗證。
+
+## CAT LAB｜手機頁首精簡交接
+基準 `8c0b63e`，沿用 `feature/cat-lab-mobile-candidate` 及 `?release=mvp&brand=b&look=clay`。手機選單可用 Enter 開啟、Esc 收合和還焦，切換畫面時收合。瀏覽器測試與前後截圖存放於本機 `cat-interface-audit/mobile-candidate/polished`。實機及原生分享另行驗證。
