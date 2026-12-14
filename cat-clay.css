@@ -181,3 +181,132 @@ html.cat-clay body.lab45 #v42Editor .clay-view-options summary {
 html.cat-clay body.lab45 #v42Editor .clay-view-options .lab53-viewtools {
  margin:0 0 6px;
 }
+
+/* Let the product and the artwork lead each screen. */
+html.cat-clay #catB02Home .clay-hero-art {
+ padding:18px;
+}
+html.cat-clay #catB02Home .clay-portraits {
+ grid-template-columns:minmax(0,1fr);
+ inline-size:min(100%,340px);
+ padding:0;
+}
+html.cat-clay #catB02Home .clay-portraits figure:first-child {
+ transform:none;
+ padding:0;
+ overflow:hidden;
+ background:#fff;
+ border-radius:15px;
+}
+html.cat-clay #catB02Home .clay-portraits img {
+ aspect-ratio:5 / 4;
+ object-fit:contain;
+}
+html.cat-clay #catB02Home .clay-portraits figcaption {
+ padding:6px 10px 9px;
+ text-align:center;
+}
+html.cat-clay #catB02Home .clay-caption {margin:0;background:none}
+html.cat-clay #catB02Home #catB02Start {border-radius:999px}
+
+html.cat-clay body.lab45 #v42Finish.c1-finish {
+ background:transparent;
+ border-color:transparent;
+ box-shadow:none;
+}
+html.cat-clay body.lab45 #v42Finish .c1-finish-heading .v42-kicker {display:none}
+html.cat-clay.cat-cozy.cat-ui-concept1 body.lab45.cat-b02-revise #v42Finish.c1-finish .v42-final-art {
+ background:transparent;
+ border:0;
+ box-shadow:none;
+ padding:0;
+}
+html.cat-clay.cat-cozy.cat-ui-concept1 body.lab45.cat-b02-revise #v42Finish .v55-finish-design {
+ background:#f3e4d8 url("./assets/cat-lab-clay-paper.webp") center / cover;
+ border-radius:16px;
+}
+html.cat-clay body.lab45 #v42Finish .v55-finish-caption {display:none}
+html.cat-clay body.lab45 #v42Finish .v55-finish-brand {color:var(--clay-muted)}
+html.cat-clay body.lab45 #v42Finish .clay-naming {
+ margin-block-end:4px;
+ text-align:center;
+}
+html.cat-clay body.lab45 #v42Finish .clay-naming summary {
+ min-height:44px;
+ padding:11px 3px;
+ color:var(--clay-muted);
+ cursor:pointer;
+}
+html.cat-clay body.lab45 #v42Finish .clay-naming label {
+ display:block;
+ margin-top:4px;
+}
+html.cat-clay body.lab45 #v42Finish #v42Name {font-size:16px;min-height:44px}
+html.cat-clay body.lab45 #v42Finish.c1-finish .v42-actionbar:has(> #v42EditAgain) > :is(#v42EditAgain,#v42Share) {
+ background:transparent;
+ border-color:transparent;
+ text-decoration:underline;
+ text-underline-offset:3px;
+}
+
+@media (max-width:760px) {
+ html.cat-clay #catB02Home .clay-hero-art {padding:14px}
+ html.cat-clay.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45.cat-b02-revise.lab46-mobile #v42Editor .v42-canvas {
+  border-color:transparent;
+  background:transparent;
+  padding-inline:3px;
+ }
+ html.cat-clay.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45.cat-b02-revise.lab46-mobile #v42Editor #v42PaletteMount {
+  background:transparent;
+  border:0;
+  padding:0;
+ }
+ html.cat-clay body.lab45.lab46-mobile #v42Editor .v42-mode button {
+  min-height:44px;
+ }
+ html.cat-clay body.lab45.lab46-mobile #v42Editor #drawTool button {
+  border-color:transparent;
+  background:transparent;
+  color:var(--clay-ink);
+ }
+ html.cat-clay body.lab45.lab46-mobile #v42Editor #drawTool [aria-pressed=true] {
+  background:var(--clay-soft);
+  border-color:var(--clay-accent);
+  font-weight:700;
+ }
+ html.cat-clay body.lab45.lab46-mobile #v42Editor #lab46Size {display:none!important}
+ html.cat-clay body.lab45.lab46-mobile #v42Editor .clay-editor-options #v42SizeMount {
+  display:block;
+  position:static;
+  flex-basis:100%;
+  border:0;
+  box-shadow:none;
+  padding:0;
+ }
+ html.cat-clay body.lab45.lab46-mobile #v42Editor .clay-editor-options :is(#b02EditorPearl,#drawRedo) {
+  padding:6px 12px;
+  border:1px solid var(--clay-line);
+  border-radius:10px;
+  color:var(--clay-ink);
+  background:var(--clay-card);
+ }
+ html.cat-clay body.lab45.lab46-mobile #v42Editor .clay-editor-options #b02EditorPearl[aria-checked=true] {
+  background:var(--clay-soft);
+  border-color:var(--clay-accent);
+ }
+}
+
+html.cat-clay body.lab45 #v42Finish.c1-finish :is(.clay-naming,.clay-appearance) > summary {
+ background:transparent;
+ border:0;
+}
+html.cat-clay body.lab45 #v42Finish.c1-finish .clay-appearance .c1-finish-order {
+ border:0;
+ margin-block-start:14px;
+}
+html.cat-clay body.lab45.lab46-mobile #v42Editor .v42-controls:not([data-lab46-tab=colors]) > #c1PaletteAssist {
+ display:none;
+}
+@media (max-width:360px) {
+ html.cat-clay #catB02Home .clay-portraits img {aspect-ratio:3 / 2}
+}

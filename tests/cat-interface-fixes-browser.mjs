@@ -107,7 +107,10 @@ async function drawing(page,context,shot,{brand,touch,clay=false}){
  const undo=page.locator('#drawUndo'),redo=page.locator('#drawRedo');
  await undo.focus();await page.keyboard.press('Enter');
  assert.deepEqual(await lastDraw(page),outline);
+ const redoInDrawer=clay&&touch;
+ if(redoInDrawer)await page.locator('#lab46More').tap();
  await redo.focus();await page.keyboard.press('Enter');
+ if(redoInDrawer)await page.keyboard.press('Escape');
  assert.deepEqual(await lastDraw(page),filled);
  await undo.focus();await page.keyboard.press('Enter');
  await canvas.scrollIntoViewIfNeeded();
@@ -136,11 +139,24 @@ async function finishClayCandidate(page,shot,touch){
  await shot('editor');
  if(touch){
   const more=page.locator('#lab46More');
+  for(const id of ['drawUndo','drawPalette','drawTool','v42Mode'])
+   await inFirstViewport(page,'#'+id);
+  for(const id of ['b02EditorPearl','drawSize','drawRedo'])
+   assert.equal(await page.locator('#'+id).isVisible(),false);
   await more.tap();
   const sheet=page.getByRole('dialog',{name:'更多創作工具'});
   await sheet.waitFor();
-  for(const id of ['lab46Preview','lab46Focus','lab46Sym','nprEditorSwitch'])
+  for(const id of ['lab46Preview','lab46Focus','lab46Sym','nprEditorSwitch','b02EditorPearl','drawSize','drawRedo'])
    assert(await sheet.locator('#'+id).isVisible(),id+' remains in the mobile tools');
+  const pearl=sheet.locator('#b02EditorPearl');
+  const checked=await pearl.getAttribute('aria-checked');
+  await pearl.click();
+  assert.notEqual(await pearl.getAttribute('aria-checked'),checked);
+  await pearl.click();
+  const size=sheet.locator('#drawSize'),width=await size.inputValue();
+  await size.press('ArrowRight');
+  assert.equal(await size.inputValue(),String(Number(width)+1));
+  await size.press('ArrowLeft');
   await page.keyboard.press('Escape');
   assert.equal(await focus(page),'lab46More');
   const viewOptions=page.locator('#clayViewOptions');
@@ -162,11 +178,18 @@ async function finishClayCandidate(page,shot,touch){
  await shot('finish');
  const appearance=page.locator('.clay-appearance');
  assert.equal(await appearance.getAttribute('open'),null);
- await appearance.locator('summary').click();
+ await appearance.locator(':scope > summary').click();
  assert(await appearance.locator('#nprFinishSwitch').isVisible());
  assert(await appearance.locator('#v55Finish3D').isVisible());
- await appearance.locator('summary').click();
+ assert(await appearance.locator('#v42Order').isVisible());
+ await appearance.locator(':scope > summary').click();
  assert.equal(await appearance.getAttribute('open'),null);
+ const naming=page.locator('.clay-naming');
+ assert.equal(await naming.getAttribute('open'),null);
+ assert.equal(await naming.locator('input').isVisible(),false);
+ await page.locator('#v42SaveFinal').click();
+ assert.equal(await page.locator('#v42SaveFinal').getAttribute('data-finish-saved'),'true');
+ await naming.locator('summary').press('Enter');
  await page.locator('#v42Name').fill('橘光小貓');
  await page.locator('#v42SaveFinal').click();
  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('mb-cat-v4-saved')||'[]'));
