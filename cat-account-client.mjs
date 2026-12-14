@@ -27,7 +27,11 @@ async function run(fn){
  const before=sections.find(id=>!$(id).hidden);try{await fn()}catch(e){error(e)}finally{busy=false;for(const el of document.querySelectorAll('button,input'))el.disabled=false;const after=sections.find(id=>!$(id).hidden);if(before!==after)$('accStatus').focus({preventScroll:true});}
 }
 function member(v){memberContext=v?.context??null;show('accMember');$('accClaim').hidden=caps?.claim!==true;status('已登入。');}
-function guest(){clearPrivate();show('accGuest');$('accShowSignup').hidden=caps?.signup!==true;}
+function guest(){
+ clearPrivate();show('accGuest');
+ $('accShowSignup').hidden=caps?.signup!==true;
+ status('請登入，或繼續使用免登入創作。若仍有舊登入狀態，可先清除。');
+}
 async function sync({allowRefresh=true}={}){
  const current=epoch;
  try{
@@ -43,11 +47,11 @@ async function sync({allowRefresh=true}={}){
   }
  }
  try{const recovery=await request('recovery-status');if(current===epoch&&recovery?.recovery===true){show('accReset');status('請設定新的密碼。');return;}}catch(e){if(e.code!=='unauthorized'){if(current===epoch)error(e);return;}}
- if(current===epoch){guest();status('請登入，或繼續使用免登入創作。若仍有舊登入狀態，可先清除。');}
+ if(current===epoch)guest();
 }
 function bindForm(id,fn){$(id).addEventListener('submit',e=>{e.preventDefault();run(fn);});}
-$('accShowSignup').onclick=()=>{clearPrivate();show('accSignup');$('accSignupEmail').focus();};
-$('accShowRecover').onclick=()=>{clearPrivate();show('accRecover');$('accRecoverEmail').focus();};
+$('accShowSignup').onclick=()=>{clearPrivate();show('accSignup');status('輸入電子郵件並設定密碼，接著到信箱完成驗證。');$('accSignupEmail').focus();};
+$('accShowRecover').onclick=()=>{clearPrivate();show('accRecover');status('輸入註冊時使用的電子郵件，並到信箱開啟重設連結。');$('accRecoverEmail').focus();};
 for(const e of document.querySelectorAll('[data-back]'))e.onclick=()=>{guest();$('accEmail').focus();};
 async function logout(){
  clearPrivate();show(null);let v;

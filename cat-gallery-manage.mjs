@@ -24,7 +24,7 @@ function show(v){
 }
 async function load(){const v=await request('manage-read',{publicId:credentials.publicId});show(v);}
 function clear(){resetRotation();credentials=null;work=null;pending=null;confirmAction=null;lockEdit(false);$('gmWork').hidden=true;$('gmLogin').hidden=false;$('gmEdit').hidden=true;$('gmConfirm').hidden=true;for(const id of ['gmCode','gmName','gmStoryView','gmTitle','gmAuthor','gmStory','gmState','gmVersion']){const e=$(id);if('value'in e)e.value='';else e.textContent='';}}
-$('gmLoginForm').onsubmit=async e=>{e.preventDefault();if(busy)return;try{credentials=parseManagementCode($('gmCode').value);setBusy(true);await load();status('已取得作品狀態。');}catch(e){credentials=null;sayError(e);}finally{setBusy(false);}};
+$('gmLoginForm').onsubmit=async e=>{e.preventDefault();if(busy)return;try{credentials=parseManagementCode($('gmCode').value);setBusy(true);await load();status('已取得作品狀態。');$('gmName').focus();}catch(e){credentials=null;sayError(e);}finally{setBusy(false);}};
 $('gmLogout').onclick=()=>{if(busy)return;clear();status('已離開私人管理。');$('gmCode').focus();};
 $('gmRefresh').onclick=async()=>{if(busy||!credentials)return;setBusy(true);try{await load();status('已更新作品狀態。');}catch(e){sayError(e);}finally{setBusy(false);}};
 $('gmEditOpen').onclick=()=>{if(!work||busy||pending||rotation||!caps?.submissions)return;$('gmTitle').value=work.title;$('gmAuthor').value=work.author||'';$('gmStory').value=work.story;$('gmConsent').checked=false;$('gmRemix').checked=false;$('gmEdit').hidden=false;checks.forEach(f=>f());$('gmTitle').focus();};
@@ -41,7 +41,7 @@ $('gmConfirmYes').onclick=async()=>{if(!confirmAction||busy||!work)return;const 
 $('gmRotateOpen').onclick=()=>{if(!work||busy||pending||rotation)return;try{rotation={newToken:makeCredential().token,expected:work.seq,attempted:false};$('gmEdit').hidden=true;$('gmConfirm').hidden=true;$('gmRotate').hidden=false;$('gmNewCode').value=work.publicId+'.'+rotation.newToken;$('gmNewSaved').checked=false;$('gmNewCode').focus();syncRotation();}catch{status('此裝置無法產生安全管理碼。');}};
 $('gmCopyNew').onclick=async()=>{const input=$('gmNewCode');input.focus();input.select();try{await navigator.clipboard.writeText(input.value);status('新碼已複製，請妥善保存。');}catch{status('請手動複製新碼。');}};
 $('gmNewSaved').onchange=syncRotation;
-$('gmRotateCancel').onclick=()=>{if(busy||rotation?.attempted)return;resetRotation();syncRotation();};
+$('gmRotateCancel').onclick=()=>{if(busy||rotation?.attempted)return;resetRotation();syncRotation();$('gmRotateOpen').focus();};
 $('gmRotateConfirm').onclick=async()=>{if(!rotation||busy||!$('gmNewSaved').checked)return;
  rotation.attempted=true;$('gmRotateCancel').hidden=true;setBusy(true);
  try{const next=rotation.newToken,v=await request('rotate-management',{publicId:work.publicId,expected:rotation.expected,newToken:next});if(v?.publicId!==work.publicId||!Number.isInteger(v.seq)||v.seq<=rotation.expected)throw Error('invalid_receipt');credentials=Object.freeze({publicId:work.publicId,token:next});resetRotation();await load();status('管理碼已更新，舊碼已失效。');}

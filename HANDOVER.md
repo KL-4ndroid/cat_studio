@@ -449,3 +449,8 @@ COLLECTION 第一批追加：帳號作品卡片以 IntersectionObserver 逐一�
 ## CAT-B02 v2｜操作流暢度修正的本機交接
 
 本機隔離分支 `feature/cat-b02-ux` 源自核准的 `9fa23b04ae384dde52715e728098ed295289c4f0`。同條件 Playwright 手機模擬與桌面全流程各輪通過。CAT-B02 Chrome 瀏覽器套件 31/31、定向 Node 合約測試 26/26。仍須區分手機模擬與實機驗收。未部署、未推送、未合併。復原／重做及油漆桶的前後量測、截圖與錄製留在本機 `cat-b02-ux-audit`。
+
+
+## 全站介面審查｜四項修正交接
+
+本機候選分支 `feature/cat-interface-fixes`，基準 `525ac04a0d516c5696ba7e912897a2e9c6b1a292`。用本機合成資料完成專項 Chromium 18/18、既有 CAT-B02 回歸 31/31 及 Node 合約 50/50。報告與截圖位於工作區 `cat-interface-audit/CAT-STUDIO-INTERFACE-FIXES-ACCEPTANCE.md`。手機觸控為模擬，完整讀屏與手機實機尚未驗證。交付限本機，未推送、合併或部署。
