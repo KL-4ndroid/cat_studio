@@ -384,3 +384,153 @@ html.cat-clay body.lab45.lab46-mobile #v42Editor .v42-controls:not([data-lab46-t
 @media (max-width:760px) {
  html.cat-clay body[data-cat-view=home]:has(#clayMobileMenu) #catB02Home .b02-links a[href$="#my-cats"] {display:none}
 }
+
+/* A collection reads as an album. Tapping the work opens its existing editor action. */
+html.cat-clay body[data-cat-view=gallery] {background:var(--clay-paper);color:var(--clay-ink)}
+html.cat-clay body[data-cat-view=gallery] .cloud50-bar {display:none}
+html.cat-clay body[data-cat-view=gallery] .site-header,
+html.cat-clay body[data-cat-view=gallery] .site-header .brand {color:var(--clay-ink)}
+html.cat-clay body[data-cat-view=gallery] .site-header .lab45-tag {display:none}
+html.cat-clay.cat-cozy.cat-ui-concept1 body.lab45 #v42Gallery.c1-gallery {
+ background:transparent;border:0;box-shadow:none;padding-inline:clamp(6px,3vw,20px);
+}
+html.cat-clay.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery .b02-book-head {
+ display:block;text-align:center;padding:0;margin:8px 0 14px;background:transparent;border:0;
+}
+html.cat-clay body.lab45 #v42Gallery .b02-book-head #v42GalleryTitle {
+ color:var(--clay-ink);font:700 clamp(24px,5.8vw,38px)/1.2 var(--clay-display);margin:0 0 8px;
+}
+html.cat-clay.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery .b02-book-head p:not(.b02-book-kicker) {color:var(--clay-muted);margin:0}
+html.cat-clay.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45 #v42Gallery .c1-gallery-count {
+ display:block;background:none;color:var(--clay-muted);padding:0;text-align:center;
+}
+html.cat-clay.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Gallery.c1-gallery .v42-gallery-card {
+ padding:0;gap:2px;border:0;box-shadow:none;background:none;
+}
+html.cat-clay.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Gallery.c1-gallery .clay-book-work {
+ display:block;width:100%;padding:0;border:0;background:none;text-align:center;color:var(--clay-ink);
+ cursor:pointer;overflow-wrap:anywhere;
+}
+html.cat-clay.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Gallery.c1-gallery .clay-book-work svg {
+ display:block;width:100%;height:auto;aspect-ratio:4 / 3;border:0;border-radius:14px;
+ background:#efddd0 url("./assets/cat-lab-clay-paper.webp") center / cover;
+}
+html.cat-clay body.lab45 #v42Gallery .clay-book-work svg > rect {fill:transparent}
+html.cat-clay.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Gallery.c1-gallery .clay-book-work b {
+ display:block;margin:0;padding:10px 4px;color:inherit;font-family:var(--clay-display);
+}
+html.cat-clay #v42Gallery .clay-book-delete {display:none;color:#853b36;min-height:44px}
+html.cat-clay #v42Gallery[data-clay-managing] .clay-book-delete {display:block}
+html.cat-clay #v42Gallery #clayBookManage[aria-pressed=true] {background:var(--clay-soft);border-color:var(--clay-accent)}
+html.cat-clay.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery #b02BookNew {
+ display:block;min-height:46px;margin:20px auto 0;padding-inline:24px;border-radius:999px;
+ color:white;background:var(--clay-accent);border-color:var(--clay-accent);
+}
+html.cat-clay #v42Gallery :is(.clay-book-work,.quiet-btn,#b02BookNew):focus-visible {outline:2px solid var(--clay-accent);outline-offset:3px}
+@media(max-width:760px) {
+ html.cat-clay body[data-cat-view=gallery] .site-header:has(#clayMobileMenu) {
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;position:relative;
+ }
+ html.cat-clay body[data-cat-view=gallery] .site-header:has(#clayMobileMenu) .brand {
+  grid-column:2;display:flex;flex-direction:column-reverse;justify-content:center;gap:1px;
+  font-size:9px;letter-spacing:.13em;line-height:1.1;
+ }
+ html.cat-clay body[data-cat-view=gallery] .site-header .lab45-wordmark {margin:0;font-size:20px;letter-spacing:.045em}
+ html.cat-clay.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Gallery.c1-gallery .v42-gallery-grid {
+  grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px;
+ }
+ html.cat-clay body.lab45 #v42Gallery .v42-editor-head {
+  display:grid;grid-template-columns:1fr auto auto;gap:4px;margin-inline:0;
+ }
+ html.cat-clay body.lab45 #v42Gallery .v42-editor-head button {min-height:44px;padding-inline:8px}
+}
+
+/* Handmade handoff uses the original download actions and contact. */
+html.cat-clay body.lab45 #v42Finish:has(> #v42OrderPanel:not([hidden])) > :not(#v42OrderPanel) {display:none!important}
+html.cat-clay body[data-cat-view=finish]:has(#v42OrderPanel:not([hidden])) .cloud50-bar {display:none}
+html.cat-clay.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45 #v42Finish.c1-finish:has(> #v42OrderPanel:not([hidden])) {
+ background:transparent;border-color:transparent;box-shadow:none;
+}
+html.cat-clay body.lab45 #v42Finish.c1-finish #v42OrderPanel {
+ inline-size:min(100%,530px);margin:0 auto;padding:0;border:0;border-radius:0;background:none;
+ color:var(--clay-ink);text-align:start;
+}
+html.cat-clay #v42OrderPanel .clay-craft-back {
+ min-height:44px;padding-inline:4px;border:0;background:none;color:var(--clay-muted);
+}
+html.cat-clay body.lab45 #v42OrderPanel #clayCraftTitle {
+ margin:2px 0 14px;text-align:center;color:var(--clay-ink);font-family:var(--clay-display);
+}
+html.cat-clay #v42OrderPanel .clay-craft-photo {
+ display:grid;justify-items:center;gap:4px;margin:0;padding:10px;
+ background:#efddd0 url("./assets/cat-lab-clay-paper.webp") center / cover;
+ border-radius:16px;
+}
+html.cat-clay #v42OrderPanel .clay-craft-photo img {
+ display:block;width:100%;height:clamp(130px,32vh,270px);object-fit:contain;border-radius:10px;
+}
+html.cat-clay #v42OrderPanel figcaption {font-size:12px;color:var(--clay-ink)}
+html.cat-clay body.lab45 #v42Finish #v42OrderPanel .v42-actionbar {display:grid;gap:0;max-width:none;margin:12px 0}
+html.cat-clay body.lab45 #v42Finish #v42OrderPanel .v42-actionbar button {
+ display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:46px;border:0;
+ border-block-end:1px solid var(--clay-line);border-radius:0;padding:8px 6px;
+ background:none;color:var(--clay-ink);text-align:start;
+}
+html.cat-clay #v42OrderPanel .v42-actionbar svg {
+ width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;
+}
+html.cat-clay #v42OrderPanel > a {
+ display:flex;align-items:center;justify-content:center;min-height:48px;padding:8px;
+ border-radius:999px;background:var(--clay-accent);color:white;text-decoration:none;font-weight:700;
+}
+html.cat-clay #v42OrderPanel details {margin-block-start:10px}
+html.cat-clay #v42OrderPanel summary {min-height:44px;padding:11px 4px;color:var(--clay-muted);cursor:pointer}
+
+/* Public stories use their published image and story in a single reading column on phones. */
+html.cat-clay-public {
+ --paper:var(--clay-paper);--panel:var(--clay-card);--ink:var(--clay-ink);--muted:var(--clay-muted);
+ --line:var(--clay-line);--primary:var(--clay-accent);--control-edge:#99786e;
+ --green:var(--clay-ink);--sage:var(--clay-soft);--sage-edge:var(--clay-accent);
+}
+.cat-clay-public .bar .brand span:first-child {
+ font:500 20px/1.1 var(--clay-display);letter-spacing:.05em;color:var(--clay-ink);
+}
+.cat-clay-public .bar .brand span:last-child {font-size:9px;letter-spacing:.14em;color:var(--clay-muted)}
+.cat-clay-public .bar > details {display:none}
+.cat-clay-public #cgIntro {padding:0;background:none;border:0;margin:0 auto 12px}
+.cat-clay-public #cgIntro :is(.eyebrow,.intro) {display:none}
+.cat-clay-public :is(#cgIntro h1,#cgTitle,.work h2) {font-family:var(--clay-display)}
+.cat-clay-public #cgIntro h1 {margin:0 0 8px}
+.cat-clay-public .b02-gallery-source {color:var(--clay-muted);margin:4px 0 0}
+.cat-clay-public footer .clay-inspiration-link {color:var(--clay-accent);text-decoration:underline;text-underline-offset:3px}
+.cat-clay-public #cgStatus:empty {display:none}
+.cat-clay-public .filters {margin:6px 0 18px}
+.cat-clay-public .filters button {border-radius:999px}
+.cat-clay-public #cgGrid .work {padding:0 0 14px;border:0;border-radius:0;box-shadow:none;background:none;border-bottom:1px solid var(--clay-line)}
+.cat-clay-public .work .art,.cat-clay-public #cgDetail .art {border-radius:14px;background:#efddd0}
+.cat-clay-public .work .art img,.cat-clay-public #cgDetail .art img {object-fit:contain}
+.cat-clay-public .work:focus-visible {outline-color:var(--clay-accent)}
+.cat-clay-public #cgDetail {border:0;background:none;padding:0}
+.cat-clay-public .detail-actions a {border-radius:999px}
+@media(max-width:760px) {
+ .cat-clay-public main {width:calc(100% - 34px);padding-top:18px}
+ .cat-clay-public .bar {display:grid;grid-template-columns:1fr auto 1fr;align-items:center;position:relative;gap:0}
+ .cat-clay-public .bar .brand {grid-column:2;align-items:center;text-decoration:none}
+ .cat-clay-public .bar > details {display:block;justify-self:end}
+ .cat-clay-public .bar summary {
+  display:grid;place-items:center;min-width:44px;min-height:44px;padding-inline:8px;
+  list-style:none;font-size:13px;font-weight:600;cursor:pointer;
+ }
+ .cat-clay-public .bar summary::-webkit-details-marker {display:none}
+ .cat-clay-public .bar summary:focus-visible {outline:2px solid var(--clay-accent)}
+ .cat-clay-public .bar nav {
+  position:absolute;z-index:5;inset-block-start:100%;inset-inline-end:12px;
+  display:grid;gap:2px;inline-size:180px;padding:6px;background:var(--clay-card);
+  border:1px solid var(--clay-line);border-radius:12px;
+ }
+ .cat-clay-public .bar details:not([open]) nav {display:none}
+ .cat-clay-public .bar nav a {padding:6px 8px;text-decoration:none}
+ .cat-clay-public .grid {grid-template-columns:minmax(0,1fr);gap:16px}
+ .cat-clay-public .work h2 {font-size:1.1rem}
+ .cat-clay-public #cgLoading .cg-skeleton:nth-child(n+3) {display:none}
+}

@@ -5,6 +5,37 @@ const at=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2}
 const query=new URLSearchParams(location.search),id=query.get('id'),invalidId=query.has('id')&&(!UUID.test(id||'')||query.getAll('id').length!==1);
 // Five keyset pages per visible batch; never keep more than sixty artwork cards mounted.
 const PAGE_SIZE=12,PAGES_PER_BATCH=5;
+const clayGallery=query.get('look')==='clay';
+const galleryHref=(publicId)=>{
+ const params=new URLSearchParams();
+ if(publicId)params.set('id',publicId);
+ if(clayGallery)params.set('look','clay');
+ return './gallery.html'+(params.size?'?'+params:'');
+};
+if(clayGallery){
+ document.documentElement.classList.add('cat-clay','cat-clay-public');
+ const style=document.createElement('link');style.rel='stylesheet';style.href='./cat-clay.css';document.head.append(style);
+ const studio='./?release=mvp&brand=b&look=clay',bar=document.querySelector('.bar'),nav=bar.querySelector('nav'),brand=bar.querySelector('.brand');
+ brand.href=studio;
+ const wordmark=nodeForBrand('CAT LAB'),maker=nodeForBrand('MILU BANBAN');
+ brand.replaceChildren(wordmark,maker);
+ function nodeForBrand(text){const span=document.createElement('span');span.textContent=text;return span;}
+ nav.querySelector('a[href="./"]').href=studio;
+ nav.querySelector('a[href="./#my-cats"]').href=studio+'#my-cats';
+ nav.querySelector('[aria-current]').href=galleryHref();
+ const inspiration=document.querySelector('.b02-gallery-source a');
+ inspiration.href=studio+'#b02Inspiration';inspiration.className='clay-inspiration-link';
+ document.querySelector('footer').prepend(inspiration);
+ document.querySelector('.detail-actions a').href=studio;
+ for(const back of document.querySelectorAll('.back'))back.href=galleryHref();
+ const narrow=matchMedia('(max-width:760px)'),menu=document.createElement('details'),summary=document.createElement('summary');
+ summary.textContent='選單';menu.append(summary);bar.append(menu);
+ const place=()=>{const active=document.activeElement;menu.open=false;if(narrow.matches)menu.append(nav);else menu.before(nav);if(nav.contains(active)&&narrow.matches)summary.focus();else if(nav.contains(active))active.focus();};
+ narrow.addEventListener('change',place);place();
+ menu.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.open){e.preventDefault();menu.open=false;summary.focus();}});
+ document.addEventListener('pointerdown',e=>{if(menu.open&&!menu.contains(e.target))menu.open=false;});
+}
+
 let generation=0,controller=null,filter='all',next=null,busy=false,seen=new Set(),current=null,batchStart=null,backStack=[],pagesInBatch=0,retryMode=null,resumeNeeded=false;
 const say=s=>{$('cgStatus').textContent=s;};
 const node=(tag,t,cls)=>{const n=document.createElement(tag);if(t!==undefined)n.textContent=t;if(cls)n.className=cls;return n;};
@@ -73,7 +104,7 @@ async function flushImages(){
  }finally{if(epoch===imageEpoch){imageBusy=false;scheduleImages();}}
 }
 function imageError(img,art){img.hidden=true;art.querySelector('.image-unavailable')?.remove();art.append(node('span','設計圖暫時無法顯示','image-unavailable'));}
-function card(v,priority=false,first=false){const a=node('a',undefined,'work');a.href='./gallery.html?id='+v.publicId;const art=node('div',undefined,'art'),img=node('img');img.width=1024;img.height=512;img.loading=priority?'eager':'lazy';img.decoding='async';if(first)img.setAttribute('fetchpriority','high');img.alt=v.title+'的雙耳設計圖';img.addEventListener('error',()=>imageError(img,art),{once:true});observeImage(img,v);art.append(img);a.append(art);if(v.featured)a.append(node('span','工作室精選','pick'));a.append(node('h2',v.title),node('p',v.displayName,'author'));return a;}
+function card(v,priority=false,first=false){const a=node('a',undefined,'work');a.href=galleryHref(v.publicId);const art=node('div',undefined,'art'),img=node('img');img.width=1024;img.height=512;img.loading=priority?'eager':'lazy';img.decoding='async';if(first)img.setAttribute('fetchpriority','high');img.alt=v.title+'的雙耳設計圖';img.addEventListener('error',()=>imageError(img,art),{once:true});observeImage(img,v);art.append(img);a.append(art);if(v.featured)a.append(node('span','工作室精選','pick'));a.append(node('h2',v.title),node('p',v.displayName,'author'));return a;}
 function buttons(){$('cgAll').setAttribute('aria-pressed',String(filter==='all'));$('cgFeatured').setAttribute('aria-pressed',String(filter==='featured'));$('cgMore').hidden=next===null;$('cgMore').disabled=busy;$('cgMore').textContent=pagesInBatch>=PAGES_PER_BATCH?'看下一批作品':'看更多作品';$('cgPrevBatch').hidden=backStack.length===0;$('cgPrevBatch').disabled=busy;$('cgBatchNote').textContent=seen.size?'第 '+(backStack.length+1)+' 批・顯示 '+seen.size+' 件作品':'';}
 async function page(g,signal,mode='append',initial){
  if(busy||mode==='previous'&&!backStack.length||mode==='next'&&!next)return;

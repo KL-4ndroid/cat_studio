@@ -224,7 +224,8 @@ async function finishClayCandidate(page,shot,touch){
   await menu.locator('summary').tap();
   await menu.locator('#catCollectionNav').tap();
   await page.locator('#v42Gallery').waitFor();
-  assert.equal(await menu.count(),0);
+  assert.equal(await menu.getAttribute('open'),null);
+  assert.equal(await menu.locator('#catCollectionNav').getAttribute('aria-current'),'page');
   await page.locator('#v42GalleryBack').click();
   await page.locator('#v42Editor').waitFor();
   assert.equal(await menu.getAttribute('open'),null);

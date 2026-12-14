@@ -464,3 +464,6 @@ COLLECTION 第一批追加：帳號作品卡片以 IntersectionObserver 逐一�
 
 ## CAT LAB｜手機頁首精簡交接
 基準 `8c0b63e`，沿用 `feature/cat-lab-mobile-candidate` 及 `?release=mvp&brand=b&look=clay`。手機選單可用 Enter 開啟、Esc 收合和還焦，切換畫面時收合。瀏覽器測試與前後截圖存放於本機 `cat-interface-audit/mobile-candidate/polished`。實機及原生分享另行驗證。
+
+## CAT LAB｜六畫面候選交接
+基準 `f530b83`，分支 `feature/cat-lab-mobile-candidate`。收藏保留續畫、載入與管理刪除，故事藝廊保留分類、詳情與標準公開分享連結，手工製作保留原手動下載和工作室洽詢。使用隔離合成資料驗收，證據在工作區 `cat-interface-audit/mobile-candidate/six-screens`。不合併 main 或部署。
