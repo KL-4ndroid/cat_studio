@@ -38,3 +38,42 @@
 .cat-device-notice{font-size:13px;line-height:1.55;margin:8px 0 12px;color:#716253}.cat-device-actions{display:grid;gap:6px}.cat-device-state{font-size:12px;color:#716253;margin:0}.cat-device-join{width:100%;min-height:44px}.cat-cloud-empty{padding:16px 4px;text-align:center}.cat-cloud-empty h4{font-size:17px}.cat-collection-tools{display:flex;flex-wrap:wrap;gap:6px;padding-top:10px;border-top:1px solid #DED4C7}.cat-collection-tools :is(a,button){margin:0;font-size:13px}.cat-account-collection{padding:12px;margin:8px 0 12px}.cat-device-collection>.quiet-btn{margin-top:10px}.cat-collection-links{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;margin:12px 0}.cat-collection-links a{margin:0!important;min-height:44px}
 
 .cat-account-collection .cat-account-card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.cat-account-thumb{grid-column:1/-1;aspect-ratio:2/1;background:#F0EDE4;border:1px solid #DED4C7;border-radius:12px;overflow:hidden}.cat-account-thumb img{display:block;width:100%;height:100%;object-fit:contain}.cat-account-thumb img[hidden]{display:none}.cat-account-thumb:has(img[hidden]){background:#F0EDE4}.cat-account-list{contain:layout}
+
+/* B02 collection presentation; private thumbnail and account logic unchanged. */
+html.cat-mvp.cat-cozy .cat-account-collection{background:#FFFDF8;border-color:#D5DED0}
+html.cat-mvp.cat-cozy .cat-account-collection :is(h3,h4,.cat-account-card-summary p){color:#3A4841}
+html.cat-mvp.cat-cozy .cat-account-collection :is(.cat-account-card,.cat-account-detail,.cat-account-import,.cat-collection-switch){background:#FFFAF0;border-color:#D5DED0}
+html.cat-mvp.cat-cozy .cat-collection-switch button[aria-pressed=true]{background:#C8DCB1;color:#294A39;border-color:#386653}
+html.cat-mvp.cat-cozy .cat-account-thumb{background:#F4F2ED;border-color:#D5DED0}
+html.cat-mvp.cat-cozy .cat-cloud-empty{background:#DBECE9;border-radius:16px;padding:20px 12px}
+
+/* R07-06: private previews remain observer-loaded and memory-only. */
+html.cat-mvp.cat-cozy .cat-b02-revise .cat-account-thumb{background:#F4F2ED;border:1px solid #D9D4BF;border-radius:14px}
+html.cat-mvp.cat-cozy .cat-b02-revise .cat-account-card-summary b{font-size:16px;color:#3A4841}
+html.cat-mvp.cat-cozy .cat-b02-revise .cat-account-collection .cat-account-card{background:#FFFEF9;box-shadow:0 3px 0 #D9D4BF44}
+html.cat-mvp.cat-cozy .cat-b02-revise .cat-cloud-empty{background:#DBECE9;border:1px solid #D9D4BF}
+@media(min-width:900px){html.cat-mvp.cat-cozy .cat-b02-revise .cat-account-collection .cat-account-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* CAT-B02 HQ closeout: collection only. No changes to saved data or other routes. */
+html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery .b02-book-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px;margin:8px 0 16px;background:#C8DCB1;border:1px solid #849387;border-radius:22px}
+html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery .b02-book-head>div{min-width:0}
+html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery .b02-book-kicker{font-size:12px;letter-spacing:.1em;font-weight:700;color:#294A39;margin:0 0 4px}
+html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery .b02-book-original-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0;padding:0}
+html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery .b02-book-title{display:block;font-size:clamp(21px,5vw,30px);font-weight:800;line-height:1.25;color:#294A39}
+html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery .b02-book-head p:not(.b02-book-kicker){font-size:13px;line-height:1.55;color:#294A39;margin:6px 0 0}
+html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery #b02BookNew{display:none;min-height:48px;min-width:44px;flex:none;padding:8px 12px;background:#386653;color:white;border:1px solid #386653;border-radius:14px;font-weight:700}
+html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery:has(#v42GalleryGrid .v42-gallery-card) #b02BookNew,html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery:has(#catCloudCollection .cat-account-card) #b02BookNew{display:inline-flex;align-items:center;justify-content:center}
+html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery .v42-gallery-card{display:grid;align-content:start;gap:8px;background:#FFFEF9;border:1px solid #D9D4BF;border-radius:18px;padding:10px;min-width:0}
+html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery .v42-gallery-card>svg{display:block;width:100%;height:auto;aspect-ratio:520/190;object-fit:contain;background:#F4F2ED;border-radius:12px}
+html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery .v42-gallery-card>b,html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery .cat-account-card-summary>b{font-size:16px;line-height:1.4;color:#3A4841;overflow-wrap:anywhere}
+html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery .v42-quick{display:flex;flex-wrap:wrap;gap:4px}
+html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery .v42-quick [data-open42]{flex:1 1 100%;border-color:#849387;color:#294A39}
+html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery .v42-quick [data-del42]{flex:0 0 auto;border-color:transparent;background:transparent;text-decoration:underline;text-underline-offset:3px;font-size:13px}
+html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery :is(.cat-device-state,.cat-device-notice,.c1-gallery-count,.cat-account-card-summary p){font-size:12px;line-height:1.55;color:#53655A}
+html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery #v42Import{font-size:13px;border-color:transparent;background:transparent;text-decoration:underline;text-underline-offset:3px}
+html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery .cat-account-card{grid-template-columns:minmax(0,1fr);padding:10px;gap:8px;border-radius:18px}
+html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery .cat-account-card>button{justify-self:stretch;border:1px solid #849387;color:#294A39;background:#FFFDF8;min-height:44px}
+html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery .cat-account-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery :is(button,a):not([hidden]){min-height:44px;min-width:44px}
+html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery :is(button,a):focus-visible{outline:2px solid #386653;outline-offset:2px}
+@media(max-width:350px){html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery :is(.v42-gallery-grid,.cat-account-list){grid-template-columns:minmax(0,1fr)}html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery .b02-book-head{flex-wrap:wrap}}

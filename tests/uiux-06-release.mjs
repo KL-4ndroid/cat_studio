@@ -49,8 +49,8 @@ async function setup(mobile,mode,{failCandidate=false,old=null,cloud=null,cloudD
 const readPayload=p=>p.evaluate(()=>window.__catQa.payload());
 const settle=p=>p.waitForFunction(()=>!!window.__catQa&&!document.getElementById('v42Editor').inert&&!!document.getElementById('cloud50Status'));
 const checkUI=async(p,concept)=>{
- const state=await p.evaluate(()=>({enabled:document.documentElement.classList.contains('cat-ui-concept1'),primary:getComputedStyle(document.body).getPropertyValue('--c1-primary').trim(),dock:!!document.getElementById('concept1Actions'),finish:!!document.getElementById('c1CollectionStatus')}));
- assert.equal(state.enabled,concept);assert.equal(state.dock,concept);assert.equal(state.finish,concept);assert.equal(state.primary,concept?'#78614B':'');
+ const state=await p.evaluate(()=>({enabled:document.documentElement.classList.contains('cat-ui-concept1'),primary:getComputedStyle(document.body).getPropertyValue('--c1-primary').trim(),mvp:document.documentElement.classList.contains('cat-mvp'),dock:!!document.getElementById('concept1Actions'),finish:!!document.getElementById('c1CollectionStatus')}));
+ assert.equal(state.enabled,concept);assert.equal(state.dock,concept);assert.equal(state.finish,concept);assert.equal(state.primary,concept?(state.mvp?'#386653':'#78614B'):'');
 };
 const isolated=x=>{assert.deepEqual(x.errors,[]);assert.ok(!x.requests.some(r=>r.method==='POST'&&r.url.includes('/api/studio')))};
 let old;
@@ -178,13 +178,13 @@ try{
      // Inspect the actual public 2D auxiliary controls, not only the engineering preview route.
      await p.locator('#lab46Colors').click();
      const drawer=p.locator('#lab46Fullpalette'),search=p.locator('#c1PaletteSearch');
-     assert.ok(await search.isVisible());assert.equal(await p.locator('#lab46Handle').evaluate(e=>getComputedStyle(e,'::before').backgroundColor),'rgb(217, 207, 194)');
+     assert.ok(await search.isVisible());assert.equal(await p.locator('#lab46Handle').evaluate(e=>getComputedStyle(e,'::before').backgroundColor),mvp?'rgb(213, 222, 208)':'rgb(217, 207, 194)');
      const swatches=await drawer.locator('[data-lab46-color]').evaluateAll(es=>es.map(e=>[e.dataset.lab46Color,e.style.background]));
      assert.ok(swatches.length>1);
      const colors=await drawer.locator('[data-lab46-color]').first().evaluate(e=>{const r=e.getBoundingClientRect(),b=e.closest('.v42-controls').getBoundingClientRect();return {w:r.width,h:r.height,firstVisible:r.bottom<=Math.min(b.bottom,innerHeight)+1&&r.top>=b.top-1}});
      obs.screens.push({screen:'compact-palette',...colors});assert.ok(colors.w>=44&&colors.h>=44);
      await shot('palette');await p.locator('#lab46Close').click();
-     await p.locator('#lab46Size').click();assert.ok(await p.locator('#drawSize').isVisible());assert.equal(await p.locator('#drawSize').evaluate(e=>getComputedStyle(e).accentColor),'rgb(120, 97, 75)');await shot('brush-size');await p.locator('#lab46Size').click();
+     await p.locator('#lab46Size').click();assert.ok(await p.locator('#drawSize').isVisible());assert.equal(await p.locator('#drawSize').evaluate(e=>getComputedStyle(e).accentColor),mvp?'rgb(56, 102, 83)':'rgb(120, 97, 75)');await shot('brush-size');await p.locator('#lab46Size').click();
      await p.locator('#lab46More').click();await shot('more');await p.locator('#lab46Close').click();
      assert.deepEqual(await readPayload(p),before);assert.deepEqual(await p.locator('#drawPalette [data-draw-color]').evaluateAll(es=>es.map(e=>[e.dataset.drawColor,e.style.background])),swatches);
      await p.evaluate(()=>scrollTo(0,0));

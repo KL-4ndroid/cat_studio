@@ -1,0 +1,29 @@
+name: CAT-B02 CLS isolated root-cause evidence
+on:
+  push:
+    branches: [feature/cat-brand-b02]
+    paths:
+      - '.github/workflows/cat-b02-cls-probe.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diagnostic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: npm install --prefix "$RUNNER_TEMP/cat-qa" --no-audit --no-fund --ignore-scripts playwright@1.51.1
+      - run: node "$RUNNER_TEMP/cat-qa/node_modules/playwright/cli.js" install --with-deps webkit
+      - run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+      - run: |
+          node --check tests/cat-b02-cls-probe.mjs
+          node tests/cat-b02-cls-probe.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: cat-b02-cls-root-cause
+          path: cls-evidence/
+          retention-days: 14

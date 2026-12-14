@@ -456,3 +456,8 @@ COLLECTION 第一批追加：帳號作品卡片以 IntersectionObserver 逐一�
 
 ## COLLECTION 第一階段｜驗收完成（2026-12-11）
 候選 7a32f355a2e5c0eefeaa06ab5c2a3fc7a44a0ede，CI 48710692477 完整分頁 33/33 SUCCESS；上一輪 48710315711 亦 33/33。Chromium 149732943878 / WebKit 149732943734 實際執行 account-browser.mjs fixture，包含直接卡片匯入、可見私人預覽及既有會員/藝廊回歸。Owner 回覆「驗收完畢」；未提供獨立實機細項，不能自行標記實機 PASS。第一批 01/02/05 依核准合併；防重限相同 import 快照重播，跨保存方式與新 session 的已加入標記仍有限制。COLLECTION-03/04 私人保管碼僅設計，未實作新 schema/API/flags，不安裝正式 migration。保留 COLLECTION-06 全流程驗收未完成、B/HOLD、安全及所有資料。合併後核對 Git tree、Git 自動部署及正式 smoke。
+
+
+## CAT-B02 v2｜操作流暢度修正
+
+隔離基準 `9fa23b04ae384dde52715e728098ed295289c4f0`。繪圖歷史保留草稿同步，單純筆畫變更避免更新隱藏預覽和無關選項。收筆沿用可更新的即時 SVG，工具與色票切換保留作品。手機完成頁將既有返回按鈕移到分享旁，成功填色和收藏使用原本的狀態區。CAT-B02 Chrome 套件 31/31、Node 合約 26/26。CPU 4× 手機模擬中，三組復原／重做的單輪最長主執行緒任務從 540–552 ms 降至 146–171 ms。獨立的連畫最長停頓仍有波動。實機、原生分享及雲端 CI 未驗證，未部署或合併。
