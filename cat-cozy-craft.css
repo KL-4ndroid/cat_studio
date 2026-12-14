@@ -339,3 +339,10 @@ html.cat-mvp.cat-cozy.cat-ui-concept1 body.lab45.cat-b02-revise #v42Gallery .v42
  #catB02Home .b02-photos{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
  #catB02Home .b02-photos figure{padding:6px}
 }
+
+/* Keep the return action beside sharing on narrow completion screens. */
+@media(max-width:760px){
+ html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Finish.c1-finish .v42-actionbar:has(> #v42EditAgain) #v42SaveFinal{grid-column:1/-1}
+ html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Finish.c1-finish .v42-actionbar:has(> #v42EditAgain) > #v42Share.action{grid-column:auto}
+ html.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Finish.c1-finish .v42-actionbar > #v42EditAgain{width:100%;min-width:44px;min-height:44px;margin:0;color:var(--cozy-ink);border-color:var(--cozy-control-edge)}
+}

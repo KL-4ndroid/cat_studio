@@ -102,6 +102,58 @@ try{
    assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);assert.deepEqual(writes,[]);
   }finally{await ctx.close()}
  });
+ for(const [w,h] of [[390,844],[1280,900]])await result('CAT-B02 drawing update and finish return '+w+'x'+h,async()=>{
+  const {ctx,p,errors,outside,writes}=await context(w,h);
+  try{
+   await p.goto(base+'?release=mvp&brand=b');await ready(p);
+   await p.locator('#catB02Start').click();
+   const canvas=p.locator('#drawSvg');
+   const thumbs=p.locator('#v42Mode [data-ear-thumb] svg');
+   const markup=()=>canvas.evaluate(svg=>svg.innerHTML);
+   const empty=await pair(p),emptyCanvas=await markup();
+   await draw(p);
+   const painted=await pair(p),paintedCanvas=await markup();
+   assert.deepEqual(painted.left,painted.right);
+   assert.notEqual(paintedCanvas,emptyCanvas);
+   await p.locator('#drawUndo').click();
+   assert.deepEqual(await pair(p),empty);
+   assert.equal(await markup(),emptyCanvas);
+   await p.locator('#drawRedo').click();
+   assert.deepEqual(await pair(p),painted);
+   assert.equal(await markup(),paintedCanvas,'Committed canvas must match the full redraw after history changes');
+
+   await p.locator('#v42Mode [data-focus=left]').click();
+   const originalRight=await thumbs.nth(1).evaluate(svg=>svg.outerHTML);
+   await draw(p);
+   const split=await pair(p);
+   assert.equal(split.same,false);
+   assert.deepEqual(split.right,painted.right);
+   assert.equal(await thumbs.nth(1).evaluate(svg=>svg.outerHTML),originalRight);
+   assert.equal(split.left.drawing.length,painted.left.drawing.length+1);
+   const splitCanvas=await markup();
+
+   await p.locator('#v42DoneTop').click();
+   const edit=p.locator('#v42EditAgain'),rectangle=await rect(p,'#v42EditAgain');
+   assert(rectangle.y>=0&&rectangle.bottom<=h&&rectangle.h>=44,'Return action must be reachable on the first completion screen');
+
+   await p.locator('#v42Order').click();
+   const image=p.waitForEvent('download');
+   await p.locator('#v42OrderImage').click();
+   const bytes=await fs.readFile(await (await image).path());
+   assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+   const design=p.waitForEvent('download');
+   await p.locator('#v42OrderSpec').click();
+   const data=JSON.parse(await fs.readFile(await (await design).path(),'utf8'));
+   assert.deepEqual(data.left,split.left);
+   assert.deepEqual(data.right,split.right);
+
+   await edit.click();
+   assert.deepEqual(await pair(p),split);
+   assert.equal(await markup(),splitCanvas);
+   assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);assert.deepEqual(writes,[]);
+  }finally{await ctx.close();}
+ });
+
  await result('R07-08 first visible homepage CTA before editor bootstrap',async()=>{
   const {ctx,p,errors,outside,writes}=await context(390,844);
   let release,seenResolve;const blocked=new Promise(r=>release=r),seen=new Promise(r=>seenResolve=r);
