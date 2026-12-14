@@ -1,0 +1,183 @@
+/* Opt-in CAT LAB candidate. The cream, plum and clay colors are interface colors. */
+html.cat-clay {
+ --clay-paper: #fcf4ec;
+ --clay-card: #fffaf5;
+ --clay-ink: #3f2330;
+ --clay-muted: #684d52;
+ --clay-accent: #9b462f;
+ --clay-soft: #f2dacc;
+ --clay-line: #cbb0a4;
+ --clay-display: "Noto Serif TC", "Songti TC", "PMingLiU", Georgia, serif;
+}
+html.cat-clay body:is([data-cat-view=home],[data-cat-view=editor],[data-cat-view=finish]) {
+ --cozy-primary:var(--clay-accent);
+ --cozy-ink:var(--clay-ink);
+ --cozy-panel:var(--clay-card);
+ --cozy-control-edge:var(--clay-line);
+ --c1-primary:var(--clay-accent);
+ background:var(--clay-paper);color:var(--clay-ink);
+}
+html.cat-clay body:is([data-cat-view=home],[data-cat-view=editor],[data-cat-view=finish]) .site-header {
+ border-block-end:1px solid var(--clay-line);padding-block:10px;
+}
+html.cat-clay body:is([data-cat-view=home],[data-cat-view=editor],[data-cat-view=finish]) .site-header .brand {
+ color:var(--clay-ink);font-family:var(--clay-display);
+}
+html.cat-clay body:is([data-cat-view=home],[data-cat-view=editor],[data-cat-view=finish]) .site-header .lab45-tag {display:none}
+html.cat-clay body:is([data-cat-view=home],[data-cat-view=editor],[data-cat-view=finish]) .site-header :is(a,button) {
+ color:var(--clay-ink);min-height:44px;
+}
+html.cat-clay :is(#catB02Home,#v42Editor,#v42Finish) :focus-visible {
+ outline-color:var(--clay-ink);scroll-margin-block:16px;
+}
+
+/* The photographs are the original product cards, shown on a separate textile backdrop. */
+html.cat-clay #catB02Home {color:var(--clay-ink)}
+html.cat-clay #catB02Home .clay-hero {
+ display:grid;justify-items:center;gap:12px;padding:24px 0 30px;text-align:center;
+}
+html.cat-clay #catB02Home .clay-hero h1 {
+ max-inline-size:100%;margin:0;text-wrap:balance;color:var(--clay-ink);font-family:var(--clay-display);
+ font-size:clamp(30px,7.8vw,60px);line-height:1.2;font-weight:700;
+}
+html.cat-clay #catB02Home .clay-hero p {color:var(--clay-muted);max-inline-size:36ch;text-wrap:balance}
+html.cat-clay #catB02Home .clay-hero-art {
+ box-sizing:border-box;display:grid;place-items:center;gap:12px;
+ inline-size:100%;padding:24px 18px 12px;border-radius:24px;
+ background:#ebd8ca url("./assets/cat-lab-clay-paper.webp") center 55% / cover;
+ border:1px solid var(--clay-line);
+}
+html.cat-clay #catB02Home .clay-portraits {
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;
+ inline-size:min(100%,370px);padding-block:8px;
+}
+html.cat-clay #catB02Home .clay-portraits figure {
+ min-width:0;margin:0;padding:8px 7px 9px;border-radius:12px;background:#fff;
+ box-shadow:0 7px 16px #542b2428;
+}
+html.cat-clay #catB02Home .clay-portraits figure:first-child {transform:rotate(-4deg)}
+html.cat-clay #catB02Home .clay-portraits figure:last-child {transform:translateY(8px) rotate(4deg)}
+html.cat-clay #catB02Home .clay-portraits img {display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain}
+html.cat-clay #catB02Home .clay-portraits figcaption {color:var(--clay-ink);font-size:12px}
+html.cat-clay #catB02Home .clay-caption {
+ margin:5px 0 0;padding:3px 8px;border-radius:5px;background:var(--clay-card);font-size:12px;
+}
+html.cat-clay #catB02Home #catB02Start {
+ display:block;inline-size:min(100%,340px);min-height:50px;margin:0;
+ background:var(--clay-accent);border-color:var(--clay-accent);color:#fff;font-weight:700;
+}
+html.cat-clay #catB02Home .b02-links {margin:0;justify-content:center}
+html.cat-clay #catB02Home .b02-links a {min-height:44px;color:var(--clay-muted)}
+html.cat-clay #catB02Home :is(#b02Inspiration,.b02-craft,.b02-story) {border-color:var(--clay-line)}
+html.cat-clay #catB02Home :is(.b02-steps,.b02-craft,.b02-story) {background:var(--clay-card)}
+html.cat-clay #catB02Home .b02-steps li {
+ display:block;background:transparent;border:0;border-block-start:1px solid var(--clay-line);border-radius:0;
+}
+html.cat-clay #catB02Home .b02-steps li > span[aria-hidden=true] {display:none}
+html.cat-clay #catB02Home h2 {font-family:var(--clay-display);color:var(--clay-ink)}
+
+@media (min-width:761px) {
+ html.cat-clay #catB02Home .clay-hero {
+  grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr);
+  justify-items:start;align-items:start;align-content:center;column-gap:clamp(24px,5vw,78px);
+  min-height:450px;text-align:start;
+ }
+ html.cat-clay #catB02Home .clay-hero-art {grid-column:2;grid-row:1 / span 4;align-self:center;padding:38px 24px 20px}
+ html.cat-clay #catB02Home .clay-hero h1 {align-self:end;margin-block-start:28px}
+ html.cat-clay #catB02Home .clay-hero .b02-links {justify-content:start}
+}
+
+/* Tool colors are distinct from pigment swatches. Keep the current renderer and artwork. */
+html.cat-clay body.lab45 #v42Editor :is(.v42-canvas,.v42-controls) {
+ background:var(--clay-card);border-color:var(--clay-line);box-shadow:none;
+}
+html.cat-clay body.lab45 #v42Editor .draw-stage {border-color:var(--clay-line);background:#f4eee8}
+html.cat-clay body.lab45 #v42Editor #v42Mode {background:#f4e6dc;border-color:var(--clay-line)}
+html.cat-clay body.lab45 #v42Editor #v42Mode [aria-pressed=true],
+html.cat-clay body.lab45 #v42Editor #drawTool [aria-pressed=true],
+html.cat-clay body.lab45 #v42Editor #drawTool [aria-checked=true] {
+ background:var(--clay-soft);color:var(--clay-ink);border-color:var(--clay-accent);
+ outline-color:var(--clay-accent);box-shadow:none;
+}
+html.cat-clay body.lab45 #v42Editor #v42Hint {color:var(--clay-muted)}
+html.cat-clay.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Editor .v42-editor-head #v42DoneTop {
+ background:var(--clay-accent);border:1px solid var(--clay-accent);color:#fff;
+ min-height:44px;min-width:82px;font-weight:700;
+}
+html.cat-clay body.lab45 #v42Editor :is(#lab46More,#lab46Colors) {
+ background:var(--clay-card);color:var(--clay-ink);border:1px solid var(--clay-line);
+}
+html.cat-clay body.lab45 #v42Editor #v42Done {display:none}
+html.cat-clay body.lab45 #v42Editor .clay-editor-options {display:none}
+html.cat-clay body.lab45 #v42Editor .v42-controls[data-lab46-tab=more] .clay-editor-options {
+ display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 0;
+}
+html.cat-clay body.lab45 #v42Editor .clay-editor-options button {
+ min-width:44px;min-height:44px;
+}
+
+@media (max-width:760px) {
+ html.cat-clay body.lab45.lab46-mobile #v42Editor .v42-editor-head.concept1-compact-actions {
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;
+ }
+ html.cat-clay.cat-ui-concept1 body.lab45.lab46-mobile #v42Editor .v42-editor-head.concept1-compact-actions h2 {
+  position:static;width:auto;height:auto;inline-size:auto;block-size:auto;margin:0;clip:auto;clip-path:none;
+  overflow:visible;white-space:normal;text-align:center;font-family:var(--clay-display);font-size:16px;
+ }
+ html.cat-clay.cat-cozy.cat-ui-concept1 body.lab45.lab46-mobile #v42Editor .v42-editor-head.concept1-compact-actions #v42DoneTop {
+  display:inline-flex;align-items:center;justify-content:center;padding:7px 9px;font-size:13px;
+ }
+ html.cat-clay body.lab45.lab46-mobile #v42Editor .clay-editor-options #lab46Preview {display:inline-flex}
+}
+@media (max-width:360px) {
+ html.cat-clay #catB02Home .clay-hero {gap:10px;padding-block:18px 24px}
+ html.cat-clay #catB02Home .clay-hero-art {padding:17px 13px 9px}
+}
+
+/* The generated artwork is displayed on a warm paper card. */
+html.cat-clay body.lab45 #v42Finish.c1-finish {
+ background:var(--clay-card);border-color:var(--clay-line);color:var(--clay-ink);
+}
+html.cat-clay body.lab45 #v42Finish .c1-finish-heading h2 {
+ font-family:var(--clay-display);color:var(--clay-ink);font-weight:700;text-wrap:balance;
+}
+html.cat-clay.cat-cozy.cat-ui-concept1 body.lab45.cat-b02-revise #v42Finish.c1-finish .v42-final-art {
+ background:#fffaf5;border:1px solid var(--clay-line);border-radius:20px;
+ box-shadow:0 5px 14px #682f251c;padding:11px;
+}
+html.cat-clay.cat-cozy.cat-ui-concept1 body.lab45.cat-b02-revise #v42Finish .v55-finish-design {
+ background:#f3e4d8;border:0;border-radius:12px;box-shadow:none;
+}
+html.cat-clay body.lab45 #v42Finish .v55-finish-pair figcaption {color:var(--clay-ink)}
+html.cat-clay body.lab45 #v42Finish #v42Name {border-color:#9c786d;background:#fffdf9}
+html.cat-clay.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Finish.c1-finish .c1-finish-main-actions #v42SaveFinal[data-finish-saved=false] {
+ color:#fff;background:var(--clay-accent);border-color:var(--clay-accent);min-height:48px;
+}
+html.cat-clay body.lab45 #v42Finish.c1-finish .v42-actionbar:has(> #v42EditAgain) > :is(#v42EditAgain,#v42Share) {
+ grid-column:auto;min-width:44px;min-height:44px;width:100%;margin:0;
+ color:var(--clay-ink);border-color:var(--clay-line);background:var(--clay-card);
+}
+html.cat-clay body.lab45 #v42Finish .clay-appearance {
+ border-block-start:1px solid var(--clay-line);text-align:start;margin-block-start:12px;
+}
+html.cat-clay body.lab45 #v42Finish .clay-appearance summary {
+ min-height:44px;padding-block:12px;cursor:pointer;color:var(--clay-muted);
+}
+html.cat-clay body.lab45 #v42Finish .clay-appearance .c1-finish-preview-settings {justify-content:start;margin:0}
+html.cat-clay body.lab45 #v42Finish .clay-appearance .v2-note {color:var(--clay-muted)}
+
+@media (max-width:760px) {
+ html.cat-clay body[data-cat-view=finish] .site-header .brand small {display:none}
+ html.cat-clay body[data-cat-view=finish] .site-header .header-right {gap:6px}
+ html.cat-clay body[data-cat-view=finish] .site-header .header-right :is(a,button) {font-size:12px}
+}
+
+html.cat-clay body.lab45 #v42Editor .clay-view-options {
+ align-self:stretch;margin-block:2px;
+}
+html.cat-clay body.lab45 #v42Editor .clay-view-options summary {
+ min-height:44px;padding:12px 4px;cursor:pointer;color:var(--clay-muted);font-size:13px;
+}
+html.cat-clay body.lab45 #v42Editor .clay-view-options .lab53-viewtools {
+ margin:0 0 6px;
+}

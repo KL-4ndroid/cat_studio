@@ -466,3 +466,7 @@ COLLECTION 第一批追加：帳號作品卡片以 IntersectionObserver 逐一�
 ## 全站介面審查｜集中修正與驗收
 
 油漆桶共用既有填色與歷史邏輯，加上鍵盤游標、可見提示和 Escape 還焦。恢復投稿能力、私人管理焦點、帳號文案均以現有頁面實作。專項回歸涵蓋預設與 CAT-B02 的鍵盤、滑鼠、觸控、能力四組交叉條件、管理焦點、帳號切換。Chromium 專項 18/18、CAT-B02 31/31；Node 合約 50/50。流程使用合成資料。程式交付本機隔離分支。
+
+
+## CAT LAB｜首頁、創作與完成候選
+沿用原本無登入創作與 CAT6 渲染，新增明確選擇加入的候選外觀。照片使用原始 `assets/cat-b02/oat.webp`、`assets/cat-b02/calico.webp`。新背景 `assets/cat-lab-clay-paper.webp` 使用 ImageGen 生成布面／紙面，沒有商品物件，原始 PNG 名稱為 `exec-c3e39efa-839c-450b-94e4-20edbc2946e1.png`，壓縮成 WebP 後僅用於候選首頁。裝置覆蓋是桌面與手機瀏覽器模擬。

@@ -454,3 +454,7 @@ COLLECTION 第一批追加：帳號作品卡片以 IntersectionObserver 逐一�
 ## 全站介面審查｜四項修正交接
 
 本機候選分支 `feature/cat-interface-fixes`，基準 `525ac04a0d516c5696ba7e912897a2e9c6b1a292`。用本機合成資料完成專項 Chromium 18/18、既有 CAT-B02 回歸 31/31 及 Node 合約 50/50。報告與截圖位於工作區 `cat-interface-audit/CAT-STUDIO-INTERFACE-FIXES-ACCEPTANCE.md`。手機觸控為模擬，完整讀屏與手機實機尚未驗證。交付限本機，未推送、合併或部署。
+
+
+## CAT LAB｜行動版候選
+本機 `feature/cat-lab-mobile-candidate` 以 main `07930a2` 為基準。候選入口為 `?release=mvp&brand=b&look=clay`。首頁使用核准實品照片；創作以單一完成入口、常用畫具與收合選項為主；完成頁優先收藏。沿用本機草稿、作品收藏、分享下載與返回編輯。驗收報告與手機截圖位於工作區 `cat-interface-audit/mobile-candidate`。未正式部署。

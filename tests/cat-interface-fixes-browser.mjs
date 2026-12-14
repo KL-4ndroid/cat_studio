@@ -16,7 +16,7 @@ const isolated=action=>{
  return {status:503,json:{error:'unavailable'}};
 };
 async function run(name,width,touch,fixture,exercise){
- const context=await browser.newContext({viewport:{width,height:width<500?844:900},isMobile:touch,hasTouch:touch,serviceWorkers:'block',reducedMotion:'reduce'});
+ const context=await browser.newContext({viewport:{width,height:width===320?568:width<500?844:900},isMobile:touch,hasTouch:touch,serviceWorkers:'block',reducedMotion:'reduce'});
  const page=await context.newPage(),errors=[],otherOrigins=[];
  page.on('pageerror',e=>errors.push(e.message));
  await context.route('**/*',async route=>{
@@ -43,8 +43,21 @@ const focus=page=>page.evaluate(()=>document.activeElement.id);
 const url=(file='')=>origin+'/'+file;
 const fakeCode=publicId+'.'+Buffer.alloc(32).toString('base64url');
 
-async function drawing(page,context,shot,{brand,touch}){
- await page.goto(url('?release=mvp'+(brand?'&brand=b':'')));
+async function inFirstViewport(page,selector){
+ const rect=await page.locator(selector).evaluate(node=>{
+  const {x,y,right,bottom,width,height}=node.getBoundingClientRect();
+  return {x,y,right,bottom,width,height,viewportWidth:innerWidth,viewportHeight:innerHeight};
+ });
+ assert(rect.x>=0&&rect.y>=0&&rect.right<=rect.viewportWidth&&rect.bottom<=rect.viewportHeight,selector+' must fit the first viewport');
+ assert(rect.width>=44&&rect.height>=44,selector+' must have a touch target of at least 44px');
+}
+async function drawing(page,context,shot,{brand,touch,clay=false}){
+ await page.goto(url('?release=mvp'+(brand?'&brand=b':'')+(clay?'&look=clay':'')));
+ if(clay){
+  assert.equal(await page.locator('html.cat-clay').count(),1);
+  await inFirstViewport(page,'#catB02Start');
+  await shot('home');
+ }else assert.equal(await page.locator('html.cat-clay').count(),0);
  if(brand)await page.locator('#catB02Start').click();
  const canvas=page.locator('#drawSvg'),bucket=page.locator('[data-tool=bucket][data-ready=true]'),colors=page.locator('#drawPalette [data-draw-color]');
  const choose=async i=>{await colors.nth(i).focus();await page.keyboard.press('Enter');return colors.nth(i).getAttribute('data-draw-color');};
@@ -113,18 +126,76 @@ async function drawing(page,context,shot,{brand,touch}){
  await page.locator('[data-tool=brush]').click();
  assert.equal(await canvas.getAttribute('tabindex'),null);
  assert.equal(await canvas.getAttribute('role'),null);
+ if(clay)await finishClayCandidate(page,shot,touch);
+}
+
+async function finishClayCandidate(page,shot,touch){
+ await page.evaluate(()=>scrollTo(0,0));
+ await inFirstViewport(page,'#v42DoneTop');
+ assert.equal(await page.locator('#v42Done:visible').count(),0);
+ await shot('editor');
+ if(touch){
+  const more=page.locator('#lab46More');
+  await more.tap();
+  const sheet=page.getByRole('dialog',{name:'更多創作工具'});
+  await sheet.waitFor();
+  for(const id of ['lab46Preview','lab46Focus','lab46Sym','nprEditorSwitch'])
+   assert(await sheet.locator('#'+id).isVisible(),id+' remains in the mobile tools');
+  await page.keyboard.press('Escape');
+  assert.equal(await focus(page),'lab46More');
+  const viewOptions=page.locator('#clayViewOptions');
+  assert.equal(await viewOptions.getAttribute('open'),null);
+  await viewOptions.locator('summary').tap();
+  const zoom=page.locator('#lab53Zoom'),reset=page.locator('#lab53Reset');
+  await zoom.tap();
+  assert(await reset.isEnabled());
+  await reset.tap();
+  assert(await reset.isDisabled());
+  await viewOptions.locator('summary').tap();
+ }
+ const beforeFinish=await lastDraw(page);
+ const done=page.locator('#v42DoneTop');
+ if(touch)await done.tap();else await done.click();
+ await page.locator('#v42Finish').waitFor();
+ assert.equal(await page.locator('#v42Finish .v55-finish-pair figure').count(),2);
+ await inFirstViewport(page,'#v42SaveFinal');
+ await shot('finish');
+ const appearance=page.locator('.clay-appearance');
+ assert.equal(await appearance.getAttribute('open'),null);
+ await appearance.locator('summary').click();
+ assert(await appearance.locator('#nprFinishSwitch').isVisible());
+ assert(await appearance.locator('#v55Finish3D').isVisible());
+ await appearance.locator('summary').click();
+ assert.equal(await appearance.getAttribute('open'),null);
+ await page.locator('#v42Name').fill('橘光小貓');
+ await page.locator('#v42SaveFinal').click();
+ const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('mb-cat-v4-saved')||'[]'));
+ assert.deepEqual(saved.find(item=>item.title==='橘光小貓')?.left.drawing,beforeFinish);
+ await page.locator('#v42Share').click();
+ await page.locator('#cardDownload:enabled').waitFor();
+ const result=page.waitForEvent('download');
+ await page.locator('#cardDownload').click();
+ const png=await fs.readFile(await (await result).path());
+ assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+ await page.locator('#cardClose').click();
+ assert.equal(await focus(page),'v42Share');
+ await page.locator('#v42EditAgain').click();
+ assert.deepEqual(await lastDraw(page),beforeFinish);
+ await page.locator('#v42Editor').waitFor();
 }
 
 try{
  for(const [width,touch] of [[1280,false],[390,true]]){
   for(const brand of [false,true])await run('bucket-'+width+'-'+(brand?'brand':'default'),width,touch,isolated,
    (page,context,shot)=>drawing(page,context,shot,{brand,touch}));
+  await run('clay-journey-'+width,width,touch,isolated,
+   (page,context,shot)=>drawing(page,context,shot,{brand:true,touch,clay:true}));
   for(const submissions of [false,true])for(const management of [false,true]){
    await run('resume-'+width+'-'+Number(submissions)+Number(management),width,touch,action=>{
     assert.equal(action,'capabilities');return {json:{submissions,management}};
    },async(page,_context,shot)=>{
     await page.goto(url('gallery-resume.html'));
-    await page.waitForFunction(()=>!document.querySelector('#grStatus').textContent.includes('正在確認'));
+    await page.locator('#grStatus').filter({hasNotText:'正在確認'}).waitFor();
     const status=await page.locator('#grStatus').textContent();
     assert.equal(await page.locator('#gmLogin').isVisible(),submissions&&management);
     assert.equal(await page.locator('#grBack').getAttribute('href'),management?'./gallery-manage.html':'./');
@@ -155,7 +226,7 @@ try{
    await page.locator('#gmWork').waitFor();
    assert.equal(await focus(page),'gmName');await shot('lookup');
    await page.locator('#gmRefresh').click();
-   await page.waitForFunction(()=>document.querySelector('#gmStatus').textContent==='已更新作品狀態。');
+   await page.locator('#gmStatus').filter({hasText:'已更新作品狀態。'}).waitFor();
    await page.locator('#gmRotateOpen').focus();await page.keyboard.press('Enter');
    assert.equal(await focus(page),'gmNewCode');
    await page.locator('#gmRotateCancel').focus();await page.keyboard.press('Enter');
@@ -193,9 +264,11 @@ try{
    await page.locator('#accShowRecover').click();
    await page.locator('#accRecoverEmail').fill('fixture@example.invalid');
    await page.locator('#accRecoverEmail').press('Enter');
-   await page.waitForFunction(()=>document.querySelector('#accStatus').textContent.includes('若帳號符合重設條件'));
+   await status.filter({hasText:'若帳號符合重設條件'}).waitFor();
    assert.equal(await page.locator('#accGuest').isVisible(),true);
   });
  }
+ await run('clay-journey-320',320,true,isolated,
+  (page,context,shot)=>drawing(page,context,shot,{brand:true,touch:true,clay:true}));
  console.log(`PASS ${passed} isolated browser cases`);
 }finally{await browser.close();}
