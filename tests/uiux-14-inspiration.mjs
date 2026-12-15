@@ -23,7 +23,13 @@ async function setup(width,height,mode,reducedMotion='no-preference',photoFeed=t
  return {p,ctx,errors,requests};
 }
 async function boot(p,q){await p.goto(root+q);await p.waitForFunction(()=>!document.getElementById('v42Editor').inert&&!!document.getElementById('cloud50Status'))}
-async function gallery(p){await p.locator('#catPhotoLink').click();await p.locator('#cat14Gallery .cat14-card').first().waitFor({state:'visible'});}
+async function gallery(p){
+ const home=p.locator('#catB02Start'),menu=p.locator('#clayMobileMenu > summary'),link=p.locator('#catPhotoLink');
+ if(await home.isVisible())await home.click();
+ if(!await link.isVisible()&&await menu.isVisible())await menu.click();
+ await link.click();
+ await p.locator('#cat14Gallery .cat14-card').first().waitFor({state:'visible'});
+}
 const data=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('mb-cat-v4-pair')));
 function clean(x){assert.deepEqual(x.errors,[]);assert.ok(!x.requests.some(r=>r.method==='POST'&&r.url.includes('/api/studio')));assert.ok(!x.requests.some(r=>/cat-preview-3d.*\.js|cat6-preview\.glb/.test(r.url)))}
 try{
