@@ -470,3 +470,7 @@ COLLECTION 第一批追加：帳號作品卡片以 IntersectionObserver 逐一�
 
 ## CAT LAB｜新版預設入口驗收
 以 `ee860b7` 為六畫面基準，候選 `feature/cat-lab-default`。驗收一般首頁、既有收藏與草稿、公開分享連結及手工檔案下載。核對 GitHub UIUX-06、MVP-05 和藝廊分享，合併後以實際部署提交驗證正式站。
+
+
+## PAY UI｜2026-12-16 Owner 核准隔離綠界結帳候選
+依 Owner「幫我實作完整的購買到付款介面，未來整個完成再填入api key」；僅新結帳 UI 與綠界測試串接所需範圍例外，其他 HOLD 不動。基準 main 63b97648f9d98ad69dabfc8ec8a35a134fa699d5；feature/cat-ecpay-checkout 候選新增四步結帳模擬與 server-only 簽章協定、專項測試；既有完成頁僅 opt-in checkout-preview=1 顯示測試入口，正式入口不變。狀態 IMPLEMENTED_UNVERIFIED（UI/協定候選）；真實 ECPay stage API、訂單 DB/HTTP/原子付款、browser/CI/真機及正式啟用未驗收，不能只填金鑰便收款。售價/運費/配送均為示意。詳見 [ECPAY_CHECKOUT_PLAN](docs/ECPAY_CHECKOUT_PLAN.md)。不改正式 DB、flags、金鑰、main 或付費方案；原 QDM 歷史方案 HOLD。下一批為隔離訂單契約、stage handler、集中端到端驗收。
