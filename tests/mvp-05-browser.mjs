@@ -7,6 +7,12 @@ const pigment=process.env.CAT_PIGMENT==='natural'||process.env.CAT_PIGMENT==='de
 const mvpRoute=cozy?('?release=mvp&theme=cozy'+(pigment?'':'&pigment=flat')):process.env.CAT_PIGMENT==='default'?'?look=classic':pigment?'?release=mvp&pigment=natural':'?pigment=flat&look=classic';
 const engine=process.env.CAT_BROWSER||'chromium',browser=await (engine==='webkit'?webkit:chromium).launch(engine==='webkit'?{headless:true}:{headless:true,executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim()});
 const dir=pigment?'mvp-05-results/natural':'mvp-05-results',root='http://127.0.0.1:8765/';await fs.mkdir(dir,{recursive:true});
+// Input focus may add an accessibility cursor without changing the artwork.
+const artwork=p=>p.locator('#drawSvg').evaluate(svg=>{
+ const copy=svg.cloneNode(true);
+ copy.querySelector('.bucket-key-marker')?.remove();
+ return copy.innerHTML;
+});
 const get=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('mb-cat-v4-pair')));
 const report={engine,theme:'cozy',explicitThemeRoute:cozy,physicalDevice:false,results:[]};
 
@@ -55,16 +61,16 @@ async function journey(width,height,mobile){
  try{
   await boot(mvpRoute);assert.equal(await p.locator('html.cat-cozy').count(),1);await button('bucket').filter({hasText:'油漆'}).waitFor();await p.locator('[data-tool=bucket][data-ready=true]').waitFor();
   assert.equal(await p.locator('#cloud50Submit').count(),0);assert.equal((await get(p)).left.drawing.length,0);await shot('editor');
-  const beforeInterrupt=await get(p),beforeArt=await p.locator('#drawSvg').innerHTML();
+  const beforeInterrupt=await get(p),beforeArt=await artwork(p);
   if(pigment){
    await p.locator('#drawSvg').evaluate(svg=>{window.__uxStableHead=svg.querySelector('[data-cat-nose]');});
    await pick(1);await button('erase').click();await pick(2);await button('brush').click();
    assert(await p.locator('#drawSvg').evaluate(svg=>window.__uxStableHead===svg.querySelector('[data-cat-nose]')),'tool/palette selection replaced unchanged SVG');
-   assert.equal(await p.locator('#drawSvg').innerHTML(),beforeArt);assert.deepEqual(await get(p),beforeInterrupt);
+   assert.equal(await artwork(p),beforeArt);assert.deepEqual(await get(p),beforeInterrupt);
   }
   const [start,end]=await xy([[47,66],[60,66]]);await p.mouse.move(...start);await p.mouse.down();await p.mouse.move(...end,{steps:8});await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
   await p.evaluate(()=>window.dispatchEvent(new Event('blur')));await p.mouse.up();
-  assert.deepEqual(await get(p),beforeInterrupt);assert.equal(await p.locator('#drawSvg').innerHTML(),beforeArt);assert.equal(await p.locator('#drawUndo').isEnabled(),false);
+  assert.deepEqual(await get(p),beforeInterrupt);assert.equal(await artwork(p),beforeArt);assert.equal(await p.locator('#drawUndo').isEnabled(),false);
   console.log('PASS UX-FINAL interrupted stroke rollback and responsive tool selection '+engine+' '+width);
   if(mobile&&engine==='chromium'){
    // CDP dispatches native browser touch input, including a second active finger.
@@ -118,13 +124,13 @@ async function journey(width,height,mobile){
   // Display changes are visual-only. Verify reversible SVG and byte-identical saved design.
   const sw=p.locator('#nprEditorSwitch'),pattern=p.locator('#drawSvg pattern[data-pigment-profile="npr-02.2"]');
   assert(await sw.isVisible());assert.equal(await sw.getAttribute('aria-checked'),String(pigment));
-  const savedBefore=await p.evaluate(()=>({pair:localStorage.getItem('mb-cat-v4-pair'),collection:localStorage.getItem('mb-cat-v4-saved')})),artBefore=await p.locator('#drawSvg').innerHTML(),undoBefore=await p.locator('#drawUndo').isEnabled();
+  const savedBefore=await p.evaluate(()=>({pair:localStorage.getItem('mb-cat-v4-pair'),collection:localStorage.getItem('mb-cat-v4-saved')})),artBefore=await artwork(p),undoBefore=await p.locator('#drawUndo').isEnabled();
   await sw.click();assert.equal(await sw.getAttribute('aria-checked'),String(!pigment));assert.equal((await pattern.count())>0,!pigment);assert.deepEqual(await get(p),d);
   assert.deepEqual(await p.evaluate(()=>({pair:localStorage.getItem('mb-cat-v4-pair'),collection:localStorage.getItem('mb-cat-v4-saved')})),savedBefore);
   const preview=mobile?'#lab46Preview':'#v2PreviewDesktop';await p.locator(preview).click();await p.locator('#v2Dialog').waitFor({state:'visible'});
   const ps=p.locator('#nprPreviewSwitch');assert.equal(await ps.getAttribute('aria-checked'),String(!pigment));assert.equal((await p.locator('#v2DialogArt pattern[data-pigment-profile="npr-02.2"]').count())>0,!pigment);
   await ps.click();assert.equal(await ps.getAttribute('aria-checked'),String(pigment));assert.equal((await p.locator('#v2DialogArt pattern[data-pigment-profile="npr-02.2"]').count())>0,pigment);
-  await p.locator('#v2Dialog').evaluate(el=>el.close());assert.equal(await sw.getAttribute('aria-checked'),String(pigment));assert.equal(await p.locator('#drawSvg').innerHTML(),artBefore);assert.equal(await p.locator('#drawUndo').isEnabled(),undoBefore);assert.deepEqual(await get(p),d);assert.deepEqual(await p.evaluate(()=>({pair:localStorage.getItem('mb-cat-v4-pair'),collection:localStorage.getItem('mb-cat-v4-saved')})),savedBefore);
+  await p.locator('#v2Dialog').evaluate(el=>el.close());assert.equal(await sw.getAttribute('aria-checked'),String(pigment));assert.equal(await artwork(p),artBefore);assert.equal(await p.locator('#drawUndo').isEnabled(),undoBefore);assert.deepEqual(await get(p),d);assert.deepEqual(await p.evaluate(()=>({pair:localStorage.getItem('mb-cat-v4-pair'),collection:localStorage.getItem('mb-cat-v4-saved')})),savedBefore);
   console.log('PASS NPR display-only editor/preview toggle '+engine+' '+width);
   if(pigment){
    const evidence=await p.locator('#drawSvg').evaluate(async svg=>{
@@ -185,21 +191,15 @@ async function journey(width,height,mobile){
    assert(raster.changed>20&&raster.maxDelta>=2&&raster.maxDelta<=32,JSON.stringify({changed:raster.changed,maxDelta:raster.maxDelta}));
    assert.equal(raster.alphaChanged,0);assert.equal(raster.outerChanged,0);
    for(const key of ['natural','flat'])await fs.writeFile(dir+'/'+engine+'-'+width+'-composed-'+key+'.png',Buffer.from(raster[key].split(',')[1],'base64'));
-   // Input focus may add an accessibility cursor without changing the artwork.
-   const artwork=()=>p.locator('#drawSvg').evaluate(svg=>{
-    const copy=svg.cloneNode(true);
-    copy.querySelector('.bucket-key-marker')?.remove();
-    return copy.innerHTML;
-   });
-   const stable=await artwork();
+   const stable=await artwork(p);
    await p.locator('#drawUndo').click();await p.locator('#drawRedo').click();
-   assert.deepEqual(await get(p),d);assert.equal(await artwork(),stable);
+   assert.deepEqual(await get(p),d);assert.equal(await artwork(p),stable);
    // Real eraser operation on the filled region: mask retained, undo exactly restores.
    await button('erase').click();await draw([[51,76],[56,80]]);
    const erased=await get(p);assert.equal(erased.left.drawing.at(-1).tool,'erase');assert.equal(erased.left.drawing.length,4);
    assert.ok(await p.locator('#drawSvg mask[id^="drawCaterase"]').count()>0);
    assert.ok(await p.locator('#drawSvg pattern[data-pigment-tone]').count()>0);
-   await p.locator('#drawUndo').click();assert.deepEqual(await get(p),d);assert.equal(await artwork(),stable);
+   await p.locator('#drawUndo').click();assert.deepEqual(await get(p),d);assert.equal(await artwork(p),stable);
    // Default-width brush should show pigment before pointerup, with no design write.
    await button('brush').click();
    await p.locator('#drawSize').evaluate(el=>{el.value='9';el.dispatchEvent(new Event('input',{bubbles:true}))});
