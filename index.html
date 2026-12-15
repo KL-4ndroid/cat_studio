@@ -2537,25 +2537,6 @@ function cloudCustomer50(){
   identity.after(hint);
   $('v42OrderImage').textContent='1. 下載作品圖 PNG';$('v42OrderSpec').textContent='2. 下載設計檔 JSON';
   $('v42Order').addEventListener('click',()=>{code.textContent=getDesignCode()});
-  // PAY UI candidate: explicitly requested preview only. No order or payment API.
-  if(candidateParams.get('checkout-preview')==='1'&&!adminMode&&!manualPreviewFrame){
-   const checkout=document.createElement('button');
-   checkout.type='button';checkout.id='catCheckoutDemo';checkout.className='action primary';
-   checkout.textContent='試用線上訂製（測試）';
-   panel.append(checkout);
-   checkout.addEventListener('click',()=>{
-    try{
-     const design=fullDesign(), images=['L','R'].map(ear=>new XMLSerializer().serializeToString(designArtwork(ear,true)));
-     const data=JSON.stringify({design,images,pearls:showPearls2D});
-     if(data.length>=4000000)throw Error('demo_snapshot_too_large');
-     sessionStorage.setItem('cat-checkout-demo-v1',data);
-     location.assign('./checkout-demo.html');
-    }catch{
-     status.textContent='暫時無法開啟訂製測試。你的作品仍可下載，請先保存設計檔。';
-     status.setAttribute('role','alert');
-    }
-   });
-  }
   if(clayCandidate){
    const order=$('v42Order'),finish=$('v42Finish');
    const back=document.createElement('button'),heading=document.createElement('h2'),figure=document.createElement('figure'),photo=document.createElement('img'),caption=document.createElement('figcaption'),details=document.createElement('details'),summary=document.createElement('summary');
@@ -2581,6 +2562,25 @@ function cloudCustomer50(){
     order.focus();
    });
    const show=show42;show42=function(which){finish.setAttribute('aria-labelledby','v42FinishTitle');show(which);};
+  }
+  // PAY UI candidate: explicitly requested preview only. No order or payment API.
+  if(candidateParams.get('checkout-preview')==='1'&&!adminMode&&!manualPreviewFrame){
+   const checkout=document.createElement('button');
+   checkout.type='button';checkout.id='catCheckoutDemo';checkout.className='action primary';
+   checkout.textContent='試用線上訂製（測試）';
+   panel.append(checkout);
+   checkout.addEventListener('click',()=>{
+    try{
+     const design=fullDesign(), images=['L','R'].map(ear=>new XMLSerializer().serializeToString(designArtwork(ear,true)));
+     const data=JSON.stringify({design,images,pearls:showPearls2D});
+     if(data.length>=4000000)throw Error('demo_snapshot_too_large');
+     sessionStorage.setItem('cat-checkout-demo-v1',data);
+     location.assign('./checkout-demo.html');
+    }catch{
+     status.textContent='暫時無法開啟訂製測試。你的作品仍可下載，請先保存設計檔。';
+     status.setAttribute('role','alert');
+    }
+   });
   }
  }else{panel.prepend(status,actions);const msg=panel.querySelectorAll('p');if(msg[1])msg[1].textContent='也可以下載作品圖及設計檔，與工作室聯絡。';if(msg[2])msg[2].textContent='送出設計不代表完成訂購或付款，仍須由工作室確認。';}
  function publicDesign(){const d=fullDesign();return {format:d.format,version:d.version,revision:'5.0.1',same:d.same,left:d.left,right:d.right,geometry:d.geometry,palette:d.palette.map(p=>({id:p.id,name:p.name,hex:p.hex,enabled:p.enabled!==false})),title:d.title,code:d.code}}
