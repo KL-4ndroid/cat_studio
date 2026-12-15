@@ -5,17 +5,17 @@ const at=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2}
 const query=new URLSearchParams(location.search),id=query.get('id'),invalidId=query.has('id')&&(!UUID.test(id||'')||query.getAll('id').length!==1);
 // Five keyset pages per visible batch; never keep more than sixty artwork cards mounted.
 const PAGE_SIZE=12,PAGES_PER_BATCH=5;
-const clayGallery=query.get('look')==='clay';
+const clayGallery=query.get('look')!=='classic';
 const galleryHref=(publicId)=>{
  const params=new URLSearchParams();
  if(publicId)params.set('id',publicId);
- if(clayGallery)params.set('look','clay');
+ if(!clayGallery)params.set('look','classic');
  return './gallery.html'+(params.size?'?'+params:'');
 };
 if(clayGallery){
  document.documentElement.classList.add('cat-clay','cat-clay-public');
  const style=document.createElement('link');style.rel='stylesheet';style.href='./cat-clay.css';document.head.append(style);
- const studio='./?release=mvp&brand=b&look=clay',bar=document.querySelector('.bar'),nav=bar.querySelector('nav'),brand=bar.querySelector('.brand');
+ const studio='./',bar=document.querySelector('.bar'),nav=bar.querySelector('nav'),brand=bar.querySelector('.brand');
  brand.href=studio;
  const wordmark=nodeForBrand('CAT LAB'),maker=nodeForBrand('MILU BANBAN');
  brand.replaceChildren(wordmark,maker);

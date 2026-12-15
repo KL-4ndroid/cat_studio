@@ -49,15 +49,15 @@ async function setup(mobile,mode,{failCandidate=false,old=null,cloud=null,cloudD
 const readPayload=p=>p.evaluate(()=>window.__catQa.payload());
 const settle=p=>p.waitForFunction(()=>!!window.__catQa&&!document.getElementById('v42Editor').inert&&!!document.getElementById('cloud50Status'));
 const checkUI=async(p,concept)=>{
- const state=await p.evaluate(()=>({enabled:document.documentElement.classList.contains('cat-ui-concept1'),primary:getComputedStyle(document.body).getPropertyValue('--c1-primary').trim(),mvp:document.documentElement.classList.contains('cat-mvp'),dock:!!document.getElementById('concept1Actions'),finish:!!document.getElementById('c1CollectionStatus')}));
- assert.equal(state.enabled,concept);assert.equal(state.dock,concept);assert.equal(state.finish,concept);assert.equal(state.primary,concept?(state.mvp?'#386653':'#78614B'):'');
+ const state=await p.evaluate(()=>({enabled:document.documentElement.classList.contains('cat-ui-concept1'),primary:getComputedStyle(document.body).getPropertyValue('--c1-primary').trim(),mvp:document.documentElement.classList.contains('cat-mvp'),clay:document.documentElement.classList.contains('cat-clay'),dock:!!document.getElementById('concept1Actions'),finish:!!document.getElementById('c1CollectionStatus')}));
+ assert.equal(state.enabled,concept);assert.equal(state.dock,concept);assert.equal(state.finish,concept);assert.equal(state.primary,concept?(state.clay?'#9b462f':state.mvp?'#386653':'#78614B'):'');
 };
 const isolated=x=>{assert.deepEqual(x.errors,[]);assert.ok(!x.requests.some(r=>r.method==='POST'&&r.url.includes('/api/studio')))};
 let old;
 try{
  await run('root defaults to MVP and explicit legacy/Concept 1 remain available',async()=>{
   const x=await setup(false,'root'),p=x.page;
-  try{await checkUI(p,true);assert.equal(await p.locator('html.cat-mvp').count(),1);old=await p.evaluate(()=>window.__catQa.makeFixture());assert.equal(old.version,4);
+  try{await checkUI(p,true);assert.equal(await p.locator('html.cat-mvp.cat-clay').count(),1);await p.locator('#catB02Start').click();old=await p.evaluate(()=>window.__catQa.makeFixture());assert.equal(old.version,4);
    await p.goto(root+'?ui=concept1');await settle(p);await checkUI(p,true);
    await p.goto(root+'?ui=legacy');await settle(p);await checkUI(p,false);isolated(x);
   }finally{await x.context.close()}
@@ -249,6 +249,7 @@ try{
     ['?ui=concept1&preview=visual-v24',true,false,false,true,true]
    ]){
     await p.goto(root+query);await settle(p);await checkUI(p,concept);
+    if(await p.locator('#catB02Start').isVisible())await p.locator('#catB02Start').click();
     assert.deepEqual(await p.evaluate(()=>window.__catQa.previewFlags()),{public2D,physical,visual,stud});
     await p.locator('#v2PreviewDesktop').click();
     assert.equal(await p.locator('#v2Dialog [data-v2-view]:visible').count(),public2D?0:3);

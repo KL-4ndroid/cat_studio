@@ -38,6 +38,11 @@ jobs:
             echo '72911c4c59b7be9d4e772831e6f7762a064d579cf5854508ea910e051a60c9e2  assets/cat-b02/tuxedo.webp' | sha256sum -c -
             brand_exclusions=(':!assets/cat-b02/calico.webp' ':!assets/cat-b02/cocoa.webp' ':!assets/cat-b02/honey.webp' ':!assets/cat-b02/manifest.json' ':!assets/cat-b02/oat.webp' ':!assets/cat-b02/pink.webp' ':!assets/cat-b02/tuxedo.webp')
           fi
+          # The reviewed clay theme adds one decorative asset with an exact content hash.
+          if git cat-file -e HEAD:assets/cat-lab-clay-paper.webp 2>/dev/null; then
+            echo '5eaf3df6b6cb297527454ae085f0b34c29c2032d4bfaca327c36de1cfb4a935d  assets/cat-lab-clay-paper.webp' | sha256sum -c -
+            brand_exclusions+=(':!assets/cat-lab-clay-paper.webp')
+          fi
           git diff --exit-code 19123940cfd0f1af6f564e074ba5d4cbb79186dd HEAD -- 'cat-preview-3d*.js' assets "${brand_exclusions[@]}"
           # ACC-07: the approved account branch adds exactly one server wrapper.
           # Verify the exact additive path and default-off blob against the

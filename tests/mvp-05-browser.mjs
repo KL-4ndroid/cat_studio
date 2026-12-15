@@ -185,15 +185,21 @@ async function journey(width,height,mobile){
    assert(raster.changed>20&&raster.maxDelta>=2&&raster.maxDelta<=32,JSON.stringify({changed:raster.changed,maxDelta:raster.maxDelta}));
    assert.equal(raster.alphaChanged,0);assert.equal(raster.outerChanged,0);
    for(const key of ['natural','flat'])await fs.writeFile(dir+'/'+engine+'-'+width+'-composed-'+key+'.png',Buffer.from(raster[key].split(',')[1],'base64'));
-   const stable=await p.locator('#drawSvg').innerHTML();
+   // Input focus may add an accessibility cursor without changing the artwork.
+   const artwork=()=>p.locator('#drawSvg').evaluate(svg=>{
+    const copy=svg.cloneNode(true);
+    copy.querySelector('.bucket-key-marker')?.remove();
+    return copy.innerHTML;
+   });
+   const stable=await artwork();
    await p.locator('#drawUndo').click();await p.locator('#drawRedo').click();
-   assert.deepEqual(await get(p),d);assert.equal(await p.locator('#drawSvg').innerHTML(),stable);
+   assert.deepEqual(await get(p),d);assert.equal(await artwork(),stable);
    // Real eraser operation on the filled region: mask retained, undo exactly restores.
    await button('erase').click();await draw([[51,76],[56,80]]);
    const erased=await get(p);assert.equal(erased.left.drawing.at(-1).tool,'erase');assert.equal(erased.left.drawing.length,4);
    assert.ok(await p.locator('#drawSvg mask[id^="drawCaterase"]').count()>0);
    assert.ok(await p.locator('#drawSvg pattern[data-pigment-tone]').count()>0);
-   await p.locator('#drawUndo').click();assert.deepEqual(await get(p),d);assert.equal(await p.locator('#drawSvg').innerHTML(),stable);
+   await p.locator('#drawUndo').click();assert.deepEqual(await get(p),d);assert.equal(await artwork(),stable);
    // Default-width brush should show pigment before pointerup, with no design write.
    await button('brush').click();
    await p.locator('#drawSize').evaluate(el=>{el.value='9';el.dispatchEvent(new Event('input',{bubbles:true}))});

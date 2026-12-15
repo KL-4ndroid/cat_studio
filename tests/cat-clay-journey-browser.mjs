@@ -54,7 +54,7 @@ async function verify(app, width, height, candidate) {
   if (out) await page.screenshot({path: path.join(out, (candidate ? 'after-' : 'before-') + width + '-' + label + '.png')});
  };
  try {
-  await page.goto(app + studio);
+  await page.goto(app + (candidate ? '/' : studio));
   await tap('#catB02Start');
   await tap('#v42Back');
   await find('.v42-gallery-empty').waitFor();
@@ -78,7 +78,8 @@ async function verify(app, width, height, candidate) {
    await find('#v42SaveFinal[data-finish-saved=true]').waitFor();
    if (i < names.length-1) await tap('#v42EditAgain');
   }
-  await tap('#v42FinishGallery');
+  if(candidate)await page.goto(app+'/#my-cats');else await tap('#v42FinishGallery');
+  await find('#v42Gallery').waitFor();
   assert.equal(await find('#v42GalleryGrid .v42-gallery-card').count(), 4);
   if(candidate) {
    assert.equal(await find('#v42GalleryTitle').textContent(), '我的收藏');
@@ -165,7 +166,7 @@ async function verify(app, width, height, candidate) {
   await find('#cgDetail').waitFor();
   await find('#cgImage').evaluate(img=>img.decode());
   assert.equal(await find('#cgStory').textContent(),'午後的窗邊，光慢慢落在貓咪身上。');
-  if(candidate) assert.equal(new URL(page.url()).searchParams.get('look'),'clay');
+  if(candidate) assert.equal(new URL(page.url()).searchParams.has('look'),false);
   await shot('gallery-detail');
   if(candidate) {
    await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async()=>{throw Error('fixture_denied')}}}));
@@ -186,10 +187,10 @@ async function verify(app, width, height, candidate) {
    await find('#cgStatus').filter({hasText:'尚未開放'}).waitFor();
    assert.equal(await gallery.count(),0);
    publicRead=true;showItems=true;
-   await page.goto(app+'/gallery.html');
+   await page.goto(app+'/gallery.html?look=classic');
    await gallery.first().waitFor();
    assert.equal(await page.locator('html.cat-clay-public').count(),0);
-   assert.equal(await gallery.first().getAttribute('href'),'./gallery.html?id='+items[0].publicId);
+   assert.equal(await gallery.first().getAttribute('href'),'./gallery.html?id='+items[0].publicId+'&look=classic');
   }
   assert.deepEqual(errors, []);
   assert.deepEqual(networkViolations, []);

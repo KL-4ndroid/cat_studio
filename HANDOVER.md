@@ -467,3 +467,6 @@ COLLECTION 第一批追加：帳號作品卡片以 IntersectionObserver 逐一�
 
 ## CAT LAB｜六畫面候選交接
 基準 `f530b83`，分支 `feature/cat-lab-mobile-candidate`。收藏保留續畫、載入與管理刪除，故事藝廊保留分類、詳情與標準公開分享連結，手工製作保留原手動下載和工作室洽詢。使用隔離合成資料驗收，證據在工作區 `cat-interface-audit/mobile-candidate/six-screens`。不合併 main 或部署。
+
+## CAT LAB｜新版預設入口驗收
+以 `ee860b7` 為六畫面基準，候選 `feature/cat-lab-default`。驗收一般首頁、既有收藏與草稿、公開分享連結及手工檔案下載。核對 GitHub UIUX-06、MVP-05 和藝廊分享，合併後以實際部署提交驗證正式站。

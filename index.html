@@ -379,11 +379,12 @@ body.cat-b02-landing :is(#v42Editor,#cat-color-photos,#catPhotoLink,.cloud50-bar
 <script>{const p=new URLSearchParams(location.search);if(window.parent!==window&&p.get('galleryManualPreview')==='1'){const m=document.createElement('meta');m.httpEquiv='Content-Security-Policy';m.content="default-src 'none'; script-src 'unsafe-inline' "+location.origin+"; style-src 'unsafe-inline' "+location.origin+"; img-src "+location.origin+" data: blob:; font-src "+location.origin+"; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";document.head.append(m);}}</script>
 <script>{const p=new URLSearchParams(location.search);if(p.get('release')==='mvp'||!['release','ui','preview','candidate','paint','inspiration'].some(k=>p.has(k))){document.documentElement.classList.add('cat-mvp','cat-ui-concept1')}else if(p.get('ui')==='concept1')document.documentElement.classList.add('cat-ui-concept1');}</script>
 <script>
-// CAT-B02 CLS: resolve only the already-approved explicit landing route before body paint.
+// Resolve the customer landing before the first paint. Explicit comparison routes still work.
 const catB02Startup=(()=>{
  const p=new URLSearchParams(location.search),manual=window.parent!==window&&(!!document.querySelector('meta[name="cat-gallery-manual-parent"]')||p.get('galleryManualPreview')==='1');
- const eligible=document.documentElement.classList.contains('cat-mvp')&&!manual&&p.get('studio')!=='1'&&p.get('brand')==='b'&&!p.has('remix')&&(!location.hash||location.hash==='#b02Inspiration');
- const clay=document.documentElement.classList.contains('cat-mvp')&&!manual&&p.get('studio')!=='1'&&p.get('brand')==='b'&&p.get('look')==='clay'&&!p.has('remix');
+ const publicMvp=document.documentElement.classList.contains('cat-mvp')&&!manual&&p.get('studio')!=='1'&&!p.has('remix');
+ const clay=publicMvp&&(p.get('look')==='clay'||(!p.has('look')&&!p.has('brand')&&!p.has('release')));
+ const eligible=publicMvp&&(clay||p.get('brand')==='b')&&(!location.hash||location.hash==='#b02Inspiration');
  if(clay)document.documentElement.classList.add('cat-clay');
  return {eligible,clay,brandMarkup:'MILU BANBAN<span class="lab45-wordmark">CAT LAB</span><small>麋鹿斑斑 · 手作貓咪耳環</small>',originalBrand:null,tag:null,home:null,pendingStart:false,earlyStart:null};
 })();
@@ -469,9 +470,9 @@ function createCatB02Home(){
   const caption=document.createElement('p');caption.className='clay-caption';caption.textContent='麋鹿斑斑 · 手工上色實品';
   const art=document.createElement('div');art.className='clay-hero-art';art.append(photoset,caption);
   const inspiration=links.querySelector('a');inspiration.textContent='看看花色靈感';
-  const collection=links.querySelector('a:last-child');collection.href='./?release=mvp&brand=b&look=clay#my-cats';
+  const collection=links.querySelector('a:last-child');collection.href='./#my-cats';
   hero.replaceChildren(heading,intro,art,start,links);
-  home.querySelector('.b02-story a').href='./gallery.html?look=clay';
+  home.querySelector('.b02-story a').href='./gallery.html';
   // Preserve the original order and text of the other homepage content.
   home.querySelectorAll('.b02-kicker').forEach(label=>label.hidden=true);
  }
@@ -590,7 +591,7 @@ const customer2DOnly=!explicitPreviewModes.includes(previewChoice);
 // Explicit candidate route: no change to normal RC1 or internal 3D routes.
 const candidateParams=new URLSearchParams(location.search);
 const clayCandidate=document.documentElement.classList.contains('cat-clay')&&customer2DOnly&&!manualPreviewFrame;
-const b02DrawingUX=mvpRelease&&customer2DOnly&&!manualPreviewFrame&&candidateParams.get('brand')==='b'&&!candidateParams.has('remix');
+const b02DrawingUX=mvpRelease&&customer2DOnly&&!manualPreviewFrame&&(clayCandidate||candidateParams.get('brand')==='b')&&!candidateParams.has('remix');
 const remixRouteRequested=mvpRelease&&candidateParams.has('remix');
 const integratedCandidate=customer2DOnly&&document.documentElement.classList.contains('cat-ui-concept1')&&(mvpRelease||candidateParams.get('candidate')==='1');
 const bucketCandidate=customer2DOnly&&(mvpRelease||candidateParams.get('paint')==='1'||(integratedCandidate&&candidateParams.get('paint')!=='0'));
@@ -2668,7 +2669,7 @@ function galleryManualSnapshotSvg(d,render){
  }finally{state=saved.state;pair=saved.pair;designPalette=saved.designPalette;designGeom=saved.designGeom;nprDisplayOverride=saved.nprDisplayOverride;showPearls2D=saved.showPearls2D;}
 }
 let catAccountMount=Promise.resolve(null);
-if(!manualPreviewFrame&&mvpRelease&&customer2DOnly){import('./cat-gallery-share.mjs').then(({mountGalleryShare})=>mountGalleryShare({finish:$('v42Finish'),collection:$('v42Gallery'),publicGalleryHref:clayCandidate?'./gallery.html?look=clay':undefined,renderSnapshot:galleryManualSnapshotSvg,accountBridge:()=>catAccountMount,snapshot:()=>{
+if(!manualPreviewFrame&&mvpRelease&&customer2DOnly){import('./cat-gallery-share.mjs').then(({mountGalleryShare})=>mountGalleryShare({finish:$('v42Finish'),collection:$('v42Gallery'),renderSnapshot:galleryManualSnapshotSvg,accountBridge:()=>catAccountMount,snapshot:()=>{
  // Capture without syncPair(): no writes to existing draft or collection.
  if(remixMeta)throw Object.assign(Error('remix_attribution_pending'),{code:'remix_attribution_pending'});
  const d=designPayload();d.left=clone(pair.active==='left'?state:pair.left);d.right=clone(pair.same?d.left:(pair.active==='right'?state:pair.right));
@@ -2827,7 +2828,13 @@ if(!manualPreviewFrame&&mvpRelease&&customer2DOnly&&!adminMode){
  const old=show42;show42=function(which){old(which);syncNavigation();};
  create.onclick=()=>show42('editor');collection.onclick=()=>{if(screen42!=='gallery')gallery42();};
  syncNavigation();
- if(location.hash==='#my-cats'&&!remixRouteRequested){history.replaceState(history.state,'',location.pathname+location.search);gallery42();}
+ const openCollectionLink=()=>{
+  if(location.hash!=='#my-cats'||remixRouteRequested)return;
+  history.replaceState(history.state,'',location.pathname+location.search);
+  if(screen42!=='gallery')gallery42();
+ };
+ window.addEventListener('hashchange',openCollectionLink);
+ openCollectionLink();
 }
 const b02CloudCustomer=cloudCustomer50;
 cloudCustomer50=function(){
@@ -2891,8 +2898,8 @@ if(!manualPreviewFrame&&mvpRelease&&customer2DOnly&&!adminMode){
  $('v42Order').textContent='了解手工製作';
  const hint=$('cozyOrderHint');if(hint)hint.textContent='依確認設計圖手工上色，實際製作由工作室確認。';
 }
-// CAT-B02 R07-02/03: opt-in candidate, no replacement of real editor or account data.
-if(!manualPreviewFrame&&mvpRelease&&customer2DOnly&&!adminMode&&screen42==='editor'&&candidateParams.get('brand')==='b'&&!remixRouteRequested&&(!location.hash||location.hash==='#b02Inspiration')){
+// The chosen customer landing keeps the existing editor and saved designs.
+if(!manualPreviewFrame&&mvpRelease&&customer2DOnly&&!adminMode&&screen42==='editor'&&b02Startup.eligible&&!remixRouteRequested){
  const home=b02Startup.home||createCatB02Home();
  if(!home.isConnected)$('v42Editor').before(home);
  document.body.classList.add('cat-b02-landing');document.body.dataset.catView='home';$('v42Editor').hidden=true;$('cat-color-photos').hidden=true;$('catPhotoLink').hidden=true;

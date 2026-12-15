@@ -97,7 +97,7 @@ try{
  for(const [w,h] of widths)await result('R07-07 gallery/account '+w+'x'+h,async()=>{
   const {ctx,p,errors,outside,writes}=await context(w,h);const capture=w===390||w===1280||h===390;
   try{
-   await p.goto(base+'gallery.html');await p.locator('#cgIntro').waitFor({state:'visible'});await p.waitForFunction(()=>document.getElementById('cgLoading').hidden);assert.equal(await overflow(p),0);assert(await p.locator('.b02-gallery-source a').isVisible());if(capture){await shot(p,'gallery-empty-fixture',w,h);await shot(p,'gallery-empty-fixture',w,h,true)}
+   await p.goto(base+'gallery.html');await p.locator('#cgIntro').waitFor({state:'visible'});await p.waitForFunction(()=>document.getElementById('cgLoading').hidden);assert.equal(await overflow(p),0);assert(await p.locator('.clay-inspiration-link').isVisible());if(capture){await shot(p,'gallery-empty-fixture',w,h);await shot(p,'gallery-empty-fixture',w,h,true)}
    await p.goto(base+'account.html');await p.locator('#accGuest').waitFor({state:'visible'});assert.equal(await overflow(p),0);assert((await rect(p,'#accLogin button[type=submit]')).h>=44);if(capture){await shot(p,'account-guest-fixture',w,h);await shot(p,'account-guest-fixture',w,h,true)}
    assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);assert.deepEqual(writes,[]);
   }finally{await ctx.close()}
