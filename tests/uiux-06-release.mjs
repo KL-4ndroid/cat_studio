@@ -49,15 +49,15 @@ async function setup(mobile,mode,{failCandidate=false,old=null,cloud=null,cloudD
 const readPayload=p=>p.evaluate(()=>window.__catQa.payload());
 const settle=p=>p.waitForFunction(()=>!!window.__catQa&&!document.getElementById('v42Editor').inert&&!!document.getElementById('cloud50Status'));
 const checkUI=async(p,concept)=>{
- const state=await p.evaluate(()=>({enabled:document.documentElement.classList.contains('cat-ui-concept1'),primary:getComputedStyle(document.body).getPropertyValue('--c1-primary').trim(),mvp:document.documentElement.classList.contains('cat-mvp'),clay:document.documentElement.classList.contains('cat-clay'),dock:!!document.getElementById('concept1Actions'),finish:!!document.getElementById('c1CollectionStatus')}));
- assert.equal(state.enabled,concept);assert.equal(state.dock,concept);assert.equal(state.finish,concept);assert.equal(state.primary,concept?(state.clay?'#9b462f':state.mvp?'#386653':'#78614B'):'');
+ const state=await p.evaluate(()=>({enabled:document.documentElement.classList.contains('cat-ui-concept1'),primary:getComputedStyle(document.body).getPropertyValue('--c1-primary').trim(),mvp:document.documentElement.classList.contains('cat-mvp'),dock:!!document.getElementById('concept1Actions'),finish:!!document.getElementById('c1CollectionStatus')}));
+ assert.equal(state.enabled,concept);assert.equal(state.dock,concept);assert.equal(state.finish,concept);assert.equal(state.primary,concept?(state.mvp?'#386653':'#78614B'):'');
 };
 const isolated=x=>{assert.deepEqual(x.errors,[]);assert.ok(!x.requests.some(r=>r.method==='POST'&&r.url.includes('/api/studio')))};
 let old;
 try{
  await run('root defaults to MVP and explicit legacy/Concept 1 remain available',async()=>{
   const x=await setup(false,'root'),p=x.page;
-  try{await checkUI(p,true);assert.equal(await p.locator('html.cat-mvp.cat-clay').count(),1);await p.locator('#catB02Start').click();old=await p.evaluate(()=>window.__catQa.makeFixture());assert.equal(old.version,4);
+  try{await checkUI(p,true);assert.equal(await p.locator('html.cat-mvp.cat-clay').count(),1);const start=p.locator('#catB02Start');assert.equal(await start.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(155, 70, 47)');await start.click();old=await p.evaluate(()=>window.__catQa.makeFixture());assert.equal(old.version,4);
    await p.goto(root+'?ui=concept1');await settle(p);await checkUI(p,true);
    await p.goto(root+'?ui=legacy');await settle(p);await checkUI(p,false);isolated(x);
   }finally{await x.context.close()}
