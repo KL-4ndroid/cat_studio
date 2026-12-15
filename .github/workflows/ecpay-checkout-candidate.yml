@@ -1,0 +1,23 @@
+name: CAT LAB ECPay checkout candidate
+on:
+  pull_request:
+    paths:
+      - 'checkout-demo.html'
+      - 'cat-checkout-demo.*'
+      - 'cat-ecpay-checkout.mjs'
+      - 'tests/ecpay-checkout-protocol.test.mjs'
+      - '.github/workflows/ecpay-checkout-candidate.yml'
+      - 'index.html'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  protocol:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check cat-checkout-demo.js
+      - run: node --test tests/ecpay-checkout-protocol.test.mjs
