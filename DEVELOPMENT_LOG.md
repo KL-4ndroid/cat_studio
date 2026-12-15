@@ -486,3 +486,7 @@ Chromium 專項 21/21，既有 CAT-B02 瀏覽器回歸 31/31。第二輪手機�
 ## CAT LAB｜預設暖陶外觀與 CI 收尾
 一般顧客以首頁和藝廊原始網址開啟新版，沿用原收藏鍵值與分享網址。UIUX-06 釘選已審定的單一布面素材 SHA-256。MVP-05 把鍵盤填色游標排除於像素內容的 SVG 字串比對，保留作品資料與其他 SVG 內容的精確斷言。
 469eb11 正式部署與 MVP-06 檢查通過，UIUX-06、MVP-05、藝廊分享均在 main 重跑通過。UIUX-14 原本從首頁直接點編輯器的成品靈感，補上開始創作與手機選單步驟；保留圖源驗證、失敗停用與草稿不變的斷言。
+
+
+## PAY UI｜2026-12-16 Owner 核准隔離綠界結帳候選
+依 Owner「幫我實作完整的購買到付款介面，未來整個完成再填入api key」；僅新結帳 UI 與綠界測試串接所需範圍例外，其他 HOLD 不動。基準 main 63b97648f9d98ad69dabfc8ec8a35a134fa699d5；feature/cat-ecpay-checkout 候選新增四步結帳模擬與 server-only 簽章協定、專項測試；既有完成頁僅 opt-in checkout-preview=1 顯示測試入口，正式入口不變。狀態 IMPLEMENTED_UNVERIFIED（UI/協定候選）；真實 ECPay stage API、訂單 DB/HTTP/原子付款、browser/CI/真機及正式啟用未驗收，不能只填金鑰便收款。售價/運費/配送均為示意。詳見 [ECPAY_CHECKOUT_PLAN](docs/ECPAY_CHECKOUT_PLAN.md)。不改正式 DB、flags、金鑰、main 或付費方案；原 QDM 歷史方案 HOLD。下一批為隔離訂單契約、stage handler、集中端到端驗收。
