@@ -21,7 +21,7 @@ if(location.protocol!=='http:'||location.hostname!=='127.0.0.1'||!['guest','memb
  async function run(fn){if(busy)return;busy=true;$('tx-connect').disabled=true;$('tx-disconnect').disabled=true;try{await fn();}catch{reset();status('本機身份尚未確認，請檢查測試帳號與隔離服務。');}finally{busy=false;$('tx-connect').disabled=false;$('tx-disconnect').disabled=false;}}
  $('tx-connect').onclick=()=>run(async()=>{const email=$('tx-email').value.trim(),password=$('tx-password').value;reset();const v=await txAuth('login',{email,password,role});if(v.authenticated!==true||v.role!==role)throw Error('unauthorized');actorId=v.userId;authenticated=true;status('已登入本機測試帳號。');mount();});
  $('tx-disconnect').onclick=()=>run(async()=>{reset();await txAuth('logout');status('已登出本機測試帳號。');});
- if(role==='guest')mount();else void run(async()=>{const v=await txAuth('session');if(v.authenticated===true&&v.role===role){authenticated=true;status('已登入本機測試帳號。');mount();}else status('請登入本機測試帳號。');});
+ if(role==='guest')mount();else void run(async()=>{const v=await txAuth('session');if(v.authenticated===true&&v.role===role){actorId=v.userId;authenticated=true;status('已登入本機測試帳號。');mount();}else status('請登入本機測試帳號。');});
  window.addEventListener('pagehide',reset);
  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
 }
