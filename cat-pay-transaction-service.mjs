@@ -1,5 +1,6 @@
 // Authoritative transaction candidate service. Server-only, unmounted, local synthetic data only.
 import {createHash} from 'node:crypto';
+import {previewWorkPacket} from './cat-pay-work-packet.mjs';
 import {prepareOrderCandidate,authorizeGuestHash} from './cat-pay-order-candidate.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const HEX=/^[0-9a-f]{64}$/;
@@ -58,6 +59,14 @@ export function makeTransactionCandidate({mode,repo,secret}){
    const rows=await repo.list({...a,p_before:cursor?.createdAt??null,p_before_id:cursor?.id??null});
    if(!Array.isArray(rows)||rows.length>20||rows.some(x=>!isId(x.id)||x.state?.manufacturingReleased!==false))fail('transaction_unavailable');
    const last=rows.at(-1);return {items:rows,nextCursor:rows.length===20?{createdAt:last.createdAt,id:last.id}:null};
+  },
+  async workPacket(id,actor){
+   const a=actorArgs(actor);if(a.p_role!=='owner'||!isId(id))fail('forbidden');
+   const order=receipt(await repo.detail({p_id:id,...a,p_guest:null}),id);
+   const s=order.state;
+   if(s.paymentState!=='paid'||s.reconcileState!=='matched'||s.refundState!=='none'||!['reviewed','making','checked','shipped'].includes(s.workState))fail('review_conflict');
+   // Read-only preview at this revision; never a release instruction.
+   return {...previewWorkPacket({mode:'candidate',requestId:id,manufacturingReleased:false,snapshot:{design:order.design,designHash:order.designHash,manifestHash:order.manifestHash,hardware:order.hardware,quantity:order.quantity,render:order.render,materials:order.materials}},{designHash:order.designHash,manifestHash:order.manifestHash}),revision:s.revision};
   },
   async ownerSummary(actor){
    const a=actorArgs(actor);if(a.p_role!=='owner')fail('forbidden');
