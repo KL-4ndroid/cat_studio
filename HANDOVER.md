@@ -535,3 +535,12 @@ Owner「繼續」：維持無金鑰開發、集中驗收後置。新增 loopback
 
 ## PAY-KEYLESS-CLOSEOUT｜2026-12-16
 Owner「繼續」：無金鑰整合收尾。runtime 196af66f73679af264bc0e997842393064676d52 IMPLEMENTED_UNVERIFIED。新增 local Auth password grant + server-memory session/HttpOnly capability、三合成帳號白名單、會員/owner DB 複核、登出及跨頁；結帳/工作台不再手貼 JWT，原請求與所有 authenticated API 綁定已驗 actor，跨帳號拒絕。owner queue RPC 與 summary 共用 predicate，統計卡/待對帳/退款待辦/異常可篩選分頁。新增 guarded fixture SQL generator（只產生文字、不執行）及 docs/PAY_KEYLESS_CLOSEOUT.md 本機手冊/正式啟用阻擋清單。新 fixture 僅全新本機 Supabase，不能代替正式 authority schema；正式 Studio/ACC/外部 provider persistence/正式 release/部署仍未接通，不能說只差 key。未跑 CI/SQL/實機、未建帳號、未部署，正式 main/DB/金鑰/費用/其他 HOLD/視覺基準不動。集中驗收仍後置，保留全部既有證據。
+
+
+## PAY-HOSTED-CANDIDATE｜2026-12-16 正式介接候選及集中驗收準備
+Owner「繼續」；延續無金鑰、集中驗收後置。runtime（含待驗收 workflow）ff7bd578fa8a3b2ca0e1a0c9dda02a4c510b2cd2，IMPLEMENTED_UNVERIFIED。
+- api/checkout.js 與 cat-pay-hosted-boundary.mjs：實際部署入口只有 GET capabilities，固定 enabled/checkout/memberOrders/guestOrders/studioOrders/externalPayments/manufacturingReleased=false，所有 POST 及 callback 均拒絕。環境旗標或金鑰不能解除硬性禁用。未部署。另有未掛載、注入式 hosted read-only boundary，沿用 ACC HTTPS origin / 已驗身份與 account-context HMAC，owner 經既有 identity bridge；只允許查自己的訂單、owner 佇列/統計，嚴格投影及分頁，拒絕 candidate/SIM namespace。真實 readService/DB 權限仍未實作或安裝；注入式契約不是正式資料權威。
+- account.html/client 新增預設隱藏「查看我的訂單」，僅既有 member 身份及 capability 同時可用才出現；orders.html/client/css 準備正式會員唯讀清單、詳情、進度與跨分頁身份變更清除，當前顯示未開放。未接真實結帳或正式寫入。Studio preview 新增讀取正式停用狀態，不提供正式交易操作。Vercel 設定只增加候選 API bundling/私人頁 headers，未部署或更動 env。
+- cat-pay-ecpay-transport-candidate.mjs：離線注入 fixture transport，生成已簽章的 QueryTradeInfo request 並交叉核對通知與查詢；不使用預設 fetch、不得正式模式、結果永不入帳/放行。正式 provider transport、實際證據持久化與原子入帳、真實收件、正式製作釋放及退款仍未完成，不等於只差 key。
+- tests/pay-hosted-boundary.test.mjs 及 .github/workflows/pay-consolidated-candidate.yml 已撰寫未執行；僅 manual workflow_dispatch，分組 syntax/offline contracts 與 disposable PostgreSQL。GitHub 要求 workflow 在 default branch 才能 dispatch；現階段可由 Codex 在隔離 checkout 執行同等命令，或集中驗收時另核准 CI 路徑，不為觸發而合併 main。既有 stage/browser workflow、未驗收/失敗紀錄保持；仍須完整 local Auth/REST、兩引擎/真機、V01–V09 圖稿、既有功能回歸及安全驗收。未啟動任何測試或 CI。
+- 本批結束後凍結非必要無金鑰功能開發，集中驗收以實際缺口修正為主，勿無限增加候選層。正式政策、外部證據及正式寫入/授權需獨立實作與驗收；正式 key、正式交易/DB/migration/部署需 owner 核准。Supabase API grants/RLS 官方文件已查閱，changelog.md 無法讀取，後續補核對。main、正式 DB、費用、其他 HOLD、UI v1.1 不變。
