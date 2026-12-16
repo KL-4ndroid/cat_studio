@@ -19,7 +19,7 @@ export function checkoutFields(order,config){
  if(config.mode==='production'&&config.liveEnabled!==true)throw Error('live_disabled');
  if(!/^[A-Za-z0-9]{1,20}$/.test(order.tradeNo)||!Number.isSafeInteger(order.total)||order.total<1||!['Credit','ATM'].includes(order.payment)||!/^\d{4}\/\d{2}\/\d{2} \d{2}:\d{2}:\d{2}$/.test(order.tradeDate))throw Error('invalid_order');
  const origin=new URL(config.origin);if(origin.protocol!=='https:'||origin.username||origin.password||origin.pathname!=='/'||origin.search||origin.hash)throw Error('invalid_origin');
- const fields={MerchantID:config.merchantId,MerchantTradeNo:order.tradeNo,MerchantTradeDate:order.tradeDate,PaymentType:'aio',TotalAmount:String(order.total),TradeDesc:'CAT LAB 客製耳環',ItemName:'CAT LAB 客製貓咪耳環',ReturnURL:new URL('/api/checkout?op=callback',origin).href,ClientBackURL:new URL('/order-result.html',origin).href,ChoosePayment:order.payment,EncryptType:'1'};
+ const fields={MerchantID:config.merchantId,MerchantTradeNo:order.tradeNo,MerchantTradeDate:order.tradeDate,PaymentType:'aio',TotalAmount:String(order.total),TradeDesc:'CAT LAB 客製耳環',ItemName:'CAT LAB 客製貓咪耳環',ReturnURL:new URL('/api/checkout?op=callback',origin).href,ClientBackURL:new URL(config.mode==='stage'?'/checkout-demo.html?stage=1&return=1':'/order-result.html',origin).href,ChoosePayment:order.payment,EncryptType:'1'};
  fields.CheckMacValue=checkMac(fields,config);
  return {url:config.mode==='stage'?STAGE:PROD,fields};
 }
