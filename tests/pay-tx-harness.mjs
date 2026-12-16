@@ -7,6 +7,7 @@ import {makeTransactionCandidate,localTransactionRepo} from '../cat-pay-transact
 import {localCandidateIdentity,makeTransactionHttp} from '../cat-pay-transaction-http.mjs';
 import {syntheticCheckoutSnapshot} from './pay-stage-fixture.mjs';
 import {normalizeGeometry} from '../cat-calibration-renderer.mjs';
+import {canonical} from '../cat-gallery-contract.mjs';
 const assets=new Map([
  ['/checkout-demo.html','text/html; charset=utf-8'],['/pay-tx.html','text/html; charset=utf-8'],
  ...['cat-checkout-demo.css','cat-pay-mock.css','cat-pay-tx-ui.css'].map(n=>['/'+n,'text/css; charset=utf-8']),
@@ -17,7 +18,9 @@ export async function startTxHarness({repo,identity,secret,paletteVersion,port=0
  if(typeof identity!=='function'||!repo||!Buffer.isBuffer(secret)||secret.length<32||!/^[0-9a-f-]{36}$/.test(paletteVersion||''))throw Error('invalid_local_setup');
  const policyVersion='synthetic-tx-v1',ctx=await repo.quoteContext({p_policy:policyVersion,p_palette:paletteVersion});
  const snapshot=syntheticCheckoutSnapshot(normalizeGeometry({}));
- if(ctx?.policy?.unit!==800||ctx.policy.home!==80||ctx.policy.manual!==0||ctx.policy.maxQuantity!==5||ctx.trustedPalette?.id!==paletteVersion||JSON.stringify(ctx.trustedPalette.geometry)!==JSON.stringify(snapshot.design.geometry)&&!ctx.trustedPalette.geometry)throw Error('synthetic_fixture_required');
+ if(ctx?.policy?.unit!==800||ctx.policy.home!==80||ctx.policy.manual!==0||ctx.policy.maxQuantity!==5||ctx.trustedPalette?.id!==paletteVersion||canonical(ctx.trustedPalette.geometry)!==canonical(snapshot.design.geometry))throw Error('synthetic_fixture_required');
+ const pub=p=>({id:p.id,name:p.name,hex:p.hex.toUpperCase(),enabled:true});const sort=a=>a.map(pub).sort((x,y)=>x.id.localeCompare(y.id));
+ if(canonical(sort(ctx.trustedPalette.palette.filter(p=>p.enabled===true)))!==canonical(sort(snapshot.design.palette)))throw Error('synthetic_fixture_required');
  snapshot.txContext={paletteVersion,policyVersion};
  const service=makeTransactionCandidate({mode:'candidate',repo,secret});
  let origin,api;
