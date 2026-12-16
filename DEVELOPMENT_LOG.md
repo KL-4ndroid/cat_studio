@@ -494,3 +494,7 @@ Chromium 專項 21/21，既有 CAT-B02 瀏覽器回歸 31/31。第二輪手機�
 
 ## PAY-STAGE｜2026-12-16 本批隔離開發
 Owner 明確批准保留兩個模擬目標，已固定 [PAY_UI_BASELINE](docs/PAY_UI_BASELINE.md)（文字、色彩、流程、原始 HTML/CSS/JS 固定 SHA；非對話像素截圖）。不改已核准外觀，完成頁額外保存 renderer/pigment/pearls。新增 stage-only V4/價格/收件合成資料契約、單件高熵查詢 token hash、不可變訂單快照與唯一付款事件 SQL 候選、原子 request/付款冪等、商店/金額/交易/方式/簽章檢查、拒絕模擬入帳、local-only REST adapter、未掛載 HTTP handler。全部禁止 production/製作放行；無新 Vercel route、無 hosted DB 寫入、無正式 migration。基準 main 63b9764、PR29；第一輪 CI 49681575143 protocol PASS、DB 函式 delimiter syntax FAIL，併發未執行；修復 a106c72，含 render 交接 e0b51e4，待最新 CI。真實 stage provider、受控 HTTPS callback、實際 Supabase local REST/Auth/RLS、限流、ATM 取號/對帳、UI 接入/雙引擎/實機、營運政策及正式配置仍未完成。SQL 僅 disposable 候選，不冒稱 migration；價格與運費仍示意。下一步以同一 UI 連接隔離 stage handler，再做真實綠界測試與集中安全驗收。其他 HOLD、main、正式環境、費用不變。
+
+
+### PAY-STAGE 集中 CI 證據（2026-12-16）
+修正 SQL delimiter 候選 a106c72 / run 49681734183 success；含完成頁 render handoff 的 runtime e0b51e49f0e04d54e3dda478020920b84a331d8b / run 49681750982，實際查 jobs 2/2 SUCCESS 並取回完整日誌。protocol job 153032616366 8/8 pass、0 fail/skipped；stage-postgres job 153032615859 1/1 group pass、0 fail/skipped，實際 disposable PostgreSQL 16 建2表5函式、RLS/grants、4並發建立同單、5並發付款通知同事件、錯誤憑證、重複 provider trade 拒絕及匿名/會員拒絕；stage 不放行製作。保留先前 49681575143、49681675066 FAIL，不將 SQL 修復當作 hosted 驗收。其後文件提交未改上述 runtime。尚無實際 ECPay stage 對外交易、真實 Supabase REST/Auth、UI API 接通/雙引擎/真機；無正式 DB/flags/金鑰/部署/合併。下一批唯一工作：同一 UI 接入受控 stage HTTP、回頁狀態與真實 stage callback 前置，保留已核准的 PAY_UI_BASELINE。
