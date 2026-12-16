@@ -15,7 +15,7 @@ async function q(sql,role=null){
  return (await exec('psql',['-X','-qAt','-v','ON_ERROR_STOP=1','-c',(role?'set role '+role+'; ':'')+sql],{maxBuffer:3_000_000})).stdout.trim();
 }
 const rpc=async(name,args)=>JSON.parse(await q('select public.cat_pay_tx_'+name+'('+Object.values(args).map(sqlLiteral).join(',')+')','service_role'));
-const repo={quoteContext:x=>rpc('quote_context',x),create:x=>rpc('create',x),detail:x=>rpc('detail',x),list:x=>rpc('list',x),apply:x=>rpc('apply',x),syntheticEvidence:x=>rpc('synthetic_evidence',x),ownerSummary:x=>rpc('owner_summary',x)};
+const repo={quoteContext:x=>rpc('quote_context',x),create:x=>rpc('create',x),detail:x=>rpc('detail',x),list:x=>rpc('list',x),apply:x=>rpc('apply',x),syntheticEvidence:x=>rpc('synthetic_evidence',x),ownerSummary:x=>rpc('owner_summary',x),ownerQueue:x=>rpc('owner_queue',x)};
 const secret=randomBytes(32),service=makeTransactionCandidate({mode:'candidate',repo,secret}),record=makeSyntheticEvidenceRecorder({mode:'candidate',repo});
 const guest={role:'guest'};
 const member={role:'member',userId:randomUUID(),sessionId:randomUUID()};
@@ -98,4 +98,39 @@ test('late settlement after cancel holds work; conflicting provider references r
  const unchanged=await service.detail(y.requestId,guest,y.accessToken);
  assert.equal(unchanged.state.received,0);assert.equal(unchanged.state.revision,0);
  assert.equal(await q("select count(*) from cat_pay_tx_private.orders where manufacturing_released"),'0');
+});
+
+test('QA02: owner filters, cursor, ATM evidence and refund/production race',async()=>{
+ await q('update public.studio_members set active=true where user_id='+sqlLiteral(owner.userId));
+ const inputs=Array.from({length:22},data);
+ for(const input of inputs)await service.create(input,guest);
+ const page=await service.ownerQueue(owner,'awaitingPayment');
+ assert.equal(page.items.length,20);assert(page.nextCursor);
+ const more=await service.ownerQueue(owner,'awaitingPayment',page.nextCursor);
+ assert(more.items.length>=2);assert(!more.items.some(x=>page.items.some(y=>x.id===y.id)));
+ const counts=await service.ownerSummary(owner);
+ assert.equal(counts.awaitingPayment,page.items.length+more.items.length);
+ await assert.rejects(service.ownerQueue(member,'all'),/forbidden/);
+ const atm={...data(),payment:'ATM'},id=atm.requestId;
+ await service.create(atm,guest);
+ const paid=evidence(atm,'paid',{amount:880,reference:'SIM-TRADE-'+id.toUpperCase()});
+ await assert.rejects(record(paid),/payment_mismatch/);
+ await record(evidence(atm,'atm_issue'));
+ await assert.rejects(record(evidence(atm,'expire')),/invalid_transition/);
+ await q("update cat_pay_tx_private.attempts set atm=jsonb_set(atm,'{expiresAt}',to_jsonb((now()-interval '1 day')::text)) where order_id="+sqlLiteral(id));
+ await record(evidence(atm,'expire'));
+ assert.equal((await record(paid)).state.paymentState,'late_paid');
+ assert.equal((await service.detail(id,guest,atm.accessToken)).state.workState,'held');
+ const x=data();await service.create(x,guest);
+ const p=evidence(x,'paid',{amount:880,reference:'SIM-TRADE-'+x.requestId.toUpperCase()});await record(p);
+ let o=await service.detail(x.requestId,owner);
+ o=await service.apply(o.id,owner,evt(o.state.revision,'reconcile',p.data));
+ o=await service.apply(o.id,owner,evt(o.state.revision,'review',{designHash:o.designHash,manifestHash:o.manifestHash}));
+ o=await service.apply(o.id,owner,evt(o.state.revision,'authorize_work',{designHash:o.designHash,manifestHash:o.manifestHash}));
+ const race=await Promise.allSettled([service.apply(o.id,owner,evt(o.state.revision,'start')),service.apply(o.id,guest,evt(o.state.revision,'refund_request',{amount:880}),x.accessToken)]);
+ assert.equal(race.filter(r=>r.status==='fulfilled').length,1);
+ o=await service.detail(o.id,owner);
+ if(o.state.refundState==='none')o=await service.apply(o.id,guest,evt(o.state.revision,'refund_request',{amount:880}),x.accessToken);
+ assert.equal(o.state.workAuthorization,'revoked');assert.equal(o.state.workState,'held');assert.equal(o.state.manufacturingReleased,false);
+ await assert.rejects(service.apply(o.id,owner,evt(o.state.revision,'start')),/invalid_transition/);
 });
