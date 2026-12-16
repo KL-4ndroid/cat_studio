@@ -37,7 +37,8 @@ export function makeTransactionHttp({service,identity,origin,now=Date.now}){
    if(req.headers.host!==u.host||req.headers.origin!==origin||req.headers['sec-fetch-site']==='cross-site')fail('forbidden');
    if(now()-start>=60000){start=now();count=0;}if(++count>180)fail('rate_limited');
    const actor=await identity(req,role),b=await read(req,op==='create'?BODY_LIMIT:8192);
-   if(op==='create'){if(role==='owner')fail('forbidden');if(role==='member'&&req.headers['x-cat-expected-member']!==actor.userId)fail('request_conflict');return send(res,200,await service.create(b,actor));}
+   if(role!=='guest'&&req.headers['x-cat-expected-member']!==actor.userId)fail('unauthorized');
+   if(op==='create'){if(role==='owner')fail('forbidden');return send(res,200,await service.create(b,actor));}
    if(op==='list'){exact(b,['cursor']);return send(res,200,await service.list(actor,b.cursor));}
    if(op==='queue'){exact(b,['filter','cursor']);return send(res,200,await service.ownerQueue(actor,b.filter,b.cursor));}
    if(op==='summary'){exact(b,[]);return send(res,200,await service.ownerSummary(actor));}
