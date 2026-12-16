@@ -385,9 +385,17 @@ create function cat_pay_tx_private.immutable_policy() returns trigger language p
 $tx$;
 create trigger tx_policy_immutable before update on cat_pay_tx_private.policies for each row execute function cat_pay_tx_private.immutable_policy();
 
+create function cat_pay_tx_private.user_event(p_id uuid,p_role text,p_user uuid,p_session uuid,p_guest text,p_event uuid,p_expected integer,p_kind text,p_data jsonb) returns jsonb
+language plpgsql security definer set search_path='' as $tx$
+ begin
+  if p_role is null or p_role not in ('guest','member','owner') then raise exception 'forbidden'; end if;
+  return cat_pay_tx_private.apply_event(p_id,p_role,p_user,p_session,p_guest,p_event,p_expected,p_kind,p_data);
+ end;
+$tx$;
+
 -- Revoke all implicit/default privileges before exposing the narrow server wrappers.
 revoke all on all functions in schema cat_pay_tx_private from public,anon,authenticated,service_role;
-grant execute on function cat_pay_tx_private.create_order(uuid,text,uuid,uuid,text,text,jsonb,jsonb,text),cat_pay_tx_private.detail(uuid,text,uuid,uuid,text),cat_pay_tx_private.list_orders(text,uuid,uuid,timestamptz,uuid),cat_pay_tx_private.apply_event(uuid,text,uuid,uuid,text,uuid,integer,text,jsonb),cat_pay_tx_private.synthetic_evidence(uuid,text,text,uuid,text,jsonb),cat_pay_tx_private.quote_context(text,uuid) to service_role;
+grant execute on function cat_pay_tx_private.create_order(uuid,text,uuid,uuid,text,text,jsonb,jsonb,text),cat_pay_tx_private.detail(uuid,text,uuid,uuid,text),cat_pay_tx_private.list_orders(text,uuid,uuid,timestamptz,uuid),cat_pay_tx_private.user_event(uuid,text,uuid,uuid,text,uuid,integer,text,jsonb),cat_pay_tx_private.synthetic_evidence(uuid,text,text,uuid,text,jsonb),cat_pay_tx_private.quote_context(text,uuid) to service_role;
 create function public.cat_pay_tx_create(p_id uuid,p_role text,p_user uuid,p_session uuid,p_guest text,p_input text,p_snapshot jsonb,p_recipient jsonb,p_trade text) returns jsonb
 language sql security invoker set search_path='' as $tx$
  select cat_pay_tx_private.create_order(p_id,p_role,p_user,p_session,p_guest,p_input,p_snapshot,p_recipient,p_trade)
@@ -401,11 +409,8 @@ language sql security invoker set search_path='' as $tx$
  select cat_pay_tx_private.list_orders(p_role,p_user,p_session,p_before,p_before_id)
 $tx$;
 create function public.cat_pay_tx_apply(p_id uuid,p_role text,p_user uuid,p_session uuid,p_guest text,p_event uuid,p_expected integer,p_kind text,p_data jsonb) returns jsonb
-language plpgsql security invoker set search_path='' as $tx$
- begin
-  if p_role is null or p_role not in ('guest','member','owner') then raise exception 'forbidden'; end if;
-  return cat_pay_tx_private.apply_event(p_id,p_role,p_user,p_session,p_guest,p_event,p_expected,p_kind,p_data);
- end;
+language sql security invoker set search_path='' as $tx$
+ select cat_pay_tx_private.user_event(p_id,p_role,p_user,p_session,p_guest,p_event,p_expected,p_kind,p_data)
 $tx$;
 create function public.cat_pay_tx_synthetic_evidence(p_id uuid,p_trade text,p_method text,p_event uuid,p_kind text,p_data jsonb) returns jsonb
 language sql security invoker set search_path='' as $tx$
