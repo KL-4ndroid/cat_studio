@@ -110,3 +110,12 @@ Vercel 依 project/team/commit 唯讀查到 exact candidate 自動 Preview dpl_A
 
 ## PAY-STAGE｜2026-12-16 本批隔離開發
 Owner 明確批准保留兩個模擬目標，已固定 [PAY_UI_BASELINE](docs/PAY_UI_BASELINE.md)（文字、色彩、流程、原始 HTML/CSS/JS 固定 SHA；非對話像素截圖）。不改已核准外觀，完成頁額外保存 renderer/pigment/pearls。新增 stage-only V4/價格/收件合成資料契約、單件高熵查詢 token hash、不可變訂單快照與唯一付款事件 SQL 候選、原子 request/付款冪等、商店/金額/交易/方式/簽章檢查、拒絕模擬入帳、local-only REST adapter、未掛載 HTTP handler。全部禁止 production/製作放行；無新 Vercel route、無 hosted DB 寫入、無正式 migration。基準 main 63b9764、PR29；第一輪 CI 49681575143 protocol PASS、DB 函式 delimiter syntax FAIL，併發未執行；修復 a106c72，含 render 交接 e0b51e4，待最新 CI。真實 stage provider、受控 HTTPS callback、實際 Supabase local REST/Auth/RLS、限流、ATM 取號/對帳、UI 接入/雙引擎/實機、營運政策及正式配置仍未完成。SQL 僅 disposable 候選，不冒稱 migration；價格與運費仍示意。下一步以同一 UI 連接隔離 stage handler，再做真實綠界測試與集中安全驗收。其他 HOLD、main、正式環境、費用不變。
+
+
+## PAY-STAGE-UI｜2026-12-16
+Owner「繼續」：保留 PAY_UI_BASELINE v1.0、原四步暖陶 UI、原 demo 模式及手工訂製；僅明示 checkout-preview=1 + checkout-stage=1 或隔離 fixture 才進入 stage=1。
+- cat-checkout-stage.js：凍結單筆 V4／render／數量／配送／付款及合成收件；高熵查詢憑證及 requestId 僅同 tab sessionStorage（含合成資料，無真實收件個資、卡號或金流密鑰），在 create 前保存。只接受 stage gateway 固定 URL/簽章欄位、金額/交易編號與返回網址契約；送出前標記已 dispatch。漏回應重試同 request，不自動另建訂單或重送已 dispatch 付款；真正完成後才可明確開始另一筆測試訂製。
+- 維持四步 UI 與原樣式；ClientBackURL 指向既有 checkout-demo.html?stage=1&return=1；返回 URL 不作成功證據，只有 server status + 原裝置憑證可讀取結果。若原裝置設計已改變則不顯示錯誤作品；無原憑證 fail closed。測試已付永遠不放行製作。
+- tests/pay-stage-harness.mjs：只綁 127.0.0.1，僅 allowlist 靜態資源／stage-fixture.html（合成作品）／既有 stage HTTP；手動 CLI 須明示 disposable stage、local Supabase URL、官方公開 test merchant、獨立核准的 canonical public HTTPS origin，不自動建 tunnel、無 Vercel API route。官方 AIO https://developers.ecpay.com.tw/2864/、測試 https://developers.ecpay.com.tw/2856/、ReturnURL https://developers.ecpay.com.tw/2878/；ClientBackURL 只返回，不含付款結果。真實公開回呼仍需受控入口與濫用防護核准，不能公開整個 local stack、不能降低現行 Vercel Preview protection。
+- 瀏覽器測試經實際 loopback HTTP + disposable PostgreSQL 16，攔截 ECPay stage POST（不連外），驗證 320/390/1280/844x390、信用卡/ATM 選擇、簽章送出、SimulatePaid 不入帳、查詢/重整、遺失 create 回應、假返回/錯配預覽、同單重送、原 demo 保留及截圖。首次 run 49696663968：protocol/DB success；Chromium/WebKit 安裝失敗，ubuntu-latest 為 Ubuntu 26.04 不受 Playwright 1.57 支援；未執行瀏覽器斷言，不當作 UI FAIL 或 PASS。固定相容 Ubuntu 24.04，不跳過原測試；候選 runtime 9ceb0e8 待 run 49696911165。
+- 無真實官方 stage 交易或可到達 HTTPS callback 證據、無真實 Supabase REST roundtrip／hosted migration／正式憑證／真實收款／正式部署。ATM 取號資料、交易查詢對帳、取消/退款、工作室接單及正式生產授權仍後續。下一有效工作：取得集中 CI 證據、受控官方 stage callback 前置及端到端；不啟用正式環境、不新增付費服務、不改其他 HOLD。
