@@ -19,7 +19,7 @@ form.addEventListener('change',sync);
 form.querySelectorAll('[data-next]').forEach(btn=>btn.addEventListener('click',()=>{const n=Number(btn.dataset.next);if(n===2&&!validShipping())return;go(n);}));
 form.querySelectorAll('[data-prev]').forEach(btn=>btn.addEventListener('click',()=>go(Number(btn.dataset.prev))));
 $('fill').addEventListener('click',()=>{$('name').value='測試顧客';$('phone').value='0900000000';$('email').value='customer@example.invalid';$('address').value='測試市測試區測試路1號（非真實地址）';});
-$('pay').addEventListener('click',()=>{if(current!==2||!validShipping())return;if(!$('confirm').checked){$('confirm').reportValidity();showError('請先確認測試訂製內容。');return;}if(window.CatPayStage.active){void startStage();return;}if(mockMode){void startMock();return;}frozen={...price(),payment:form.elements.payment.value,hardware:form.elements.hardware.value};testId='DEMO-'+crypto.randomUUID().slice(0,8).toUpperCase();go(3);});
+$('pay').addEventListener('click',()=>{if(current!==2||!validShipping())return;if(!$('confirm').checked){$('confirm').reportValidity();showError('請先確認測試訂製內容。');return;}if(rehearsalMode){void startRehearsal();return;}if(window.CatPayStage.active){void startStage();return;}if(mockMode){void startMock();return;}frozen={...price(),payment:form.elements.payment.value,hardware:form.elements.hardware.value};testId='DEMO-'+crypto.randomUUID().slice(0,8).toUpperCase();go(3);});
 form.querySelectorAll('[data-result]').forEach(btn=>btn.addEventListener('click',()=>{if(current!==3||!frozen||!testId)return;const result=btn.dataset.result;$('sim').hidden=true;$('outcome').hidden=false;const messages={success:['模擬付款成功','僅為測試結果，不代表收款，也不會建立製作任務。'],pending:['模擬待付款','ATM 取號不等於付款，正式版需等待伺服器確認。'],failed:['模擬付款未完成','沒有扣款。可返回確認頁重試。']};$('result-title').textContent=messages[result][0];$('result-msg').textContent=messages[result][1];$('test-order').textContent=testId+' · '+money(frozen.total);$('retry').hidden=result==='success';$('result-title').tabIndex=-1;$('result-title').focus();}));
 $('retry').addEventListener('click',()=>{frozen=null;testId=null;go(2);});sync();
 
@@ -93,7 +93,9 @@ $('retry').addEventListener('click',()=>{frozen=null;testId=null;go(2);});sync()
 
  // Keyless workflow: independent tab-local ledger, no API or gateway calls.
  const mockParams=new URLSearchParams(location.search);
- const mockMode=!stage.active&&mockParams.get('mock')==='1'&&mockParams.getAll('mock').length===1;
+ const rehearsalRequested=mockParams.get('rehearsal')==='1';
+ const rehearsalMode=rehearsalRequested&&!stage.active&&mockParams.get('mock')!=='1'&&location.protocol==='http:'&&location.hostname==='127.0.0.1';
+ const mockMode=!rehearsalRequested&&!stage.active&&mockParams.get('mock')==='1'&&mockParams.getAll('mock').length===1;
  let mockBusy=false;
  async function startMock(){
   if(mockBusy)return;
@@ -116,3 +118,38 @@ $('retry').addEventListener('click',()=>{frozen=null;testId=null;go(2);});sync()
   $('pay').textContent='建立模擬訂單';$('mock-entry').hidden=false;
   $('checkout-footer').textContent='CAT LAB · 模擬訂單只留在此分頁，不保存收件個資';
  }
+
+ // Persistent rehearsal: local-only, independent from browser mock and external stage.
+ let rehearsalBusy=false;
+ function rehearsalReceipt(result){
+  go(3);$('sim').hidden=true;$('outcome').hidden=false;$('retry').hidden=true;
+  $('result-title').textContent='已建立持久化演練訂單';$('result-msg').textContent='尚未付款。此訂單只存在本機演練資料庫，不會進入正式製作。';
+  $('test-order').textContent=result.id+' · '+money(result.total);$('rehearsal-orders').hidden=false;
+  $('result-title').tabIndex=-1;$('result-title').focus();
+ }
+ async function startRehearsal(){
+  if(rehearsalBusy)return;
+  if($('name').value!=='測試顧客'||$('phone').value!=='0900000000'||$('email').value!=='customer@example.invalid'||(delivery()==='home'&&$('address').value!=='測試市測試區測試路1號（非真實地址）')){showError('只能使用合成收件資料。');return;}
+  rehearsalBusy=true;$('pay').disabled=true;
+  try{
+   const client=await import('./cat-pay-rehearsal-client.mjs');
+   const member=$('rehearsal-member-token').value.trim()||null;
+   const values={hardware:form.elements.hardware.value,quantity:price().qty,delivery:delivery(),payment:form.elements.payment.value,recipient:{name:$('name').value,phone:$('phone').value,email:$('email').value,address:delivery()==='home'?$('address').value:''}};
+   const pending=client.prepareRehearsal(stage.bodyOf(snapshot,values),!!member);
+   const result=await client.sendRehearsal(pending,member);
+   $('rehearsal-member-token').value='';rehearsalReceipt(result);
+  }catch(e){showError(e.message==='pending_request_conflict'?'已有尚未確認的原演練訂單，請使用下方「恢復原訂單」；不會另建一筆。':'演練訂單尚未確認，請確認本機服務後重試原訂單。');$('rehearsal-resume').hidden=false;}
+  finally{rehearsalBusy=false;$('pay').disabled=false;}
+ }
+ async function resumeRehearsal(){
+  if(rehearsalBusy)return;rehearsalBusy=true;$('rehearsal-resume').disabled=true;
+  try{const client=await import('./cat-pay-rehearsal-client.mjs'),pending=client.pendingRehearsal();if(!pending)throw Error('not_found');const member=pending.member?$('rehearsal-member-token').value.trim()||null:null;const result=await client.sendRehearsal(pending,member);$('rehearsal-member-token').value='';rehearsalReceipt(result);}
+  catch{showError('無法恢復原訂單；若是會員演練，請重新輸入同一合成會員憑證。');}finally{rehearsalBusy=false;$('rehearsal-resume').disabled=false;}
+ }
+ if(rehearsalMode){
+  $('notice').textContent='本機持久化演練 · 不連線綠界、不收款、不放行正式製作。只使用合成資料。';
+  $('payment-explanation').textContent='建立本機資料庫的演練訂單。訪客可直接建立，會員演練請輸入本機合成憑證。';
+  $('pay').textContent='建立演練訂單';$('rehearsal-entry').hidden=false;$('rehearsal-member-wrap').hidden=false;
+  $('rehearsal-resume').hidden=false;$('rehearsal-resume').onclick=resumeRehearsal;
+  $('checkout-footer').textContent='CAT LAB · 本機資料庫演練 · 無真實金流';
+ }else if(rehearsalRequested&&!stage.active){$('notice').textContent='此持久化演練僅允許本機 127.0.0.1 環境。';$('pay').disabled=true;}
