@@ -19,7 +19,7 @@ form.addEventListener('change',sync);
 form.querySelectorAll('[data-next]').forEach(btn=>btn.addEventListener('click',()=>{const n=Number(btn.dataset.next);if(n===2&&!validShipping())return;go(n);}));
 form.querySelectorAll('[data-prev]').forEach(btn=>btn.addEventListener('click',()=>go(Number(btn.dataset.prev))));
 $('fill').addEventListener('click',()=>{$('name').value='測試顧客';$('phone').value='0900000000';$('email').value='customer@example.invalid';$('address').value='測試市測試區測試路1號（非真實地址）';});
-$('pay').addEventListener('click',()=>{if(current!==2||!validShipping())return;if(!$('confirm').checked){$('confirm').reportValidity();showError('請先確認測試訂製內容。');return;}if(rehearsalMode){void startRehearsal();return;}if(window.CatPayStage.active){void startStage();return;}if(mockMode){void startMock();return;}frozen={...price(),payment:form.elements.payment.value,hardware:form.elements.hardware.value};testId='DEMO-'+crypto.randomUUID().slice(0,8).toUpperCase();go(3);});
+$('pay').addEventListener('click',()=>{if(current!==2||!validShipping())return;if(!$('confirm').checked){$('confirm').reportValidity();showError('請先確認測試訂製內容。');return;}if(txRequested){if(txMode)void startTx();else showError('交易候選僅限本機隔離入口。');return;}if(rehearsalMode){void startRehearsal();return;}if(window.CatPayStage.active){void startStage();return;}if(mockMode){void startMock();return;}frozen={...price(),payment:form.elements.payment.value,hardware:form.elements.hardware.value};testId='DEMO-'+crypto.randomUUID().slice(0,8).toUpperCase();go(3);});
 form.querySelectorAll('[data-result]').forEach(btn=>btn.addEventListener('click',()=>{if(current!==3||!frozen||!testId)return;const result=btn.dataset.result;$('sim').hidden=true;$('outcome').hidden=false;const messages={success:['模擬付款成功','僅為測試結果，不代表收款，也不會建立製作任務。'],pending:['模擬待付款','ATM 取號不等於付款，正式版需等待伺服器確認。'],failed:['模擬付款未完成','沒有扣款。可返回確認頁重試。']};$('result-title').textContent=messages[result][0];$('result-msg').textContent=messages[result][1];$('test-order').textContent=testId+' · '+money(frozen.total);$('retry').hidden=result==='success';$('result-title').tabIndex=-1;$('result-title').focus();}));
 $('retry').addEventListener('click',()=>{frozen=null;testId=null;go(2);});sync();
 
@@ -153,3 +153,37 @@ $('retry').addEventListener('click',()=>{frozen=null;testId=null;go(2);});sync()
   $('rehearsal-resume').hidden=false;$('rehearsal-resume').onclick=resumeRehearsal;
   $('checkout-footer').textContent='CAT LAB · 本機資料庫演練 · 無真實金流';
  }else if(rehearsalRequested&&!stage.active){$('notice').textContent='此持久化演練僅允許本機 127.0.0.1 環境。';$('pay').disabled=true;}
+
+ // Authoritative transaction candidate checkout, only served by the local harness.
+ const txRequested=new URLSearchParams(location.search).has('tx');
+ const txMode=txRequested&&location.protocol==='http:'&&location.hostname==='127.0.0.1'&&new URLSearchParams(location.search).get('tx')==='1'&&!stage.active&&!rehearsalRequested&&!mockMode;
+ let txBusy=false;
+ function txReceipt(result,role){
+  go(3);$('sim').hidden=true;$('outcome').hidden=false;$('retry').hidden=true;
+  $('result-title').textContent='已建立交易候選訂單';$('result-msg').textContent='尚未付款。此為本機合成交易，不會正式收款或製作。';
+  $('test-order').textContent=result.id+' · '+money(result.total);
+  $('tx-orders').href='./pay-tx.html?role='+role;$('tx-orders').hidden=false;$('result-title').tabIndex=-1;$('result-title').focus();
+ }
+ async function startTx(resume=false){
+  if(txBusy)return;txBusy=true;$('pay').disabled=true;$('tx-resume').disabled=true;
+  try{
+   const client=await import('./cat-pay-tx-client.mjs');
+   const jwt=$('tx-member-token').value.trim()||null,role=jwt?'member':'guest';
+   let pending;
+   if(resume){pending=client.txPending();if(!pending||pending.role!==role)throw Error('request_conflict');}
+   else{
+    if(!snapshot?.txContext||snapshot.txContext.policyVersion!=='synthetic-tx-v1'||typeof snapshot.txContext.paletteVersion!=='string')throw Error('design_required');
+    const values={hardware:form.elements.hardware.value,quantity:price().qty,delivery:delivery(),payment:form.elements.payment.value,recipient:{name:$('name').value,phone:$('phone').value,email:$('email').value,address:delivery()==='home'?$('address').value:''}};
+    const r=values.recipient;if(r.name!=='測試顧客'||r.phone!=='0900000000'||r.email!=='customer@example.invalid'||r.address!==(delivery()==='home'?'測試市測試區測試路1號（非真實地址）':''))throw Error('synthetic_recipient_required');
+    pending=client.txPrepare({...stage.bodyOf(snapshot,values),...snapshot.txContext},role);
+   }
+   const result=await client.txCreate(pending,jwt);$('tx-member-token').value='';txReceipt(result,role);
+  }catch(e){showError(e.message==='request_conflict'?'原訂單尚待確認，請恢復原訂單並使用同一身份。':e.message==='synthetic_recipient_required'?'請使用合成收件資料。':'本機候選訂單未確認，請檢查隔離服務並重試原訂單。');}
+  finally{txBusy=false;$('pay').disabled=false;$('tx-resume').disabled=false;}
+ }
+ if(txMode){
+  $('notice').textContent='本機交易候選 · 不連線綠界、不收款、不放行製作。只接受合成資料。';
+  $('payment-explanation').textContent='以本機權威交易服務建單；訪客可直接建立，會員請使用本機測試身份。';
+  $('pay').textContent='建立交易候選訂單';$('tx-entry').hidden=false;$('tx-member-wrap').hidden=false;
+  $('tx-resume').onclick=()=>startTx(true);$('checkout-footer').textContent='CAT LAB · 本機交易候選';
+ }else if(txRequested){$('notice').textContent='交易候選僅限本機隔離入口。';$('pay').disabled=true;}
