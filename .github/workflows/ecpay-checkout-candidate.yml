@@ -57,7 +57,7 @@ jobs:
       - run: psql -X -v ON_ERROR_STOP=1 -f supabase/pay_stage_candidate.sql
       - run: node --test tests/pay-stage-postgres.test.mjs
   stage-browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
