@@ -581,3 +581,5 @@ Owner 說明正式站尚未對外開放、目前只有測試帳號，明確同�
 - CI 保留臨時 PostgreSQL/Supabase 及 Chromium/WebKit，僅在 CI 做破壞性、競態、故障注入及全量權限測試；本機 Docker/CLI 不再是一般驗收前置。現有正式 ACC/Gallery/Studio、創作和下載可依實際權限做非破壞回歸。正式交易入口硬關閉、真實金流/退款/自動製作及其他 HOLD 不變；測試模式≠正式商業啟用。
 - 下一步：先將 v7r1 一次提交既有 PR29，核對 CI 及 Preview；若 CI 全綠且安全閘門核對完成才推進 main/正式站受控回歸。Hosted 交易測試接合尚未完成，不把本機 B05 當 hosted PASS。正式真實金流啟用仍須另批准。既有計畫歷史完整保留。
 
+## PAY QA04｜正式站受控測試訂單（2026-12-16）
+PR29 已合併 2549f6ad，main b6b6cb8586b8dce43b545e14456791989a784043（UIUX-06 精確 PAY blob 凍結守門修正）。候選 9c86ce9d 九工作 PASS、雙引擎實際本機 Supabase 78 截圖；正式部署 MVP-06 與既有全站回歸 18 workflows PASS（含 UIUX-06 修正 49823233329）。Gallery worker 49822887158 renderer_failed 與 V23-02c 49823233589 coat guard FAIL 是 HOLD，保持失敗證據不恢復。正式 DB 唯讀確認 auth/session/studio/palette 欄位相容，備份/復原可用性未確認。下一步：docs/pay-hosted-test/hosted-test-order-candidate.sql 僅審查候選，重用既有已驗收交易 create/detail/list/quote_context 權威，獨立 test-only namespace，空白名單及政策，無匿名寫入、付款/退款/製作 API，合成收件資料、每測試會員20筆上限；新單核對現行色票，舊單重試不換版本。CI 加入同一 disposable PostgreSQL job，尚未驗收。不是完整 hosted checkout；未安裝正式 DB、未開 flags 或改 api/checkout.js。待 CI、正式備份與回退確認後，依 AGENTS 另行核准 migration/測試身份/旗標及 hosted HTTPS/ACC context adapter；真實金流與其他 HOLD 保持不變。

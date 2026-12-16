@@ -463,3 +463,6 @@ Owner「繼續」：僅驗收原範圍。新增 tests/pay-tx-security-http.test.
 
 ## PAY-HANDOVER｜2026-12-16 最新交接入口
 請先讀 `docs/PAY_HANDOVER_2026-12-16.md`。已查證 runtime 39214685b1e6148b68ad054b700e052d68d41210：QA02 run 49716562536 全成功（25/25）；QA03 run 49717429755 四 jobs success、21/21 offline、3/3 PG、雙引擎各 1/1 Auth/REST/browser、68 張 PNG（artifacts 16963060760/16962561627）；舊回歸 49717429784 四 jobs success。未人工檢視 PNG/manifest、真機及全功能 QA04 待完成。下一步直接比對圖稿與截圖，補缺口、集中 QA04；不重跑無變更的已驗收批次、不合併或啟用正式交易。最新交接文件優先於歷史 pending 狀態。此批只寫文件，不修改 runtime。
+
+## PAY QA04｜正式站受控測試訂單（2026-12-16）
+PR29 已合併 2549f6ad，main b6b6cb8586b8dce43b545e14456791989a784043（UIUX-06 精確 PAY blob 凍結守門修正）。候選 9c86ce9d 九工作 PASS、雙引擎實際本機 Supabase 78 截圖；正式部署 MVP-06 與既有全站回歸 18 workflows PASS（含 UIUX-06 修正 49823233329）。Gallery worker 49822887158 renderer_failed 與 V23-02c 49823233589 coat guard FAIL 是 HOLD，保持失敗證據不恢復。正式 DB 唯讀確認 auth/session/studio/palette 欄位相容，備份/復原可用性未確認。下一步：docs/pay-hosted-test/hosted-test-order-candidate.sql 僅審查候選，重用既有已驗收交易 create/detail/list/quote_context 權威，獨立 test-only namespace，空白名單及政策，無匿名寫入、付款/退款/製作 API，合成收件資料、每測試會員20筆上限；新單核對現行色票，舊單重試不換版本。CI 加入同一 disposable PostgreSQL job，尚未驗收。不是完整 hosted checkout；未安裝正式 DB、未開 flags 或改 api/checkout.js。待 CI、正式備份與回退確認後，依 AGENTS 另行核准 migration/測試身份/旗標及 hosted HTTPS/ACC context adapter；真實金流與其他 HOLD 保持不變。
