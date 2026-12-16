@@ -515,3 +515,7 @@ Owner：「先把驗收放到之後，先繼續往後開發」。本批不主動
 - cat-pay-rehearsal-ui.mjs 顧客進度軌、異常暫停提示及單筆合成訪客查詢憑證下載（明示動作，不進網址）；仍是 local rehearsal，不是正式顧客訂單頁。
 - tests/pay-authority-candidate.test.mjs 已編寫後續集中驗收用合成色票／竄改／政策／投影／核對／密鑰遮蔽／正式 adapter 關閉斷言，未執行。既有 CI/失敗證據不刪除；需最終 SHA 完整重驗，亦需補正式 RPC、權限、工作室瀏覽器與真機測試。
 - 本批 runtime f398b1b86e28cc674f599c7eaddd5fc6391aef86 IMPLEMENTED_UNVERIFIED。下一批無金鑰優先：正式私有訂單、payment attempt/event/outbox/退款與對帳的原子持久化候選及 DB session/owner 授權，將顧客/工作室正式工作台連到同一權威服務；不可把合成角色/付款直接提升為真實授權。官方 stage、HTTPS 付款通知、實際 ECPay 金鑰、正式 migration/啟用後置。
+
+
+## PAY-UI-BASELINE v1.1｜視覺封存（2026-12-16）
+Owner 明確要求保留歷次模擬畫面，供後續視覺驗收對照。已將 5 張獨立 SVG 圖稿及逐 ID 狀態／驗收規則封存至 `docs/pay-ui-baseline/v1.1/README.md`，固定封存 SHA `e043a8ace997df24b3e981baa59692ef9a3032c5`。涵蓋四步結帳、購買流程、付款結果、三角色無金鑰及互動狀態、Studio 訂製與金流、製作資料卡、顧客進度。依原對話文案、元件、SVG 造型、色彩及狀態重建；不是原 ChatGPT 像素截圖，也不是網站實測截圖；版距、字型 fallback、符號及靜態快照為重建選擇，示意資料不等於正式政策。保留原 v1.0 `docs/PAY_UI_BASELINE.md`、歷史 CI 與所有 runtime，不覆寫參考稿。後續按對應 ID 保存最終 SHA、實機／瀏覽器、viewport、fixture、actual 截圖及差異，實際證據與設計圖分開，重大偏離須 owner 核准。此批僅文件／視覺封存，未進行 UI 或功能驗收，未更改正式站、金流、DB、費用與其他 HOLD。
