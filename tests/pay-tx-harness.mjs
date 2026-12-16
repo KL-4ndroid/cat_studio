@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {once} from 'node:events';
 import {pathToFileURL} from 'node:url';
 import {makeTransactionCandidate,localTransactionRepo} from '../cat-pay-transaction-service.mjs';
+import {makeLocalTxSession} from '../cat-pay-tx-local-auth.mjs';
 import {localCandidateIdentity,makeTransactionHttp} from '../cat-pay-transaction-http.mjs';
 import {syntheticCheckoutSnapshot} from './pay-stage-fixture.mjs';
 import {normalizeGeometry} from '../cat-calibration-renderer.mjs';
@@ -14,7 +15,7 @@ const assets=new Map([
  ...['cat-checkout-stage.js','cat-checkout-demo.js','cat-pay-tx-client.mjs','cat-pay-tx-page.mjs','cat-pay-tx-workbench.mjs','studio-render.js'].map(n=>['/'+n,'text/javascript; charset=utf-8']),
  ['/assets/cat-b02/calico.webp','image/webp']
 ]);
-export async function startTxHarness({repo,identity,secret,paletteVersion,port=0}){
+export async function startTxHarness({repo,identity,secret,paletteVersion,authConfig,port=0}){
  if(typeof identity!=='function'||!repo||!Buffer.isBuffer(secret)||secret.length<32||!/^[0-9a-f-]{36}$/.test(paletteVersion||''))throw Error('invalid_local_setup');
  const policyVersion='synthetic-tx-v1',ctx=await repo.quoteContext({p_policy:policyVersion,p_palette:paletteVersion});
  const snapshot=syntheticCheckoutSnapshot(normalizeGeometry({}));
@@ -23,12 +24,13 @@ export async function startTxHarness({repo,identity,secret,paletteVersion,port=0
  if(canonical(sort(ctx.trustedPalette.palette.filter(p=>p.enabled===true)))!==canonical(sort(snapshot.design.palette)))throw Error('synthetic_fixture_required');
  snapshot.txContext={paletteVersion,policyVersion};
  const service=makeTransactionCandidate({mode:'candidate',repo,secret});
- let origin,api;
+ let origin,api,auth;
  const server=createServer(async(req,res)=>{
   res.setHeader('Cache-Control','private, no-store');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('X-Robots-Tag','noindex, nofollow');
   res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'");
   if(!origin||req.headers.host!==new URL(origin).host){res.statusCode=403;res.end('local only');return;}
   const u=new URL(req.url,origin);
+  if(u.pathname==='/api/pay-tx/auth'){if(!auth){res.statusCode=404;res.end('local login unavailable');return;}return auth.handler(req,res);}
   if(u.pathname.startsWith('/api/pay-tx/'))return api(req,res);
   if(req.method!=='GET'){res.statusCode=405;res.end('local only');return;}
   if(u.pathname==='/'){
@@ -42,12 +44,13 @@ export async function startTxHarness({repo,identity,secret,paletteVersion,port=0
   try{res.setHeader('Content-Type',assets.get(u.pathname));res.end(await readFile(new URL('..'+u.pathname,import.meta.url)));}catch{res.statusCode=404;res.end('not found');}
  });
  server.listen(port,'127.0.0.1');await once(server,'listening');origin='http://127.0.0.1:'+server.address().port;
- api=makeTransactionHttp({service,identity,origin});
+ auth=authConfig?makeLocalTxSession({...authConfig,identity,service,origin}):null;
+ api=makeTransactionHttp({service,identity:auth?auth.authenticate:identity,origin});
  return {local:origin,close:()=>new Promise(resolve=>server.close(resolve))};
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  if(process.env.PAY_DISPOSABLE_DB!=='1'||process.env.PAY_TX_LOCAL!=='1')throw Error('explicit_disposable_candidate_required');
  const url=process.env.PAY_TX_DB_URL,serviceKey=process.env.PAY_TX_DB_SERVICE_KEY,anon=process.env.PAY_TX_DB_ANON_KEY,secret=Buffer.from(process.env.PAY_TX_LOCAL_SECRET||'','hex');
  const repo=localTransactionRepo({url,serviceKey}),identity=localCandidateIdentity({url,anon,serviceKey});
- const h=await startTxHarness({repo,identity,secret,paletteVersion:process.env.PAY_TX_FIXTURE_PALETTE,port:8769});console.log('Local synthetic transaction workbench: '+h.local+'/');
+ const h=await startTxHarness({repo,identity,secret,paletteVersion:process.env.PAY_TX_FIXTURE_PALETTE,authConfig:{url,anon},port:8769});console.log('Local synthetic transaction workbench: '+h.local+'/');
 }
