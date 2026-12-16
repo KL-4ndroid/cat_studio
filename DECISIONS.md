@@ -1,5 +1,14 @@
 # 重要設計決策（現行優先）
 
+## PAY-QA-04｜開發期正式站受控驗收（2026-12-16，Owner 已核准）
+Owner 說明正式站尚未對外開放、目前只有測試帳號，明確同意改採現有 Vercel + Supabase 受控驗收。此決策只取代 PAY 舊有「必須建立獨立本機環境、禁止任何部署」的驗收手段，不取消安全、備份、回退、CI、權限或其他 HOLD。現有主線仍須先通過相關 CI 再進正式站驗收；預覽自動部署可沿用既有 Git 整合，不建立長期平行主機、不提高方案或增加付費服務。實機交 Muse／人工。
+- 本輪採已封存 v7r1（SHA-256 97e2cb6819c33027ec0a8f155150bcd96031ed3fab7a3b7d738baf921bc3b899），7 檔 373+/32−，遠端原始 20 hunks 精確核對。以完整 repo CI 集中驗收；先前隔離及 Muse v6 證據保留，不能延伸為 v7r1 PASS。相關 CI 紅燈或未執行須如實記錄，不降斷言，不重跑無關歷史 PASS。
+- 正式基準：main 63b97648f9d98ad69dabfc8ec8a35a134fa699d5、Vercel production READY dpl_A8gybhLwF7UfdCZFndsZhNoFxhZC；Cat-studio DB PostgreSQL 17.12，唯讀盤點 auth.users=2、studio_members=1、studio_orders=0、studio_palette_versions=4、cat_account_items=0、gallery_works=3；33 public tables RLS enabled；candidate schema 不存在、ACC session RPC 存在。帳號性質依 Owner 說明，不由計數推斷；RLS enabled 不等於權限完備。正式資料非空，禁止 reset/drop 或安裝 disposable fixture。
+- 正式受控測試限現有核准功能與合成資料、指定測試身份；不得因網址未宣傳假定不公開。交易測試仍需 server-side 測試身份白名單、HTTPS/同源/session/RLS、鎖定 palette/policy、獨立可識別測試資料、無外部付款／退款／正式製作副作用。不得將 loopback harness、local cookie、synthetic fixture 或 candidate SQL 直接掛成 hosted authority。先唯讀核對 schema/grants/backup/rollback，必要正式 migration 或 flags 改動仍須獨立明示核准；不得修改既有作品、色票、照片及校正資料。
+- CI 保留臨時 PostgreSQL/Supabase 及 Chromium/WebKit，僅在 CI 做破壞性、競態、故障注入及全量權限測試；本機 Docker/CLI 不再是一般驗收前置。現有正式 ACC/Gallery/Studio、創作和下載可依實際權限做非破壞回歸。正式交易入口硬關閉、真實金流/退款/自動製作及其他 HOLD 不變；測試模式≠正式商業啟用。
+- 下一步：先將 v7r1 一次提交既有 PR29，核對 CI 及 Preview；若 CI 全綠且安全閘門核對完成才推進 main/正式站受控回歸。Hosted 交易測試接合尚未完成，不把本機 B05 當 hosted PASS。正式真實金流啟用仍須另批准。既有計畫歷史完整保留。
+
+
 ## SCOPE-B-01｜Owner 核准 B：輕量創作平台／範圍鎖定（2026-12-09，最高優先現行決策）
 使用者明確指示：「採用B方案，並且確保不再額外增加其他多餘的任務，當前被暫置的任務都維持暫置，不能再額外插入進來，除非我同意。」
 - 執行白名單：先將已立項 CAT GALLERY 收斂為純設計輕量藝廊；保留免登入創作、既有收藏／PNG／JSON／人工訂製、既有工作室及官方19款。藝廊僅保留明確投稿同意、作品名/選填故事與匿名或暱稱、私有原始設計、單張靜態設計圖、owner 人工核對審核及獨立發布、列表/詳情/分享、管理與撤回。沿用現有功能，避免重構。
@@ -115,3 +124,73 @@ ACC-07 IN_PROGRESS，正式啟用 BLOCKED。下一步只核對 48554498753 完�
 - 20261210131843_cat_account_member.sql（25696 bytes）9b4b6bcf7f6a42297675552d26f3fb24d3752ae1b7e3641ddfb4aa7b8ea752a0；blob 419e08222bc51e47766ba04e38bfe2070e0a13af。
 Vercel 依 project/team/commit 唯讀查到 exact candidate 自動 Preview dpl_Ar9Zr4RGdyCbGLdBYkqWKhcVnXck READY, target preview, https://catstudio-3r0tqw5a0-masons-projects-1db534c5.vercel.app，commit 147a30d；不採用移動 branch alias 作為最終驗收。db201b8 文件版亦自動 Preview READY，但不移轉 CI 到新 SHA。既有 project SSO protection 設定先前已查 all_except_custom_domains；未實測本次 Preview HTTP protection、未驗證實際 function region/secret continuity。連接器 web_fetch 可能建立可繞過驗證的臨時 share link，未呼叫、不降低保護；不主動部署。正式主分支仍 be20399c2d2867057a10d7f0da538a3f3eae0295，B PR23 ff0e84893713756be9e4a893cb1532b808289206，ACC PR24 draft/unmerged。尚無正式 migration/SMTP/signup/flag/費用/合併授權或操作。
 下一關須核准受控環境驗收準備（非發布核准）：先完成實際 DB/私有 Storage 最低備份與最新唯讀 preflight、確認既有 Preview 綁定 DB/管理密鑰延續及不公開、不增費、owner/staff/全域 Auth 影響；查明可用 SMTP、redirect、限流及商業方案。確認各條件後才另依明確授權安裝固定三份 migrations，維持新 intake/public/publish OFF、設定受保護 Preview 專用 canonical origin，驗證現行 schema 與 owner/guest/member 全角色／HTTP／真信箱；無適當安全入口或免費可用 SMTP、備份或合規則 BLOCKED，不擅自調整全域 Auth、正式 flags、付費方案或繞過保護。原 §5.1 一次 Owner 操作包僅在真正可用測試入口確認後交付；此次不要求在舊正式站重複測試。最後依 T01–T15 及 assessReleaseB 十項門檻與 Owner 明確發布決策，default-off 合併/staged 驗收後另核准啟用，之後停止 ACC 擴張。
+
+
+## PAY UI｜2026-12-16 Owner 核准隔離綠界結帳候選
+依 Owner「幫我實作完整的購買到付款介面，未來整個完成再填入api key」；僅新結帳 UI 與綠界測試串接所需範圍例外，其他 HOLD 不動。基準 main 63b97648f9d98ad69dabfc8ec8a35a134fa699d5；feature/cat-ecpay-checkout 候選新增四步結帳模擬與 server-only 簽章協定、專項測試；既有完成頁僅 opt-in checkout-preview=1 顯示測試入口，正式入口不變。狀態 IMPLEMENTED_UNVERIFIED（UI/協定候選）；真實 ECPay stage API、訂單 DB/HTTP/原子付款、browser/CI/真機及正式啟用未驗收，不能只填金鑰便收款。售價/運費/配送均為示意。詳見 [ECPAY_CHECKOUT_PLAN](docs/ECPAY_CHECKOUT_PLAN.md)。不改正式 DB、flags、金鑰、main 或付費方案；原 QDM 歷史方案 HOLD。下一批為隔離訂單契約、stage handler、集中端到端驗收。
+
+
+## PAY-STAGE｜2026-12-16 本批隔離開發
+Owner 明確批准保留兩個模擬目標，已固定 [PAY_UI_BASELINE](docs/PAY_UI_BASELINE.md)（文字、色彩、流程、原始 HTML/CSS/JS 固定 SHA；非對話像素截圖）。不改已核准外觀，完成頁額外保存 renderer/pigment/pearls。新增 stage-only V4/價格/收件合成資料契約、單件高熵查詢 token hash、不可變訂單快照與唯一付款事件 SQL 候選、原子 request/付款冪等、商店/金額/交易/方式/簽章檢查、拒絕模擬入帳、local-only REST adapter、未掛載 HTTP handler。全部禁止 production/製作放行；無新 Vercel route、無 hosted DB 寫入、無正式 migration。基準 main 63b9764、PR29；第一輪 CI 49681575143 protocol PASS、DB 函式 delimiter syntax FAIL，併發未執行；修復 a106c72，含 render 交接 e0b51e4，待最新 CI。真實 stage provider、受控 HTTPS callback、實際 Supabase local REST/Auth/RLS、限流、ATM 取號/對帳、UI 接入/雙引擎/實機、營運政策及正式配置仍未完成。SQL 僅 disposable 候選，不冒稱 migration；價格與運費仍示意。下一步以同一 UI 連接隔離 stage handler，再做真實綠界測試與集中安全驗收。其他 HOLD、main、正式環境、費用不變。
+
+
+## PAY-STAGE-UI｜2026-12-16
+Owner「繼續」：保留 PAY_UI_BASELINE v1.0、原四步暖陶 UI、原 demo 模式及手工訂製；僅明示 checkout-preview=1 + checkout-stage=1 或隔離 fixture 才進入 stage=1。
+- cat-checkout-stage.js：凍結單筆 V4／render／數量／配送／付款及合成收件；高熵查詢憑證及 requestId 僅同 tab sessionStorage（含合成資料，無真實收件個資、卡號或金流密鑰），在 create 前保存。只接受 stage gateway 固定 URL/簽章欄位、金額/交易編號與返回網址契約；送出前標記已 dispatch。漏回應重試同 request，不自動另建訂單或重送已 dispatch 付款；真正完成後才可明確開始另一筆測試訂製。
+- 維持四步 UI 與原樣式；ClientBackURL 指向既有 checkout-demo.html?stage=1&return=1；返回 URL 不作成功證據，只有 server status + 原裝置憑證可讀取結果。若原裝置設計已改變則不顯示錯誤作品；無原憑證 fail closed。測試已付永遠不放行製作。
+- tests/pay-stage-harness.mjs：只綁 127.0.0.1，僅 allowlist 靜態資源／stage-fixture.html（合成作品）／既有 stage HTTP；手動 CLI 須明示 disposable stage、local Supabase URL、官方公開 test merchant、獨立核准的 canonical public HTTPS origin，不自動建 tunnel、無 Vercel API route。官方 AIO https://developers.ecpay.com.tw/2864/、測試 https://developers.ecpay.com.tw/2856/、ReturnURL https://developers.ecpay.com.tw/2878/；ClientBackURL 只返回，不含付款結果。真實公開回呼仍需受控入口與濫用防護核准，不能公開整個 local stack、不能降低現行 Vercel Preview protection。
+- 瀏覽器測試經實際 loopback HTTP + disposable PostgreSQL 16，攔截 ECPay stage POST（不連外），驗證 320/390/1280/844x390、信用卡/ATM 選擇、簽章送出、SimulatePaid 不入帳、查詢/重整、遺失 create 回應、假返回/錯配預覽、同單重送、原 demo 保留及截圖。首次 run 49696663968：protocol/DB success；Chromium/WebKit 安裝失敗，ubuntu-latest 為 Ubuntu 26.04 不受 Playwright 1.57 支援；未執行瀏覽器斷言，不當作 UI FAIL 或 PASS。固定相容 Ubuntu 24.04，不跳過原測試；候選 runtime 9ceb0e8 待 run 49696911165。
+- 無真實官方 stage 交易或可到達 HTTPS callback 證據、無真實 Supabase REST roundtrip／hosted migration／正式憑證／真實收款／正式部署。ATM 取號資料、交易查詢對帳、取消/退款、工作室接單及正式生產授權仍後續。下一有效工作：取得集中 CI 證據、受控官方 stage callback 前置及端到端；不啟用正式環境、不新增付費服務、不改其他 HOLD。
+
+
+## PAY-KEYLESS｜2026-12-16 Owner 核准無金鑰優先
+依 Owner 指示改為 A 無金鑰功能／模擬優先，B 官方 stage HTTPS/正式憑證/正式 migration/啟用集中後置，詳見 docs/PAY_KEYLESS_PLAN.md。新增 mock 狀態核心、四步結帳 opt-in、顧客／金流／工作室模擬、ATM/退款/取消/對帳/製作/品檢/出貨、同 tab 儲存、獨立 loopback harness（無金鑰、無 DB、CSP 禁止外部請求）。不是正式登入、訂單權威或實際製作；真實 server 授權、持久化及角色整合仍是無金鑰待辦。前批 runtime 9ceb0e8 / CI 49696911165 4/4 PASS（兩瀏覽器各四尺寸、DB及8項 protocol，官方 gateway 替身）。本批新測試候選 e1ee890，尚待最新 CI，不冒稱 PASS。原 main 63b9764、PR29 draft、正式資料庫／金流／費用／其他 HOLD 不動。
+
+
+## PAY-REHEARSAL｜2026-12-16 開發先行、驗收集中後置
+Owner：「先把驗收放到之後，先繼續往後開發」。本批不主動跑 CI、不等待/讀取回歸結果、不宣稱 PASS；既有自動 CI、測試及前一批失敗/修正歷史均保留，下一次集中驗收須以最終 runtime SHA 重跑。保留 PAY_UI_BASELINE 與 PAY_KEYLESS 順序、demo/mock/stage 互相隔離；無 ECPay 正式 key、外部請求、正式 DB/部署/flags/main/費用變更。
+- 新增 `supabase/pay_rehearsal_candidate.sql`：僅 disposable 本機演練，非正式 migration。私有 schema、RLS、禁止 anon/authenticated/service_role 直接表存取，public invoker RPC 只供 server service role 呼叫，內部 definer 函式逐次驗合成 actor/guest capability。不可變 V4 snapshot/hash/價格，會員綁定與 guest 隔離、會員/owner 20筆分頁、provider 無原設計；append-only 事件、row lock、CAS revision、同事件 replay、付款/退款識別唯一，付款金額/ATM/取消/延遲入帳/對帳/退款/核對設計 hash/模擬製作品檢出貨。所有 state manufacturingReleased=false。三日 ATM 到期以 DB clock 判斷；立即模擬逾期沿用原 mock，持久化到期測試需隔離時鐘/fixture。政策仍為示意。
+- `cat-pay-rehearsal.mjs` / `cat-pay-rehearsal-http.mjs`：server-side V4/價格契約、獨立 capability hash、固定 loopback origin/host、JSON/限量、局部 limiter、只允許 create/detail/list/apply；local REST adapter 僅 http://127.0.0.1:54321。無正式 route。`cat-pay-order-identity.mjs`：未掛載的真實會員/Studio owner 身份橋接，重用 verifiedAccountIdentity、已確認 email 與 active session、伺服器查 studio_members active owner；真實 DB 交易內再次核對 session/role、正式持有權及適用權限仍未整合，絕不將真實帳號與 synthetic actor 混用。
+- `checkout-demo.html` / `cat-checkout-demo.js` 新增本機 127.0.0.1 明示 rehearsal=1，沿用四步 UI；合成收件資料、可選合成會員憑證，create 前保存原 request，失敗恢復同一 request；`pay-rehearsal.html` / client / UI 讀取 server 訂單、訪客查詢、會員與工作室清單、provider 指定單、事件操作與鎖定設計下載。角色由 DB 判定而不是切換選單。原 mock=1 獨立功能保留。仍須驗收 UI 初始化、跨角色隔離、異常/競態、REST RPC、私有 schema 權限及回歸。不是正式客戶端/正式管理後台。
+- 本機入口 `tests/pay-rehearsal-harness.mjs`（僅綁 loopback 8768、禁止 form-action/外部連線）及 `tests/pay-rehearsal-actors.mjs`（僅生成合成 capability/SQL，禁止放 repo/CI）。之後在獨立 local Supabase 先由管理者安裝 candidate SQL（本批未執行），設定 PAY_DISPOSABLE_DB=1、PAY_REHEARSAL_LOCAL=1、PAY_REHEARSAL_DB_URL=http://127.0.0.1:54321、PAY_REHEARSAL_DB_SERVICE_KEY=本機服務端 key，執行 node tests/pay-rehearsal-harness.mjs；不需要 ECPay key。完全不需 DB 的舊 mock harness 8767 仍可用。
+- 本批 runtime f980f8e0713dc40edeb7efd1f277fd6fa240282f：IMPLEMENTED_UNVERIFIED；未執行 SQL、未啟動 harness、未實測 UI/REST/Auth/CI、未建立正式資料。下一批繼續無金鑰正式候選：可信顏料/設計核驗、正式交易資料與 session/owner 權限契約、工作室既有介面接合、付款 adapter 與設定狀態頁，完成相關功能後一次集中安全/DB/browser驗收。外部綠界 stage、正式 key/migration/真實交易保持後置。
+
+
+## PAY-AUTHORITY / STUDIO-PREVIEW｜2026-12-16 無金鑰連續開發
+依 Owner「繼續」沿用前批開發先行、集中驗收後置。main 63b9764、PR29 draft；不手動執行或等待 CI，不安裝 SQL、不改正式環境/flags/金鑰、無實際收款或製作、其他 HOLD 保持。
+- cat-pay-material.mjs：重用現有 V4 canonical/validateDesign 與 Studio studio_palette_versions/geometry；server 比對原設計公開色票與指定權威版本、拒絕不符/停用顏料及偽造實體 code，保留原設計 hash、render、配戴、數量、固定底材及三珍珠／耳設定；左右候選實體顏料、原版本與目前色票異動比對，manifest hash。包含被覆蓋筆畫，條紋衍生顏色暫保守列全部啟用顏料，非精確上色清單／實物可製作保證。人工核對須綁訂單、revision、designHash、manifestHash，並在權威 DB transaction 驗證後才有效；本批純契約不放行。
+- cat-pay-order-candidate.mjs：獨立於 mock/rehearsal 的正式候選純契約，要求 server 端明確批准的候選價格/配送/付款政策及版本、可信色票、已驗 actor、收件格式；單訂單 guest HMAC、member ID、immutable design/material/price snapshot、分離私人收件資料、customer projection 去識別及金額。尚無 hosted handler/正式持久化 RPC/claim，未批准正式政策，未處理真實個資。cat-pay-work-packet.mjs 重算設計與顏料 hash，輸出只供預覽的製作交接包，不會寫 studio_orders、無正式製作授權。
+- cat-pay-settings.mjs：僅顯示環境與金鑰是否存在、商店代號／HTTPS origin 格式、旗標請求狀態；productionAvailable 永遠 false，不輸出密鑰/商店代號內容、不提供 UI 寫入。cat-pay-provider.mjs：rehearsal synthetic adapter contract（注入 ledger）及 create/query/refund intent，stage/production fail closed；尚未接正式資料庫 ledger、付款查詢及退款外部 API。保留原 ECPay 協定模組與隔離 stage。
+- studio.html 新增明示 ?pay-preview=1 且既有 owner 登入才可見「訂製與金流（候選）」分頁；cat-pay-studio-preview.mjs 以既有 api/session epoch、離頁/登出 reset 接合原工作室。api/studio.js 新增 pay-preview-status、pay-preview-material 只讀 POST，需 CAT_PAY_ADMIN_PREVIEW_ENABLED=1（未設定）、既有 active owner、verifiedAccountIdentity、CAT_CHECKOUT_ORIGIN 同源、cat_account_session_active、工作室 active owner 複核。只查設定或 Studio 權威色票，不寫正式訂單/製作單。原版面/一般入口不變；無原版本 UUID 時只比對現色票，不冒稱歷史來源已驗證。候選頁未部署/未以真實管理員登入測試。
+- cat-pay-rehearsal-ui.mjs 顧客進度軌、異常暫停提示及單筆合成訪客查詢憑證下載（明示動作，不進網址）；仍是 local rehearsal，不是正式顧客訂單頁。
+- tests/pay-authority-candidate.test.mjs 已編寫後續集中驗收用合成色票／竄改／政策／投影／核對／密鑰遮蔽／正式 adapter 關閉斷言，未執行。既有 CI/失敗證據不刪除；需最終 SHA 完整重驗，亦需補正式 RPC、權限、工作室瀏覽器與真機測試。
+- 本批 runtime f398b1b86e28cc674f599c7eaddd5fc6391aef86 IMPLEMENTED_UNVERIFIED。下一批無金鑰優先：正式私有訂單、payment attempt/event/outbox/退款與對帳的原子持久化候選及 DB session/owner 授權，將顧客/工作室正式工作台連到同一權威服務；不可把合成角色/付款直接提升為真實授權。官方 stage、HTTPS 付款通知、實際 ECPay 金鑰、正式 migration/啟用後置。
+
+
+## PAY-UI-BASELINE v1.1｜視覺封存（2026-12-16）
+Owner 明確要求保留歷次模擬畫面，供後續視覺驗收對照。已將 5 張獨立 SVG 圖稿及逐 ID 狀態／驗收規則封存至 `docs/pay-ui-baseline/v1.1/README.md`，固定封存 SHA `e043a8ace997df24b3e981baa59692ef9a3032c5`。涵蓋四步結帳、購買流程、付款結果、三角色無金鑰及互動狀態、Studio 訂製與金流、製作資料卡、顧客進度。依原對話文案、元件、SVG 造型、色彩及狀態重建；不是原 ChatGPT 像素截圖，也不是網站實測截圖；版距、字型 fallback、符號及靜態快照為重建選擇，示意資料不等於正式政策。保留原 v1.0 `docs/PAY_UI_BASELINE.md`、歷史 CI 與所有 runtime，不覆寫參考稿。後續按對應 ID 保存最終 SHA、實機／瀏覽器、viewport、fixture、actual 截圖及差異，實際證據與設計圖分開，重大偏離須 owner 核准。此批僅文件／視覺封存，未進行 UI 或功能驗收，未更改正式站、金流、DB、費用與其他 HOLD。
+
+
+## PAY-TX｜2026-12-16 正式交易資料庫候選／原子交易管理
+Owner 明確批准本批無金鑰繼續開發、集中驗收後置。新增 `supabase/pay_transaction_candidate.sql`（非 migration、未安裝）、`cat-pay-transaction-service.mjs`（server-only 未掛載、本機 RPC）及 `docs/PAY_TRANSACTION_CANDIDATE.md`。九張私有候選表、RLS/最小權限、可信 policy/色票與不可變訂單快照、私人收件拆表、訪客 HMAC/一次歸戶、DB session/active owner 複核、會員/owner 分頁、owner summary、原子建單+attempt+held outbox、row lock/CAS/event journal、獨立 synthetic evidence/receipt、付款/退款唯一引用、取消後與 ATM 到期後入帳 hold、全額退款申請/核准/確認、雙 hash 核對及 held work_preview。候選只接受合成收件資料及 SIM 交易，manufacturingReleased=false，無正式交易、實際製作或 outbox dispatcher。單一付款嘗試、全額退款為現階段示意限制；正式 provider 查詢/關閉/退款及正式政策仍未核准。`tests/pay-transaction-fixture.sql`、`tests/pay-transaction-postgres.test.mjs` 已撰寫未執行，僅 disposable PostgreSQL/stub，尚需真實本機 Supabase Auth/RLS/REST 與完整集中驗收。runtime `c5c5c31a664cd2496815de7b085021e3ebdd7cdd`，測試候選 `998fdf11a06e4af1c6d41d3b56e84636cd3c284d`，IMPLEMENTED_UNVERIFIED。未手動啟動或等待 CI、未安裝 SQL、未部署、未更改 main/flags/金鑰/費用/其他 HOLD，PAY-UI-BASELINE v1.1 原稿保持不變。下一批接合顧客及既有 Studio 權威服務、製作交接與金流證據介接層；實際 ECPay stage/正式金鑰/正式 migration/啟用後置。
+
+
+## PAY-TX-UI｜2026-12-16 顧客／Studio 權威工作台接合候選
+Owner「繼續」：維持無金鑰開發、集中驗收後置。新增 loopback-only `cat-pay-transaction-http.mjs`、`cat-pay-tx-client.mjs`、`pay-tx.html`/page/workbench/CSS；四步結帳明示 tx=1 接同一權威候選交易服務；訪客單筆查詢與憑證、會員清單/歸戶、owner 統計/清單/詳情/原設計參考及顏料/事件、狀態操作、已核對的只讀製作交接包。使用本機測試 JWT 經 Supabase Auth 與 DB session/owner 複核，不存 JWT，不轉移正式 Studio token；正式 Studio 只補本機工作台入口，hosted UI/API 尚未接通。新增獨立本機 harness 8769 與 CLI 合成金流事件入口，未執行。詳細 `docs/PAY_TX_UI_CANDIDATE.md`。runtime 600621d1ad6480a9068ea312701d42289a9de033，IMPLEMENTED_UNVERIFIED；未安裝 SQL、未啟動、未進行本批驗收，無正式 DB/金流/製作/部署/main/費用/其他 HOLD 變更。圖稿 v1.1 不改，獨立 renderer 仍需核對。下一批繼續製作交接原子權威與 provider evidence 契約、正式接合閘門；外部交易、正式 key、正式 migration/啟用及集中驗收後置。
+
+
+## PAY-RELEASE-EVIDENCE｜2026-12-16
+延續 Owner 無金鑰開發、集中驗收後置。詳見 docs/PAY_RELEASE_EVIDENCE.md。runtime fc95362709fc17844e0e13521ee32b46af6bff0f，IMPLEMENTED_UNVERIFIED。交易候選新增私有 work_authorizations、owner 原子 authorize_work/CAS/雙 hash/合成入帳證據；製作步驟必須有效演練授權，退款或對帳異常同交易撤銷授權及 held work_preview，禁止自動重啟。始終 manufacturingReleased=false，不寫正式製作單。工作台新增授權狀態及動作；離線 ECPay ReturnURL 與 QueryTradeInfo 驗章/雙證據比對模組（無 transport/ACK/DB 寫入，不能入帳）。信用卡授權不等於實際撥款、官方 DoAction 不支援測試環境，真實退款及外部付款權威後置。已準備 DB/離線證據測試，未執行；SQL 未安裝，未部署，正式 main/DB/金鑰/費用/其他 HOLD 不變，PAY-UI-BASELINE v1.1 不改。下一批收尾無金鑰本機使用、正式介面候選及啟用前置契約；保留集中驗收與正式核准。
+
+
+## PAY-KEYLESS-CLOSEOUT｜2026-12-16
+Owner「繼續」：無金鑰整合收尾。runtime 196af66f73679af264bc0e997842393064676d52 IMPLEMENTED_UNVERIFIED。新增 local Auth password grant + server-memory session/HttpOnly capability、三合成帳號白名單、會員/owner DB 複核、登出及跨頁；結帳/工作台不再手貼 JWT，原請求與所有 authenticated API 綁定已驗 actor，跨帳號拒絕。owner queue RPC 與 summary 共用 predicate，統計卡/待對帳/退款待辦/異常可篩選分頁。新增 guarded fixture SQL generator（只產生文字、不執行）及 docs/PAY_KEYLESS_CLOSEOUT.md 本機手冊/正式啟用阻擋清單。新 fixture 僅全新本機 Supabase，不能代替正式 authority schema；正式 Studio/ACC/外部 provider persistence/正式 release/部署仍未接通，不能說只差 key。未跑 CI/SQL/實機、未建帳號、未部署，正式 main/DB/金鑰/費用/其他 HOLD/視覺基準不動。集中驗收仍後置，保留全部既有證據。
+
+
+## PAY-HOSTED-CANDIDATE｜2026-12-16 正式介接候選及集中驗收準備
+Owner「繼續」；延續無金鑰、集中驗收後置。runtime（含待驗收 workflow）ff7bd578fa8a3b2ca0e1a0c9dda02a4c510b2cd2，IMPLEMENTED_UNVERIFIED。
+- api/checkout.js 與 cat-pay-hosted-boundary.mjs：實際部署入口只有 GET capabilities，固定 enabled/checkout/memberOrders/guestOrders/studioOrders/externalPayments/manufacturingReleased=false，所有 POST 及 callback 均拒絕。環境旗標或金鑰不能解除硬性禁用。未部署。另有未掛載、注入式 hosted read-only boundary，沿用 ACC HTTPS origin / 已驗身份與 account-context HMAC，owner 經既有 identity bridge；只允許查自己的訂單、owner 佇列/統計，嚴格投影及分頁，拒絕 candidate/SIM namespace。真實 readService/DB 權限仍未實作或安裝；注入式契約不是正式資料權威。
+- account.html/client 新增預設隱藏「查看我的訂單」，僅既有 member 身份及 capability 同時可用才出現；orders.html/client/css 準備正式會員唯讀清單、詳情、進度與跨分頁身份變更清除，當前顯示未開放。未接真實結帳或正式寫入。Studio preview 新增讀取正式停用狀態，不提供正式交易操作。Vercel 設定只增加候選 API bundling/私人頁 headers，未部署或更動 env。
+- cat-pay-ecpay-transport-candidate.mjs：離線注入 fixture transport，生成已簽章的 QueryTradeInfo request 並交叉核對通知與查詢；不使用預設 fetch、不得正式模式、結果永不入帳/放行。正式 provider transport、實際證據持久化與原子入帳、真實收件、正式製作釋放及退款仍未完成，不等於只差 key。
+- tests/pay-hosted-boundary.test.mjs 及 .github/workflows/pay-consolidated-candidate.yml 已撰寫未執行；僅 manual workflow_dispatch，分組 syntax/offline contracts 與 disposable PostgreSQL。GitHub 要求 workflow 在 default branch 才能 dispatch；現階段可由 Codex 在隔離 checkout 執行同等命令，或集中驗收時另核准 CI 路徑，不為觸發而合併 main。既有 stage/browser workflow、未驗收/失敗紀錄保持；仍須完整 local Auth/REST、兩引擎/真機、V01–V09 圖稿、既有功能回歸及安全驗收。未啟動任何測試或 CI。
+- 本批結束後凍結非必要無金鑰功能開發，集中驗收以實際缺口修正為主，勿無限增加候選層。正式政策、外部證據及正式寫入/授權需獨立實作與驗收；正式 key、正式交易/DB/migration/部署需 owner 核准。Supabase API grants/RLS 官方文件已查閱，changelog.md 無法讀取，後續補核對。main、正式 DB、費用、其他 HOLD、UI v1.1 不變。
