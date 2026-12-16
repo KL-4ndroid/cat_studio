@@ -87,6 +87,20 @@ async function apply(kind,mismatch=false){
 function renderDetail(){
  const root=$('rehearsal-detail-panel');root.replaceChildren();const o=state.current;if(!o){root.append(el('p','請先選擇訂單。'));return;}
  const s=o.state;root.append(el('p',o.id,'mock-order-id'),el('p',payments[s.paymentState]||'狀態待核對','mock-state'));
+ const progress=el('ol',undefined,'mock-progress');progress.setAttribute('aria-label','演練訂製進度');
+ const track=[['paid','付款確認'],['reviewed','核對作品'],['making','製作'],['checked','品檢'],['shipped','出貨']];
+ const steps=['unreviewed','reviewed','making','checked','shipped'];
+ const activeIndex=s.paymentState==='paid'?Math.max(0,steps.indexOf(s.fulfillment)):-1;
+ const halted=['cancelled','expired','late_paid','refunded','failed'].includes(s.paymentState)||s.fulfillment==='held'||s.refundState!=='none'||s.reconcileState==='mismatch';
+ for(const [i,[key,label]] of track.entries()){const li=el('li',label);if(!halted&&i<=activeIndex)li.dataset.done='true';if(!halted&&i===activeIndex)li.setAttribute('aria-current','step');progress.append(li);}
+ root.append(progress);
+ if(halted)root.append(el('p','目前訂單暫停或已結束，請以實際付款、退款及製作狀態為準。','muted'));
+ if(o.viewerRole==='guest'&&state.token){
+  const recovery=el('details');recovery.append(el('summary','保存此筆演練訂單查詢憑證'));
+  recovery.append(el('p','憑證僅適用此筆訂單。請勿公開、放入網址或傳給他人。此處是本機合成資料，不是正式會員帳密。','muted'));
+  recovery.append(button('下載本筆演練查詢憑證',()=>{const payload={mode:'rehearsal',id:o.id,accessToken:state.token};const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));const a=el('a');a.href=url;a.download='CAT-rehearsal-access-'+o.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}));
+  root.append(recovery);
+ }
  const d=el('dl'),rows=[['演練身份',o.viewerRole],['數量',o.quantity+' 副'],['付款方式',o.payment],['訂單金額',money(o.total)],['演練入帳',money(s.received)],['演練退款',money(s.refunded)],['對帳',s.reconcileState],['製作',work[s.fulfillment]||'待核對'],['版本',String(s.revision)]];
  if(o.hardware)rows.push(['配戴方式',o.hardware==='clip'?'斑斑耳夾':'耳針'],['珍珠',o.render?.pearls?'有':'無'],['鎖定設計雜湊',o.designHash]);
  if(s.atm)rows.push(['合成 ATM 識別',s.atm.reference],['演練到期',s.atm.expiresAt],['轉帳','不可實際轉帳']);
