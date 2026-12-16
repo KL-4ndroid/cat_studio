@@ -13,3 +13,7 @@ Owner 本次明確要求「幫我實作完整的購買到付款介面，未來�
 4. ReturnURL 由 server 驗 CheckMacValue、MerchantID/TradeNo/TradeAmt/模式/付款方式與已保存 attempt，拒絕 duplicate fields、未知/錯配/模擬；重送與亂序用 DB 原子冪等狀態遷移，僅持久化成功後回 1|OK。前端返回不是付款憑證。交易查詢/對帳處理漏通知、付款失敗、取消、ATM 未繳、重複付款、退款及異常；不允許前端變價或偽造付款。不同 attempt 防重複收款，歧義進人工處理。
 5. 以同一 checkout UI 接入 stage handler；訂單查詢安全、回頁及刷新恢復、未付不放行製作。工作室僅在真實已付、規格核對後進製作；stage 不寫正式製作單。保留人工 fallback。集中驗證真實綠界 stage、local DB concurrency、跨帳號、雙引擎/手機、既有全站回歸。通過後才稱完整候選。
 6. 正式 MerchantID / HashKey / HashIV 僅由 Owner 填 Vercel 敏感 server env，不傳對話/前端/repo；另需 canonical origin、已批准 migration、已核准商品/配送及營運條件、收款權限、商業平台合規、備份、正式啟用 gate。填入金鑰不能自動開放真實交易。禁止自動更改正式環境或費用。
+
+
+## PAY-STAGE｜2026-12-16 本批隔離開發
+Owner 明確批准保留兩個模擬目標，已固定 [PAY_UI_BASELINE](PAY_UI_BASELINE.md)（文字、色彩、流程、原始 HTML/CSS/JS 固定 SHA；非對話像素截圖）。不改已核准外觀，完成頁額外保存 renderer/pigment/pearls。新增 stage-only V4/價格/收件合成資料契約、單件高熵查詢 token hash、不可變訂單快照與唯一付款事件 SQL 候選、原子 request/付款冪等、商店/金額/交易/方式/簽章檢查、拒絕模擬入帳、local-only REST adapter、未掛載 HTTP handler。全部禁止 production/製作放行；無新 Vercel route、無 hosted DB 寫入、無正式 migration。基準 main 63b9764、PR29；第一輪 CI 49681575143 protocol PASS、DB 函式 delimiter syntax FAIL，併發未執行；修復 a106c72，含 render 交接 e0b51e4，待最新 CI。真實 stage provider、受控 HTTPS callback、實際 Supabase local REST/Auth/RLS、限流、ATM 取號/對帳、UI 接入/雙引擎/實機、營運政策及正式配置仍未完成。SQL 僅 disposable 候選，不冒稱 migration；價格與運費仍示意。下一步以同一 UI 連接隔離 stage handler，再做真實綠界測試與集中安全驗收。其他 HOLD、main、正式環境、費用不變。
