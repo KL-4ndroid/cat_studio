@@ -47,3 +47,7 @@ Owner「繼續」：維持無金鑰開發、集中驗收後置。新增 loopback
 
 ## PAY-RELEASE-EVIDENCE｜2026-12-16
 延續 Owner 無金鑰開發、集中驗收後置。詳見 docs/PAY_RELEASE_EVIDENCE.md。runtime fc95362709fc17844e0e13521ee32b46af6bff0f，IMPLEMENTED_UNVERIFIED。交易候選新增私有 work_authorizations、owner 原子 authorize_work/CAS/雙 hash/合成入帳證據；製作步驟必須有效演練授權，退款或對帳異常同交易撤銷授權及 held work_preview，禁止自動重啟。始終 manufacturingReleased=false，不寫正式製作單。工作台新增授權狀態及動作；離線 ECPay ReturnURL 與 QueryTradeInfo 驗章/雙證據比對模組（無 transport/ACK/DB 寫入，不能入帳）。信用卡授權不等於實際撥款、官方 DoAction 不支援測試環境，真實退款及外部付款權威後置。已準備 DB/離線證據測試，未執行；SQL 未安裝，未部署，正式 main/DB/金鑰/費用/其他 HOLD 不變，PAY-UI-BASELINE v1.1 不改。下一批收尾無金鑰本機使用、正式介面候選及啟用前置契約；保留集中驗收與正式核准。
+
+
+## PAY-KEYLESS-CLOSEOUT｜2026-12-16
+Owner「繼續」：無金鑰整合收尾。runtime 196af66f73679af264bc0e997842393064676d52 IMPLEMENTED_UNVERIFIED。新增 local Auth password grant + server-memory session/HttpOnly capability、三合成帳號白名單、會員/owner DB 複核、登出及跨頁；結帳/工作台不再手貼 JWT，原請求與所有 authenticated API 綁定已驗 actor，跨帳號拒絕。owner queue RPC 與 summary 共用 predicate，統計卡/待對帳/退款待辦/異常可篩選分頁。新增 guarded fixture SQL generator（只產生文字、不執行）及 docs/PAY_KEYLESS_CLOSEOUT.md 本機手冊/正式啟用阻擋清單。新 fixture 僅全新本機 Supabase，不能代替正式 authority schema；正式 Studio/ACC/外部 provider persistence/正式 release/部署仍未接通，不能說只差 key。未跑 CI/SQL/實機、未建帳號、未部署，正式 main/DB/金鑰/費用/其他 HOLD/視覺基準不動。集中驗收仍後置，保留全部既有證據。
