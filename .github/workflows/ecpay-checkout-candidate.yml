@@ -4,11 +4,12 @@ on:
     paths:
       - 'checkout-demo.html'
       - 'cat-checkout-demo.*'
+      - 'cat-checkout-stage.js'
       - 'cat-ecpay-checkout.mjs'
       - 'cat-pay-stage-*.mjs'
       - 'supabase/pay_stage_candidate.sql'
       - 'tests/ecpay-checkout-protocol.test.mjs'
-      - 'tests/pay-stage-*.test.mjs'
+      - 'tests/pay-stage-*.mjs'
       - '.github/workflows/ecpay-checkout-candidate.yml'
       - 'index.html'
   workflow_dispatch:
@@ -22,7 +23,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --check cat-checkout-demo.js
+      - run: node --check cat-checkout-demo.js && node --check cat-checkout-stage.js
       - run: node --test tests/ecpay-checkout-protocol.test.mjs tests/pay-stage-service.test.mjs tests/pay-stage-http.test.mjs
   stage-postgres:
     runs-on: ubuntu-latest
@@ -55,3 +56,47 @@ jobs:
       - run: psql -X -v ON_ERROR_STOP=1 -c 'create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;'
       - run: psql -X -v ON_ERROR_STOP=1 -f supabase/pay_stage_candidate.sql
       - run: node --test tests/pay-stage-postgres.test.mjs
+  stage-browser:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: disposable-test-only
+          POSTGRES_DB: cat_pay_stage_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PAY_DISPOSABLE_DB: '1'
+      PGHOST: 127.0.0.1
+      PGPORT: '5432'
+      PGUSER: postgres
+      PGPASSWORD: disposable-test-only
+      PGDATABASE: cat_pay_stage_test
+      CAT_BROWSER: ${{ matrix.engine }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: psql -X -v ON_ERROR_STOP=1 -c 'create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;'
+      - run: psql -X -v ON_ERROR_STOP=1 -f supabase/pay_stage_candidate.sql
+      - run: npm install --prefix "$RUNNER_TEMP/cat-qa" --no-audit --no-fund playwright@1.57.0
+      - run: '"$RUNNER_TEMP/cat-qa/node_modules/.bin/playwright" install --with-deps "$CAT_BROWSER"'
+      - run: node tests/pay-stage-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pay-ui-${{ matrix.engine }}
+          path: pay-ui-results/
+          if-no-files-found: ignore
