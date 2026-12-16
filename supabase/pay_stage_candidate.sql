@@ -51,8 +51,8 @@ create function public.cat_pay_stage_create(p_request uuid,p_access text,p_input
   if o.access_hash is distinct from p_access then raise exception 'not_found'; end if;
   if o.input_hash is distinct from p_input or o.snapshot is distinct from p_snapshot or o.merchant_id is distinct from p_merchant or o.total is distinct from p_total or o.payment is distinct from p_payment then raise exception 'request_conflict'; end if;
   return public.cat_pay_stage_projection(o.request_id);
- end
-$$;
+ end;
+$;
 create function public.cat_pay_stage_status(p_request uuid,p_access text) returns jsonb language sql stable security invoker set search_path='' as $$
  select public.cat_pay_stage_projection(o.request_id) from public.cat_pay_stage_orders o where o.request_id=p_request and o.access_hash=p_access
 $$;
@@ -69,8 +69,8 @@ create function public.cat_pay_stage_record(p_trade text,p_provider_trade text,p
   select * into e from public.cat_pay_stage_events where trade_no=p_trade;
   if not found or e.provider_trade is distinct from p_provider_trade or e.merchant_id is distinct from p_merchant or e.total is distinct from p_total then raise exception 'payment_conflict'; end if;
   return case when changed=1 then 'recorded' else 'already_recorded' end;
- end
-$$;
+ end;
+$;
 revoke all on function public.cat_pay_stage_projection(uuid), public.cat_pay_stage_create(uuid,text,text,jsonb,text,text,text,integer,text,integer,text), public.cat_pay_stage_status(uuid,text), public.cat_pay_stage_by_trade(text), public.cat_pay_stage_record(text,text,integer,text) from public,anon,authenticated,service_role;
 grant execute on function public.cat_pay_stage_projection(uuid), public.cat_pay_stage_create(uuid,text,text,jsonb,text,text,text,integer,text,integer,text), public.cat_pay_stage_status(uuid,text), public.cat_pay_stage_by_trade(text), public.cat_pay_stage_record(text,text,integer,text) to service_role;
 commit;
