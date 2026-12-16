@@ -15,7 +15,7 @@ async function q(sql,role=null){
  return (await exec('psql',['-X','-qAt','-v','ON_ERROR_STOP=1','-c',(role?'set role '+role+'; ':'')+sql],{maxBuffer:3_000_000})).stdout.trim();
 }
 const rpc=async(name,args)=>JSON.parse(await q('select public.cat_pay_tx_'+name+'('+Object.values(args).map(sqlLiteral).join(',')+')','service_role'));
-const repo={quoteContext:x=>rpc('quote_context',x),create:x=>rpc('create',x),detail:x=>rpc('detail',x),list:x=>rpc('list',x),apply:x=>rpc('apply',x),syntheticEvidence:x=>rpc('synthetic_evidence',x)};
+const repo={quoteContext:x=>rpc('quote_context',x),create:x=>rpc('create',x),detail:x=>rpc('detail',x),list:x=>rpc('list',x),apply:x=>rpc('apply',x),syntheticEvidence:x=>rpc('synthetic_evidence',x),ownerSummary:x=>rpc('owner_summary',x)};
 const secret=randomBytes(32),service=makeTransactionCandidate({mode:'candidate',repo,secret}),record=makeSyntheticEvidenceRecorder({mode:'candidate',repo});
 const guest={role:'guest'};
 const member={role:'member',userId:randomUUID(),sessionId:randomUUID()};
@@ -72,6 +72,7 @@ test('disposable authoritative transaction journey: atomic writes, replay, owner
  const refund=evidence(input,'refund_confirm',{amount:880,reference:'SIM-REFUND-'+id.toUpperCase()});
  await Promise.all(Array.from({length:4},()=>record(refund)));
  order=await service.detail(id,owner);
+ const summary=await service.ownerSummary(owner);assert.equal(summary.received,880);assert.equal(summary.refunded,880);assert.equal(summary.net,0);await assert.rejects(service.ownerSummary(winner),/forbidden/);
  assert.equal(order.state.paymentState,'refunded');assert.equal(order.state.received,880);assert.equal(order.state.refunded,880);
  assert.equal(await q("select count(*) from cat_pay_tx_private.events where kind='refund_confirm'"),'1');
  await q('update public.studio_members set active=false where user_id='+sqlLiteral(owner.userId));await assert.rejects(service.detail(id,owner),/forbidden/);
