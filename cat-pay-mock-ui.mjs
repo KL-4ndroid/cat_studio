@@ -54,3 +54,4 @@ function render(){
 }
 for(const key of Object.keys(groups))$(key+'-tab').onclick=()=>{role=key;error();render();$('mock-heading').focus();};
 render();
+for(const key of Object.keys(groups))$(key+'-tab').disabled=false;
