@@ -4,7 +4,7 @@ const add=(p,tag,text,cls)=>{const n=el(tag,text,cls);p.append(n);return n;};
 const money=n=>'NT$ '+Number(n).toLocaleString('zh-TW');
 const payment={pending:'等待付款',failed:'付款未完成',cancelled:'已取消',expired:'已逾期',paid:'演練已付款',late_paid:'異常入帳・暫停',refunded:'演練已退款'};
 const work={unreviewed:'待核對作品',reviewed:'設計已核對',making:'製作演練中',checked:'品檢完成',shipped:'出貨演練完成',held:'暫停製作'};
-const labels={cancel:'取消未付款訂單',claim:'綁定到此會員',refund_request:'申請全額退款',reconcile:'演練對帳',refund_approve:'核准退款',review:'確認鎖定設計及顏料',start:'開始製作演練',quality:'完成品檢演練',ship:'完成出貨演練'};
+const labels={cancel:'取消未付款訂單',claim:'綁定到此會員',refund_request:'申請全額退款',reconcile:'演練對帳',refund_approve:'核准退款',review:'確認鎖定設計及顏料',authorize_work:'授權模擬製作交接',start:'開始製作演練',quality:'完成品檢演練',ship:'完成出貨演練'};
 const msg={not_found:'找不到訂單或沒有權限。',forbidden:'此身份沒有權限。',unauthorized:'登入已失效，請重新輸入本機測試登入憑證。',stale_revision:'訂單已更新，請重新讀取。',review_conflict:'作品或顏料核對不符。',already_claimed:'訂單已歸戶。',invalid_transition:'目前狀態不允許操作。'};
 function button(p,label,fn,cls='secondary'){const b=add(p,'button',label,cls);b.type='button';b.onclick=fn;return b;}
 function pair(p,k,v){const d=el('div');d.append(el('dt',k),el('dd',String(v??'—')));p.append(d);}
@@ -17,7 +17,7 @@ function actions(o,role){
  }else if(role==='owner'){
   if(['paid','late_paid','refunded'].includes(s.paymentState))a.push('reconcile');
   if(s.refundState==='requested'&&s.reconcileState==='matched')a.push('refund_approve');
-  if(paid){const k={unreviewed:'review',reviewed:'start',making:'quality',checked:'ship'}[s.workState];if(k)a.push(k);}
+  if(paid){const k=s.workState==='unreviewed'?'review':s.workState==='reviewed'&&s.workAuthorization==='none'?'authorize_work':s.workAuthorization==='authorized'?{reviewed:'start',making:'quality',checked:'ship'}[s.workState]:null;if(k)a.push(k);}
  }
  return a;
 }
@@ -63,14 +63,14 @@ export function mountTxWorkbench({host,role,call,isActive=()=>true,localOrders=(
   const i=['unreviewed','reviewed','making','checked','shipped'].indexOf(s.workState);
   ['付款','核對','製作','品檢','出貨'].forEach((label,j)=>{const li=add(track,'li',label);if(!blocked&&j<=i)li.dataset.done='true';if(!blocked&&j===i)li.setAttribute('aria-current','step');});
   if(blocked)add(detail,'p','目前未達完整付款／製作條件，請以實際交易狀態為準。','muted');
-  const d=add(detail,'dl');for(const [k,v] of [['配戴方式',o.hardware==='clip'?'斑斑耳夾':'耳針'],['數量',o.quantity+' 副'],['珍珠',o.render?.pearls?'每耳 3 顆':'無'],['訂單金額',money(o.total)],['付款方式',o.payment],['製作',work[s.workState]],['對帳',s.reconcileState],['退款',s.refundState],['版本',s.revision]])pair(d,k,v);
+  const d=add(detail,'dl');for(const [k,v] of [['配戴方式',o.hardware==='clip'?'斑斑耳夾':'耳針'],['數量',o.quantity+' 副'],['珍珠',o.render?.pearls?'每耳 3 顆':'無'],['訂單金額',money(o.total)],['付款方式',o.payment],['製作',work[s.workState]],['對帳',s.reconcileState],['退款',s.refundState],['交接授權',({none:'尚未授權',authorized:'僅限演練授權',revoked:'已撤銷・禁止繼續'})[s.workAuthorization]||'尚未確認'],['版本',s.revision]])pair(d,k,v);
   if(o.atm){pair(d,'合成 ATM',o.atm.reference);pair(d,'到期',o.atm.expiresAt);pair(d,'轉帳','不可實際轉帳');}
   if(role==='owner'&&o.materials){add(detail,'h3','鎖定實體顏料');pair(d,'底材',o.materials.base);for(const side of ['left','right']){add(detail,'h4',side==='left'?'左耳':'右耳');for(const p of o.materials[side]||[]){const dl=add(detail,'dl');pair(dl,p.name,p.code+' · '+p.hex);}}add(detail,'p','候選色彩可能包含被覆蓋筆畫；須人工核對。','muted');}
   button(detail,'重新查詢',()=>run(e=>getDetail(e,o.id,guestToken)));
   if(role==='guest'&&guestToken)button(detail,'保存此筆私人查詢憑證',()=>download('CAT-candidate-access-'+o.id+'.json',{mode:'candidate',id:o.id,accessToken:guestToken}));
   for(const k of actions(o,role)){
    if(k==='reconcile'){const f=add(detail,'label','合成付款交易參考');const ref=add(f,'input');ref.autocomplete='off';ref.maxLength=90;const a=add(detail,'label','合成對帳金額');const amount=add(a,'input');amount.type='number';amount.min='0';amount.value=String(s.received);button(detail,labels[k],()=>run(e=>mutate(e,k,{amount:Number(amount.value),reference:ref.value.trim()})));continue;}
-   const data=k==='refund_request'?{amount:s.received-s.refunded}:k==='review'?{designHash:o.designHash,manifestHash:o.manifestHash}:{};
+   const data=k==='refund_request'?{amount:s.received-s.refunded}:['review','authorize_work'].includes(k)?{designHash:o.designHash,manifestHash:o.manifestHash}:{};
    button(detail,labels[k],()=>run(e=>mutate(e,k,data)));
   }
   if(role==='owner'&&s.paymentState==='paid'&&s.reconcileState==='matched'&&s.refundState==='none'&&['reviewed','making','checked','shipped'].includes(s.workState))button(detail,'下載製作交接預覽（非製作單）',()=>run(async e=>{const v=await call('packet',{id:o.id});if(alive(e)&&v.packet?.manufacturingReleased===false)download('CAT-PAY-WORK-PREVIEW-'+o.id+'.json',v);}));
