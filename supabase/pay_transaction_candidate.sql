@@ -35,6 +35,7 @@ create table cat_pay_tx_private.orders(
  refund_state text not null default 'none' check(refund_state in ('none','requested','queued','completed')),
  received integer not null default 0 check(received in (0,total)),
  refunded integer not null default 0 check(refunded in (0,total) and refunded<=received),
+ work_authorization text not null default 'none' check(work_authorization in ('none','authorized','revoked')),
  manufacturing_released boolean not null default false check(not manufacturing_released),
  created_at timestamptz not null default now(),
  check((snapshot->>'quantity') is not distinct from quantity::text),
@@ -104,10 +105,24 @@ create table cat_pay_tx_private.reviews(
  manifest_hash text not null,
  created_at timestamptz not null default now()
 );
+-- A candidate handoff is not a production work order. One immutable authorization per order.
+create table cat_pay_tx_private.work_authorizations(
+ order_id uuid primary key references cat_pay_tx_private.orders(id),
+ event_id uuid not null unique,
+ revision integer not null check(revision>0),
+ owner_id uuid not null,
+ design_hash text not null check(design_hash ~ '^[0-9a-f]{64}$'),
+ manifest_hash text not null check(manifest_hash ~ '^[0-9a-f]{64}$'),
+ settled_reference text not null,
+ state text not null check(state in ('authorized','revoked')),
+ revoked_revision integer,
+ created_at timestamptz not null default now(),
+ check((state='authorized' and revoked_revision is null) or (state='revoked' and revoked_revision>revision))
+);
 do $tx$
  declare n text;
  begin
-  foreach n in array array['policies','orders','recipients','attempts','events','refunds','outbox','reviews'] loop
+  foreach n in array array['policies','orders','recipients','attempts','events','refunds','outbox','reviews','work_authorizations'] loop
    execute format('alter table cat_pay_tx_private.%I enable row level security',n);
    execute format('revoke all on cat_pay_tx_private.%I from public,anon,authenticated,service_role',n);
   end loop;
@@ -143,7 +158,7 @@ language plpgsql security definer set search_path='' as $tx$
 $tx$;
 create function cat_pay_tx_private.state(o cat_pay_tx_private.orders) returns jsonb
 language sql stable security invoker set search_path='' as $tx$
- select jsonb_build_object('revision',o.revision,'paymentState',o.payment_state,'workState',o.work_state,'reconcileState',o.reconcile_state,'refundState',o.refund_state,'received',o.received,'refunded',o.refunded,'manufacturingReleased',false)
+ select jsonb_build_object('revision',o.revision,'paymentState',o.payment_state,'workState',o.work_state,'reconcileState',o.reconcile_state,'refundState',o.refund_state,'received',o.received,'refunded',o.refunded,'workAuthorization',o.work_authorization,'manufacturingReleased',false)
 $tx$;
 create function cat_pay_tx_private.project(o cat_pay_tx_private.orders,p_role text) returns jsonb
 language sql stable security invoker set search_path='' as $tx$
@@ -237,7 +252,7 @@ language plpgsql security definer set search_path='' as $tx$
    if (o.member_id is not null and o.member_id<>p_user) or p_guest is null or p_guest<>o.guest_hash then raise exception 'not_found'; end if;
   else
    perform cat_pay_tx_private.access_order(o,p_role,p_user,p_session,p_guest);
-   if (p_role in ('guest','member') and p_kind not in ('cancel','refund_request')) or (p_role='owner' and p_kind not in ('reconcile','refund_approve','review','start','quality','ship')) then raise exception 'forbidden'; end if;
+   if (p_role in ('guest','member') and p_kind not in ('cancel','refund_request')) or (p_role='owner' and p_kind not in ('reconcile','refund_approve','review','authorize_work','start','quality','ship')) then raise exception 'forbidden'; end if;
   end if;
   req:=jsonb_build_object('role',p_role,'actor',p_user,'expected',p_expected,'kind',p_kind,'data',p_data);
   select * into prior from cat_pay_tx_private.events where order_id=p_id and event_id=p_event;
@@ -319,15 +334,28 @@ language plpgsql security definer set search_path='' as $tx$
     insert into cat_pay_tx_private.reviews values(p_id,next_rev,p_user,o.snapshot->>'designHash',o.snapshot->>'manifestHash',now());
     insert into cat_pay_tx_private.outbox(order_id,kind,source_event,payload) values(p_id,'work_preview',p_event,jsonb_build_object('designHash',o.snapshot->>'designHash','manifestHash',o.snapshot->>'manifestHash','manufacturingReleased',false));
     o.work_state:='reviewed';
+   when 'authorize_work' then
+    if not ready or o.work_state<>'reviewed' or o.work_authorization<>'none' or o.received<>o.total or o.refunded<>0 or a.state<>'settled' or a.provider_trade is null or p_data is distinct from jsonb_build_object('designHash',o.snapshot->>'designHash','manifestHash',o.snapshot->>'manifestHash') then raise exception 'review_conflict'; end if;
+    if not exists(select 1 from cat_pay_tx_private.reviews r where r.order_id=p_id and r.design_hash=o.snapshot->>'designHash' and r.manifest_hash=o.snapshot->>'manifestHash') or not exists(select 1 from cat_pay_tx_private.outbox b where b.order_id=p_id and b.kind='work_preview' and b.state='held') or not exists(select 1 from cat_pay_tx_private.events e where e.order_id=p_id and e.kind='paid' and e.actor_role='synthetic_provider') then raise exception 'review_conflict'; end if;
+    insert into cat_pay_tx_private.work_authorizations(order_id,event_id,revision,owner_id,design_hash,manifest_hash,settled_reference,state)
+    values(p_id,p_event,next_rev,p_user,o.snapshot->>'designHash',o.snapshot->>'manifestHash',a.provider_trade,'authorized');
+    o.work_authorization:='authorized';
    when 'start' then
-    if not ready or o.work_state<>'reviewed' then raise exception 'invalid_transition'; end if;o.work_state:='making';
+    if not ready or o.work_state<>'reviewed' or o.work_authorization<>'authorized' then raise exception 'invalid_transition'; end if;o.work_state:='making';
    when 'quality' then
-    if not ready or o.work_state<>'making' then raise exception 'invalid_transition'; end if;o.work_state:='checked';
+    if not ready or o.work_state<>'making' or o.work_authorization<>'authorized' then raise exception 'invalid_transition'; end if;o.work_state:='checked';
    when 'ship' then
-    if not ready or o.work_state<>'checked' then raise exception 'invalid_transition'; end if;o.work_state:='shipped';
+    if not ready or o.work_state<>'checked' or o.work_authorization<>'authorized' then raise exception 'invalid_transition'; end if;o.work_state:='shipped';
    else raise exception 'invalid_transition';
   end case;
-  update cat_pay_tx_private.orders set member_id=o.member_id,revision=next_rev,payment_state=o.payment_state,work_state=o.work_state,reconcile_state=o.reconcile_state,refund_state=o.refund_state,received=o.received,refunded=o.refunded where id=p_id returning * into o;
+  -- Revocation shares the order lock with every state transition. Never automatically reauthorize.
+  if o.work_authorization='authorized' and (o.payment_state<>'paid' or o.reconcile_state<>'matched' or o.refund_state<>'none') then
+   update cat_pay_tx_private.work_authorizations set state='revoked',revoked_revision=next_rev where order_id=p_id and state='authorized';
+   if not found then raise exception 'review_conflict'; end if;
+   o.work_authorization:='revoked';
+   if o.work_state<>'shipped' then o.work_state:='held'; end if;
+  end if;
+  update cat_pay_tx_private.orders set work_authorization=o.work_authorization,member_id=o.member_id,revision=next_rev,payment_state=o.payment_state,work_state=o.work_state,reconcile_state=o.reconcile_state,refund_state=o.refund_state,received=o.received,refunded=o.refunded where id=p_id returning * into o;
   insert into cat_pay_tx_private.events(order_id,revision,event_id,kind,actor_role,actor_id,request,state) values(p_id,next_rev,p_event,p_kind,p_role,p_user,req,cat_pay_tx_private.state(o));
   if is_provider then return jsonb_build_object('mode','candidate','id',p_id,'state',cat_pay_tx_private.state(o),'replayed',false); end if;
   return cat_pay_tx_private.project(o,p_role);
