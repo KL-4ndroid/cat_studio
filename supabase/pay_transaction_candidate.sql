@@ -253,11 +253,11 @@ language plpgsql security definer set search_path='' as $tx$
   ready:=o.payment_state='paid' and o.reconcile_state='matched' and o.refund_state='none';
   if p_kind in ('claim','cancel','refund_approve','start','quality','ship') and p_data<>'{}'::jsonb then raise exception 'invalid_fields'; end if;
   if p_kind in ('paid','reconcile','refund_confirm') then
-   if not (p_data ?& array['amount','reference']) or (select count(*) from jsonb_object_keys(p_data))<>2 or jsonb_typeof(p_data->'amount') is distinct from 'number' or coalesce(p_data->>'amount','') !~ '^[0-9]{1,7} or jsonb_typeof(p_data->'reference') is distinct from 'string' then raise exception 'invalid_fields'; end if;
+   if not (p_data ?& array['amount','reference']) or (select count(*) from jsonb_object_keys(p_data))<>2 or jsonb_typeof(p_data->'amount') is distinct from 'number' or coalesce(p_data->>'amount','') !~ '^[0-9]{1,7}$' or jsonb_typeof(p_data->'reference') is distinct from 'string' then raise exception 'invalid_fields'; end if;
    event_amount:=(p_data->>'amount')::integer;ref:=p_data->>'reference';
   end if;
   if p_kind='refund_request' then
-   if not (p_data ? 'amount') or (select count(*) from jsonb_object_keys(p_data))<>1 or jsonb_typeof(p_data->'amount') is distinct from 'number' or coalesce(p_data->>'amount','') !~ '^[0-9]{1,7} then raise exception 'invalid_fields'; end if;
+   if not (p_data ? 'amount') or (select count(*) from jsonb_object_keys(p_data))<>1 or jsonb_typeof(p_data->'amount') is distinct from 'number' or coalesce(p_data->>'amount','') !~ '^[0-9]{1,7}$' then raise exception 'invalid_fields'; end if;
    event_amount:=(p_data->>'amount')::integer;
   end if;
   case p_kind
@@ -279,19 +279,19 @@ language plpgsql security definer set search_path='' as $tx$
     o.payment_state:='failed';
     update cat_pay_tx_private.attempts set state='failed' where order_id=p_id;
    when 'paid' then
-    if ref !~ '^SIM-TRADE-[A-Z0-9-]{4,80} or event_amount<>o.total or event_amount<>a.amount or (o.payment='ATM' and a.atm is null) then raise exception 'payment_mismatch'; end if;
+    if ref !~ '^SIM-TRADE-[A-Z0-9-]{4,80}$' or event_amount<>o.total or event_amount<>a.amount or (o.payment='ATM' and a.atm is null) then raise exception 'payment_mismatch'; end if;
     if a.state='settled' then
      -- Distinct callback event IDs cannot reapply the same economic event.
      if a.provider_trade is distinct from ref then raise exception 'payment_conflict'; end if;
      return jsonb_build_object('mode','candidate','id',p_id,'state',cat_pay_tx_private.state(o),'replayed',true);
     end if;
     if o.payment_state not in ('pending','failed','cancelled','expired') or o.received<>0 then raise exception 'invalid_transition'; end if;
-    if o.payment_state in ('cancelled','expired') then o.payment_state:='late_paid';o.work_state:='held';else o.payment_state:='paid';end if;
+    if o.payment_state in ('cancelled','expired') or (o.payment='ATM' and now()>=(a.atm->>'expiresAt')::timestamptz) then o.payment_state:='late_paid';o.work_state:='held';else o.payment_state:='paid';end if;
     o.received:=event_amount;o.reconcile_state:='unverified';
     update cat_pay_tx_private.attempts set state='settled',provider_trade=ref where order_id=p_id;
     update cat_pay_tx_private.outbox set state='resolved' where order_id=p_id and kind='payment_intent';
    when 'reconcile' then
-    if o.payment_state not in ('paid','late_paid','refunded') or a.state<>'settled' or ref !~ '^SIM-TRADE-[A-Z0-9-]{4,80} then raise exception 'invalid_transition'; end if;
+    if o.payment_state not in ('paid','late_paid','refunded') or a.state<>'settled' or ref !~ '^SIM-TRADE-[A-Z0-9-]{4,80}$' then raise exception 'invalid_transition'; end if;
     o.reconcile_state:=case when event_amount=o.received and ref=a.provider_trade then 'matched' else 'mismatch' end;
    when 'refund_request' then
     if o.payment_state not in ('paid','late_paid') or o.refund_state<>'none' or o.work_state='shipped' or event_amount<>o.received-o.refunded or event_amount<=0 then raise exception 'invalid_transition'; end if;
@@ -304,13 +304,13 @@ language plpgsql security definer set search_path='' as $tx$
     insert into cat_pay_tx_private.outbox(order_id,kind,source_event,payload) values(p_id,'refund_intent',p_event,jsonb_build_object('amount',o.received-o.refunded,'providerTrade',a.provider_trade,'mode','candidate'));
     o.refund_state:='queued';
    when 'refund_confirm' then
-    if ref !~ '^SIM-REFUND-[A-Z0-9-]{4,80} then raise exception 'invalid_reference'; end if;
+    if ref !~ '^SIM-REFUND-[A-Z0-9-]{4,80}$' then raise exception 'invalid_reference'; end if;
     if o.refund_state='completed' then
      if not exists(select 1 from cat_pay_tx_private.refunds f where f.order_id=p_id and f.provider_ref=ref and f.amount=event_amount and f.state='completed') then raise exception 'refund_conflict'; end if;
      return jsonb_build_object('mode','candidate','id',p_id,'state',cat_pay_tx_private.state(o),'replayed',true);
     end if;
-    if o.refund_state<>'queued' or o.reconcile_state<>'matched' or event_amount<>o.received-o.refunded or event_amount<=0 then raise exception 'invalid_transition'; end if;
-    update cat_pay_tx_private.refunds set state='completed',provider_ref=ref where order_id=p_id and state='queued' and refunds.amount=event_amount;
+    if o.refund_state<>'queued' or event_amount<>o.received-o.refunded or event_amount<=0 then raise exception 'invalid_transition'; end if;
+    update cat_pay_tx_private.refunds f set state='completed',provider_ref=ref where f.order_id=p_id and f.state='queued' and f.amount=event_amount;
     if not found then raise exception 'refund_conflict'; end if;
     o.refunded:=o.refunded+event_amount;o.refund_state:='completed';o.payment_state:='refunded';o.work_state:='held';
     update cat_pay_tx_private.outbox set state='resolved' where order_id=p_id and kind='refund_intent';
@@ -333,9 +333,61 @@ language plpgsql security definer set search_path='' as $tx$
   return cat_pay_tx_private.project(o,p_role);
  end;
 $tx$;
+
+create table cat_pay_tx_private.provider_receipts(
+ order_id uuid not null references cat_pay_tx_private.orders(id),
+ event_id uuid not null,
+ evidence jsonb not null,
+ result jsonb not null,
+ created_at timestamptz not null default now(),
+ primary key(order_id,event_id)
+);
+alter table cat_pay_tx_private.provider_receipts enable row level security;
+revoke all on cat_pay_tx_private.provider_receipts from public,anon,authenticated,service_role;
+-- No external gateway here. This separate entry point is reserved for isolated synthetic fixtures.
+create function cat_pay_tx_private.synthetic_evidence(p_id uuid,p_trade text,p_method text,p_event uuid,p_kind text,p_data jsonb) returns jsonb
+language plpgsql security definer set search_path='' as $tx$
+ declare a cat_pay_tx_private.attempts%rowtype; prior cat_pay_tx_private.provider_receipts%rowtype; evidence jsonb; result jsonb;
+ begin
+  perform 1 from cat_pay_tx_private.orders where id=p_id for update;
+  if not found then raise exception 'not_found'; end if;
+  select * into strict a from cat_pay_tx_private.attempts where order_id=p_id;
+  if p_trade is distinct from a.trade_no or p_method is distinct from a.method or p_event is null or p_kind is null or p_kind not in ('atm_issue','paid','failed','expire','refund_confirm') then raise exception 'payment_mismatch'; end if;
+  evidence:=jsonb_build_object('tradeNo',p_trade,'method',p_method,'kind',p_kind,'data',p_data);
+  select * into prior from cat_pay_tx_private.provider_receipts where order_id=p_id and event_id=p_event;
+  if found then
+   if prior.evidence is distinct from evidence then raise exception 'event_conflict'; end if;
+   return prior.result;
+  end if;
+  result:=cat_pay_tx_private.apply_event(p_id,'synthetic_provider',null,null,null,p_event,null,p_kind,p_data);
+  insert into cat_pay_tx_private.provider_receipts(order_id,event_id,evidence,result) values(p_id,p_event,evidence,result);
+  return result;
+ end;
+$tx$;
+-- Return policy + historical palette to the server; create_order rechecks active policy and price.
+-- Historical policy values must never be changed under the same version identifier.
+create function cat_pay_tx_private.quote_context(p_policy text,p_palette uuid) returns jsonb
+language plpgsql security definer set search_path='' as $tx$
+ declare p cat_pay_tx_private.policies%rowtype; v record;
+ begin
+  select * into p from cat_pay_tx_private.policies where version=p_policy;
+  if not found then raise exception 'policy_unavailable'; end if;
+  select id,palette,geometry into v from public.studio_palette_versions where id=p_palette;
+  if not found then raise exception 'palette_mismatch'; end if;
+  return jsonb_build_object('policy',jsonb_build_object('mode','candidate','approved',true,'version',p.version,'unit',p.unit,'home',p.home,'manual',p.manual,'maxQuantity',p.max_quantity,'delivery',p.delivery,'payments',p.payments),'trustedPalette',jsonb_build_object('id',v.id,'palette',v.palette,'geometry',v.geometry));
+ end;
+$tx$;
+create function cat_pay_tx_private.immutable_policy() returns trigger language plpgsql security invoker set search_path='' as $tx$
+ begin
+  if (to_jsonb(new)-'active') is distinct from (to_jsonb(old)-'active') then raise exception 'policy_version_immutable'; end if;
+  return new;
+ end;
+$tx$;
+create trigger tx_policy_immutable before update on cat_pay_tx_private.policies for each row execute function cat_pay_tx_private.immutable_policy();
+
 -- Revoke all implicit/default privileges before exposing the narrow server wrappers.
 revoke all on all functions in schema cat_pay_tx_private from public,anon,authenticated,service_role;
-grant execute on function cat_pay_tx_private.create_order(uuid,text,uuid,uuid,text,text,jsonb,jsonb,text),cat_pay_tx_private.detail(uuid,text,uuid,uuid,text),cat_pay_tx_private.list_orders(text,uuid,uuid,timestamptz,uuid),cat_pay_tx_private.apply_event(uuid,text,uuid,uuid,text,uuid,integer,text,jsonb) to service_role;
+grant execute on function cat_pay_tx_private.create_order(uuid,text,uuid,uuid,text,text,jsonb,jsonb,text),cat_pay_tx_private.detail(uuid,text,uuid,uuid,text),cat_pay_tx_private.list_orders(text,uuid,uuid,timestamptz,uuid),cat_pay_tx_private.apply_event(uuid,text,uuid,uuid,text,uuid,integer,text,jsonb),cat_pay_tx_private.synthetic_evidence(uuid,text,text,uuid,text,jsonb),cat_pay_tx_private.quote_context(text,uuid) to service_role;
 create function public.cat_pay_tx_create(p_id uuid,p_role text,p_user uuid,p_session uuid,p_guest text,p_input text,p_snapshot jsonb,p_recipient jsonb,p_trade text) returns jsonb
 language sql security invoker set search_path='' as $tx$
  select cat_pay_tx_private.create_order(p_id,p_role,p_user,p_session,p_guest,p_input,p_snapshot,p_recipient,p_trade)
@@ -349,9 +401,20 @@ language sql security invoker set search_path='' as $tx$
  select cat_pay_tx_private.list_orders(p_role,p_user,p_session,p_before,p_before_id)
 $tx$;
 create function public.cat_pay_tx_apply(p_id uuid,p_role text,p_user uuid,p_session uuid,p_guest text,p_event uuid,p_expected integer,p_kind text,p_data jsonb) returns jsonb
-language sql security invoker set search_path='' as $tx$
- select cat_pay_tx_private.apply_event(p_id,p_role,p_user,p_session,p_guest,p_event,p_expected,p_kind,p_data)
+language plpgsql security invoker set search_path='' as $tx$
+ begin
+  if p_role is null or p_role not in ('guest','member','owner') then raise exception 'forbidden'; end if;
+  return cat_pay_tx_private.apply_event(p_id,p_role,p_user,p_session,p_guest,p_event,p_expected,p_kind,p_data);
+ end;
 $tx$;
-revoke all on function public.cat_pay_tx_create(uuid,text,uuid,uuid,text,text,jsonb,jsonb,text),public.cat_pay_tx_detail(uuid,text,uuid,uuid,text),public.cat_pay_tx_list(text,uuid,uuid,timestamptz,uuid),public.cat_pay_tx_apply(uuid,text,uuid,uuid,text,uuid,integer,text,jsonb) from public,anon,authenticated,service_role;
-grant execute on function public.cat_pay_tx_create(uuid,text,uuid,uuid,text,text,jsonb,jsonb,text),public.cat_pay_tx_detail(uuid,text,uuid,uuid,text),public.cat_pay_tx_list(text,uuid,uuid,timestamptz,uuid),public.cat_pay_tx_apply(uuid,text,uuid,uuid,text,uuid,integer,text,jsonb) to service_role;
+create function public.cat_pay_tx_synthetic_evidence(p_id uuid,p_trade text,p_method text,p_event uuid,p_kind text,p_data jsonb) returns jsonb
+language sql security invoker set search_path='' as $tx$
+ select cat_pay_tx_private.synthetic_evidence(p_id,p_trade,p_method,p_event,p_kind,p_data)
+$tx$;
+create function public.cat_pay_tx_quote_context(p_policy text,p_palette uuid) returns jsonb
+language sql security invoker set search_path='' as $tx$
+ select cat_pay_tx_private.quote_context(p_policy,p_palette)
+$tx$;
+revoke all on function public.cat_pay_tx_create(uuid,text,uuid,uuid,text,text,jsonb,jsonb,text),public.cat_pay_tx_detail(uuid,text,uuid,uuid,text),public.cat_pay_tx_list(text,uuid,uuid,timestamptz,uuid),public.cat_pay_tx_apply(uuid,text,uuid,uuid,text,uuid,integer,text,jsonb),public.cat_pay_tx_synthetic_evidence(uuid,text,text,uuid,text,jsonb),public.cat_pay_tx_quote_context(text,uuid) from public,anon,authenticated,service_role;
+grant execute on function public.cat_pay_tx_create(uuid,text,uuid,uuid,text,text,jsonb,jsonb,text),public.cat_pay_tx_detail(uuid,text,uuid,uuid,text),public.cat_pay_tx_list(text,uuid,uuid,timestamptz,uuid),public.cat_pay_tx_apply(uuid,text,uuid,uuid,text,uuid,integer,text,jsonb),public.cat_pay_tx_synthetic_evidence(uuid,text,text,uuid,text,jsonb),public.cat_pay_tx_quote_context(text,uuid) to service_role;
 commit;
