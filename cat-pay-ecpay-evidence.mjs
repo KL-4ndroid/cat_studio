@@ -26,7 +26,7 @@ function method(f,a){
  if(!new RegExp('^'+a.payment+'_[A-Za-z0-9_]{1,40}$').test(f.PaymentType||'')||!provider.test(f.TradeNo||'')||!date.test(f.PaymentDate||''))fail('evidence_mismatch');
 }
 function normalized(f,a,source,classification){
- return Object.freeze({version:'ecpay-evidence-v1',source,mode:a.mode,merchantId:a.merchantId,merchantTradeNo:a.tradeNo,amount:a.total,method:a.payment,providerTradeNo:provider.test(f.TradeNo||'')?f.TradeNo:null,paymentDate:date.test(f.PaymentDate||'')?f.PaymentDate:null,classification,digest:hash(JSON.stringify(Object.keys(f).sort().map(k=>[k,f[k]]))),manufacturingReleased:false});
+ return Object.freeze({version:'ecpay-evidence-v1',source,mode:a.mode,merchantId:a.merchantId,merchantTradeNo:a.tradeNo,amount:a.total,method:a.payment,paymentType:typeof f.PaymentType==='string'?f.PaymentType:null,providerTradeNo:provider.test(f.TradeNo||'')?f.TradeNo:null,paymentDate:date.test(f.PaymentDate||'')?f.PaymentDate:null,classification,digest:hash(JSON.stringify(Object.keys(f).sort().map(k=>[k,f[k]]))),manufacturingReleased:false});
 }
 export function inspectReturnURL(raw,attempt,config){
  const f=verified(raw,attempt,config);
@@ -49,7 +49,7 @@ export function inspectQueryResponse(raw,attempt,config){
 // persist immutable evidence and recheck the locked attempt in a future transaction.
 export function comparePaymentEvidence(noticeRaw,queryRaw,attempt,config){
  const n=inspectReturnURL(noticeRaw,attempt,config),q=inspectQueryResponse(queryRaw,attempt,config);
- const matches=n.classification==='payment_reported'&&q.classification==='payment_reported'&&n.providerTradeNo===q.providerTradeNo&&n.paymentDate===q.paymentDate;
+ const matches=n.classification==='payment_reported'&&q.classification==='payment_reported'&&n.providerTradeNo===q.providerTradeNo&&n.paymentDate===q.paymentDate&&n.paymentType===q.paymentType;
  return Object.freeze({mode:attempt.mode,classification:matches?'matched_evidence_candidate':'hold',notification:n,query:q,canPersistPayment:false,manufacturingReleased:false});
 }
 export function externalSettlementDeferred(){fail('external_settlement_deferred');}
