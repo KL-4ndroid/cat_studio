@@ -58,6 +58,7 @@ test('QA02 real Supabase: verified password sessions, REST RPC, ownership and re
  const record=makeSyntheticEvidenceRecorder({mode:'candidate',repo});
  const paid=await record({orderId:x.requestId,eventId:randomUUID(),method:'Credit',kind:'paid',data:{amount:880,reference:'SIM-TRADE-'+x.requestId.toUpperCase()}});assert.equal(paid.state.received,880);assert.equal(paid.state.manufacturingReleased,false);
  assert.equal((await call('member?op=detail',{id:x.requestId},a.cookie,a.id)).body.state.paymentState,'paid');
+ if(process.env.CAT_QA03_ENGINE){const {runTxVisualQA}=await import('./pay-tx-visual-qa.mjs');await runTxVisualQA({h,member:a,owner:o,orderId:x.requestId,providerRef:'SIM-TRADE-'+x.requestId.toUpperCase(),engine:process.env.CAT_QA03_ENGINE});}
  psql(['-c','update public.studio_members set active=false where user_id='+lit(o.id)]);
  assert.equal((await call('owner?op=summary',{},o.cookie,o.id)).status,403);
  psql(['-c','delete from auth.sessions where user_id='+lit(a.id)]);
