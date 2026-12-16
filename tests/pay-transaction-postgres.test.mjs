@@ -66,7 +66,16 @@ test('disposable authoritative transaction journey: atomic writes, replay, owner
  order=await service.apply(id,owner,evt(order.state.revision,'review',{designHash:order.designHash,manifestHash:order.manifestHash}));
  assert.equal(await q("select count(*) from cat_pay_tx_private.outbox where kind='work_preview' and state='held'"),'1');
  assert.equal(order.state.manufacturingReleased,false);
+ await assert.rejects(service.apply(id,owner,evt(order.state.revision,'start')),/invalid_transition/);
+ const authorization=evt(order.state.revision,'authorize_work',{designHash:order.designHash,manifestHash:order.manifestHash});
+ await assert.rejects(service.apply(id,winner,authorization),/forbidden/);
+ const authorizationCopies=await Promise.all(Array.from({length:3},()=>service.apply(id,owner,authorization)));
+ assert(authorizationCopies.every(x=>x.state.workAuthorization==='authorized'&&x.state.manufacturingReleased===false));
+ assert.equal(await q('select count(*) from cat_pay_tx_private.work_authorizations'),'1');
+ order=authorizationCopies[0];
  order=await service.apply(id,winner,evt(order.state.revision,'refund_request',{amount:880}));
+ assert.equal(order.state.workAuthorization,'revoked');assert.equal(order.state.workState,'held');
+ assert.equal(await q("select count(*) from cat_pay_tx_private.outbox where kind='work_preview' and state='revoked'"),'1');
  await assert.rejects(service.apply(id,owner,evt(order.state.revision,'start')),/invalid_transition/);
  order=await service.apply(id,owner,evt(order.state.revision,'refund_approve'));
  const refund=evidence(input,'refund_confirm',{amount:880,reference:'SIM-REFUND-'+id.toUpperCase()});
