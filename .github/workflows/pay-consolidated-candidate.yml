@@ -1,0 +1,48 @@
+name: CAT LAB PAY consolidated candidate acceptance
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline-contracts:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          for file in cat-pay-*.mjs cat-checkout-*.js cat-account-client.mjs api/checkout.js; do node --check "$file"; done
+          node --test tests/ecpay-checkout-protocol.test.mjs tests/pay-stage-service.test.mjs tests/pay-stage-http.test.mjs tests/pay-mock.test.mjs tests/pay-authority-candidate.test.mjs tests/pay-ecpay-evidence.test.mjs tests/pay-hosted-boundary.test.mjs
+  candidate-postgres:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: disposable-test-only
+          POSTGRES_DB: cat_pay_tx_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PAY_DISPOSABLE_DB: '1'
+      PGHOST: 127.0.0.1
+      PGPORT: '5432'
+      PGUSER: postgres
+      PGPASSWORD: disposable-test-only
+      PGDATABASE: cat_pay_tx_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: psql -X -v ON_ERROR_STOP=1 -c 'create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;'
+      - run: psql -X -v ON_ERROR_STOP=1 -f tests/pay-transaction-fixture.sql
+      - run: psql -X -v ON_ERROR_STOP=1 -f supabase/pay_transaction_candidate.sql
+      - run: node --test tests/pay-transaction-postgres.test.mjs
