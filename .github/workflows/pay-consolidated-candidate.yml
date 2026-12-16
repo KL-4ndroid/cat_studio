@@ -6,6 +6,10 @@ on:
     paths:
       - 'cat-pay-*.mjs'
       - 'cat-checkout-*.js'
+      - 'cat-checkout-demo.css'
+      - 'pay-tx.html'
+      - 'checkout-demo.html'
+      - 'cat-pay-tx-ui.css'
       - 'cat-account-client.mjs'
       - 'api/checkout.js'
       - 'supabase/pay_transaction_candidate.sql'
@@ -60,10 +64,15 @@ jobs:
 
   local-supabase-auth-rest:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
     env:
       PAY_DISPOSABLE_DB: '1'
       PAY_TX_LOCAL: '1'
+      CAT_QA03_ENGINE: ${{ matrix.engine }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -84,8 +93,18 @@ jobs:
           supabase init
           supabase start --help
           supabase start > "$RUNNER_TEMP/pay-qa02-start.log" 2>&1 || { echo 'Local stack startup failed; inspect runner environment.'; exit 1; }
-      - name: Real local Auth and REST integration
+      - name: Install pinned browser
+        run: |
+          npm install --prefix "$RUNNER_TEMP/cat-qa" --no-audit --no-fund playwright@1.57.0
+          "$RUNNER_TEMP/cat-qa/node_modules/.bin/playwright" install --with-deps "$CAT_QA03_ENGINE"
+      - name: Real local Auth REST and browser acceptance
         run: node --test tests/pay-tx-real-supabase.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pay-tx-visual-${{ matrix.engine }}
+          path: pay-tx-visual-results/
+          if-no-files-found: ignore
       - name: Stop disposable stack
         if: always()
         run: |
