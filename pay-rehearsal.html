@@ -1,0 +1,12 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'none'; base-uri 'none'"><title>CAT LAB｜持久化交易演練</title><link rel="stylesheet" href="./cat-checkout-demo.css"><link rel="stylesheet" href="./cat-pay-mock.css"><script type="module" src="./cat-pay-rehearsal-ui.mjs"></script></head><body>
+<header><a href="./checkout-demo.html?rehearsal=1">‹ 訂製演練</a><span>MILU BANBAN <small>CAT LAB</small></span><span class="tag">本機資料庫演練</span></header>
+<main><p class="notice">本機合成資料庫 · 不接綠界、不收款、不放行正式製作。僅使用本機配置的合成角色憑證，不輸入真實登入資訊或金流金鑰。</p>
+<div id="rehearsal-error" role="alert" hidden></div>
+<div class="mock-layout"><section class="paper"><h1>訂單工作區</h1><p class="muted">本分頁的訪客訂單可直接查詢。會員或工作室須使用本機演練憑證，權限由伺服器決定。</p>
+<label for="rehearsal-token">合成角色／訪客查詢憑證</label><input id="rehearsal-token" type="password" autocomplete="off" spellcheck="false" placeholder="本機演練憑證">
+<button id="rehearsal-list" type="button">查詢會員／工作室訂單</button>
+<label for="rehearsal-id">指定訂單識別碼</label><input id="rehearsal-id" autocomplete="off" placeholder="訂單 UUID"><button id="rehearsal-detail" type="button" class="secondary">查詢指定訂單</button>
+<button id="rehearsal-logout" type="button" class="secondary">清除目前演練身份</button>
+<h2>本分頁訂單</h2><div id="rehearsal-local"></div><h2>伺服器清單</h2><div id="rehearsal-rows"></div><button id="rehearsal-more" type="button" hidden>下一頁</button>
+<a class="link" href="./checkout-demo.html?rehearsal=1">建立另一筆合成訂單</a></section>
+<section class="paper"><h2>訂單明細與操作</h2><div id="rehearsal-detail-panel"><p>請先選擇訂單。</p></div></section></div></main><footer>CAT LAB · 無真實金流 · 伺服器權限與持久化候選</footer></body></html>
