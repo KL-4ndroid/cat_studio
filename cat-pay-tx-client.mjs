@@ -2,10 +2,10 @@
 const KEY='cat-pay-tx-local-v1';
 const fail=code=>{throw Error(code)};
 function local(){if(location.protocol!=='http:'||location.hostname!=='127.0.0.1')fail('local_candidate_only');}
-export async function txCall(role,op,body,jwt=null){
+export async function txCall(role,op,body,jwt=null,expectedMember=null){
  local();if(!['guest','member','owner'].includes(role)||!['create','detail','list','apply','summary','packet','queue'].includes(op))fail('invalid_fields');
  if(jwt!==null)fail('browser_token_not_supported');
- const r=await fetch('/api/pay-tx/'+role+'?op='+op,{method:'POST',headers:{'Content-Type':'application/json',...{}},body:JSON.stringify(body),credentials:role==='guest'?'omit':'same-origin',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(12000)});
+ const r=await fetch('/api/pay-tx/'+role+'?op='+op,{method:'POST',headers:{'Content-Type':'application/json',...(expectedMember?{'X-Cat-Expected-Member':expectedMember}:{})},body:JSON.stringify(body),credentials:role==='guest'?'omit':'same-origin',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(12000)});
  let v;try{v=await r.json();}catch{fail('transaction_unavailable');}if(!r.ok)fail(v?.error||'transaction_unavailable');return v;
 }
 function read(){local();const raw=sessionStorage.getItem(KEY);if(!raw)return {pending:null,orders:[]};if(raw.length>1200000)fail('storage_limit');const v=JSON.parse(raw);if(!Array.isArray(v?.orders)||v.orders.length>50||!Object.hasOwn(v,'pending'))fail('invalid_storage');return v;}
@@ -20,7 +20,7 @@ export function txPrepare(body,role,memberId=null){
 }
 export async function txCreate(pending,jwt=null){
  if(pending.role==='member'){const session=await txAuth('session');if(session.authenticated!==true||session.role!=='member'||session.userId!==pending.memberId)fail('request_conflict');}
- const v=await txCall(pending.role,'create',pending.body,jwt);
+ const v=await txCall(pending.role,'create',pending.body,jwt,pending.memberId);
  if(v?.id!==pending.body.requestId||v.mode!=='candidate'||v.state?.manufacturingReleased!==false)fail('invalid_receipt');
  const s=read();if(s.pending?.body?.requestId!==v.id)fail('request_conflict');
  s.orders=s.orders.filter(o=>o.id!==v.id);s.orders.push({id:v.id,role:pending.role,...(pending.role==='guest'?{accessToken:pending.body.accessToken}:{})});s.pending=null;write(s);return v;
