@@ -10,12 +10,14 @@ function error(t=''){$('rehearsal-error').textContent=t;$('rehearsal-error').hid
 function failure(e){const messages={not_found:'找不到訂單或沒有此權限。',forbidden:'此演練身份沒有操作權限。',stale_revision:'訂單已由其他操作更新，請重新查詢。',invalid_transition:'目前訂單狀態不允許此操作。',event_conflict:'操作識別衝突，請重新查詢。',provider_reference_conflict:'交易識別已使用，請重新查詢。',rehearsal_unavailable:'本機資料庫尚未就緒，或暫時無法連線。'};error(messages[e.message]||'操作未完成，請確認本機演練環境及憑證。');}
 async function run(fn){if(state.busy)return;state.busy=true;error();try{await fn();}catch(e){failure(e);}finally{state.busy=false;}}
 function button(text,fn,cls='secondary'){const b=el('button',text,cls);b.type='button';b.onclick=fn;return b;}
-function clearIdentity(){state.token=null;state.current=null;state.rows=[];state.cursor=null;state.pendingEvent=null;$('rehearsal-token').value='';$('rehearsal-id').value='';renderRows();renderDetail();error();}
+function clearIdentity(){if(state.busy)return;state.token=null;state.current=null;state.rows=[];state.cursor=null;state.pendingEvent=null;$('rehearsal-token').value='';$('rehearsal-id').value='';renderRows();renderDetail();error();}
 function selectedToken(){return $('rehearsal-token').value.trim()||state.token;}
 async function detail(id,token){
  if(!token)throw Error('not_found');
  const o=await rehearsalCall('detail',{id},token);
  if(o?.mode!=='rehearsal'||o.state?.manufacturingReleased!==false)throw Error('rehearsal_unavailable');
+ if(state.token!==token){state.rows=[];state.cursor=null;renderRows();}
+ if(state.current?.id!==id||state.token!==token)state.pendingEvent=null;
  state.current=o;state.token=token;$('rehearsal-id').value=id;$('rehearsal-token').value='';renderDetail();
 }
 function renderLocal(){
@@ -29,6 +31,7 @@ async function list(next=false){
  const cursor=next?state.cursor:null;
  const v=await rehearsalCall('list',{cursor},token);
  if(!Array.isArray(v.items))throw Error('rehearsal_unavailable');
+ if(state.token!==token){state.current=null;state.pendingEvent=null;renderDetail();}
  state.token=token;$('rehearsal-token').value='';
  state.rows=next?[...state.rows,...v.items]:v.items;state.cursor=v.nextCursor;renderRows();
 }
