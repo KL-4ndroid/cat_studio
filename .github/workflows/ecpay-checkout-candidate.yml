@@ -23,7 +23,7 @@ jobs:
         with:
           node-version: '22'
       - run: node --check cat-checkout-demo.js
-      - run: node --test tests/ecpay-checkout-protocol.test.mjs tests/pay-stage-service.test.mjs
+      - run: node --test tests/ecpay-checkout-protocol.test.mjs tests/pay-stage-service.test.mjs tests/pay-stage-http.test.mjs
   stage-postgres:
     runs-on: ubuntu-latest
     services:
