@@ -7,8 +7,10 @@ let current=0, testId=null, frozen=null;
 const money=n=>'NT$ '+n.toLocaleString('zh-TW');
 const delivery=()=>form.elements.delivery.value;
 const price=()=>{const qty=Number($('qty').value),subtotal=800*qty,shipping=delivery()==='home'?80:0;return {qty,subtotal,shipping,total:subtotal+shipping};};
-let snapshot=null;
-try{const raw=sessionStorage.getItem('cat-checkout-demo-v1');if(raw&&raw.length<4_000_000){const d=JSON.parse(raw);if(d.design?.format==='MILUBANBAN-CAT-DESIGN-V4'&&d.design.version===4&&Array.isArray(d.images)&&d.images.length===2&&d.images.every(s=>typeof s==='string'&&s.startsWith('<svg')&&s.length<1_000_000)){snapshot=d;const pair=document.createElement('div');pair.className='pair';d.images.forEach((svg,i)=>{const im=document.createElement('img');im.alt=i?'右耳設計':'左耳設計';im.width=140;im.height=140;im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);pair.append(im);});$('art').replaceChildren(pair);$('design-title').textContent=String(d.design.title||'我的專屬貓咪').slice(0,40);$('design-code').textContent=String(d.design.code||'').slice(0,80)+' · '+(d.pearls?'有珍珠':'無珍珠');}}}catch{}
+let snapshot=null,snapshotInvalid=false;
+const snapshotError='無法讀取原作品預覽，請返回完成作品重新開啟訂製測試。';
+try{const raw=sessionStorage.getItem('cat-checkout-demo-v1');snapshotInvalid=raw!==null;if(raw&&raw.length<4_000_000){const d=JSON.parse(raw);if(d.design?.format==='MILUBANBAN-CAT-DESIGN-V4'&&d.design.version===4&&Array.isArray(d.images)&&d.images.length===2&&d.images.every(s=>typeof s==='string'&&s.startsWith('<svg')&&s.length<1_000_000)){snapshot=d;snapshotInvalid=false;const pair=document.createElement('div');pair.className='pair';d.images.forEach((svg,i)=>{const im=document.createElement('img');im.alt=i?'右耳設計':'左耳設計';im.width=140;im.height=140;im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);pair.append(im);});$('art').replaceChildren(pair);$('design-title').textContent=String(d.design.title||'我的專屬貓咪').slice(0,40);$('design-code').textContent=String(d.design.code||'').slice(0,80)+' · '+(d.pearls?'有珍珠':'無珍珠');}}}catch{snapshot=null;snapshotInvalid=true;}
+if(snapshotInvalid){$('art').textContent=snapshotError;$('design-title').textContent='原作品尚未載入';$('design-code').textContent='不會以示範作品替代';}
 function sync(){const p=price();$('subtotal').textContent=money(p.subtotal);$('shipping').textContent=money(p.shipping);$('total').textContent=money(p.total);$('address-wrap').hidden=delivery()!=='home';$('address').required=delivery()==='home';}
 function showError(msg){$('error').hidden=!msg;$('error').textContent=msg||'';}
 function review(){const info=[['配戴方式',form.elements.hardware.value==='clip'?'斑斑耳夾':'耳針'],['數量',price().qty+' 副'],['珍珠',snapshot?(snapshot.pearls?'保留珍珠':'無珍珠'):'示範作品'],['收件人',$('name').value],['聯絡手機',$('phone').value],['通知信箱',$('email').value],['配送',delivery()==='home'?'宅配・'+$('address').value:'工作室取件'],['合計',money(price().total)]];const dl=$('review');dl.replaceChildren();for(const [k,v] of info){const row=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=k;dd.textContent=v;row.append(dt,dd);dl.append(row);}}
@@ -16,10 +18,10 @@ function go(n){if(n<0||n>3)return;current=n;parts.forEach((el,i)=>el.hidden=i!==
 function validShipping(){for(const id of ['name','phone','email',...(delivery()==='home'?['address']:[])]){const el=$(id);if(!el.value.trim()||!el.checkValidity()){el.reportValidity();el.focus();showError('請填寫完整的測試配送資料。');return false;}}return true;}
 form.addEventListener('submit',e=>e.preventDefault());
 form.addEventListener('change',sync);
-form.querySelectorAll('[data-next]').forEach(btn=>btn.addEventListener('click',()=>{const n=Number(btn.dataset.next);if(n===2&&!validShipping())return;go(n);}));
+form.querySelectorAll('[data-next]').forEach(btn=>btn.addEventListener('click',()=>{if(snapshotInvalid){showError(snapshotError);return;}const n=Number(btn.dataset.next);if(n===2&&!validShipping())return;go(n);}));
 form.querySelectorAll('[data-prev]').forEach(btn=>btn.addEventListener('click',()=>go(Number(btn.dataset.prev))));
 $('fill').addEventListener('click',()=>{$('name').value='測試顧客';$('phone').value='0900000000';$('email').value='customer@example.invalid';$('address').value='測試市測試區測試路1號（非真實地址）';});
-$('pay').addEventListener('click',()=>{if(current!==2||!validShipping())return;if(!$('confirm').checked){$('confirm').reportValidity();showError('請先確認測試訂製內容。');return;}if(txRequested){if(txMode)void startTx();else showError('交易候選僅限本機隔離入口。');return;}if(rehearsalMode){void startRehearsal();return;}if(window.CatPayStage.active){void startStage();return;}if(mockMode){void startMock();return;}frozen={...price(),payment:form.elements.payment.value,hardware:form.elements.hardware.value};testId='DEMO-'+crypto.randomUUID().slice(0,8).toUpperCase();go(3);});
+$('pay').addEventListener('click',()=>{if(snapshotInvalid){showError(snapshotError);return;}if(current!==2||!validShipping())return;if(!$('confirm').checked){$('confirm').reportValidity();showError('請先確認測試訂製內容。');return;}if(txRequested){if(txMode)void startTx();else showError('交易候選僅限本機隔離入口。');return;}if(rehearsalMode){void startRehearsal();return;}if(window.CatPayStage.active){void startStage();return;}if(mockMode){void startMock();return;}frozen={...price(),payment:form.elements.payment.value,hardware:form.elements.hardware.value};testId='DEMO-'+crypto.randomUUID().slice(0,8).toUpperCase();go(3);});
 form.querySelectorAll('[data-result]').forEach(btn=>btn.addEventListener('click',()=>{if(current!==3||!frozen||!testId)return;const result=btn.dataset.result;$('sim').hidden=true;$('outcome').hidden=false;const messages={success:['模擬付款成功','僅為測試結果，不代表收款，也不會建立製作任務。'],pending:['模擬待付款','ATM 取號不等於付款，正式版需等待伺服器確認。'],failed:['模擬付款未完成','沒有扣款。可返回確認頁重試。']};$('result-title').textContent=messages[result][0];$('result-msg').textContent=messages[result][1];$('test-order').textContent=testId+' · '+money(frozen.total);$('retry').hidden=result==='success';$('result-title').tabIndex=-1;$('result-title').focus();}));
 $('retry').addEventListener('click',()=>{frozen=null;testId=null;go(2);});sync();
 
@@ -143,7 +145,7 @@ $('retry').addEventListener('click',()=>{frozen=null;testId=null;go(2);});sync()
  }
  async function resumeRehearsal(){
   if(rehearsalBusy)return;rehearsalBusy=true;$('rehearsal-resume').disabled=true;
-  try{const client=await import('./cat-pay-rehearsal-client.mjs'),pending=client.pendingRehearsal();if(!pending)throw Error('not_found');const member=pending.member?$('rehearsal-member-token').value.trim()||null:null;const result=await client.sendRehearsal(pending,member);$('rehearsal-member-token').value='';rehearsalReceipt(result);}
+  try{const client=await import('./cat-pay-rehearsal-client.mjs'),pending=client.pendingRehearsal();if(!pending)throw Error('not_found');const member=pending.member?$('rehearsal-member-token').value.trim()||null:null;const result=await client.sendRehearsal(pending,member);$('rehearsal-member-token').value='';rehearsalReceipt(result);document.querySelector('.summary').hidden=true;}
   catch{showError('無法恢復原訂單；若是會員演練，請重新輸入同一合成會員憑證。');}finally{rehearsalBusy=false;$('rehearsal-resume').disabled=false;}
  }
  if(rehearsalMode){
@@ -176,9 +178,9 @@ $('retry').addEventListener('click',()=>{frozen=null;testId=null;go(2);});sync()
     if(!snapshot?.txContext||snapshot.txContext.policyVersion!=='synthetic-tx-v1'||typeof snapshot.txContext.paletteVersion!=='string')throw Error('design_required');
     const values={hardware:form.elements.hardware.value,quantity:price().qty,delivery:delivery(),payment:form.elements.payment.value,recipient:{name:$('name').value,phone:$('phone').value,email:$('email').value,address:delivery()==='home'?$('address').value:''}};
     const r=values.recipient;if(r.name!=='測試顧客'||r.phone!=='0900000000'||r.email!=='customer@example.invalid'||r.address!==(delivery()==='home'?'測試市測試區測試路1號（非真實地址）':''))throw Error('synthetic_recipient_required');
-    pending=client.txPrepare({...stage.bodyOf(snapshot,values),...snapshot.txContext},role,memberId);
+    pending=client.txPrepare({...stage.bodyOf(snapshot,values),policyVersion:snapshot.txContext.policyVersion,paletteVersion:snapshot.txContext.paletteVersion},role,memberId);
    }
-   const result=await client.txCreate(pending);$('tx-checkout-password').value='';txReceipt(result,role);
+   const result=await client.txCreate(pending);$('tx-checkout-password').value='';txReceipt(result,role);if(resume)document.querySelector('.summary').hidden=true;
   }catch(e){showError(e.message==='request_conflict'?'原訂單尚待確認，請恢復原訂單並使用同一身份。':e.message==='synthetic_recipient_required'?'請使用合成收件資料。':'本機候選訂單未確認，請檢查隔離服務並重試原訂單。');}
   finally{txBusy=false;$('pay').disabled=false;$('tx-resume').disabled=false;}
  }
@@ -190,3 +192,8 @@ $('retry').addEventListener('click',()=>{frozen=null;testId=null;go(2);});sync()
   $('tx-checkout-login').onclick=async()=>{const button=$('tx-checkout-login');button.disabled=true;const password=$('tx-checkout-password').value;$('tx-checkout-password').value='';try{const client=await import('./cat-pay-tx-client.mjs');const v=await client.txAuth('login',{role:'member',email:$('tx-checkout-email').value.trim(),password});if(v.authenticated!==true||v.role!=='member')throw Error('unauthorized');$('tx-checkout-status').textContent='已登入本機測試會員。';}catch{$('tx-checkout-status').textContent='本機登入未完成，請確認測試帳號。';}finally{button.disabled=false;}};
   $('tx-resume').onclick=()=>startTx(true);$('checkout-footer').textContent='CAT LAB · 本機交易候選';
  }else if(txRequested){$('notice').textContent='交易候選僅限本機隔離入口。';$('pay').disabled=true;}
+ // QA03: a damaged draft preview must not block recovery of an already locked local order.
+ if(snapshotInvalid&&(txMode||rehearsalMode)){
+  const note=document.createElement('p');note.className='notice';note.textContent='原作品預覽無法讀取。若有尚待確認的本機訂單，仍可使用同一身份恢復；不會建立新訂單。畫面示意金額不是原訂單金額。';
+  parts[0].append(note,$(txMode?'tx-member-wrap':'rehearsal-member-wrap'));
+ }

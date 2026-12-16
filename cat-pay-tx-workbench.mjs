@@ -1,9 +1,13 @@
 // Shared owner/customer workbench; only an injected local candidate API can supply data.
+import {renderPayPreview} from './cat-pay-npr-preview.mjs';
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const add=(p,tag,text,cls)=>{const n=el(tag,text,cls);p.append(n);return n;};
 const money=n=>'NT$ '+Number(n).toLocaleString('zh-TW');
 const payment={pending:'等待付款',failed:'付款未完成',cancelled:'已取消',expired:'已逾期',paid:'演練已付款',late_paid:'異常入帳・暫停',refunded:'演練已退款'};
 const work={unreviewed:'待核對作品',reviewed:'設計已核對',making:'製作演練中',checked:'品檢完成',shipped:'出貨演練完成',held:'暫停製作'};
+// QA03-F02: display labels only; keep original state values for authority and actions.
+const paymentMethod={Credit:'信用卡',ATM:'ATM 轉帳'},reconcile={unverified:'待對帳',matched:'對帳相符',mismatch:'對帳異常・暫停'},refund={none:'無退款',requested:'退款申請中',queued:'退款待確認',completed:'演練已退款'};
+const display=(labels,value)=>Object.hasOwn(labels,value)?labels[value]:'狀態未確認';
 const labels={cancel:'取消未付款訂單',claim:'綁定到此會員',refund_request:'申請全額退款',reconcile:'演練對帳',refund_approve:'核准退款',review:'確認鎖定設計及顏料',authorize_work:'授權模擬製作交接',start:'開始製作演練',quality:'完成品檢演練',ship:'完成出貨演練'};
 const msg={not_found:'找不到訂單或沒有權限。',forbidden:'此身份沒有權限。',unauthorized:'登入已失效，請重新輸入本機測試登入憑證。',stale_revision:'訂單已更新，請重新讀取。',review_conflict:'作品或顏料核對不符。',already_claimed:'訂單已歸戶。',invalid_transition:'目前狀態不允許操作。'};
 function button(p,label,fn,cls='secondary'){const b=add(p,'button',label,cls);b.type='button';b.onclick=fn;return b;}
@@ -52,21 +56,45 @@ export function mountTxWorkbench({host,role,call,isActive=()=>true,localOrders=(
  function renderDetail(){
   detail.replaceChildren();const o=order;if(!o){add(detail,'p','請先選擇訂單。');return;}
   const s=o.state;add(detail,'h2','我的專屬貓咪');add(detail,'p',o.id,'mock-order-id');add(detail,'p',payment[s.paymentState]||'待確認','mock-state');
-  // Use existing independent Studio renderer, not invented replacement artwork. NPR/pearls may differ; retain data and label limitation.
-  if(globalThis.StudioRender50?.create&&o.design){
-   try{const renderer=globalThis.StudioRender50.create(o.design),art=add(detail,'div',undefined,'mock-art');
-    for(const side of ['left','right']){const svg=renderer.render(side,'normal','',-1,'tx-'+side+'-'+o.id);const img=el('img');img.alt=side==='left'?'左耳原設計參考':'右耳原設計參考';img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg));art.append(img);}
-    add(detail,'p','獨立工作室渲染參考；顏料紋理及珍珠以鎖定資料與後續視覺驗收為準。','muted');
-   }catch{add(detail,'p','設計預覽暫不可用；不以其他作品替代。','muted');}
+  // Render only the validated, locked snapshot; discard stale asynchronous previews.
+  if(o.design){
+   const preview=add(detail,'div');preview.dataset.previewState='loading';
+   const note=add(preview,'p','正在準備設計核對圖…','muted');
+   const current=()=>preview.isConnected&&order===o&&isActive();
+   void (async()=>{
+    try{
+     if(!globalThis.StudioRender50?.create||o.render?.renderer!=='catlab-2d-v1'||!['natural','flat'].includes(o.render.pigment)||typeof o.render.pearls!=='boolean')throw Error('invalid_render');
+     globalThis.StudioRender50.create(o.design);
+     const art=el('div',undefined,'mock-art'),modes=[];
+     for(const side of ['left','right']){
+      if(!current())return;
+      const st=side==='right'&&!o.design.same?o.design.right:o.design.left;
+      const result=await renderPayPreview(st,o.design.palette,o.design.geometry,o.render);
+      if(!current())return;
+      const img=el('img');img.alt=side==='left'?'左耳設計核對圖':'右耳設計核對圖';img.dataset.pigment=result.mode;
+      img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(result.svg);await img.decode();
+      if(!current())return;art.append(img);modes.push(result.mode);
+     }
+     preview.prepend(art);note.textContent=modes.includes('fallback')?'部分自然紋理暫不可用，已標示純色替代核對圖；仍須人工核對。':o.render.pigment==='natural'?'依鎖定作品的自然紋理設定繪製；仍須人工核對。':'純色核對圖；依鎖定作品與珍珠設定，仍須人工核對。';
+     if(modes.includes('fallback'))for(const img of art.querySelectorAll('img'))if(img.dataset.pigment==='fallback')img.alt+='（純色替代）';
+     preview.dataset.previewState='ready';
+    }catch{if(current()){note.textContent='設計預覽暫不可用；不以其他作品替代。';preview.dataset.previewState='unavailable';}}
+   })();
   }
   const track=add(detail,'ol',undefined,'mock-progress');track.setAttribute('aria-label','訂製進度');
   const blocked=s.paymentState!=='paid'||s.reconcileState!=='matched'||s.refundState!=='none'||s.workState==='held';
   const i=['unreviewed','reviewed','making','checked','shipped'].indexOf(s.workState);
   ['付款','核對','製作','品檢','出貨'].forEach((label,j)=>{const li=add(track,'li',label);if(!blocked&&j<=i)li.dataset.done='true';if(!blocked&&j===i)li.setAttribute('aria-current','step');});
   if(blocked)add(detail,'p','目前未達完整付款／製作條件，請以實際交易狀態為準。','muted');
-  const d=add(detail,'dl');for(const [k,v] of [['配戴方式',o.hardware==='clip'?'斑斑耳夾':'耳針'],['數量',o.quantity+' 副'],['珍珠',o.render?.pearls?'每耳 3 顆':'無'],['訂單金額',money(o.total)],['付款方式',o.payment],['製作',work[s.workState]],['對帳',s.reconcileState],['退款',s.refundState],['交接授權',({none:'尚未授權',authorized:'僅限演練授權',revoked:'已撤銷・禁止繼續'})[s.workAuthorization]||'尚未確認'],['版本',s.revision]])pair(d,k,v);
+  const d=add(detail,'dl');for(const [k,v] of [['配戴方式',o.hardware==='clip'?'斑斑耳夾':'耳針'],['數量',o.quantity+' 副'],['珍珠',o.render?.pearls?'每耳 3 顆':'無'],['訂單金額',money(o.total)],['付款方式',display(paymentMethod,o.payment)],['製作',work[s.workState]],['對帳',display(reconcile,s.reconcileState)],['退款',display(refund,s.refundState)],['交接授權',({none:'尚未授權',authorized:'僅限演練授權',revoked:'已撤銷・禁止繼續'})[s.workAuthorization]||'尚未確認'],['版本',s.revision]])pair(d,k,v);
   if(o.atm){pair(d,'合成 ATM',o.atm.reference);pair(d,'到期',o.atm.expiresAt);pair(d,'轉帳','不可實際轉帳');}
-  if(role==='owner'&&o.materials){add(detail,'h3','鎖定實體顏料');pair(d,'底材',o.materials.base);for(const side of ['left','right']){add(detail,'h4',side==='left'?'左耳':'右耳');for(const p of o.materials[side]||[]){const dl=add(detail,'dl');pair(dl,p.name,p.code+' · '+p.hex);}}add(detail,'p','候選色彩可能包含被覆蓋筆畫；須人工核對。','muted');}
+  if(role==='owner'&&o.materials){
+   add(detail,'h3','鎖定實體顏料');pair(d,'底材',o.materials.base);pair(d,'色票版本',o.materials.paletteVersion||'尚未確認');
+   for(const side of ['left','right']){add(detail,'h4',side==='left'?'左耳':'右耳');for(const p of o.materials[side]||[]){const dl=add(detail,'dl');pair(dl,p.name,p.code+' · '+p.hex);
+    if(typeof p.hex==='string'&&/^#[0-9a-f]{6}$/i.test(p.hex)){const swatch=el('img',undefined,'tx-pigment-swatch');swatch.alt='';swatch.width=18;swatch.height=18;swatch.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18"><rect width="18" height="18" rx="3" fill="'+p.hex+'"/></svg>');dl.firstElementChild.firstElementChild.prepend(swatch);}
+   }}
+   add(detail,'p','候選色彩可能包含被覆蓋筆畫；須人工核對。','muted');
+  }
   button(detail,'重新查詢',()=>run(e=>getDetail(e,o.id,guestToken)));
   if(role==='guest'&&guestToken)button(detail,'保存此筆私人查詢憑證',()=>download('CAT-candidate-access-'+o.id+'.json',{mode:'candidate',id:o.id,accessToken:guestToken}));
   for(const k of actions(o,role)){

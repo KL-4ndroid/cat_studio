@@ -1,5 +1,14 @@
 # CAT STUDIO / CAT LAB — 永久開發規範
 
+## PAY-QA-04｜開發期正式站受控驗收（2026-12-16，Owner 已核准）
+Owner 說明正式站尚未對外開放、目前只有測試帳號，明確同意改採現有 Vercel + Supabase 受控驗收。此決策只取代 PAY 舊有「必須建立獨立本機環境、禁止任何部署」的驗收手段，不取消安全、備份、回退、CI、權限或其他 HOLD。現有主線仍須先通過相關 CI 再進正式站驗收；預覽自動部署可沿用既有 Git 整合，不建立長期平行主機、不提高方案或增加付費服務。實機交 Muse／人工。
+- 本輪採已封存 v7r1（SHA-256 97e2cb6819c33027ec0a8f155150bcd96031ed3fab7a3b7d738baf921bc3b899），7 檔 373+/32−，遠端原始 20 hunks 精確核對。以完整 repo CI 集中驗收；先前隔離及 Muse v6 證據保留，不能延伸為 v7r1 PASS。相關 CI 紅燈或未執行須如實記錄，不降斷言，不重跑無關歷史 PASS。
+- 正式基準：main 63b97648f9d98ad69dabfc8ec8a35a134fa699d5、Vercel production READY dpl_A8gybhLwF7UfdCZFndsZhNoFxhZC；Cat-studio DB PostgreSQL 17.12，唯讀盤點 auth.users=2、studio_members=1、studio_orders=0、studio_palette_versions=4、cat_account_items=0、gallery_works=3；33 public tables RLS enabled；candidate schema 不存在、ACC session RPC 存在。帳號性質依 Owner 說明，不由計數推斷；RLS enabled 不等於權限完備。正式資料非空，禁止 reset/drop 或安裝 disposable fixture。
+- 正式受控測試限現有核准功能與合成資料、指定測試身份；不得因網址未宣傳假定不公開。交易測試仍需 server-side 測試身份白名單、HTTPS/同源/session/RLS、鎖定 palette/policy、獨立可識別測試資料、無外部付款／退款／正式製作副作用。不得將 loopback harness、local cookie、synthetic fixture 或 candidate SQL 直接掛成 hosted authority。先唯讀核對 schema/grants/backup/rollback，必要正式 migration 或 flags 改動仍須獨立明示核准；不得修改既有作品、色票、照片及校正資料。
+- CI 保留臨時 PostgreSQL/Supabase 及 Chromium/WebKit，僅在 CI 做破壞性、競態、故障注入及全量權限測試；本機 Docker/CLI 不再是一般驗收前置。現有正式 ACC/Gallery/Studio、創作和下載可依實際權限做非破壞回歸。正式交易入口硬關閉、真實金流/退款/自動製作及其他 HOLD 不變；測試模式≠正式商業啟用。
+- 下一步：先將 v7r1 一次提交既有 PR29，核對 CI 及 Preview；若 CI 全綠且安全閘門核對完成才推進 main/正式站受控回歸。Hosted 交易測試接合尚未完成，不把本機 B05 當 hosted PASS。正式真實金流啟用仍須另批准。既有計畫歷史完整保留。
+
+
 ## SCOPE-B-01｜Owner 核准 B：輕量創作平台／範圍鎖定（2026-12-09，最高優先現行決策）
 使用者明確指示：「採用B方案，並且確保不再額外增加其他多餘的任務，當前被暫置的任務都維持暫置，不能再額外插入進來，除非我同意。」
 - 執行白名單：先將已立項 CAT GALLERY 收斂為純設計輕量藝廊；保留免登入創作、既有收藏／PNG／JSON／人工訂製、既有工作室及官方19款。藝廊僅保留明確投稿同意、作品名/選填故事與匿名或暱稱、私有原始設計、單張靜態設計圖、owner 人工核對審核及獨立發布、列表/詳情/分享、管理與撤回。沿用現有功能，避免重構。

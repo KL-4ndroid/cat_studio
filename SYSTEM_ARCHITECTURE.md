@@ -1,5 +1,14 @@
 # 系統架構與信任邊界 Rev.1
 
+## PAY-QA-04｜開發期正式站受控驗收（2026-12-16，Owner 已核准）
+Owner 說明正式站尚未對外開放、目前只有測試帳號，明確同意改採現有 Vercel + Supabase 受控驗收。此決策只取代 PAY 舊有「必須建立獨立本機環境、禁止任何部署」的驗收手段，不取消安全、備份、回退、CI、權限或其他 HOLD。現有主線仍須先通過相關 CI 再進正式站驗收；預覽自動部署可沿用既有 Git 整合，不建立長期平行主機、不提高方案或增加付費服務。實機交 Muse／人工。
+- 本輪採已封存 v7r1（SHA-256 97e2cb6819c33027ec0a8f155150bcd96031ed3fab7a3b7d738baf921bc3b899），7 檔 373+/32−，遠端原始 20 hunks 精確核對。以完整 repo CI 集中驗收；先前隔離及 Muse v6 證據保留，不能延伸為 v7r1 PASS。相關 CI 紅燈或未執行須如實記錄，不降斷言，不重跑無關歷史 PASS。
+- 正式基準：main 63b97648f9d98ad69dabfc8ec8a35a134fa699d5、Vercel production READY dpl_A8gybhLwF7UfdCZFndsZhNoFxhZC；Cat-studio DB PostgreSQL 17.12，唯讀盤點 auth.users=2、studio_members=1、studio_orders=0、studio_palette_versions=4、cat_account_items=0、gallery_works=3；33 public tables RLS enabled；candidate schema 不存在、ACC session RPC 存在。帳號性質依 Owner 說明，不由計數推斷；RLS enabled 不等於權限完備。正式資料非空，禁止 reset/drop 或安裝 disposable fixture。
+- 正式受控測試限現有核准功能與合成資料、指定測試身份；不得因網址未宣傳假定不公開。交易測試仍需 server-side 測試身份白名單、HTTPS/同源/session/RLS、鎖定 palette/policy、獨立可識別測試資料、無外部付款／退款／正式製作副作用。不得將 loopback harness、local cookie、synthetic fixture 或 candidate SQL 直接掛成 hosted authority。先唯讀核對 schema/grants/backup/rollback，必要正式 migration 或 flags 改動仍須獨立明示核准；不得修改既有作品、色票、照片及校正資料。
+- CI 保留臨時 PostgreSQL/Supabase 及 Chromium/WebKit，僅在 CI 做破壞性、競態、故障注入及全量權限測試；本機 Docker/CLI 不再是一般驗收前置。現有正式 ACC/Gallery/Studio、創作和下載可依實際權限做非破壞回歸。正式交易入口硬關閉、真實金流/退款/自動製作及其他 HOLD 不變；測試模式≠正式商業啟用。
+- 下一步：先將 v7r1 一次提交既有 PR29，核對 CI 及 Preview；若 CI 全綠且安全閘門核對完成才推進 main/正式站受控回歸。Hosted 交易測試接合尚未完成，不把本機 B05 當 hosted PASS。正式真實金流啟用仍須另批准。既有計畫歷史完整保留。
+
+
 ## SCOPE-B-01｜B 輕量架構（2026-12-09，候選設計非已部署）
 依 owner 已批准 [DECISIONS.md](DECISIONS.md)：顧客端 2D → 私有 immutable V4 與候選靜態 raster → server bounded 檢查/重編碼/私有儲存 → owner 可信工作室獨立原始設計預覽及人工比對 → 綁定該 revision/設定/圖片 hash 的人工核對紀錄 → 獨立 owner 發布 → 公開白名單靜態 WebP。RLS/service-only、CAS、撤回、憑證、速率與版本防護不降低；不偽造自動 renderer proof、不執行獨立 Docker worker、不公開 raw V4 或任意 SVG/HTML/URL。只重用既有元件、最小必要相容變更，任何新增正式 migration/資源另批准。Auto worker/large/remix 等維持 OFF/HOLD，既有 Studio 不變。舊架構保留歷史用途，不能據此重啟 HOLD。
 
