@@ -1,12 +1,15 @@
 -- KEYLESS persistent rehearsal. Disposable database ONLY; never install on hosted DB.
 begin;
-create table public.cat_pay_rehearsal_actors(
+create schema cat_pay_rehearsal_private;
+revoke all on schema cat_pay_rehearsal_private from public,anon,authenticated,service_role;
+grant usage on schema cat_pay_rehearsal_private to service_role;
+create table cat_pay_rehearsal_private.cat_pay_rehearsal_actors(
  token_hash text primary key check(token_hash ~ '^[0-9a-f]{64}$'),
  actor_id uuid not null,
  role text not null check(role in ('member','owner','provider')),
  active boolean not null default true
 );
-create table public.cat_pay_rehearsal_orders(
+create table cat_pay_rehearsal_private.cat_pay_rehearsal_orders(
  id uuid primary key,
  guest_hash text not null check(guest_hash ~ '^[0-9a-f]{64}$'),
  member_id uuid,
@@ -28,8 +31,8 @@ create table public.cat_pay_rehearsal_orders(
  check((snapshot->'recipient'->>'email') is not distinct from 'customer@example.invalid'),
  check((snapshot->'recipient'->>'address') is not distinct from case when delivery='home' then '測試市測試區測試路1號（非真實地址）' else '' end)
 );
-create table public.cat_pay_rehearsal_events(
- order_id uuid not null references public.cat_pay_rehearsal_orders(id),
+create table cat_pay_rehearsal_private.cat_pay_rehearsal_events(
+ order_id uuid not null references cat_pay_rehearsal_private.cat_pay_rehearsal_orders(id),
  revision integer not null check(revision between 1 and 100),
  event_id uuid not null,
  kind text not null check(kind in ('atm_issue','paid','failed','expire','cancel','reconcile','refund_request','refund_approve','refund_confirm','review','start','quality','ship')),
@@ -42,25 +45,25 @@ create table public.cat_pay_rehearsal_events(
  created_at timestamptz not null default now(),
  primary key(order_id,revision),unique(order_id,event_id)
 );
-create unique index cat_pay_rehearsal_payment_ref on public.cat_pay_rehearsal_events(reference) where kind='paid';
-alter table public.cat_pay_rehearsal_actors enable row level security;
-alter table public.cat_pay_rehearsal_orders enable row level security;
-alter table public.cat_pay_rehearsal_events enable row level security;
-revoke all on public.cat_pay_rehearsal_actors,public.cat_pay_rehearsal_orders,public.cat_pay_rehearsal_events from public,anon,authenticated,service_role;
+create unique index cat_pay_rehearsal_payment_ref on cat_pay_rehearsal_private.cat_pay_rehearsal_events(reference) where kind='paid';
+alter table cat_pay_rehearsal_private.cat_pay_rehearsal_actors enable row level security;
+alter table cat_pay_rehearsal_private.cat_pay_rehearsal_orders enable row level security;
+alter table cat_pay_rehearsal_private.cat_pay_rehearsal_events enable row level security;
+revoke all on cat_pay_rehearsal_private.cat_pay_rehearsal_actors,cat_pay_rehearsal_private.cat_pay_rehearsal_orders,cat_pay_rehearsal_private.cat_pay_rehearsal_events from public,anon,authenticated,service_role;
 -- Only a disposable database administrator provisions synthetic actor capabilities.
-create function public.cat_pay_rehearsal_state(p_id uuid) returns jsonb
+create function cat_pay_rehearsal_private.cat_pay_rehearsal_state(p_id uuid) returns jsonb
 language sql stable security definer set search_path='' as $pay_rehearsal$
- select coalesce((select e.state from public.cat_pay_rehearsal_events e where e.order_id=p_id order by e.revision desc limit 1),
+ select coalesce((select e.state from cat_pay_rehearsal_private.cat_pay_rehearsal_events e where e.order_id=p_id order by e.revision desc limit 1),
  jsonb_build_object('revision',0,'paymentState','pending','fulfillment','unreviewed','refundState','none','received',0,'refunded',0,'refundAmount',0,'reconcileState','unverified','atm',null,'providerReference',null,'manufacturingReleased',false))
 $pay_rehearsal$;
-create function public.cat_pay_rehearsal_actor(p_id uuid,p_hash text) returns jsonb
+create function cat_pay_rehearsal_private.cat_pay_rehearsal_actor(p_id uuid,p_hash text) returns jsonb
 language plpgsql security definer set search_path='' as $pay_rehearsal$
- declare a public.cat_pay_rehearsal_actors%rowtype; o public.cat_pay_rehearsal_orders%rowtype;
+ declare a cat_pay_rehearsal_private.cat_pay_rehearsal_actors%rowtype; o cat_pay_rehearsal_private.cat_pay_rehearsal_orders%rowtype;
  begin
   if p_hash is null or p_hash !~ '^[0-9a-f]{64}$' then raise exception 'not_found'; end if;
-  select * into o from public.cat_pay_rehearsal_orders where id=p_id;
+  select * into o from cat_pay_rehearsal_private.cat_pay_rehearsal_orders where id=p_id;
   if not found then raise exception 'not_found'; end if;
-  select * into a from public.cat_pay_rehearsal_actors where token_hash=p_hash and active for share;
+  select * into a from cat_pay_rehearsal_private.cat_pay_rehearsal_actors where token_hash=p_hash and active for share;
   if found and (a.role in ('owner','provider') or (a.role='member' and a.actor_id=o.member_id)) then
    return jsonb_build_object('role',a.role,'actorId',a.actor_id);
   end if;
@@ -68,69 +71,69 @@ language plpgsql security definer set search_path='' as $pay_rehearsal$
   raise exception 'not_found';
  end;
 $pay_rehearsal$;
-create function public.cat_pay_rehearsal_detail(p_id uuid,p_hash text) returns jsonb
+create function cat_pay_rehearsal_private.cat_pay_rehearsal_detail(p_id uuid,p_hash text) returns jsonb
 language plpgsql security definer set search_path='' as $pay_rehearsal$
- declare a jsonb; o public.cat_pay_rehearsal_orders%rowtype; h jsonb;
+ declare a jsonb; o cat_pay_rehearsal_private.cat_pay_rehearsal_orders%rowtype; h jsonb;
  begin
-  select * into o from public.cat_pay_rehearsal_orders where id=p_id for share;
+  select * into o from cat_pay_rehearsal_private.cat_pay_rehearsal_orders where id=p_id for share;
   if not found then raise exception 'not_found'; end if;
-  a:=public.cat_pay_rehearsal_actor(p_id,p_hash);
-  select coalesce(jsonb_agg(jsonb_build_object('revision',revision,'kind',kind,'at',created_at) order by revision),'[]'::jsonb) into h from public.cat_pay_rehearsal_events where order_id=p_id;
-  return jsonb_build_object('id',o.id,'mode','rehearsal','viewerRole',a->>'role','quantity',o.quantity,'delivery',o.delivery,'total',o.total,'payment',o.payment,'createdAt',o.created_at,'state',public.cat_pay_rehearsal_state(o.id),'history',h,
+  a:=cat_pay_rehearsal_private.cat_pay_rehearsal_actor(p_id,p_hash);
+  select coalesce(jsonb_agg(jsonb_build_object('revision',revision,'kind',kind,'at',created_at) order by revision),'[]'::jsonb) into h from cat_pay_rehearsal_private.cat_pay_rehearsal_events where order_id=p_id;
+  return jsonb_build_object('id',o.id,'mode','rehearsal','viewerRole',a->>'role','quantity',o.quantity,'delivery',o.delivery,'total',o.total,'payment',o.payment,'createdAt',o.created_at,'state',cat_pay_rehearsal_private.cat_pay_rehearsal_state(o.id),'history',h,
     'design',case when a->>'role'='provider' then null else o.snapshot->'design' end,
     'render',case when a->>'role'='provider' then null else o.snapshot->'render' end,
     'hardware',case when a->>'role'='provider' then null else o.snapshot->>'hardware' end,
     'designHash',case when a->>'role'='provider' then null else o.snapshot->>'designHash' end);
  end;
 $pay_rehearsal$;
-create function public.cat_pay_rehearsal_create(p_id uuid,p_guest text,p_member_token text,p_input text,p_snapshot jsonb,p_quantity integer,p_delivery text,p_total integer,p_payment text) returns jsonb
+create function cat_pay_rehearsal_private.cat_pay_rehearsal_create(p_id uuid,p_guest text,p_member_token text,p_input text,p_snapshot jsonb,p_quantity integer,p_delivery text,p_total integer,p_payment text) returns jsonb
 language plpgsql security definer set search_path='' as $pay_rehearsal$
- declare o public.cat_pay_rehearsal_orders%rowtype; member uuid; lookup text;
+ declare o cat_pay_rehearsal_private.cat_pay_rehearsal_orders%rowtype; member uuid; lookup text;
  begin
   if p_member_token is not null then
-   select actor_id into member from public.cat_pay_rehearsal_actors where token_hash=p_member_token and role='member' and active for share;
+   select actor_id into member from cat_pay_rehearsal_private.cat_pay_rehearsal_actors where token_hash=p_member_token and role='member' and active for share;
    if not found then raise exception 'not_found'; end if;
   end if;
   lookup:=coalesce(p_member_token,p_guest);
-  insert into public.cat_pay_rehearsal_orders(id,guest_hash,member_id,input_hash,snapshot,quantity,delivery,total,payment)
+  insert into cat_pay_rehearsal_private.cat_pay_rehearsal_orders(id,guest_hash,member_id,input_hash,snapshot,quantity,delivery,total,payment)
   values(p_id,p_guest,member,p_input,p_snapshot,p_quantity,p_delivery,p_total,p_payment) on conflict(id) do nothing;
-  select * into strict o from public.cat_pay_rehearsal_orders where id=p_id;
+  select * into strict o from cat_pay_rehearsal_private.cat_pay_rehearsal_orders where id=p_id;
   if o.guest_hash is distinct from p_guest or o.member_id is distinct from member then raise exception 'not_found'; end if;
   if o.input_hash is distinct from p_input or o.snapshot is distinct from p_snapshot or o.total is distinct from p_total or o.payment is distinct from p_payment or o.quantity is distinct from p_quantity or o.delivery is distinct from p_delivery then raise exception 'request_conflict'; end if;
-  return public.cat_pay_rehearsal_detail(p_id,lookup);
+  return cat_pay_rehearsal_private.cat_pay_rehearsal_detail(p_id,lookup);
  end;
 $pay_rehearsal$;
-create function public.cat_pay_rehearsal_list(p_hash text,p_before timestamptz default null,p_before_id uuid default null) returns jsonb
+create function cat_pay_rehearsal_private.cat_pay_rehearsal_list(p_hash text,p_before timestamptz default null,p_before_id uuid default null) returns jsonb
 language plpgsql security definer set search_path='' as $pay_rehearsal$
- declare a public.cat_pay_rehearsal_actors%rowtype; result jsonb;
+ declare a cat_pay_rehearsal_private.cat_pay_rehearsal_actors%rowtype; result jsonb;
  begin
   if (p_before is null)<>(p_before_id is null) then raise exception 'invalid_cursor'; end if;
-  select * into a from public.cat_pay_rehearsal_actors where token_hash=p_hash and active and role in ('member','owner') for share;
+  select * into a from cat_pay_rehearsal_private.cat_pay_rehearsal_actors where token_hash=p_hash and active and role in ('member','owner') for share;
   if not found then raise exception 'not_found'; end if;
-  select coalesce(jsonb_agg(jsonb_build_object('id',o.id,'total',o.total,'payment',o.payment,'createdAt',o.created_at,'state',public.cat_pay_rehearsal_state(o.id)) order by o.created_at desc,o.id desc),'[]'::jsonb) into result
-  from (select * from public.cat_pay_rehearsal_orders where (a.role='owner' or member_id=a.actor_id) and (p_before is null or (created_at,id)<(p_before,p_before_id)) order by created_at desc,id desc limit 20) o;
+  select coalesce(jsonb_agg(jsonb_build_object('id',o.id,'total',o.total,'payment',o.payment,'createdAt',o.created_at,'state',cat_pay_rehearsal_private.cat_pay_rehearsal_state(o.id)) order by o.created_at desc,o.id desc),'[]'::jsonb) into result
+  from (select * from cat_pay_rehearsal_private.cat_pay_rehearsal_orders where (a.role='owner' or member_id=a.actor_id) and (p_before is null or (created_at,id)<(p_before,p_before_id)) order by created_at desc,id desc limit 20) o;
   return result;
  end;
 $pay_rehearsal$;
-create function public.cat_pay_rehearsal_apply(p_id uuid,p_hash text,p_event uuid,p_expected integer,p_kind text,p_amount integer default null,p_reference text default null) returns jsonb
+create function cat_pay_rehearsal_private.cat_pay_rehearsal_apply(p_id uuid,p_hash text,p_event uuid,p_expected integer,p_kind text,p_amount integer default null,p_reference text default null) returns jsonb
 language plpgsql security definer set search_path='' as $pay_rehearsal$
- declare o public.cat_pay_rehearsal_orders%rowtype; a jsonb; s jsonb; old public.cat_pay_rehearsal_events%rowtype; r text; rev integer; pay text; work text; refund text; received integer; refunded integer; ready boolean; request jsonb;
+ declare o cat_pay_rehearsal_private.cat_pay_rehearsal_orders%rowtype; a jsonb; s jsonb; old cat_pay_rehearsal_private.cat_pay_rehearsal_events%rowtype; r text; rev integer; pay text; work text; refund text; received integer; refunded integer; ready boolean; request jsonb;
  begin
-  select * into o from public.cat_pay_rehearsal_orders where id=p_id for update;
+  select * into o from cat_pay_rehearsal_private.cat_pay_rehearsal_orders where id=p_id for update;
   if not found then raise exception 'not_found'; end if;
-  a:=public.cat_pay_rehearsal_actor(p_id,p_hash); r:=a->>'role';
+  a:=cat_pay_rehearsal_private.cat_pay_rehearsal_actor(p_id,p_hash); r:=a->>'role';
   if p_kind is null or not (
     (r in ('guest','member') and p_kind in ('cancel','refund_request')) or
     (r='owner' and p_kind in ('reconcile','refund_approve','review','start','quality','ship')) or
     (r='provider' and p_kind in ('atm_issue','paid','failed','expire','refund_confirm'))
   ) then raise exception 'forbidden'; end if;
   request:=jsonb_build_object('expected',p_expected,'kind',p_kind,'amount',p_amount,'reference',p_reference,'actor',a);
-  select * into old from public.cat_pay_rehearsal_events where order_id=p_id and event_id=p_event;
+  select * into old from cat_pay_rehearsal_private.cat_pay_rehearsal_events where order_id=p_id and event_id=p_event;
   if found then
    if old.request is distinct from request then raise exception 'event_conflict'; end if;
-   return public.cat_pay_rehearsal_detail(p_id,p_hash);
+   return cat_pay_rehearsal_private.cat_pay_rehearsal_detail(p_id,p_hash);
   end if;
-  s:=public.cat_pay_rehearsal_state(p_id);rev:=(s->>'revision')::integer;
+  s:=cat_pay_rehearsal_private.cat_pay_rehearsal_state(p_id);rev:=(s->>'revision')::integer;
   if p_expected is distinct from rev then raise exception 'stale_revision'; end if;
   if rev>=100 then raise exception 'event_limit'; end if;
   pay:=s->>'paymentState';work:=s->>'fulfillment';refund:=s->>'refundState';
@@ -175,12 +178,31 @@ language plpgsql security definer set search_path='' as $pay_rehearsal$
   end case;
   s:=s||jsonb_build_object('revision',rev+1,'manufacturingReleased',false);
   if (s->>'refunded')::integer>(s->>'received')::integer or (s->>'received')::integer>o.total then raise exception 'invariant'; end if;
-  insert into public.cat_pay_rehearsal_events(order_id,revision,event_id,kind,actor_role,actor_id,amount,reference,request,state)
+  insert into cat_pay_rehearsal_private.cat_pay_rehearsal_events(order_id,revision,event_id,kind,actor_role,actor_id,amount,reference,request,state)
   values(p_id,rev+1,p_event,p_kind,r,(a->>'actorId')::uuid,p_amount,p_reference,request,s);
-  return public.cat_pay_rehearsal_detail(p_id,p_hash);
+  return cat_pay_rehearsal_private.cat_pay_rehearsal_detail(p_id,p_hash);
  end;
 $pay_rehearsal$;
-create unique index cat_pay_rehearsal_refund_ref on public.cat_pay_rehearsal_events(reference) where kind='refund_confirm';
-revoke all on function public.cat_pay_rehearsal_state(uuid),public.cat_pay_rehearsal_actor(uuid,text),public.cat_pay_rehearsal_detail(uuid,text),public.cat_pay_rehearsal_create(uuid,text,text,text,jsonb,integer,text,integer,text),public.cat_pay_rehearsal_list(text,timestamptz,uuid),public.cat_pay_rehearsal_apply(uuid,text,uuid,integer,text,integer,text) from public,anon,authenticated,service_role;
+create unique index cat_pay_rehearsal_refund_ref on cat_pay_rehearsal_private.cat_pay_rehearsal_events(reference) where kind='refund_confirm';
+revoke all on function cat_pay_rehearsal_private.cat_pay_rehearsal_state(uuid),cat_pay_rehearsal_private.cat_pay_rehearsal_actor(uuid,text),cat_pay_rehearsal_private.cat_pay_rehearsal_detail(uuid,text),cat_pay_rehearsal_private.cat_pay_rehearsal_create(uuid,text,text,text,jsonb,integer,text,integer,text),cat_pay_rehearsal_private.cat_pay_rehearsal_list(text,timestamptz,uuid),cat_pay_rehearsal_private.cat_pay_rehearsal_apply(uuid,text,uuid,integer,text,integer,text) from public,anon,authenticated,service_role;
+grant execute on function cat_pay_rehearsal_private.cat_pay_rehearsal_detail(uuid,text),cat_pay_rehearsal_private.cat_pay_rehearsal_create(uuid,text,text,text,jsonb,integer,text,integer,text),cat_pay_rehearsal_private.cat_pay_rehearsal_list(text,timestamptz,uuid),cat_pay_rehearsal_private.cat_pay_rehearsal_apply(uuid,text,uuid,integer,text,integer,text) to service_role;
+-- Public REST entry points are invoker wrappers, executable only by the service role.
+create function public.cat_pay_rehearsal_detail(p_id uuid,p_hash text) returns jsonb
+language sql security invoker set search_path='' as $pay_rehearsal$
+ select cat_pay_rehearsal_private.cat_pay_rehearsal_detail(p_id,p_hash)
+$pay_rehearsal$;
+create function public.cat_pay_rehearsal_create(p_id uuid,p_guest text,p_member_token text,p_input text,p_snapshot jsonb,p_quantity integer,p_delivery text,p_total integer,p_payment text) returns jsonb
+language sql security invoker set search_path='' as $pay_rehearsal$
+ select cat_pay_rehearsal_private.cat_pay_rehearsal_create(p_id,p_guest,p_member_token,p_input,p_snapshot,p_quantity,p_delivery,p_total,p_payment)
+$pay_rehearsal$;
+create function public.cat_pay_rehearsal_list(p_hash text,p_before timestamptz default null,p_before_id uuid default null) returns jsonb
+language sql security invoker set search_path='' as $pay_rehearsal$
+ select cat_pay_rehearsal_private.cat_pay_rehearsal_list(p_hash,p_before,p_before_id)
+$pay_rehearsal$;
+create function public.cat_pay_rehearsal_apply(p_id uuid,p_hash text,p_event uuid,p_expected integer,p_kind text,p_amount integer default null,p_reference text default null) returns jsonb
+language sql security invoker set search_path='' as $pay_rehearsal$
+ select cat_pay_rehearsal_private.cat_pay_rehearsal_apply(p_id,p_hash,p_event,p_expected,p_kind,p_amount,p_reference)
+$pay_rehearsal$;
+revoke all on function public.cat_pay_rehearsal_detail(uuid,text),public.cat_pay_rehearsal_create(uuid,text,text,text,jsonb,integer,text,integer,text),public.cat_pay_rehearsal_list(text,timestamptz,uuid),public.cat_pay_rehearsal_apply(uuid,text,uuid,integer,text,integer,text) from public,anon,authenticated,service_role;
 grant execute on function public.cat_pay_rehearsal_detail(uuid,text),public.cat_pay_rehearsal_create(uuid,text,text,text,jsonb,integer,text,integer,text),public.cat_pay_rehearsal_list(text,timestamptz,uuid),public.cat_pay_rehearsal_apply(uuid,text,uuid,integer,text,integer,text) to service_role;
 commit;
