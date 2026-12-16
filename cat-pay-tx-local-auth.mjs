@@ -26,7 +26,7 @@ export function makeLocalTxSession({url,anon,identity,service,origin,fetcher=glo
    if(u.pathname!=='/api/pay-tx/auth'||u.searchParams.size!==1||!['login','session','logout'].includes(op))fail('not_found');
    const b=await body(req);if(!b||typeof b!=='object'||Array.isArray(b))fail('invalid_fields');
    if(op==='logout'){if(Object.keys(b).length)fail('invalid_fields');const s=current(req),k=readCookie(req);if(k)sessions.delete(k);cookie(res,'',0);await revoke(s);return reply(res,200,{authenticated:false});}
-   if(op==='session'){if(Object.keys(b).length)fail('invalid_fields');const s=current(req);if(!s)return reply(res,200,{authenticated:false});try{const actor=await authenticate(req,s.role);if(s.role==='owner')await service.ownerSummary(actor);else await service.list(actor);return reply(res,200,{authenticated:true,role:s.role});}catch{const k=readCookie(req);if(k)sessions.delete(k);cookie(res,'',0);return reply(res,200,{authenticated:false});}}
+   if(op==='session'){if(Object.keys(b).length)fail('invalid_fields');const s=current(req);if(!s)return reply(res,200,{authenticated:false});try{const actor=await authenticate(req,s.role);if(s.role==='owner')await service.ownerSummary(actor);else await service.list(actor);return reply(res,200,{authenticated:true,role:s.role,userId:actor.userId});}catch{const k=readCookie(req);if(k)sessions.delete(k);cookie(res,'',0);return reply(res,200,{authenticated:false});}}
    if(now()-windowStart>=60000){windowStart=now();attempts=0;}if(++attempts>12)fail('rate_limited');
    if(Object.keys(b).length!==3||!['member','owner'].includes(b.role)||!fixtureEmails.has(b.email)||typeof b.password!=='string'||b.password.length<12||b.password.length>128)fail('invalid_fields');
    if((b.email==='cat-owner@example.invalid')!==(b.role==='owner'))fail('forbidden');
@@ -37,9 +37,9 @@ export function makeLocalTxSession({url,anon,identity,service,origin,fetcher=glo
    if(!r.ok)fail('unauthorized');const result=await r.json(),token=result.access_token;
    if(typeof token!=='string'||!Number.isFinite(result.expires_in)||result.expires_in<=0)fail('unauthorized');
    const fresh={accessToken:token,role:b.role,expires:now()+Math.min(1800,result.expires_in)*1000};
-   try{const actor=await identity({headers:{authorization:'Bearer '+token}},b.role);if(b.role==='owner')await service.ownerSummary(actor);else await service.list(actor);}catch(e){await revoke(fresh);throw e;}
+   let actor;try{actor=await identity({headers:{authorization:'Bearer '+token}},b.role);if(b.role==='owner')await service.ownerSummary(actor);else await service.list(actor);}catch(e){await revoke(fresh);throw e;}
    const capability=randomBytes(32).toString('base64url');sessions.set(digest(capability),fresh);cookie(res,capability,Math.floor((fresh.expires-now())/1000));
-   return reply(res,200,{authenticated:true,role:b.role});
+   return reply(res,200,{authenticated:true,role:b.role,userId:actor.userId});
   }catch(e){const status=({invalid_fields:400,unauthorized:401,forbidden:403,not_found:404,rate_limited:429})[e?.code||e?.message]||503;return reply(res,status,{error:status===503?'transaction_unavailable':e?.code||e?.message});}
  }
  return {authenticate,handler};
