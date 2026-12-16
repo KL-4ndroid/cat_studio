@@ -45,6 +45,9 @@ export function mountPaymentPreview({host,api,getSession}){
     action(output,'下載核對清單',()=>{if(!active(e))return;const uri=URL.createObjectURL(new Blob([JSON.stringify(result,null,2)],{type:'application/json'}));const a=el('a');a.href=uri;a.download='CAT-PAY-material-review.json';a.click();setTimeout(()=>URL.revokeObjectURL(uri),1000);});
    }catch(err){if(active(e))output.textContent='核對未完成：'+String(err.message||'請人工確認').slice(0,160);}finally{if(active(e))inspect.disabled=false;}
   });
+  add(host,'h3','交易候選訂單工作台');
+  add(host,'p','共用工作台已具備訂單統計、清單、核對與製作交接；正式工作室保持唯讀候選，尚未掛載交易路由。');
+  if(location.protocol==='http:'&&location.hostname==='127.0.0.1'){const link=add(host,'a','開啟本機交易候選工作台');link.href='http://127.0.0.1:8769/pay-tx.html?role=owner';link.rel='noopener noreferrer';}
   add(host,'h3','交易演練工作區');
   add(host,'p','本機無金鑰版可使用 8767；持久化演練候選使用 8768。本頁不讀取合成身份、不把演練訂單匯入正式製作單。');
  }
