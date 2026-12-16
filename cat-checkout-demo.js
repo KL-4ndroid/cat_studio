@@ -168,15 +168,15 @@ $('retry').addEventListener('click',()=>{frozen=null;testId=null;go(2);});sync()
   if(txBusy)return;txBusy=true;$('pay').disabled=true;$('tx-resume').disabled=true;
   try{
    const client=await import('./cat-pay-tx-client.mjs');
-   const role=$('tx-purchase-role').value;
-   if(role==='member'){const session=await client.txAuth('session');if(session.authenticated!==true||session.role!=='member')throw Error('unauthorized');}
+   const role=$('tx-purchase-role').value;let memberId=null;
+   if(role==='member'){const session=await client.txAuth('session');if(session.authenticated!==true||session.role!=='member')throw Error('unauthorized');memberId=session.userId;}
    let pending;
-   if(resume){pending=client.txPending();if(!pending||pending.role!==role)throw Error('request_conflict');}
+   if(resume){pending=client.txPending();if(!pending||pending.role!==role||pending.memberId!==memberId)throw Error('request_conflict');}
    else{
     if(!snapshot?.txContext||snapshot.txContext.policyVersion!=='synthetic-tx-v1'||typeof snapshot.txContext.paletteVersion!=='string')throw Error('design_required');
     const values={hardware:form.elements.hardware.value,quantity:price().qty,delivery:delivery(),payment:form.elements.payment.value,recipient:{name:$('name').value,phone:$('phone').value,email:$('email').value,address:delivery()==='home'?$('address').value:''}};
     const r=values.recipient;if(r.name!=='測試顧客'||r.phone!=='0900000000'||r.email!=='customer@example.invalid'||r.address!==(delivery()==='home'?'測試市測試區測試路1號（非真實地址）':''))throw Error('synthetic_recipient_required');
-    pending=client.txPrepare({...stage.bodyOf(snapshot,values),...snapshot.txContext},role);
+    pending=client.txPrepare({...stage.bodyOf(snapshot,values),...snapshot.txContext},role,memberId);
    }
    const result=await client.txCreate(pending);$('tx-checkout-password').value='';txReceipt(result,role);
   }catch(e){showError(e.message==='request_conflict'?'原訂單尚待確認，請恢復原訂單並使用同一身份。':e.message==='synthetic_recipient_required'?'請使用合成收件資料。':'本機候選訂單未確認，請檢查隔離服務並重試原訂單。');}
