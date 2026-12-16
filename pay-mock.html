@@ -1,0 +1,8 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'"><title>CAT LAB｜訂製與工作室模擬</title><link rel="stylesheet" href="./cat-checkout-demo.css"><link rel="stylesheet" href="./cat-pay-mock.css"><script type="module" src="./cat-pay-mock-ui.mjs"></script></head><body>
+<header><a href="./checkout-demo.html?mock=1">‹ 訂製測試</a><span>MILU BANBAN <small>CAT LAB</small></span><span class="tag">無金鑰模擬</span></header>
+<main><p class="notice">獨立模擬工作區 · 所有訂單、款項及出貨都是合成測試。沒有真實付款、轉帳帳號或製作單。角色切換僅供測試，不是真實身份授權。</p>
+<nav class="mock-tabs" aria-label="模擬角色"><button id="customer-tab" type="button" aria-pressed="true">我的訂單</button><button id="provider-tab" type="button" aria-pressed="false">金流模擬器</button><button id="owner-tab" type="button" aria-pressed="false">工作室</button></nav>
+<div id="mock-error" role="alert" hidden></div>
+<section class="mock-metrics" id="metrics" hidden aria-label="模擬對帳總覽"></section>
+<div class="mock-layout"><section class="paper"><h1 id="mock-heading" tabindex="-1">我的訂單</h1><p class="muted" id="mock-description">本分頁的測試訂單</p><div id="orders"></div><a class="link" href="./checkout-demo.html?mock=1">建立另一筆測試訂製</a></section>
+<section class="paper" id="detail"><h2>訂單明細</h2><div id="mock-detail"><p>請先選擇測試訂單。</p></div></section></div></main><footer>CAT LAB · 無金鑰模擬資料只留在此瀏覽器分頁</footer></body></html>
