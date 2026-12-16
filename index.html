@@ -2572,7 +2572,7 @@ function cloudCustomer50(){
    checkout.addEventListener('click',()=>{
     try{
      const design=fullDesign(), images=['L','R'].map(ear=>new XMLSerializer().serializeToString(designArtwork(ear,true)));
-     const data=JSON.stringify({design,images,pearls:showPearls2D});
+     const data=JSON.stringify({design,images,pearls:showPearls2D,render:{renderer:'catlab-2d-v1',pigment:nprMaterialMode(new URLSearchParams(location.search)),pearls:showPearls2D}});
      if(data.length>=4000000)throw Error('demo_snapshot_too_large');
      sessionStorage.setItem('cat-checkout-demo-v1',data);
      location.assign('./checkout-demo.html');
