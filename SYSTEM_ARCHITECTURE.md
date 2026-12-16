@@ -143,3 +143,7 @@ Owner：「先把驗收放到之後，先繼續往後開發」。本批不主動
 - cat-pay-rehearsal-ui.mjs 顧客進度軌、異常暫停提示及單筆合成訪客查詢憑證下載（明示動作，不進網址）；仍是 local rehearsal，不是正式顧客訂單頁。
 - tests/pay-authority-candidate.test.mjs 已編寫後續集中驗收用合成色票／竄改／政策／投影／核對／密鑰遮蔽／正式 adapter 關閉斷言，未執行。既有 CI/失敗證據不刪除；需最終 SHA 完整重驗，亦需補正式 RPC、權限、工作室瀏覽器與真機測試。
 - 本批 runtime f398b1b86e28cc674f599c7eaddd5fc6391aef86 IMPLEMENTED_UNVERIFIED。下一批無金鑰優先：正式私有訂單、payment attempt/event/outbox/退款與對帳的原子持久化候選及 DB session/owner 授權，將顧客/工作室正式工作台連到同一權威服務；不可把合成角色/付款直接提升為真實授權。官方 stage、HTTPS 付款通知、實際 ECPay 金鑰、正式 migration/啟用後置。
+
+
+## PAY-TX｜2026-12-16 正式交易資料庫候選／原子交易管理
+Owner 明確批准本批無金鑰繼續開發、集中驗收後置。新增 `supabase/pay_transaction_candidate.sql`（非 migration、未安裝）、`cat-pay-transaction-service.mjs`（server-only 未掛載、本機 RPC）及 `docs/PAY_TRANSACTION_CANDIDATE.md`。九張私有候選表、RLS/最小權限、可信 policy/色票與不可變訂單快照、私人收件拆表、訪客 HMAC/一次歸戶、DB session/active owner 複核、會員/owner 分頁、owner summary、原子建單+attempt+held outbox、row lock/CAS/event journal、獨立 synthetic evidence/receipt、付款/退款唯一引用、取消後與 ATM 到期後入帳 hold、全額退款申請/核准/確認、雙 hash 核對及 held work_preview。候選只接受合成收件資料及 SIM 交易，manufacturingReleased=false，無正式交易、實際製作或 outbox dispatcher。單一付款嘗試、全額退款為現階段示意限制；正式 provider 查詢/關閉/退款及正式政策仍未核准。`tests/pay-transaction-fixture.sql`、`tests/pay-transaction-postgres.test.mjs` 已撰寫未執行，僅 disposable PostgreSQL/stub，尚需真實本機 Supabase Auth/RLS/REST 與完整集中驗收。runtime `c5c5c31a664cd2496815de7b085021e3ebdd7cdd`，測試候選 `998fdf11a06e4af1c6d41d3b56e84636cd3c284d`，IMPLEMENTED_UNVERIFIED。未手動啟動或等待 CI、未安裝 SQL、未部署、未更改 main/flags/金鑰/費用/其他 HOLD，PAY-UI-BASELINE v1.1 原稿保持不變。下一批接合顧客及既有 Studio 權威服務、製作交接與金流證據介接層；實際 ECPay stage/正式金鑰/正式 migration/啟用後置。
