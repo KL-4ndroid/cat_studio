@@ -57,3 +57,40 @@ jobs:
       - run: psql -X -v ON_ERROR_STOP=1 -f tests/pay-transaction-fixture.sql
       - run: psql -X -v ON_ERROR_STOP=1 -f supabase/pay_transaction_candidate.sql
       - run: node --test tests/pay-transaction-postgres.test.mjs
+
+  local-supabase-auth-rest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      PAY_DISPOSABLE_DB: '1'
+      PAY_TX_LOCAL: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 2.75.0
+      - name: Start fresh isolated local stack
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/pay-qa02-supabase"
+          mkdir "$dir"
+          echo "PAY_QA_STACK_DIR=$dir" >> "$GITHUB_ENV"
+          cd "$dir"
+          supabase --version
+          supabase init --help
+          supabase init
+          supabase start --help
+          supabase start > "$RUNNER_TEMP/pay-qa02-start.log" 2>&1 || { echo 'Local stack startup failed; inspect runner environment.'; exit 1; }
+      - name: Real local Auth and REST integration
+        run: node --test tests/pay-tx-real-supabase.test.mjs
+      - name: Stop disposable stack
+        if: always()
+        run: |
+          if [ -d "${PAY_QA_STACK_DIR:-/nonexistent}" ]; then
+            cd "$PAY_QA_STACK_DIR"
+            supabase stop --help
+            supabase stop
+          fi
