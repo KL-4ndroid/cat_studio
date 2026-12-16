@@ -281,3 +281,7 @@ Owner「繼續」：保留 PAY_UI_BASELINE v1.0、原四步暖陶 UI、原 demo 
 - tests/pay-stage-harness.mjs：只綁 127.0.0.1，僅 allowlist 靜態資源／stage-fixture.html（合成作品）／既有 stage HTTP；手動 CLI 須明示 disposable stage、local Supabase URL、官方公開 test merchant、獨立核准的 canonical public HTTPS origin，不自動建 tunnel、無 Vercel API route。官方 AIO https://developers.ecpay.com.tw/2864/、測試 https://developers.ecpay.com.tw/2856/、ReturnURL https://developers.ecpay.com.tw/2878/；ClientBackURL 只返回，不含付款結果。真實公開回呼仍需受控入口與濫用防護核准，不能公開整個 local stack、不能降低現行 Vercel Preview protection。
 - 瀏覽器測試經實際 loopback HTTP + disposable PostgreSQL 16，攔截 ECPay stage POST（不連外），驗證 320/390/1280/844x390、信用卡/ATM 選擇、簽章送出、SimulatePaid 不入帳、查詢/重整、遺失 create 回應、假返回/錯配預覽、同單重送、原 demo 保留及截圖。首次 run 49696663968：protocol/DB success；Chromium/WebKit 安裝失敗，ubuntu-latest 為 Ubuntu 26.04 不受 Playwright 1.57 支援；未執行瀏覽器斷言，不當作 UI FAIL 或 PASS。固定相容 Ubuntu 24.04，不跳過原測試；候選 runtime 9ceb0e8 待 run 49696911165。
 - 無真實官方 stage 交易或可到達 HTTPS callback 證據、無真實 Supabase REST roundtrip／hosted migration／正式憑證／真實收款／正式部署。ATM 取號資料、交易查詢對帳、取消/退款、工作室接單及正式生產授權仍後續。下一有效工作：取得集中 CI 證據、受控官方 stage callback 前置及端到端；不啟用正式環境、不新增付費服務、不改其他 HOLD。
+
+
+## PAY-KEYLESS｜2026-12-16 Owner 核准無金鑰優先
+依 Owner 指示改為 A 無金鑰功能／模擬優先，B 官方 stage HTTPS/正式憑證/正式 migration/啟用集中後置，詳見 docs/PAY_KEYLESS_PLAN.md。新增 mock 狀態核心、四步結帳 opt-in、顧客／金流／工作室模擬、ATM/退款/取消/對帳/製作/品檢/出貨、同 tab 儲存、獨立 loopback harness（無金鑰、無 DB、CSP 禁止外部請求）。不是正式登入、訂單權威或實際製作；真實 server 授權、持久化及角色整合仍是無金鑰待辦。前批 runtime 9ceb0e8 / CI 49696911165 4/4 PASS（兩瀏覽器各四尺寸、DB及8項 protocol，官方 gateway 替身）。本批新測試候選 e1ee890，尚待最新 CI，不冒稱 PASS。原 main 63b9764、PR29 draft、正式資料庫／金流／費用／其他 HOLD 不動。
