@@ -25,23 +25,23 @@ $('retry').addEventListener('click',()=>{frozen=null;testId=null;go(2);});sync()
 
  // Stage mode is explicitly selected and requires the isolated HTTP service.
  const stage=window.CatPayStage;
- let stageBusy=false,stageRecord=null;
+ let stageBusy=false,stageRecord=null,stagePaid=false;
  function stageView(title,message,order=null,{resume=false,refresh=true}={}){
   if(current!==3)go(3);
   $('sim').hidden=true;$('outcome').hidden=false;$('retry').hidden=true;
   $('result-title').textContent=title;$('result-msg').textContent=message;
   $('test-order').textContent=order?order.tradeNo+' · '+money(order.total):'';
-  $('stage-refresh').hidden=!refresh;$('stage-resume').hidden=!resume;
+  $('stage-refresh').hidden=!refresh;$('stage-resume').hidden=!resume;$('stage-new').hidden=!stagePaid;
   $('result-title').tabIndex=-1;$('result-title').focus();
  }
  function stageReceipt(order){
-  if(order.state==='stage_paid')stageView('綠界測試付款已確認','伺服器已確認測試付款；沒有真實收款，不會進入正式製作。',order,{refresh:true});
+  stagePaid=order.state==='stage_paid';if(stagePaid)stageView('綠界測試付款已確認','伺服器已確認測試付款；沒有真實收款，不會進入正式製作。',order,{refresh:true});
   else stageView('等待測試付款確認','返回付款頁不代表付款成功。請重新查詢伺服器狀態；不會自動再發起付款。',order,{resume:!stageRecord.sent,refresh:true});
  }
  function stageFailure(){
-  stageView('暫時無法確認訂單','原訂單識別已保留。請重新查詢；若尚未送出付款，可繼續原測試訂單，不會另建新訂單。',null,{resume:!!stageRecord&&!stageRecord.sent,refresh:!!stageRecord});
+  stagePaid=false;stageView('暫時無法確認訂單','原訂單識別已保留。請重新查詢；若尚未送出付款，可繼續原測試訂單，不會另建新訂單。',null,{resume:!!stageRecord&&!stageRecord.sent,refresh:!!stageRecord});
  }
- function setStageBusy(v){stageBusy=v;$('pay').disabled=v;$('stage-refresh').disabled=v;$('stage-resume').disabled=v;}
+ function setStageBusy(v){stageBusy=v;$('pay').disabled=v;$('stage-refresh').disabled=v;$('stage-resume').disabled=v;$('stage-new').disabled=v;}
  async function refreshStage(){
   if(stageBusy||!stageRecord)return;setStageBusy(true);
   try{const b=stageRecord.body;const order=stage.validateOrder(await stage.call('status',{requestId:b.requestId,accessToken:b.accessToken}),stageRecord);stageReceipt(order);}
@@ -75,10 +75,12 @@ $('retry').addEventListener('click',()=>{frozen=null;testId=null;go(2);});sync()
   $('checkout-footer').textContent='CAT LAB · MILU BANBAN｜隔離測試訂單，不會正式收款';
   subtitles[1]='僅接受合成測試資料。';subtitles[3]='僅顯示伺服器核實的測試付款結果。';
   $('stage-refresh').addEventListener('click',refreshStage);$('stage-resume').addEventListener('click',dispatchStage);
+  $('stage-new').addEventListener('click',()=>{if(stageBusy||!stagePaid)return;try{stage.clear();}catch{showError('無法清除本機查詢憑證，請保留原訂單。');return;}stageRecord=null;stagePaid=false;location.replace('./checkout-demo.html?stage=1');});
   try{
    stageRecord=stage.read();
    if(stageRecord){
     const b=stageRecord.body;
+    if(!stage.sameDesign(snapshot,stageRecord)){const note=document.createElement('p');note.textContent='原訂單設計已鎖定；目前裝置預覽不同，不會顯示其他作品。';$('art').replaceChildren(note);$('design-title').textContent='原測試訂單';$('design-code').textContent='設計快照已固定';}
     $('qty').value=String(b.quantity);form.elements.hardware.value=b.hardware;form.elements.delivery.value=b.delivery;form.elements.payment.value=b.payment;sync();
     stageView('正在查詢原測試訂單','不會自動再發起付款。',null,{refresh:false});
     void refreshStage();
