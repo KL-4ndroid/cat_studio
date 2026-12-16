@@ -33,8 +33,8 @@ export function mountTxWorkbench({host,role,call,isActive=()=>true,localOrders=(
  const idLabel=add(controls,'label','訂單識別碼');const id=add(idLabel,'input');id.autocomplete='off';id.maxLength=36;
  const capLabel=add(controls,'label','單筆訪客查詢憑證');const cap=add(capLabel,'input');cap.type='password';cap.autocomplete='off';cap.maxLength=43;cap.hidden=role==='owner';capLabel.hidden=role==='owner';
  const alive=e=>e===epoch&&isActive()&&root.isConnected;
- const clear=()=>{epoch++;busy=false;order=null;guestToken=null;pending=null;cursor=null;rows=[];cap.value='';id.value='';metrics.replaceChildren();list.replaceChildren();detail.replaceChildren();error.textContent='';};
- async function run(fn){if(busy||!isActive())return;const e=epoch;busy=true;error.textContent='';try{await fn(e);}catch(x){if(alive(e))error.textContent=msg[x.message]||'操作尚未確認，請重新查詢或重試原操作。';}finally{if(alive(e))busy=false;}}
+ const clear=()=>{epoch++;busy=false;root.setAttribute('aria-busy','false');order=null;guestToken=null;pending=null;cursor=null;rows=[];cap.value='';id.value='';metrics.replaceChildren();list.replaceChildren();detail.replaceChildren();error.textContent='';};
+ async function run(fn){if(busy||!isActive())return;const e=epoch;busy=true;root.setAttribute('aria-busy','true');error.textContent='';try{await fn(e);}catch(x){if(alive(e))error.textContent=msg[x.message]||'操作尚未確認，請重新查詢或重試原操作。';}finally{if(alive(e)){busy=false;root.setAttribute('aria-busy','false');}}}
  function setOrder(o,token=null){if(o?.mode!=='candidate'||o.state?.manufacturingReleased!==false)throw Error('invalid_receipt');if(order?.id!==o.id)pending=null;order=o;guestToken=token;id.value=o.id;cap.value='';renderDetail();}
  async function getDetail(e,oid,token=null){const o=await call('detail',role==='guest'?{id:oid,accessToken:token}:{id:oid});if(alive(e)){setOrder(o,token);pending=null;}}
  async function refreshList(e,more=false){
