@@ -423,6 +423,32 @@ language plpgsql security definer set search_path='' as $tx$
 $tx$;
 
 -- Owner-only aggregate for the locked V07 Studio dashboard. Candidate counts only.
+-- Owner queue filters use the same predicate for counts and keyset pagination.
+create function cat_pay_tx_private.queue_match(o cat_pay_tx_private.orders,p_filter text) returns boolean
+language sql stable security invoker set search_path='' as $tx$
+ select case p_filter
+ when 'all' then true
+ when 'awaitingPayment' then o.payment_state='pending'
+ when 'awaitingReview' then o.payment_state='paid' and o.reconcile_state='matched' and o.refund_state='none' and (o.work_state='unreviewed' or (o.work_state='reviewed' and o.work_authorization='none'))
+ when 'making' then o.payment_state='paid' and o.reconcile_state='matched' and o.refund_state='none' and o.work_authorization='authorized' and o.work_state in ('reviewed','making','checked')
+ when 'shipped' then o.work_state='shipped'
+ when 'reconcile' then o.payment_state in ('paid','late_paid') and o.reconcile_state<>'matched'
+ when 'refunds' then o.refund_state in ('requested','queued')
+ when 'exceptions' then o.payment_state='late_paid' or o.reconcile_state='mismatch' or o.refund_state in ('requested','queued') or o.work_authorization='revoked'
+ else false end
+$tx$;
+create function cat_pay_tx_private.owner_queue(p_user uuid,p_session uuid,p_filter text,p_before timestamptz,p_before_id uuid) returns jsonb
+language plpgsql security definer set search_path='' as $tx$
+ declare result jsonb;
+ begin
+  perform cat_pay_tx_private.actor('owner',p_user,p_session);
+  if p_filter is null or p_filter not in ('all','awaitingPayment','awaitingReview','making','shipped','reconcile','refunds','exceptions') or (p_before is null)<>(p_before_id is null) then raise exception 'invalid_fields';end if;
+  select coalesce(jsonb_agg(jsonb_build_object('id',o.id,'createdAt',o.created_at,'total',o.total,'payment',o.payment,'state',cat_pay_tx_private.state(o)) order by o.created_at desc,o.id desc),'[]'::jsonb) into result
+  from (select z.* from cat_pay_tx_private.orders z where cat_pay_tx_private.queue_match(z,p_filter) and (p_before is null or (z.created_at,z.id)<(p_before,p_before_id)) order by z.created_at desc,z.id desc limit 20) o;
+  return result;
+ end;
+$tx$;
+
 create function cat_pay_tx_private.owner_summary(p_user uuid,p_session uuid) returns jsonb
 language plpgsql security definer set search_path='' as $tx$
  declare result jsonb;
@@ -430,20 +456,22 @@ language plpgsql security definer set search_path='' as $tx$
   perform cat_pay_tx_private.actor('owner',p_user,p_session);
   select jsonb_build_object('mode','candidate',
    'orders',count(*),
-   'awaitingPayment',count(*) filter(where payment_state='pending'),
-   'awaitingReview',count(*) filter(where payment_state='paid' and reconcile_state='matched' and refund_state='none' and work_state='unreviewed'),
-   'making',count(*) filter(where work_state='making' and payment_state='paid' and reconcile_state='matched' and refund_state='none'),
-   'shipped',count(*) filter(where work_state='shipped' and payment_state='paid' and reconcile_state='matched' and refund_state='none'),
-   'exceptions',count(*) filter(where payment_state='late_paid' or reconcile_state='mismatch' or refund_state in ('requested','queued')),
+   'awaitingPayment',count(*) filter(where cat_pay_tx_private.queue_match(o,'awaitingPayment')),
+   'awaitingReview',count(*) filter(where cat_pay_tx_private.queue_match(o,'awaitingReview')),
+   'making',count(*) filter(where cat_pay_tx_private.queue_match(o,'making')),
+   'shipped',count(*) filter(where cat_pay_tx_private.queue_match(o,'shipped')),
+   'exceptions',count(*) filter(where cat_pay_tx_private.queue_match(o,'exceptions')),
+   'awaitingReconcile',count(*) filter(where cat_pay_tx_private.queue_match(o,'reconcile')),
+   'awaitingRefund',count(*) filter(where cat_pay_tx_private.queue_match(o,'refunds')),
    'received',coalesce(sum(received),0),'refunded',coalesce(sum(refunded),0),'net',coalesce(sum(received-refunded),0),'manufacturingReleased',false)
-  into result from cat_pay_tx_private.orders;
+  into result from cat_pay_tx_private.orders o;
   return result;
  end;
 $tx$;
 
 -- Revoke all implicit/default privileges before exposing the narrow server wrappers.
 revoke all on all functions in schema cat_pay_tx_private from public,anon,authenticated,service_role;
-grant execute on function cat_pay_tx_private.create_order(uuid,text,uuid,uuid,text,text,jsonb,jsonb,text),cat_pay_tx_private.detail(uuid,text,uuid,uuid,text),cat_pay_tx_private.list_orders(text,uuid,uuid,timestamptz,uuid),cat_pay_tx_private.user_event(uuid,text,uuid,uuid,text,uuid,integer,text,jsonb),cat_pay_tx_private.synthetic_evidence(uuid,text,text,uuid,text,jsonb),cat_pay_tx_private.quote_context(text,uuid),cat_pay_tx_private.owner_summary(uuid,uuid) to service_role;
+grant execute on function cat_pay_tx_private.create_order(uuid,text,uuid,uuid,text,text,jsonb,jsonb,text),cat_pay_tx_private.detail(uuid,text,uuid,uuid,text),cat_pay_tx_private.list_orders(text,uuid,uuid,timestamptz,uuid),cat_pay_tx_private.user_event(uuid,text,uuid,uuid,text,uuid,integer,text,jsonb),cat_pay_tx_private.synthetic_evidence(uuid,text,text,uuid,text,jsonb),cat_pay_tx_private.quote_context(text,uuid),cat_pay_tx_private.owner_summary(uuid,uuid),cat_pay_tx_private.owner_queue(uuid,uuid,text,timestamptz,uuid) to service_role;
 create function public.cat_pay_tx_create(p_id uuid,p_role text,p_user uuid,p_session uuid,p_guest text,p_input text,p_snapshot jsonb,p_recipient jsonb,p_trade text) returns jsonb
 language sql security invoker set search_path='' as $tx$
  select cat_pay_tx_private.create_order(p_id,p_role,p_user,p_session,p_guest,p_input,p_snapshot,p_recipient,p_trade)
@@ -472,6 +500,10 @@ create function public.cat_pay_tx_owner_summary(p_user uuid,p_session uuid) retu
 language sql security invoker set search_path='' as $tx$
  select cat_pay_tx_private.owner_summary(p_user,p_session)
 $tx$;
-revoke all on function public.cat_pay_tx_create(uuid,text,uuid,uuid,text,text,jsonb,jsonb,text),public.cat_pay_tx_detail(uuid,text,uuid,uuid,text),public.cat_pay_tx_list(text,uuid,uuid,timestamptz,uuid),public.cat_pay_tx_apply(uuid,text,uuid,uuid,text,uuid,integer,text,jsonb),public.cat_pay_tx_synthetic_evidence(uuid,text,text,uuid,text,jsonb),public.cat_pay_tx_quote_context(text,uuid),public.cat_pay_tx_owner_summary(uuid,uuid) from public,anon,authenticated,service_role;
-grant execute on function public.cat_pay_tx_create(uuid,text,uuid,uuid,text,text,jsonb,jsonb,text),public.cat_pay_tx_detail(uuid,text,uuid,uuid,text),public.cat_pay_tx_list(text,uuid,uuid,timestamptz,uuid),public.cat_pay_tx_apply(uuid,text,uuid,uuid,text,uuid,integer,text,jsonb),public.cat_pay_tx_synthetic_evidence(uuid,text,text,uuid,text,jsonb),public.cat_pay_tx_quote_context(text,uuid),public.cat_pay_tx_owner_summary(uuid,uuid) to service_role;
+create function public.cat_pay_tx_owner_queue(p_user uuid,p_session uuid,p_filter text,p_before timestamptz,p_before_id uuid) returns jsonb
+language sql security invoker set search_path='' as $tx$
+ select cat_pay_tx_private.owner_queue(p_user,p_session,p_filter,p_before,p_before_id)
+$tx$;
+revoke all on function public.cat_pay_tx_create(uuid,text,uuid,uuid,text,text,jsonb,jsonb,text),public.cat_pay_tx_detail(uuid,text,uuid,uuid,text),public.cat_pay_tx_list(text,uuid,uuid,timestamptz,uuid),public.cat_pay_tx_apply(uuid,text,uuid,uuid,text,uuid,integer,text,jsonb),public.cat_pay_tx_synthetic_evidence(uuid,text,text,uuid,text,jsonb),public.cat_pay_tx_quote_context(text,uuid),public.cat_pay_tx_owner_summary(uuid,uuid),public.cat_pay_tx_owner_queue(uuid,uuid,text,timestamptz,uuid) from public,anon,authenticated,service_role;
+grant execute on function public.cat_pay_tx_create(uuid,text,uuid,uuid,text,text,jsonb,jsonb,text),public.cat_pay_tx_detail(uuid,text,uuid,uuid,text),public.cat_pay_tx_list(text,uuid,uuid,timestamptz,uuid),public.cat_pay_tx_apply(uuid,text,uuid,uuid,text,uuid,integer,text,jsonb),public.cat_pay_tx_synthetic_evidence(uuid,text,text,uuid,text,jsonb),public.cat_pay_tx_quote_context(text,uuid),public.cat_pay_tx_owner_summary(uuid,uuid),public.cat_pay_tx_owner_queue(uuid,uuid,text,timestamptz,uuid) to service_role;
 commit;
