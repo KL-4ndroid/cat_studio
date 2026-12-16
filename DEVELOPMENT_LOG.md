@@ -599,3 +599,6 @@ A01–A06 同一候選提交：新增 api/pay-test.js 獨立受控 HTTPS endpoin
 
 ### A01–A06 集中 CI 修正（2026-12-16）
 418113d 集中 run 49834567369：offline 23/23、PG 4/4、Chromium（real local + mock HTTPS）、UIUX-06 PASS；WebKit real local PASS，新增 intercepted HTTPS 在 #catCheckoutDemo 保持 hidden 而 timeout，未證明原因，不當作產品 PASS。Stage 49834565897、display 49834565895 均 success。僅修正 QA fixture：兩引擎使用真實 loopback TLS、短期自簽憑證、Secure HttpOnly cookie、原始 request headers（不合成 Origin/Host/Cookie），外部網路封鎖，Auth/REST 仍為合成 fixture，記錄無秘密的 request status/headers presence。產品 handler、cookie、API/SQL、CI 安全閘門不變。未合併、未 seed/開旗標，待新 CI。
+
+### A01–A06 第二輪 CI 修正（2026-12-16）
+e67f3a0 run 49840343442：offline、PG、UIUX-06、WebKit（real local + loopback TLS）全 PASS，Chromium real local PASS，loopback TLS fixture 因瀏覽器自動重送同一個已提交請求並取得正常回執，測試仍等待 #resume 而 timeout。診斷紀錄顯示 create 200 丟失→create 200；不把此輪標記全綠。只修正測試：所有 transport replay 在手動恢復前均丟失回執，驗證重送 body 完全一致、已提交資料庫只有一筆、恢復後 create 次數不增加、另一帳號不可讀；兩引擎沿用真 TLS/實際 cookie。原產品程式與 SQL 不變。Stage 49840343348 / display 49840343564 均 PASS；未合併、未啟用正式站白名單或旗標。

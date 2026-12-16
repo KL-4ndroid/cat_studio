@@ -21,7 +21,7 @@ test('hosted QA browser: actual editor, four steps, lost create response, same-o
  await mkdir(dir,{recursive:true});
  const tlsDir=await mkdtemp(join(tmpdir(),'cat-pay-tls-'));
  execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-keyout',join(tlsDir,'key.pem'),'-out',join(tlsDir,'cert.pem'),'-days','1','-subj','/CN=127.0.0.1','-addext','subjectAltName=IP:127.0.0.1'],{stdio:'ignore'});
- let f,lose=true;
+ let f,lose=true,lockedRequest=null;
  const actorFrom=headers=>f.byToken.get(String(headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('__Host-cat-account-access='))?.slice('__Host-cat-account-access='.length));
  const server=createServer({key:await readFile(join(tlsDir,'key.pem')),cert:await readFile(join(tlsDir,'cert.pem'))},async(req,res)=>{
   const send=(status,type,data,headers={})=>{res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store',...headers});res.end(data);};
@@ -43,7 +43,10 @@ test('hosted QA browser: actual editor, four steps, lost create response, same-o
     const b=JSON.parse(Buffer.concat(chunks).toString('utf8')||'null');
     const result=await f.invoke(action||'',b,{actor:null,method:req.method,headers:{...headers,host:headers.host,origin:headers.origin},query:Object.fromEntries(u.searchParams)});
     log.status=result.status;log.code=result.body?.error??null;
-    if(action==='create'&&result.status===200&&lose){lose=false;log.responseLost=true;return res.destroy();}
+    if(action==='create'&&result.status===200&&lose){
+     const payload=JSON.stringify(b);if(lockedRequest===null)lockedRequest=payload;else assert.equal(payload,lockedRequest,'automatic transport replay must preserve exact body');
+     log.responseLost=true;return res.destroy();
+    }
     return json(result.body,result.status,result.headers);
    }
    if(u.pathname==='/api/studio'&&action==='palette')return json({version:f.paletteVersion,palette:f.design.palette,geometry:f.design.geometry});
@@ -76,13 +79,13 @@ test('hosted QA browser: actual editor, four steps, lost create response, same-o
   assert.equal(await p.locator('#art img').count(),2);assert.equal(await p.locator('#total').textContent(),'NT$ 880');await shot('A04-step1');
   await p.locator('[data-next="1"]').click();await p.locator('#fill').click();assert(await p.locator('#name').getAttribute('readonly')!==null);await shot('A04-step2');
   await p.locator('[data-next="2"]').click();await p.locator('#confirm').check();await shot('A04-step3');
-  await p.locator('#pay').click();await p.locator('#resume').waitFor();assert.equal(f.orders.size,1);assert.equal(f.createCount(),1);
+  await p.locator('#pay').click();await p.locator('#resume').waitFor();assert.equal(f.orders.size,1);const createAttempts=f.createCount();assert(createAttempts>=1);assert.equal(requests.filter(x=>x.action==='create'&&x.responseLost).length,createAttempts);lose=false;
   const original=[...f.orders.values()][0];assert.equal(original.p_snapshot.pricing.total,880);assert.deepEqual(original.p_snapshot.render,snap.render);
   assert.deepEqual(original.p_snapshot.design,Object.fromEntries(['format','version','revision','same','left','right','geometry','palette'].map(k=>[k,snap.design[k]])));
-  await p.reload();await p.locator('#resume').waitFor();await p.locator('#resume').click();await p.getByRole('heading',{name:'測試訂單已建立',exact:true}).waitFor();assert((await p.locator('#test-order').textContent()).includes(original.p_id));assert.equal(f.createCount(),1);await shot('A05-recovered');
+  await p.reload();await p.locator('#resume').waitFor();await p.locator('#resume').click();await p.getByRole('heading',{name:'測試訂單已建立',exact:true}).waitFor();assert((await p.locator('#test-order').textContent()).includes(original.p_id));assert.equal(f.createCount(),createAttempts);await shot('A05-recovered');
   await p.goto(f.origin+'/orders.html');await p.locator('.pay-hosted-order').first().click();await p.locator('#payDetail .pay-hosted-pair img').nth(1).waitFor();await shot('A05-member-detail');
   await cookie(f.actors.other);await p.reload();await p.getByText('目前沒有測試訂單。',{exact:true}).waitFor();
-  await p.goto(f.origin+'/checkout-test.html');await p.getByText(/原測試訂單屬於另一登入身份/).waitFor();assert.equal(await p.locator('#checkout').isVisible(),false);assert.equal(f.createCount(),1);
+  await p.goto(f.origin+'/checkout-test.html');await p.getByText(/原測試訂單屬於另一登入身份/).waitFor();assert.equal(await p.locator('#checkout').isVisible(),false);assert.equal(f.createCount(),createAttempts);
   // Verify the actual owner view module in a minimal controlled browser host; real Studio login is Muse scope.
   await p.goto(f.origin+'/_qa-owner.html');
   await p.evaluate(async token=>{const {mountHostedTestStudio}=await import('/cat-pay-hosted-test-studio.mjs');const view=mountHostedTestStudio({host:document.getElementById('owner'),getSession:()=>({token,role:'owner',epoch:1,view:'payment'})});await view.open();},f.actors.owner.jwt);
