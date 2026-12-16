@@ -425,3 +425,7 @@ Owner 明確批准本批無金鑰繼續開發、集中驗收後置。新增 `sup
 
 ## PAY-TX-UI｜2026-12-16 顧客／Studio 權威工作台接合候選
 Owner「繼續」：維持無金鑰開發、集中驗收後置。新增 loopback-only `cat-pay-transaction-http.mjs`、`cat-pay-tx-client.mjs`、`pay-tx.html`/page/workbench/CSS；四步結帳明示 tx=1 接同一權威候選交易服務；訪客單筆查詢與憑證、會員清單/歸戶、owner 統計/清單/詳情/原設計參考及顏料/事件、狀態操作、已核對的只讀製作交接包。使用本機測試 JWT 經 Supabase Auth 與 DB session/owner 複核，不存 JWT，不轉移正式 Studio token；正式 Studio 只補本機工作台入口，hosted UI/API 尚未接通。新增獨立本機 harness 8769 與 CLI 合成金流事件入口，未執行。詳細 `docs/PAY_TX_UI_CANDIDATE.md`。runtime 600621d1ad6480a9068ea312701d42289a9de033，IMPLEMENTED_UNVERIFIED；未安裝 SQL、未啟動、未進行本批驗收，無正式 DB/金流/製作/部署/main/費用/其他 HOLD 變更。圖稿 v1.1 不改，獨立 renderer 仍需核對。下一批繼續製作交接原子權威與 provider evidence 契約、正式接合閘門；外部交易、正式 key、正式 migration/啟用及集中驗收後置。
+
+
+## PAY-RELEASE-EVIDENCE｜2026-12-16
+延續 Owner 無金鑰開發、集中驗收後置。詳見 docs/PAY_RELEASE_EVIDENCE.md。runtime fc95362709fc17844e0e13521ee32b46af6bff0f，IMPLEMENTED_UNVERIFIED。交易候選新增私有 work_authorizations、owner 原子 authorize_work/CAS/雙 hash/合成入帳證據；製作步驟必須有效演練授權，退款或對帳異常同交易撤銷授權及 held work_preview，禁止自動重啟。始終 manufacturingReleased=false，不寫正式製作單。工作台新增授權狀態及動作；離線 ECPay ReturnURL 與 QueryTradeInfo 驗章/雙證據比對模組（無 transport/ACK/DB 寫入，不能入帳）。信用卡授權不等於實際撥款、官方 DoAction 不支援測試環境，真實退款及外部付款權威後置。已準備 DB/離線證據測試，未執行；SQL 未安裝，未部署，正式 main/DB/金鑰/費用/其他 HOLD 不變，PAY-UI-BASELINE v1.1 不改。下一批收尾無金鑰本機使用、正式介面候選及啟用前置契約；保留集中驗收與正式核准。
