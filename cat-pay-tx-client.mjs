@@ -3,7 +3,7 @@ const KEY='cat-pay-tx-local-v1';
 const fail=code=>{throw Error(code)};
 function local(){if(location.protocol!=='http:'||location.hostname!=='127.0.0.1')fail('local_candidate_only');}
 export async function txCall(role,op,body,jwt=null){
- local();if(!['guest','member','owner'].includes(role)||!['create','detail','list','apply','summary','packet'].includes(op))fail('invalid_fields');
+ local();if(!['guest','member','owner'].includes(role)||!['create','detail','list','apply','summary','packet','queue'].includes(op))fail('invalid_fields');
  if(jwt!==null)fail('browser_token_not_supported');
  const r=await fetch('/api/pay-tx/'+role+'?op='+op,{method:'POST',headers:{'Content-Type':'application/json',...{}},body:JSON.stringify(body),credentials:role==='guest'?'omit':'same-origin',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(12000)});
  let v;try{v=await r.json();}catch{fail('transaction_unavailable');}if(!r.ok)fail(v?.error||'transaction_unavailable');return v;
