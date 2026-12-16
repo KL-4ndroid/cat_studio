@@ -393,9 +393,28 @@ language plpgsql security definer set search_path='' as $tx$
  end;
 $tx$;
 
+-- Owner-only aggregate for the locked V07 Studio dashboard. Candidate counts only.
+create function cat_pay_tx_private.owner_summary(p_user uuid,p_session uuid) returns jsonb
+language plpgsql security definer set search_path='' as $tx$
+ declare result jsonb;
+ begin
+  perform cat_pay_tx_private.actor('owner',p_user,p_session);
+  select jsonb_build_object('mode','candidate',
+   'orders',count(*),
+   'awaitingPayment',count(*) filter(where payment_state='pending'),
+   'awaitingReview',count(*) filter(where payment_state='paid' and reconcile_state='matched' and refund_state='none' and work_state='unreviewed'),
+   'making',count(*) filter(where work_state='making' and payment_state='paid' and reconcile_state='matched' and refund_state='none'),
+   'shipped',count(*) filter(where work_state='shipped' and payment_state='paid' and reconcile_state='matched' and refund_state='none'),
+   'exceptions',count(*) filter(where payment_state='late_paid' or reconcile_state='mismatch' or refund_state in ('requested','queued')),
+   'received',coalesce(sum(received),0),'refunded',coalesce(sum(refunded),0),'net',coalesce(sum(received-refunded),0),'manufacturingReleased',false)
+  into result from cat_pay_tx_private.orders;
+  return result;
+ end;
+$tx$;
+
 -- Revoke all implicit/default privileges before exposing the narrow server wrappers.
 revoke all on all functions in schema cat_pay_tx_private from public,anon,authenticated,service_role;
-grant execute on function cat_pay_tx_private.create_order(uuid,text,uuid,uuid,text,text,jsonb,jsonb,text),cat_pay_tx_private.detail(uuid,text,uuid,uuid,text),cat_pay_tx_private.list_orders(text,uuid,uuid,timestamptz,uuid),cat_pay_tx_private.user_event(uuid,text,uuid,uuid,text,uuid,integer,text,jsonb),cat_pay_tx_private.synthetic_evidence(uuid,text,text,uuid,text,jsonb),cat_pay_tx_private.quote_context(text,uuid) to service_role;
+grant execute on function cat_pay_tx_private.create_order(uuid,text,uuid,uuid,text,text,jsonb,jsonb,text),cat_pay_tx_private.detail(uuid,text,uuid,uuid,text),cat_pay_tx_private.list_orders(text,uuid,uuid,timestamptz,uuid),cat_pay_tx_private.user_event(uuid,text,uuid,uuid,text,uuid,integer,text,jsonb),cat_pay_tx_private.synthetic_evidence(uuid,text,text,uuid,text,jsonb),cat_pay_tx_private.quote_context(text,uuid),cat_pay_tx_private.owner_summary(uuid,uuid) to service_role;
 create function public.cat_pay_tx_create(p_id uuid,p_role text,p_user uuid,p_session uuid,p_guest text,p_input text,p_snapshot jsonb,p_recipient jsonb,p_trade text) returns jsonb
 language sql security invoker set search_path='' as $tx$
  select cat_pay_tx_private.create_order(p_id,p_role,p_user,p_session,p_guest,p_input,p_snapshot,p_recipient,p_trade)
@@ -420,6 +439,10 @@ create function public.cat_pay_tx_quote_context(p_policy text,p_palette uuid) re
 language sql security invoker set search_path='' as $tx$
  select cat_pay_tx_private.quote_context(p_policy,p_palette)
 $tx$;
-revoke all on function public.cat_pay_tx_create(uuid,text,uuid,uuid,text,text,jsonb,jsonb,text),public.cat_pay_tx_detail(uuid,text,uuid,uuid,text),public.cat_pay_tx_list(text,uuid,uuid,timestamptz,uuid),public.cat_pay_tx_apply(uuid,text,uuid,uuid,text,uuid,integer,text,jsonb),public.cat_pay_tx_synthetic_evidence(uuid,text,text,uuid,text,jsonb),public.cat_pay_tx_quote_context(text,uuid) from public,anon,authenticated,service_role;
-grant execute on function public.cat_pay_tx_create(uuid,text,uuid,uuid,text,text,jsonb,jsonb,text),public.cat_pay_tx_detail(uuid,text,uuid,uuid,text),public.cat_pay_tx_list(text,uuid,uuid,timestamptz,uuid),public.cat_pay_tx_apply(uuid,text,uuid,uuid,text,uuid,integer,text,jsonb),public.cat_pay_tx_synthetic_evidence(uuid,text,text,uuid,text,jsonb),public.cat_pay_tx_quote_context(text,uuid) to service_role;
+create function public.cat_pay_tx_owner_summary(p_user uuid,p_session uuid) returns jsonb
+language sql security invoker set search_path='' as $tx$
+ select cat_pay_tx_private.owner_summary(p_user,p_session)
+$tx$;
+revoke all on function public.cat_pay_tx_create(uuid,text,uuid,uuid,text,text,jsonb,jsonb,text),public.cat_pay_tx_detail(uuid,text,uuid,uuid,text),public.cat_pay_tx_list(text,uuid,uuid,timestamptz,uuid),public.cat_pay_tx_apply(uuid,text,uuid,uuid,text,uuid,integer,text,jsonb),public.cat_pay_tx_synthetic_evidence(uuid,text,text,uuid,text,jsonb),public.cat_pay_tx_quote_context(text,uuid),public.cat_pay_tx_owner_summary(uuid,uuid) from public,anon,authenticated,service_role;
+grant execute on function public.cat_pay_tx_create(uuid,text,uuid,uuid,text,text,jsonb,jsonb,text),public.cat_pay_tx_detail(uuid,text,uuid,uuid,text),public.cat_pay_tx_list(text,uuid,uuid,timestamptz,uuid),public.cat_pay_tx_apply(uuid,text,uuid,uuid,text,uuid,integer,text,jsonb),public.cat_pay_tx_synthetic_evidence(uuid,text,text,uuid,text,jsonb),public.cat_pay_tx_quote_context(text,uuid),public.cat_pay_tx_owner_summary(uuid,uuid) to service_role;
 commit;
