@@ -72,10 +72,11 @@ create function public.cat_pay_rehearsal_detail(p_id uuid,p_hash text) returns j
 language plpgsql security definer set search_path='' as $pay_rehearsal$
  declare a jsonb; o public.cat_pay_rehearsal_orders%rowtype; h jsonb;
  begin
+  select * into o from public.cat_pay_rehearsal_orders where id=p_id for share;
+  if not found then raise exception 'not_found'; end if;
   a:=public.cat_pay_rehearsal_actor(p_id,p_hash);
-  select * into strict o from public.cat_pay_rehearsal_orders where id=p_id;
   select coalesce(jsonb_agg(jsonb_build_object('revision',revision,'kind',kind,'at',created_at) order by revision),'[]'::jsonb) into h from public.cat_pay_rehearsal_events where order_id=p_id;
-  return jsonb_build_object('id',o.id,'mode','rehearsal','quantity',o.quantity,'delivery',o.delivery,'total',o.total,'payment',o.payment,'createdAt',o.created_at,'state',public.cat_pay_rehearsal_state(o.id),'history',h,
+  return jsonb_build_object('id',o.id,'mode','rehearsal','viewerRole',a->>'role','quantity',o.quantity,'delivery',o.delivery,'total',o.total,'payment',o.payment,'createdAt',o.created_at,'state',public.cat_pay_rehearsal_state(o.id),'history',h,
     'design',case when a->>'role'='provider' then null else o.snapshot->'design' end,
     'render',case when a->>'role'='provider' then null else o.snapshot->'render' end,
     'hardware',case when a->>'role'='provider' then null else o.snapshot->>'hardware' end,
@@ -137,7 +138,8 @@ language plpgsql security definer set search_path='' as $pay_rehearsal$
   ready:=pay='paid' and s->>'reconcileState'='matched' and refund='none';
   if p_kind in ('paid','reconcile','refund_request','refund_confirm') and (p_amount is null or p_amount<0) then raise exception 'invalid_amount'; end if;
   if p_kind not in ('paid','reconcile','refund_request','refund_confirm') and p_amount is not null then raise exception 'invalid_amount'; end if;
-  if p_kind not in ('paid','reconcile','refund_confirm') and p_reference is not null then raise exception 'invalid_reference'; end if;
+  if p_kind not in ('paid','reconcile','refund_confirm','review') and p_reference is not null then raise exception 'invalid_reference'; end if;
+  if p_reference is not null and length(p_reference)>100 then raise exception 'invalid_reference'; end if;
   case p_kind
    when 'atm_issue' then
     if o.payment<>'ATM' or pay<>'pending' or s->'atm'<>'null'::jsonb then raise exception 'invalid_transition'; end if;
@@ -162,7 +164,7 @@ language plpgsql security definer set search_path='' as $pay_rehearsal$
     if refund<>'approved' or s->>'reconcileState'<>'matched' or p_amount<>(s->>'refundAmount')::integer or refunded+p_amount>received or p_reference is null or p_reference !~ '^SIM-REFUND-[A-Z0-9-]{4,80}$' then raise exception 'invalid_transition'; end if;
     s:=s||jsonb_build_object('refundState','completed','paymentState','refunded','refunded',refunded+p_amount,'fulfillment','held','refundReference',p_reference);
    when 'review' then
-    if not ready or work<>'unreviewed' then raise exception 'invalid_transition'; end if;s:=s||jsonb_build_object('fulfillment','reviewed');
+    if not ready or work<>'unreviewed' or p_reference is distinct from o.snapshot->>'designHash' then raise exception 'invalid_transition'; end if;s:=s||jsonb_build_object('fulfillment','reviewed','reviewedDesignHash',p_reference);
    when 'start' then
     if not ready or work<>'reviewed' then raise exception 'invalid_transition'; end if;s:=s||jsonb_build_object('fulfillment','making');
    when 'quality' then
