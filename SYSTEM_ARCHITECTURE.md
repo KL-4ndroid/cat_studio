@@ -106,3 +106,7 @@ Vercel 依 project/team/commit 唯讀查到 exact candidate 自動 Preview dpl_A
 
 ## PAY UI｜2026-12-16 Owner 核准隔離綠界結帳候選
 依 Owner「幫我實作完整的購買到付款介面，未來整個完成再填入api key」；僅新結帳 UI 與綠界測試串接所需範圍例外，其他 HOLD 不動。基準 main 63b97648f9d98ad69dabfc8ec8a35a134fa699d5；feature/cat-ecpay-checkout 候選新增四步結帳模擬與 server-only 簽章協定、專項測試；既有完成頁僅 opt-in checkout-preview=1 顯示測試入口，正式入口不變。狀態 IMPLEMENTED_UNVERIFIED（UI/協定候選）；真實 ECPay stage API、訂單 DB/HTTP/原子付款、browser/CI/真機及正式啟用未驗收，不能只填金鑰便收款。售價/運費/配送均為示意。詳見 [ECPAY_CHECKOUT_PLAN](docs/ECPAY_CHECKOUT_PLAN.md)。不改正式 DB、flags、金鑰、main 或付費方案；原 QDM 歷史方案 HOLD。下一批為隔離訂單契約、stage handler、集中端到端驗收。
+
+
+## PAY-STAGE｜2026-12-16 本批隔離開發
+Owner 明確批准保留兩個模擬目標，已固定 [PAY_UI_BASELINE](docs/PAY_UI_BASELINE.md)（文字、色彩、流程、原始 HTML/CSS/JS 固定 SHA；非對話像素截圖）。不改已核准外觀，完成頁額外保存 renderer/pigment/pearls。新增 stage-only V4/價格/收件合成資料契約、單件高熵查詢 token hash、不可變訂單快照與唯一付款事件 SQL 候選、原子 request/付款冪等、商店/金額/交易/方式/簽章檢查、拒絕模擬入帳、local-only REST adapter、未掛載 HTTP handler。全部禁止 production/製作放行；無新 Vercel route、無 hosted DB 寫入、無正式 migration。基準 main 63b9764、PR29；第一輪 CI 49681575143 protocol PASS、DB 函式 delimiter syntax FAIL，併發未執行；修復 a106c72，含 render 交接 e0b51e4，待最新 CI。真實 stage provider、受控 HTTPS callback、實際 Supabase local REST/Auth/RLS、限流、ATM 取號/對帳、UI 接入/雙引擎/實機、營運政策及正式配置仍未完成。SQL 僅 disposable 候選，不冒稱 migration；價格與運費仍示意。下一步以同一 UI 連接隔離 stage handler，再做真實綠界測試與集中安全驗收。其他 HOLD、main、正式環境、費用不變。
