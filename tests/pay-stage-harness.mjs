@@ -13,7 +13,12 @@ const assets=new Map([
  ['/cat-checkout-demo.css','text/css; charset=utf-8'],
  ['/cat-checkout-demo.js','text/javascript; charset=utf-8'],
  ['/cat-checkout-stage.js','text/javascript; charset=utf-8'],
- ['/assets/cat-b02/calico.webp','image/webp']
+ ['/assets/cat-b02/calico.webp','image/webp'],
+ ['/pay-mock.html','text/html; charset=utf-8'],
+ ['/cat-pay-mock.css','text/css; charset=utf-8'],
+ ['/cat-pay-mock.mjs','text/javascript; charset=utf-8'],
+ ['/cat-pay-mock-store.mjs','text/javascript; charset=utf-8'],
+ ['/cat-pay-mock-ui.mjs','text/javascript; charset=utf-8']
 ]);
 export async function startStageHarness({repo,config,port=0,browserOrigin=null}){
  if(config.mode!=='stage')throw Error('stage_only');
