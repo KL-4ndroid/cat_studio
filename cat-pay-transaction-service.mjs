@@ -1,7 +1,7 @@
 // Authoritative transaction candidate service. Server-only, unmounted, local synthetic data only.
 import {createHash} from 'node:crypto';
 import {prepareOrderCandidate,authorizeGuestHash} from './cat-pay-order-candidate.mjs';
-const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const HEX=/^[0-9a-f]{64}$/;
 const fail=code=>{throw Error(code)};
 const isId=x=>typeof x==='string'&&UUID.test(x);
