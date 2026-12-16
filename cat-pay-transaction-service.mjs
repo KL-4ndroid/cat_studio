@@ -6,7 +6,7 @@ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}
 const HEX=/^[0-9a-f]{64}$/;
 const fail=code=>{throw Error(code)};
 const isId=x=>typeof x==='string'&&UUID.test(x);
-const roles={guest:['cancel','refund_request'],member:['claim','cancel','refund_request'],owner:['reconcile','refund_approve','review','start','quality','ship']};
+const roles={guest:['cancel','refund_request'],member:['claim','cancel','refund_request'],owner:['reconcile','refund_approve','review','authorize_work','start','quality','ship']};
 const syntheticKinds=['atm_issue','paid','failed','expire','refund_confirm'];
 function exact(o,keys){if(!o||typeof o!=='object'||Array.isArray(o)||Object.keys(o).length!==keys.length||keys.some(k=>!Object.hasOwn(o,k)))fail('invalid_fields');}
 function actorArgs(actor){
@@ -22,7 +22,7 @@ function eventData(kind,data){
   if(!Number.isInteger(data.amount)||data.amount<0||data.amount>1000000||typeof data.reference!=='string'||!re.test(data.reference))fail('invalid_fields');
  }else if(kind==='refund_request'){
   exact(data,['amount']);if(!Number.isInteger(data.amount)||data.amount<1||data.amount>1000000)fail('invalid_fields');
- }else if(kind==='review'){
+ }else if(['review','authorize_work'].includes(kind)){
   exact(data,['designHash','manifestHash']);if(!HEX.test(data.designHash||'')||!HEX.test(data.manifestHash||''))fail('invalid_fields');
  }else exact(data,[]);
 }
