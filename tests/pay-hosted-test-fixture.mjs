@@ -5,8 +5,8 @@ import {makeHostedTestHandler} from '../cat-pay-hosted-test-handler.mjs';
 import {hostedContext} from '../cat-pay-hosted-boundary.mjs';
 import {normalizeGeometry} from '../cat-calibration-renderer.mjs';
 import {syntheticCheckoutSnapshot} from './pay-stage-fixture.mjs';
-export function hostedFixture(){
- const origin='https://qa.cat.invalid',url='https://qa-fixture.supabase.co',service='synthetic-service-only-'+randomBytes(24).toString('hex'),anon='synthetic-anon';
+export function hostedFixture(origin='https://qa.cat.invalid'){
+ const url='https://qa-fixture.supabase.co',service='synthetic-service-only-'+randomBytes(24).toString('hex'),anon='synthetic-anon';
  const env={CAT_PAY_HOSTED_TEST_ENABLED:'1',VERCEL_ENV:'production',CAT_ACCOUNT_ENABLED:'1',CAT_ACCOUNT_ORIGIN:origin,SUPABASE_URL:url,SUPABASE_SERVICE_ROLE_KEY:service,SUPABASE_ANON_KEY:anon};
  const actors=Object.fromEntries(['member','other','owner','outsider'].map(role=>{
   const userId=randomUUID(),sessionId=randomUUID(),claims={sub:userId,session_id:sessionId,iss:url+'/auth/v1',aud:'authenticated',role:'authenticated',exp:Math.floor(Date.now()/1000)+3600};
