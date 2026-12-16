@@ -46,6 +46,8 @@ export function mountPaymentPreview({host,api,getSession}){
    }catch(err){if(active(e))output.textContent='核對未完成：'+String(err.message||'請人工確認').slice(0,160);}finally{if(active(e))inspect.disabled=false;}
   });
   add(host,'h3','交易候選訂單工作台');
+  const availability=add(host,'p','正式訂單服務尚未開放。');
+  action(host,'確認正式交易服務狀態',async()=>{try{const r=await fetch('./api/checkout?action=capabilities',{method:'GET',credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(5000)});const v=r.ok?await r.json():null;if(active(e))availability.textContent=v?.enabled===false?'正式交易服務已保持停用；請使用獨立本機候選工作台。':'正式交易狀態未確認；不提供收款或製作操作。';}catch{if(active(e))availability.textContent='暫時無法確認正式交易狀態。';}});
   add(host,'p','共用工作台已具備訂單統計、清單、核對與製作交接；正式工作室保持唯讀候選，尚未掛載交易路由。');
   if(location.protocol==='http:'&&location.hostname==='127.0.0.1'){const link=add(host,'a','開啟本機交易候選工作台');link.href='http://127.0.0.1:8769/pay-tx.html?role=owner';link.rel='noopener noreferrer';}
   add(host,'h3','交易演練工作區');
