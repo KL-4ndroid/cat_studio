@@ -11,3 +11,12 @@ Owner：「把需要key才能操作的部分先列為之後完成的項目，把
 2. 個人賣家資格與信用卡/ATM 收款權限、正式商品價格/配送/交期/退款/隱私/發票、Vercel 商業使用及容量／成本；owner 核准與備份。
 3. 正式 DB migration/權限/部署及回退閘門。正式 ECPAY_MERCHANT_ID / ECPAY_HASH_KEY / ECPAY_HASH_IV 僅 owner 填入 server env；不得傳聊天/前端/Repo/CI。環境、flags、callback canonical origin、交易查詢/退款權限另行核准；填 key 不自動啟用。
 4. 真實交易、對帳、取消/退款、正式製作放行與最後集中真機驗收，須明確批准；禁止擅自真實扣款或建立真實訂單。
+
+
+## PAY-REHEARSAL｜2026-12-16 開發先行、驗收集中後置
+Owner：「先把驗收放到之後，先繼續往後開發」。本批不主動跑 CI、不等待/讀取回歸結果、不宣稱 PASS；既有自動 CI、測試及前一批失敗/修正歷史均保留，下一次集中驗收須以最終 runtime SHA 重跑。保留 PAY_UI_BASELINE 與 PAY_KEYLESS 順序、demo/mock/stage 互相隔離；無 ECPay 正式 key、外部請求、正式 DB/部署/flags/main/費用變更。
+- 新增 `supabase/pay_rehearsal_candidate.sql`：僅 disposable 本機演練，非正式 migration。私有 schema、RLS、禁止 anon/authenticated/service_role 直接表存取，public invoker RPC 只供 server service role 呼叫，內部 definer 函式逐次驗合成 actor/guest capability。不可變 V4 snapshot/hash/價格，會員綁定與 guest 隔離、會員/owner 20筆分頁、provider 無原設計；append-only 事件、row lock、CAS revision、同事件 replay、付款/退款識別唯一，付款金額/ATM/取消/延遲入帳/對帳/退款/核對設計 hash/模擬製作品檢出貨。所有 state manufacturingReleased=false。三日 ATM 到期以 DB clock 判斷；立即模擬逾期沿用原 mock，持久化到期測試需隔離時鐘/fixture。政策仍為示意。
+- `cat-pay-rehearsal.mjs` / `cat-pay-rehearsal-http.mjs`：server-side V4/價格契約、獨立 capability hash、固定 loopback origin/host、JSON/限量、局部 limiter、只允許 create/detail/list/apply；local REST adapter 僅 http://127.0.0.1:54321。無正式 route。`cat-pay-order-identity.mjs`：未掛載的真實會員/Studio owner 身份橋接，重用 verifiedAccountIdentity、已確認 email 與 active session、伺服器查 studio_members active owner；真實 DB 交易內再次核對 session/role、正式持有權及適用權限仍未整合，絕不將真實帳號與 synthetic actor 混用。
+- `checkout-demo.html` / `cat-checkout-demo.js` 新增本機 127.0.0.1 明示 rehearsal=1，沿用四步 UI；合成收件資料、可選合成會員憑證，create 前保存原 request，失敗恢復同一 request；`pay-rehearsal.html` / client / UI 讀取 server 訂單、訪客查詢、會員與工作室清單、provider 指定單、事件操作與鎖定設計下載。角色由 DB 判定而不是切換選單。原 mock=1 獨立功能保留。仍須驗收 UI 初始化、跨角色隔離、異常/競態、REST RPC、私有 schema 權限及回歸。不是正式客戶端/正式管理後台。
+- 本機入口 `tests/pay-rehearsal-harness.mjs`（僅綁 loopback 8768、禁止 form-action/外部連線）及 `tests/pay-rehearsal-actors.mjs`（僅生成合成 capability/SQL，禁止放 repo/CI）。之後在獨立 local Supabase 先由管理者安裝 candidate SQL（本批未執行），設定 PAY_DISPOSABLE_DB=1、PAY_REHEARSAL_LOCAL=1、PAY_REHEARSAL_DB_URL=http://127.0.0.1:54321、PAY_REHEARSAL_DB_SERVICE_KEY=本機服務端 key，執行 node tests/pay-rehearsal-harness.mjs；不需要 ECPay key。完全不需 DB 的舊 mock harness 8767 仍可用。
+- 本批 runtime f980f8e0713dc40edeb7efd1f277fd6fa240282f：IMPLEMENTED_UNVERIFIED；未執行 SQL、未啟動 harness、未實測 UI/REST/Auth/CI、未建立正式資料。下一批繼續無金鑰正式候選：可信顏料/設計核驗、正式交易資料與 session/owner 權限契約、工作室既有介面接合、付款 adapter 與設定狀態頁，完成相關功能後一次集中安全/DB/browser驗收。外部綠界 stage、正式 key/migration/真實交易保持後置。
