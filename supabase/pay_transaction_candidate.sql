@@ -92,7 +92,7 @@ create table cat_pay_tx_private.outbox(
  kind text not null check(kind in ('payment_intent','refund_intent','work_preview')),
  source_event uuid,
  payload jsonb not null,
- state text not null default 'held' check(state in ('held','resolved')),
+ state text not null default 'held' check(state in ('held','resolved','revoked')),
  created_at timestamptz not null default now(),
  primary key(order_id,kind)
 );
@@ -352,6 +352,7 @@ language plpgsql security definer set search_path='' as $tx$
   if o.work_authorization='authorized' and (o.payment_state<>'paid' or o.reconcile_state<>'matched' or o.refund_state<>'none') then
    update cat_pay_tx_private.work_authorizations set state='revoked',revoked_revision=next_rev where order_id=p_id and state='authorized';
    if not found then raise exception 'review_conflict'; end if;
+   update cat_pay_tx_private.outbox set state='revoked' where order_id=p_id and kind='work_preview' and state='held';
    o.work_authorization:='revoked';
    if o.work_state<>'shipped' then o.work_state:='held'; end if;
   end if;
