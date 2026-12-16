@@ -33,12 +33,13 @@ export function makeTransactionHttp({service,identity,origin,now=Date.now}){
   try{
    if(req.method!=='POST')fail('method_not_allowed');
    const p=new URL(req.url,origin),op=p.searchParams.get('op'),role=p.pathname.split('/').at(-1);
-   if(!['guest','member','owner'].includes(role)||p.pathname!=='/api/pay-tx/'+role||p.searchParams.size!==1||!['create','detail','list','apply','summary','packet'].includes(op))fail('not_found');
+   if(!['guest','member','owner'].includes(role)||p.pathname!=='/api/pay-tx/'+role||p.searchParams.size!==1||!['create','detail','list','apply','summary','packet','queue'].includes(op))fail('not_found');
    if(req.headers.host!==u.host||req.headers.origin!==origin||req.headers['sec-fetch-site']==='cross-site')fail('forbidden');
    if(now()-start>=60000){start=now();count=0;}if(++count>180)fail('rate_limited');
    const actor=await identity(req,role),b=await read(req,op==='create'?BODY_LIMIT:8192);
    if(op==='create'){if(role==='owner')fail('forbidden');return send(res,200,await service.create(b,actor));}
    if(op==='list'){exact(b,['cursor']);return send(res,200,await service.list(actor,b.cursor));}
+   if(op==='queue'){exact(b,['filter','cursor']);return send(res,200,await service.ownerQueue(actor,b.filter,b.cursor));}
    if(op==='summary'){exact(b,[]);return send(res,200,await service.ownerSummary(actor));}
    if(op==='packet'){exact(b,['id']);if(role!=='owner')fail('forbidden');return send(res,200,await service.workPacket(b.id,actor));}
    if(op==='detail'){exact(b,role==='guest'?['id','accessToken']:['id']);return send(res,200,await service.detail(b.id,actor,b.accessToken??null));}
