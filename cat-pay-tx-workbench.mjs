@@ -59,7 +59,7 @@ export function mountTxWorkbench({host,role,call,isActive=()=>true,localOrders=(
    }catch{add(detail,'p','設計預覽暫不可用；不以其他作品替代。','muted');}
   }
   const track=add(detail,'ol',undefined,'mock-progress');track.setAttribute('aria-label','訂製進度');
-  const blocked=s.paymentState!=='paid'||s.reconcileState==='mismatch'||s.refundState!=='none'||s.workState==='held';
+  const blocked=s.paymentState!=='paid'||s.reconcileState!=='matched'||s.refundState!=='none'||s.workState==='held';
   const i=['unreviewed','reviewed','making','checked','shipped'].indexOf(s.workState);
   ['付款','核對','製作','品檢','出貨'].forEach((label,j)=>{const li=add(track,'li',label);if(!blocked&&j<=i)li.dataset.done='true';if(!blocked&&j===i)li.setAttribute('aria-current','step');});
   if(blocked)add(detail,'p','目前未達完整付款／製作條件，請以實際交易狀態為準。','muted');
@@ -89,12 +89,11 @@ export function mountTxWorkbench({host,role,call,isActive=()=>true,localOrders=(
   // Read guest revision explicitly, then claim under verified member identity. No role switching.
   button(controls,'將訪客訂單綁定到此會員',()=>run(async e=>{
    const oid=id.value.trim(),token=cap.value.trim();if(!token)throw Error('not_found');
-   const guest=await call('guest-detail',{id:oid,accessToken:token});if(!alive(e))return;
-   const signature=JSON.stringify([oid,guest.state.revision,'claim']);
-   if(pending&&pending.signature!==signature)throw Error('request_conflict');
-   pending??={signature,event:{eventId:crypto.randomUUID(),expected:guest.state.revision,kind:'claim',data:{}}};
+   // A lost claim response may have revoked the guest capability already. Retry the exact event.
+   if(pending&&pending.claimId!==oid)throw Error('request_conflict');
+   if(!pending){const guest=await call('guest-detail',{id:oid,accessToken:token});if(!alive(e))return;pending={claimId:oid,signature:JSON.stringify([oid,guest.state.revision,'claim']),event:{eventId:crypto.randomUUID(),expected:guest.state.revision,kind:'claim',data:{}}};}
    const v=await call('apply',{id:oid,accessToken:token,event:pending.event});if(!alive(e))return;
-   pending=null;onClaim(oid);setOrder(v);await refreshList(e);
+   pending=null;try{onClaim(oid);}catch{}setOrder(v);await refreshList(e);
   }));
  }
  renderList();renderDetail();
