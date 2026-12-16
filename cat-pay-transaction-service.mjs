@@ -68,6 +68,14 @@ export function makeTransactionCandidate({mode,repo,secret}){
    // Read-only preview at this revision; never a release instruction.
    return {...previewWorkPacket({mode:'candidate',requestId:id,manufacturingReleased:false,snapshot:{design:order.design,designHash:order.designHash,manifestHash:order.manifestHash,hardware:order.hardware,quantity:order.quantity,render:order.render,materials:order.materials}},{designHash:order.designHash,manifestHash:order.manifestHash}),revision:s.revision};
   },
+  async ownerQueue(actor,filter,cursor=null){
+   const a=actorArgs(actor);if(a.p_role!=='owner')fail('forbidden');
+   if(!['all','awaitingPayment','awaitingReview','making','shipped','reconcile','refunds','exceptions'].includes(filter))fail('invalid_fields');
+   if(cursor!==null){exact(cursor,['createdAt','id']);if(!isId(cursor.id)||typeof cursor.createdAt!=='string'||!Number.isFinite(Date.parse(cursor.createdAt)))fail('invalid_cursor');}
+   const rows=await repo.ownerQueue({p_user:a.p_user,p_session:a.p_session,p_filter:filter,p_before:cursor?.createdAt??null,p_before_id:cursor?.id??null});
+   if(!Array.isArray(rows)||rows.length>20||rows.some(x=>!isId(x.id)||x.state?.manufacturingReleased!==false))fail('transaction_unavailable');
+   const last=rows.at(-1);return {items:rows,nextCursor:rows.length===20?{createdAt:last.createdAt,id:last.id}:null};
+  },
   async ownerSummary(actor){
    const a=actorArgs(actor);if(a.p_role!=='owner')fail('forbidden');
    const v=await repo.ownerSummary({p_user:a.p_user,p_session:a.p_session});
@@ -101,5 +109,5 @@ export function localTransactionRepo({url,serviceKey,fetcher=globalThis.fetch}){
   const r=await fetcher(url+'/rest/v1/rpc/cat_pay_tx_'+name,{method:'POST',headers:{apikey:serviceKey,Authorization:'Bearer '+serviceKey,'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)});
   if(!r.ok){let e;try{e=await r.json();}catch{}if(known.has(e?.message))fail(e.message);if(e?.code==='23505')fail('transaction_reference_conflict');fail('transaction_repository_error');}return r.json();
  };
- return Object.freeze({quoteContext:x=>rpc('quote_context',x),create:x=>rpc('create',x),detail:x=>rpc('detail',x),list:x=>rpc('list',x),apply:x=>rpc('apply',x),syntheticEvidence:x=>rpc('synthetic_evidence',x),ownerSummary:x=>rpc('owner_summary',x)});
+ return Object.freeze({quoteContext:x=>rpc('quote_context',x),create:x=>rpc('create',x),detail:x=>rpc('detail',x),list:x=>rpc('list',x),apply:x=>rpc('apply',x),syntheticEvidence:x=>rpc('synthetic_evidence',x),ownerSummary:x=>rpc('owner_summary',x),ownerQueue:x=>rpc('owner_queue',x)});
 }
