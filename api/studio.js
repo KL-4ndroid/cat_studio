@@ -168,6 +168,25 @@ async function handler(req,res){
    return res.status(200).json({accessToken:session.access_token,role:a.role,expiresIn:session.expires_in});
   }
   const a=await staff(c,req),user={apikey:c.anon,token:a.token};
+  // PAY candidate: read-only owner tools. Not a checkout or production-release API.
+  if(['pay-preview-status','pay-preview-material'].includes(action)){
+   if(req.method!=='POST'||process.env.CAT_PAY_ADMIN_PREVIEW_ENABLED!=='1')fail(404,'訂製管理候選尚未啟用');
+   if(a.role!=='owner')fail(403,'僅管理者可查看交易設定與顏料核對');
+   const {makeOrderIdentityBridge}=await import('../cat-pay-order-identity.mjs');
+   const identity=makeOrderIdentityBridge({url:c.url,anon:c.anon,origin:process.env.CAT_CHECKOUT_ORIGIN,checkSession:async({userId,sessionId})=>call(c,'/rest/v1/rpc/cat_account_session_active',{method:'POST',body:{p_actor:userId,p_session:sessionId}})});
+   const actor=await identity.owner(req);if(actor.userId!==a.id)fail(403,'管理者身份不符');
+   const b=payload(req);
+   if(action==='pay-preview-status'){
+    if(Object.keys(b).length!==0)fail(400,'設定查詢格式不符');
+    const {paymentSetupStatus}=await import('../cat-pay-settings.mjs');return res.status(200).json(paymentSetupStatus(process.env));
+   }
+   if(Object.keys(b).length!==5||!['design','render','hardware','quantity','paletteVersion'].every(k=>Object.hasOwn(b,k)))fail(400,'設計核對格式不符');
+   const {materialManifest,compareManifest}=await import('../cat-pay-material.mjs');
+   const current=await versionById(c,await activeVersion(c)),version=b.paletteVersion===null?current:await versionById(c,b.paletteVersion);
+   let result;try{result=materialManifest({...b,paletteVersion:version.id},version)}catch(e){fail(409,'作品或顏料版本不符，請保留設計檔並人工確認；不會自動替換顏料。')}
+   return res.status(200).json({...result,comparison:compareManifest(result,current),currentPaletteVersion:current.id,sourcePaletteVersionProvided:b.paletteVersion!==null,reviewOnly:true});
+  }
+
   if(['display-photo-source-reserve','display-photo-source-finalize','display-photo-source-download'].includes(action)){
    if(a.role!=='owner')fail(403,'只有管理者可管理展示原圖');
    const {displaySourceAction}=await import('../cat-physical-display-source.mjs');return res.status(200).json(await displaySourceAction({c,a,req,action,call,payload}));
