@@ -8,8 +8,8 @@ async function rawBody(req,limit){
  return Buffer.concat(chunks).toString('utf8');
 }
 function json(res,status,value){res.statusCode=status;res.setHeader('Content-Type','application/json; charset=utf-8');res.end(JSON.stringify(value));}
-export function makeStageHttp({service,origin}){
- const parsed=new URL(origin);if(parsed.origin!==origin||parsed.protocol!=='https:')throw Error('invalid_origin');
+export function makeStageHttp({service,origin,allowLoopback=false}){
+ const parsed=new URL(origin);if(parsed.origin!==origin||(parsed.protocol!=='https:'&&!(allowLoopback===true&&parsed.protocol==='http:'&&parsed.hostname==='127.0.0.1')))throw Error('invalid_origin');
  return async(req,res)=>{
   res.setHeader('Cache-Control','private, no-store, max-age=0');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('X-Robots-Tag','noindex, nofollow');
   try{
