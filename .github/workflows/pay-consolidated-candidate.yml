@@ -12,6 +12,16 @@ on:
       - 'cat-pay-tx-ui.css'
       - 'cat-account-client.mjs'
       - 'api/checkout.js'
+      - 'api/pay-test.js'
+      - 'index.html'
+      - 'studio.html'
+      - 'orders.html'
+      - 'account.html'
+      - 'checkout-test.html'
+      - 'vercel.json'
+      - 'cat-pay-hosted.css'
+      - 'docs/pay-hosted-test/hosted-test-order-candidate.sql'
+      - '.github/workflows/uiux-06-release.yml'
       - 'supabase/pay_transaction_candidate.sql'
       - 'tests/pay-*.mjs'
       - 'tests/pay-transaction-fixture.sql'
@@ -27,8 +37,10 @@ jobs:
         with:
           node-version: '22'
       - run: |
-          for file in cat-pay-*.mjs cat-checkout-*.js cat-account-client.mjs api/checkout.js; do node --check "$file"; done
-          node --test tests/ecpay-checkout-protocol.test.mjs tests/pay-stage-service.test.mjs tests/pay-stage-http.test.mjs tests/pay-mock.test.mjs tests/pay-authority-candidate.test.mjs tests/pay-ecpay-evidence.test.mjs tests/pay-hosted-boundary.test.mjs tests/pay-tx-security-http.test.mjs
+          for file in cat-pay-*.mjs cat-checkout-*.js cat-account-client.mjs api/checkout.js api/pay-test.js; do node --check "$file"; done
+          node --test tests/ecpay-checkout-protocol.test.mjs tests/pay-stage-service.test.mjs tests/pay-stage-http.test.mjs tests/pay-mock.test.mjs tests/pay-authority-candidate.test.mjs tests/pay-ecpay-evidence.test.mjs tests/pay-hosted-boundary.test.mjs tests/pay-tx-security-http.test.mjs tests/pay-hosted-test-handler.test.mjs
+  customer-regression:
+    uses: ./.github/workflows/uiux-06-release.yml
   candidate-postgres:
     runs-on: ubuntu-24.04
     services:
@@ -101,6 +113,8 @@ jobs:
           "$RUNNER_TEMP/cat-qa/node_modules/.bin/playwright" install --with-deps "$CAT_QA03_ENGINE"
       - name: Real local Auth REST and browser acceptance
         run: node --test tests/pay-tx-real-supabase.test.mjs
+      - name: Hosted HTTPS UI adapter (synthetic Auth/REST; no live traffic)
+        run: node --test tests/pay-hosted-test-browser.test.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

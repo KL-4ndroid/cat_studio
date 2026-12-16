@@ -26,7 +26,7 @@ async function run(fn){
  for(const el of document.querySelectorAll('button,input'))el.disabled=true;
  const before=sections.find(id=>!$(id).hidden);try{await fn()}catch(e){error(e)}finally{busy=false;for(const el of document.querySelectorAll('button,input'))el.disabled=false;const after=sections.find(id=>!$(id).hidden);if(before!==after)$('accStatus').focus({preventScroll:true});}
 }
-function member(v){memberContext=v?.context??null;show('accMember');$('accClaim').hidden=caps?.claim!==true;status('已登入。');$('accOrdersEntry').hidden=true;const current=epoch,ctx=memberContext;void fetch('./api/checkout?action=capabilities',{method:'GET',credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(5000)}).then(r=>r.ok?r.json():null).then(p=>{if(current===epoch&&ctx&&ctx===memberContext&&!$('accMember').hidden&&p?.enabled===true&&p.memberOrders===true)$('accOrdersEntry').hidden=false;}).catch(()=>{});}
+function member(v){memberContext=v?.context??null;show('accMember');$('accClaim').hidden=caps?.claim!==true;status('已登入。');$('accOrdersEntry').hidden=true;const current=epoch,ctx=memberContext;void import('./cat-pay-hosted-test-client.mjs').then(c=>c.memberSession()).then(s=>{if(current===epoch&&ctx&&ctx===memberContext&&s.context===ctx&&!$('accMember').hidden)$('accOrdersEntry').hidden=false;}).catch(()=>{});}
 function guest(){
  clearPrivate();show('accGuest');
  $('accShowSignup').hidden=caps?.signup!==true;

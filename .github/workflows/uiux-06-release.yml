@@ -46,10 +46,15 @@ jobs:
           git diff --exit-code 19123940cfd0f1af6f564e074ba5d4cbb79186dd HEAD -- 'cat-preview-3d*.js' assets "${brand_exclusions[@]}"
           # PAY: preserve every historical frozen check; separately verify the exact reviewed backend delta.
           backend_head=HEAD
+          hosted_exclusions=()
+          if git cat-file -e HEAD:api/pay-test.js 2>/dev/null; then
+            test "$(git rev-parse HEAD:api/pay-test.js)" = "ed124f0efb2ba7781db744cfaf3550d4b8e04328"
+            hosted_exclusions=(':!api/pay-test.js')
+          fi
           if git cat-file -e HEAD:api/checkout.js 2>/dev/null; then
             pay_base=63b97648f9d98ad69dabfc8ec8a35a134fa699d5
             git merge-base --is-ancestor "$pay_base" HEAD
-            test "$(git diff --no-renames --name-status "$pay_base" HEAD -- api supabase 'cat-physical-*.mjs' package.json package-lock.json)" = "$(printf 'A\tapi/checkout.js\nM\tapi/studio.js\nA\tsupabase/pay_rehearsal_candidate.sql\nA\tsupabase/pay_stage_candidate.sql\nA\tsupabase/pay_transaction_candidate.sql')"
+            test "$(git diff --no-renames --name-status "$pay_base" HEAD -- api supabase 'cat-physical-*.mjs' package.json package-lock.json "${hosted_exclusions[@]}")" = "$(printf 'A\tapi/checkout.js\nM\tapi/studio.js\nA\tsupabase/pay_rehearsal_candidate.sql\nA\tsupabase/pay_stage_candidate.sql\nA\tsupabase/pay_transaction_candidate.sql')"
             test "$(git rev-parse HEAD:api/checkout.js)" = "4dc7e52871211b67fec7140124b6b4a9f4c8d95f"
             test "$(git rev-parse HEAD:api/studio.js)" = "49d5abef4b352f672feef53a6d0222a61c520109"
             test "$(git rev-parse HEAD:supabase/pay_rehearsal_candidate.sql)" = "b737cc38e0106aa5268d783628f17bbf1c2e4db3"

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'; connect-src 'self'"><title>訂製我的貓咪｜CAT LAB 測試候選</title><link rel="stylesheet" href="./cat-checkout-demo.css"><script type="module" src="./cat-pay-hosted-test-checkout.mjs"></script></head><body>
+<header><a href="./?checkout-hosted-test=1" id="back">‹ CAT LAB</a><span>MILU BANBAN <small>CAT LAB</small></span><span class="tag">測試版</span></header>
+<main><div id="notice" class="notice" role="status">正式站受控測試 · 不扣款、不退款、不建立製作任務。只使用合成資料。</div>
+<p><a href="./account.html">會員帳號</a> · <a href="./orders.html">我的測試訂單</a></p><nav aria-label="訂製進度"><ol id="progress"><li aria-current="step">1 確認作品</li><li>2 配送資料</li><li>3 確認付款</li><li>4 訂製結果</li></ol></nav>
+<div class="layout"><section class="paper">
+<h1 id="heading" tabindex="-1">正在確認測試資格</h1><p id="subtitle" role="status" aria-live="polite">請使用指定測試會員。</p><button id="reload" class="secondary" type="button" hidden>重新確認登入與訂單</button><button id="resume" type="button" hidden>恢復原測試訂單</button>
+<form id="checkout" hidden novalidate>
+<section data-step="0"><fieldset><legend>配戴方式</legend><div class="options"><label><input name="hardware" type="radio" value="clip" checked> 斑斑耳夾</label><label><input name="hardware" type="radio" value="pin"> 耳針</label></div></fieldset>
+<label for="qty">製作數量（副）</label><select id="qty" name="qty"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+<p class="muted">珍珠設定、左右耳花色及筆畫沿用完成的設計。修改作品請回到創作室。</p><button type="button" data-next="1">下一步・配送資料</button></section>
+<section data-step="1" hidden><p class="muted">使用下方合成資料走完流程，請勿輸入真實姓名、電話或地址。</p>
+<button type="button" class="secondary" id="fill">填入測試資料</button>
+<label for="name">收件人</label><input readonly id="name" name="name" maxlength="40" required placeholder="測試顧客" autocomplete="off">
+<label for="phone">聯絡手機</label><input readonly id="phone" name="phone" type="tel" required pattern="09[0-9]{8}" maxlength="10" inputmode="tel" autocomplete="off">
+<label for="email">通知 Email</label><input readonly id="email" type="email" name="email" maxlength="120" required autocomplete="off">
+<fieldset><legend>配送方式</legend><div class="options"><label><input type="radio" name="delivery" value="home" checked> <span id="home-label">宅配</span></label><label><input type="radio" name="delivery" value="manual"> <span id="manual-label">工作室取件</span></label></div></fieldset>
+<div id="address-wrap"><label for="address">配送地址</label><input readonly id="address" name="address" maxlength="150" required autocomplete="off"></div>
+<div class="actions"><button type="button" class="secondary" data-prev="0">上一步</button><button type="button" data-next="2">下一步・確認付款</button></div></section>
+<section data-step="2" hidden><h2>訂製資訊</h2><dl id="review"></dl><fieldset><legend>付款方式</legend><div class="options"><label><input type="radio" name="payment" value="Credit" checked> 信用卡（合成）</label><label><input type="radio" name="payment" value="ATM"> ATM 轉帳（合成）</label></div></fieldset>
+<p class="muted">只建立待付款的測試訂單，不前往任何付款頁、不取得銀行帳號。</p><label class="check"><input id="confirm" type="checkbox" required> 我確認測試作品、規格與金額正確，了解不會真實付款。</label>
+<div class="actions"><button type="button" class="secondary" data-prev="1">上一步</button><button type="button" id="pay">建立測試訂單</button></div></section>
+<section data-step="3" hidden><h2 id="result-title">測試訂單已建立</h2><p id="result-msg" role="status">尚未付款。不會正式收款或製作。</p><p id="test-order"></p><a class="link" href="./orders.html">查看我的測試訂單</a> · <a class="link" href="./?checkout-hosted-test=1">返回創作室</a></section>
+</form><p id="error" role="alert" hidden></p></section>
+<aside class="paper summary" id="summary" hidden><h2>我的專屬貓咪</h2><div class="art" id="art"></div><p id="design-title"></p><p class="muted" id="design-code"></p><dl><div><dt>商品金額</dt><dd id="subtotal"></dd></div><div><dt>配送費</dt><dd id="shipping"></dd></div><div class="total"><dt>合計（合成價格）</dt><dd id="total"></dd></div></dl><p class="muted">價格、運費、配戴規格與取件方式為測試假設，正式營運前由品牌確認。</p></aside></div></main><footer id="checkout-footer">CAT LAB · 正式站受控測試 · 無真實收款／製作</footer></body></html>
