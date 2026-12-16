@@ -1,6 +1,17 @@
 name: CAT LAB PAY consolidated candidate acceptance
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'cat-pay-*.mjs'
+      - 'cat-checkout-*.js'
+      - 'cat-account-client.mjs'
+      - 'api/checkout.js'
+      - 'supabase/pay_transaction_candidate.sql'
+      - 'tests/pay-*.mjs'
+      - 'tests/pay-transaction-fixture.sql'
+      - '.github/workflows/pay-consolidated-candidate.yml'
 permissions:
   contents: read
 jobs:
