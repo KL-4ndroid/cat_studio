@@ -22,7 +22,7 @@ function actions(o,role){
  return a;
 }
 export function mountTxWorkbench({host,role,call,isActive=()=>true,localOrders=()=>[],onClaim=()=>{}}){
- let epoch=0,busy=false,order=null,guestToken=null,cursor=null,rows=[],pending=null;
+ let epoch=0,busy=false,order=null,guestToken=null,cursor=null,rows=[],pending=null,filter='all';
  const root=add(host,'section',undefined,'tx-workbench'),notice=add(root,'p','本機交易候選・合成資料・不收款、不放行正式製作。','notice');
  const error=add(root,'p','');error.setAttribute('role','alert');
  const metrics=add(root,'div',undefined,'mock-metrics');
@@ -38,11 +38,12 @@ export function mountTxWorkbench({host,role,call,isActive=()=>true,localOrders=(
  function setOrder(o,token=null){if(o?.mode!=='candidate'||o.state?.manufacturingReleased!==false)throw Error('invalid_receipt');if(order?.id!==o.id)pending=null;order=o;guestToken=token;id.value=o.id;cap.value='';renderDetail();}
  async function getDetail(e,oid,token=null){const o=await call('detail',role==='guest'?{id:oid,accessToken:token}:{id:oid});if(alive(e)){setOrder(o,token);pending=null;}}
  async function refreshList(e,more=false){
-  const v=await call('list',{cursor:more?cursor:null});if(!alive(e))return;
+  const v=await call(role==='owner'?'queue':'list',role==='owner'?{filter,cursor:more?cursor:null}:{cursor:more?cursor:null});if(!alive(e))return;
   if(!Array.isArray(v.items))throw Error('invalid_receipt');rows=more?[...rows,...v.items.filter(o=>!rows.some(x=>x.id===o.id))]:v.items;cursor=v.nextCursor;renderList();
  }
- async function summary(e){if(role!=='owner')return;const v=await call('summary',{});if(!alive(e))return;if(v.mode!=='candidate'||v.manufacturingReleased!==false)throw Error('invalid_receipt');metrics.replaceChildren();for(const [k,n] of [['等待付款',v.awaitingPayment],['待核對作品',v.awaitingReview],['製作中',v.making],['已完成出貨',v.shipped],['累計演練入帳',money(v.received)],['累計演練退款',money(v.refunded)],['演練淨額',money(v.net)],['待處理異常',v.exceptions]]){const box=add(metrics,'div');add(box,'small',k);add(box,'strong',String(n));}}
+ async function summary(e){if(role!=='owner')return;const v=await call('summary',{});if(!alive(e))return;if(v.mode!=='candidate'||v.manufacturingReleased!==false)throw Error('invalid_receipt');metrics.replaceChildren();for(const [k,n,f] of [['等待付款',v.awaitingPayment,'awaitingPayment'],['待核對作品',v.awaitingReview,'awaitingReview'],['製作中',v.making,'making'],['已完成出貨',v.shipped,'shipped'],['待對帳',v.awaitingReconcile,'reconcile'],['退款待辦',v.awaitingRefund,'refunds'],['待處理異常',v.exceptions,'exceptions'],['演練淨額',money(v.net),null]]){const box=f?button(metrics,k,()=>run(async e=>{filter=filter===f?'all':f;cursor=null;await refreshList(e);await summary(e);}), 'tx-metric'):add(metrics,'div');if(f){box.setAttribute('aria-pressed',String(filter===f));}else add(box,'small',k);add(box,'strong',String(n));}const totals=add(metrics,'div',undefined,'tx-totals');add(totals,'small','累計演練入帳 '+money(v.received)+' ／ 累計演練退款 '+money(v.refunded));}
  function renderList(){list.replaceChildren();add(list,'h3',role==='guest'?'本分頁訂單':'訂單清單');
+  if(role==='owner'&&filter!=='all')button(list,'顯示全部訂單',()=>run(async e=>{filter='all';cursor=null;await refreshList(e);await summary(e);}));
   const items=role==='guest'?localOrders().filter(o=>o.role==='guest'):rows;
   if(!items.length)add(list,'p','目前沒有可查看的訂單。','muted');
   for(const o of items){const b=button(list,o.state?(payment[o.state.paymentState]||'待核對')+' · '+money(o.total):o.id,()=>run(e=>getDetail(e,o.id,o.accessToken??null)),'mock-order');if(o.state)add(b,'span',o.id);}
