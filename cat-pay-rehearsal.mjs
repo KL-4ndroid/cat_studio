@@ -38,7 +38,7 @@ export function localRehearsalRepo({url,serviceKey,fetcher=globalThis.fetch}){
  if(url!=='http://127.0.0.1:54321'||typeof serviceKey!=='string'||!serviceKey)fail('local_rehearsal_only');
  const rpc=async(name,body)=>{
   const r=await fetcher(url+'/rest/v1/rpc/cat_pay_rehearsal_'+name,{method:'POST',headers:{apikey:serviceKey,Authorization:'Bearer '+serviceKey,'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)});
-  if(!r.ok)fail('rehearsal_repository_error');return r.json();
+  if(!r.ok){let error;try{error=await r.json();}catch{}const codes=['not_found','forbidden','request_conflict','event_conflict','stale_revision','invalid_transition','invalid_amount','invalid_reference','invalid_cursor','event_limit'];if(codes.includes(error?.message))fail(error.message);if(error?.code==='23505')fail('provider_reference_conflict');fail('rehearsal_repository_error');}return r.json();
  };
  return Object.freeze({create:x=>rpc('create',x),detail:x=>rpc('detail',x),list:x=>rpc('list',x),apply:x=>rpc('apply',x)});
 }
