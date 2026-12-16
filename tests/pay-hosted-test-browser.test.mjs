@@ -1,0 +1,97 @@
+// Actual Chromium/WebKit UI over isolated loopback TLS and synthetic Auth/REST.
+// Distinct from real local Supabase CI and from hosted/Muse acceptance.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {readFile,mkdir,writeFile,mkdtemp,rm} from 'node:fs/promises';
+import {createServer} from 'node:https';
+import {execFileSync} from 'node:child_process';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {resolve,extname} from 'node:path';
+import {hostedFixture} from './pay-hosted-test-fixture.mjs';
+import {hostedContext} from '../cat-pay-hosted-boundary.mjs';
+const engine=process.env.CAT_QA03_ENGINE;
+if(!['chromium','webkit'].includes(engine)||!process.env.RUNNER_TEMP||process.env.PAY_DISPOSABLE_DB!=='1')throw Error('isolated_browser_required');
+const pw=createRequire(import.meta.url)(process.env.RUNNER_TEMP+'/cat-qa/node_modules/playwright');
+const base=fileURLToPath(new URL('../',import.meta.url)),types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.svg':'image/svg+xml','.ico':'image/x-icon','.woff2':'font/woff2'};
+test('hosted QA browser: actual editor, four steps, lost create response, same-order recovery, member and owner review',async()=>{
+ const dir='pay-tx-visual-results/'+engine+'/hosted-test-ui',manifest=[],errors=[],blocked=[],requests=[];
+ await mkdir(dir,{recursive:true});
+ const tlsDir=await mkdtemp(join(tmpdir(),'cat-pay-tls-'));
+ execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-keyout',join(tlsDir,'key.pem'),'-out',join(tlsDir,'cert.pem'),'-days','1','-subj','/CN=127.0.0.1','-addext','subjectAltName=IP:127.0.0.1'],{stdio:'ignore'});
+ let f,lose=true,lockedRequest=null;
+ const actorFrom=headers=>f.byToken.get(String(headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('__Host-cat-account-access='))?.slice('__Host-cat-account-access='.length));
+ const server=createServer({key:await readFile(join(tlsDir,'key.pem')),cert:await readFile(join(tlsDir,'cert.pem'))},async(req,res)=>{
+  const send=(status,type,data,headers={})=>{res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store',...headers});res.end(data);};
+  const json=(v,status=200,headers={})=>send(status,'application/json',JSON.stringify(v),headers);
+  try{
+   if(!f||req.headers.host!==new URL(f.origin).host)return json({error:'forbidden'},403);
+   const u=new URL(req.url,f.origin),action=u.searchParams.get('action'),headers=req.headers;
+   const actor=actorFrom(headers);
+   if(u.pathname==='/api/pay-test'||u.pathname==='/api/account'){
+    // Do not log cookies, tokens, contexts, or request bodies.
+    const log={route:u.pathname,action,method:req.method,originMatches:headers.origin===f.origin,cookiePresent:!!actor,authorizationPresent:typeof headers.authorization==='string'};
+    requests.push(log);
+    if(u.pathname==='/api/account'){
+     if(action==='status'){const ok=req.method==='POST'&&headers.origin===f.origin&&actor?.active;log.status=ok?200:401;return ok?json({authenticated:true,context:hostedContext(f.service,actor)}):json({error:'unauthorized'},401);}
+     if(action==='capabilities')return json({enabled:false,signup:false,claim:false});
+     return json({error:'not_found'},404);
+    }
+    let size=0;const chunks=[];for await(const chunk of req){size+=chunk.length;if(size>1000000)return json({error:'body_too_large'},413);chunks.push(chunk);}
+    const b=JSON.parse(Buffer.concat(chunks).toString('utf8')||'null');
+    const result=await f.invoke(action||'',b,{actor:null,method:req.method,headers:{...headers,host:headers.host,origin:headers.origin},query:Object.fromEntries(u.searchParams)});
+    log.status=result.status;log.code=result.body?.error??null;
+    if(action==='create'&&result.status===200&&lose){
+     const payload=JSON.stringify(b);if(lockedRequest===null)lockedRequest=payload;else assert.equal(payload,lockedRequest,'automatic transport replay must preserve exact body');
+     log.responseLost=true;return res.destroy();
+    }
+    return json(result.body,result.status,result.headers);
+   }
+   if(u.pathname==='/api/studio'&&action==='palette')return json({version:f.paletteVersion,palette:f.design.palette,geometry:f.design.geometry});
+   if(u.pathname.startsWith('/api/'))return json({error:'not_found'},404);
+   if(u.pathname==='/_qa-owner.html')return send(200,'text/html; charset=utf-8','<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/cat-pay-hosted.css"><main id="owner"></main>');
+   const path=resolve(base,'.'+(u.pathname==='/'?'/index.html':decodeURIComponent(u.pathname))),mime=types[extname(path)];
+   if(!path.startsWith(base)||!mime)return send(404,'text/plain','');
+   try{return send(200,mime,await readFile(path));}catch{return send(404,'text/plain','');}
+  }catch{if(!res.headersSent)json({error:'fixture_error'},500);else res.destroy();}
+ });
+ await new Promise((ok,fail)=>{server.once('error',fail);server.listen(0,'127.0.0.1',ok);});
+ f=hostedFixture('https://127.0.0.1:'+server.address().port);
+ const browser=await pw[engine].launch({headless:true});
+ // Trust exception is confined to this isolated, ephemeral certificate. No real hosts are reached.
+ const ctx=await browser.newContext({viewport:{width:390,height:844},ignoreHTTPSErrors:true});
+ const cookie=async actor=>ctx.addCookies([{name:'__Host-cat-account-access',value:actor.jwt,url:f.origin,httpOnly:true,secure:true,sameSite:'Lax'}]);
+ await cookie(f.actors.member);
+ await ctx.route('**/*',route=>{const u=new URL(route.request().url());if(u.origin===f.origin||['data:','blob:'].includes(u.protocol))return route.continue();blocked.push(u.origin);return route.abort();});
+ const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));
+ async function shot(id){const file=id+'.png';await p.screenshot({path:dir+'/'+file,fullPage:true,animations:'disabled'});manifest.push({id,file,engine,fixture:'loopback TLS / synthetic Auth/REST',viewport:p.viewportSize(),sha:process.env.GITHUB_SHA||'local'});}
+ try{
+  await p.goto(f.origin+'/?checkout-hosted-test=1');await p.locator('#catB02Start').click();await p.locator('#v42Editor:not([inert])').waitFor();await p.locator('#drawSvg').scrollIntoViewIfNeeded();
+  const draw=async(x,y)=>{const points=await p.locator('#drawSvg').evaluate((svg,[x,y])=>[[x,y],[x+6,y+3]].map(([a,b])=>{const q=new DOMPoint(a*1.38,55+b*1.38).matrixTransform(svg.getScreenCTM());return{x:q.x,y:q.y};}),[x,y]);await p.mouse.move(points[0].x,points[0].y);await p.mouse.down();await p.mouse.move(points[1].x,points[1].y,{steps:8});await p.mouse.up();};
+  await draw(48,45);await p.locator('#v42Mode [data-focus=right]').click();await p.locator('#drawSvg').scrollIntoViewIfNeeded();await draw(92,45);
+  await p.locator('#v42DoneTop').click();await p.locator('#v42Finish').waitFor();
+  await p.locator('#v42Finish details.clay-naming > summary').click();await p.locator('#v42Name').fill('合成測試雙耳');
+  await p.locator('#v42Finish details.clay-appearance > summary').click();await p.locator('#v42Order').click();await p.locator('#catCheckoutDemo').click();await p.waitForURL('**/checkout-test.html');await p.locator('#checkout:not([hidden])').waitFor();
+  const snap=await p.evaluate(()=>JSON.parse(sessionStorage.getItem('cat-pay-hosted-test-snapshot-v1')));
+  assert.equal(snap.design.same,false);assert(snap.design.left.drawing.length&&snap.design.right.drawing.length);assert.notDeepEqual(snap.design.left.drawing,snap.design.right.drawing);assert.equal(snap.txContext.paletteVersion,f.paletteVersion);assert.equal(snap.txContext.policyVersion,'hosted-test-v1');
+  assert.equal(await p.locator('#art img').count(),2);assert.equal(await p.locator('#total').textContent(),'NT$ 880');await shot('A04-step1');
+  await p.locator('[data-next="1"]').click();await p.locator('#fill').click();assert(await p.locator('#name').getAttribute('readonly')!==null);await shot('A04-step2');
+  await p.locator('[data-next="2"]').click();await p.locator('#confirm').check();await shot('A04-step3');
+  await p.locator('#pay').click();await p.locator('#resume').waitFor();assert.equal(f.orders.size,1);const createAttempts=f.createCount();assert(createAttempts>=1);assert.equal(requests.filter(x=>x.action==='create'&&x.responseLost).length,createAttempts);lose=false;
+  const original=[...f.orders.values()][0];assert.equal(original.p_snapshot.pricing.total,880);assert.deepEqual(original.p_snapshot.render,snap.render);
+  assert.deepEqual(original.p_snapshot.design,Object.fromEntries(['format','version','revision','same','left','right','geometry','palette'].map(k=>[k,snap.design[k]])));
+  await p.reload();await p.locator('#resume').waitFor();await p.locator('#resume').click();await p.getByRole('heading',{name:'測試訂單已建立',exact:true}).waitFor();assert((await p.locator('#test-order').textContent()).includes(original.p_id));assert.equal(f.createCount(),createAttempts);await shot('A05-recovered');
+  await p.goto(f.origin+'/orders.html');await p.locator('.pay-hosted-order').first().click();await p.locator('#payDetail .pay-hosted-pair img').nth(1).waitFor();await shot('A05-member-detail');
+  await cookie(f.actors.other);await p.reload();await p.getByText('目前沒有測試訂單。',{exact:true}).waitFor();
+  await p.goto(f.origin+'/checkout-test.html');await p.getByText(/原測試訂單屬於另一登入身份/).waitFor();assert.equal(await p.locator('#checkout').isVisible(),false);assert.equal(f.createCount(),createAttempts);
+  // Verify the actual owner view module in a minimal controlled browser host; real Studio login is Muse scope.
+  await p.goto(f.origin+'/_qa-owner.html');
+  await p.evaluate(async token=>{const {mountHostedTestStudio}=await import('/cat-pay-hosted-test-studio.mjs');const view=mountHostedTestStudio({host:document.getElementById('owner'),getSession:()=>({token,role:'owner',epoch:1,view:'payment'})});await view.open();},f.actors.owner.jwt);
+  await p.locator('#owner button.order').first().click();await p.getByRole('heading',{name:'製作資料核對（唯讀）',exact:true}).waitFor();await p.locator('#owner .pay-hosted-pair img').nth(1).waitFor();assert((await p.locator('#owner').textContent()).includes('SYNTHETIC-001'));assert.equal(await p.getByRole('button',{name:/放行|退款|扣款/}).count(),0);await shot('A06-owner-detail');
+  f.actors.owner.allowed=false;await p.getByRole('button',{name:'重新確認',exact:true}).click();await p.getByText('測試入口未開放或管理員資格未確認。',{exact:true}).waitFor();assert.equal(await p.locator('#owner .pay-hosted-pair img').count(),0);
+  assert.equal(f.orders.size,1);assert.deepEqual(errors,[]);assert(!blocked.some(x=>/ecpay|supabase/i.test(x)));
+  console.log('Hosted UI loopback TLS '+engine+': real editor + 4 steps + ambiguous response recovery + cross-account + owner review PASS');
+ }finally{await writeFile(dir+'/manifest.json',JSON.stringify({manifest,errors,blocked,requests},null,2));console.log('TLS fixture request diagnostics: '+JSON.stringify(requests));await browser.close();server.closeAllConnections();await new Promise(ok=>server.close(ok));await rm(tlsDir,{recursive:true,force:true});}
+});
