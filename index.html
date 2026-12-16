@@ -2575,7 +2575,7 @@ function cloudCustomer50(){
      const data=JSON.stringify({design,images,pearls:showPearls2D,render:{renderer:'catlab-2d-v1',pigment:nprMaterialMode(new URLSearchParams(location.search)),pearls:showPearls2D}});
      if(data.length>=4000000)throw Error('demo_snapshot_too_large');
      sessionStorage.setItem('cat-checkout-demo-v1',data);
-     location.assign('./checkout-demo.html');
+     location.assign('./checkout-demo.html'+(new URLSearchParams(location.search).get('checkout-stage')==='1'?'?stage=1':''));
     }catch{
      status.textContent='暫時無法開啟訂製測試。你的作品仍可下載，請先保存設計檔。';
      status.setAttribute('role','alert');
