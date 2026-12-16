@@ -25,9 +25,12 @@ export function materialManifest({design,render,hardware,quantity,paletteVersion
  for(const p of d.palette)if(p.code!==undefined&&p.code!==''&&p.code!==map.get(p.id)?.code)fail('palette_mismatch');
  const perEar=ear=>{
   const ids=new Set([...ear.cols,...(ear.drawing||[]).filter(x=>x.tool!=='erase').map(x=>x.color)]);
+  // Stripe renderer derives a nearest palette color, potentially outside the three selected colors.
+  // Conservative candidate set until the existing renderer's derived pigment is independently verified.
+  if(ear.stripe!==0)for(const p of active)ids.add(p.id);
   return [...ids].sort().map(id=>{const p=map.get(id);if(!p)fail('pigment_unavailable');return {...p};});
  };
- const payload={version:'cat-pay-material-v1',paletteVersion,designHash:validated.hash,geometryHash:sha256(canonical(d.geometry)),render:{...render},hardware,quantity,base:'#E9D9C8',left:perEar(d.left),right:perEar(d.right),accessories:{pearlsPerEar:render.pearls?3:0},mapping:'candidate_colors_including_occluded_strokes',requiresManualReview:true,manufacturingReleased:false};
+ const payload={version:'cat-pay-material-v1',paletteVersion,designHash:validated.hash,geometryHash:sha256(canonical(d.geometry)),render:{...render},hardware,quantity,base:'#E9D9C8',left:perEar(d.left),right:perEar(d.right),accessories:{pearlsPerEar:render.pearls?3:0},mapping:'conservative_candidate_colors_including_occluded_strokes_and_derived_stripe',derivedStripe:{left:d.left.stripe!==0,right:d.right.stripe!==0},requiresManualReview:true,manufacturingReleased:false};
  return {manifest:payload,manifestHash:sha256(canonical(payload))};
 }
 export function compareManifest(saved,current){
