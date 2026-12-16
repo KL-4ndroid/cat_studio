@@ -35,7 +35,7 @@ export async function runTxVisualQA({h,member,owner,orderId,providerRef,engine})
  try{
   const {ctx,p}=await context();
   await p.goto(h.local+'/');await p.locator('#tx-start').click();await p.waitForURL('**/checkout-demo.html?tx=1');
-  await p.locator('#pay').waitFor({state:'hidden'});assert.equal(await p.locator('#art img').count(),2);
+  await p.getByText('本機交易候選 · 不連線綠界、不收款、不放行製作。只接受合成資料。',{exact:true}).waitFor();await p.locator('#pay').waitFor({state:'hidden'});assert.equal(await p.locator('#art img').count(),2);
   assert.equal(await p.locator('#art').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(240, 231, 218)');
   await step(p,0,'V02-design');
   await p.locator('[data-next="1"]').click();await p.locator('#fill').click();await step(p,1,'V03-delivery');
@@ -50,7 +50,7 @@ export async function runTxVisualQA({h,member,owner,orderId,providerRef,engine})
   await ctx.close();
   const own=await context(owner),op=own.p;
   await op.goto(h.local+'/pay-tx.html?role=owner');
-  await op.locator('.tx-metric').first().waitFor();
+  await op.locator('.tx-metric').first().waitFor();await op.locator('.tx-workbench[aria-busy="false"]').waitFor();
   for(const v of sizes)await capture(op,'V07-owner-queue',v);
   await op.locator('.tx-controls label input').first().fill(orderId);
   await op.getByRole('button',{name:'查詢指定訂單',exact:true}).click();
@@ -58,16 +58,16 @@ export async function runTxVisualQA({h,member,owner,orderId,providerRef,engine})
   assert.equal(await op.locator('.mock-art img').count(),2);
   for(const v of sizes)await capture(op,'V08-owner-material',v);
   await op.getByLabel('合成付款交易參考').fill(providerRef);
-  await op.getByRole('button',{name:'演練對帳',exact:true}).click();
-  await op.getByRole('button',{name:'確認鎖定設計及顏料',exact:true}).click();
-  await op.getByRole('button',{name:'授權模擬製作交接',exact:true}).click();
+  await op.getByRole('button',{name:'演練對帳',exact:true}).click();await op.locator('.tx-workbench[aria-busy="false"]').waitFor();
+  await op.getByRole('button',{name:'確認鎖定設計及顏料',exact:true}).click();await op.locator('.tx-workbench[aria-busy="false"]').waitFor();
+  await op.getByRole('button',{name:'授權模擬製作交接',exact:true}).click();await op.locator('.tx-workbench[aria-busy="false"]').waitFor();
   await capture(op,'V08-authorized',sizes[1]);
-  await op.getByRole('button',{name:'開始製作演練',exact:true}).click();
+  await op.getByRole('button',{name:'開始製作演練',exact:true}).click();await op.locator('.tx-workbench[aria-busy="false"]').waitFor();
   await op.getByRole('button',{name:'完成品檢演練',exact:true}).waitFor();
   await own.ctx.close();
   const mem=await context(member),mp=mem.p;
   await mp.goto(h.local+'/pay-tx.html?role=member');
-  await mp.locator('.mock-order').first().waitFor();
+  await mp.locator('.mock-order').first().waitFor();await mp.locator('.tx-workbench[aria-busy="false"]').waitFor();
   await mp.locator('.tx-controls label input').first().fill(orderId);
   await mp.getByRole('button',{name:'查詢指定訂單',exact:true}).click();
   await mp.getByText('製作演練中',{exact:true}).waitFor();
