@@ -19,6 +19,72 @@ form.addEventListener('change',sync);
 form.querySelectorAll('[data-next]').forEach(btn=>btn.addEventListener('click',()=>{const n=Number(btn.dataset.next);if(n===2&&!validShipping())return;go(n);}));
 form.querySelectorAll('[data-prev]').forEach(btn=>btn.addEventListener('click',()=>go(Number(btn.dataset.prev))));
 $('fill').addEventListener('click',()=>{$('name').value='測試顧客';$('phone').value='0900000000';$('email').value='customer@example.invalid';$('address').value='測試市測試區測試路1號（非真實地址）';});
-$('pay').addEventListener('click',()=>{if(current!==2||!validShipping())return;if(!$('confirm').checked){$('confirm').reportValidity();showError('請先確認測試訂製內容。');return;}frozen={...price(),payment:form.elements.payment.value,hardware:form.elements.hardware.value};testId='DEMO-'+crypto.randomUUID().slice(0,8).toUpperCase();go(3);});
+$('pay').addEventListener('click',()=>{if(current!==2||!validShipping())return;if(!$('confirm').checked){$('confirm').reportValidity();showError('請先確認測試訂製內容。');return;}if(window.CatPayStage.active){void startStage();return;}frozen={...price(),payment:form.elements.payment.value,hardware:form.elements.hardware.value};testId='DEMO-'+crypto.randomUUID().slice(0,8).toUpperCase();go(3);});
 form.querySelectorAll('[data-result]').forEach(btn=>btn.addEventListener('click',()=>{if(current!==3||!frozen||!testId)return;const result=btn.dataset.result;$('sim').hidden=true;$('outcome').hidden=false;const messages={success:['模擬付款成功','僅為測試結果，不代表收款，也不會建立製作任務。'],pending:['模擬待付款','ATM 取號不等於付款，正式版需等待伺服器確認。'],failed:['模擬付款未完成','沒有扣款。可返回確認頁重試。']};$('result-title').textContent=messages[result][0];$('result-msg').textContent=messages[result][1];$('test-order').textContent=testId+' · '+money(frozen.total);$('retry').hidden=result==='success';$('result-title').tabIndex=-1;$('result-title').focus();}));
 $('retry').addEventListener('click',()=>{frozen=null;testId=null;go(2);});sync();
+
+ // Stage mode is explicitly selected and requires the isolated HTTP service.
+ const stage=window.CatPayStage;
+ let stageBusy=false,stageRecord=null;
+ function stageView(title,message,order=null,{resume=false,refresh=true}={}){
+  if(current!==3)go(3);
+  $('sim').hidden=true;$('outcome').hidden=false;$('retry').hidden=true;
+  $('result-title').textContent=title;$('result-msg').textContent=message;
+  $('test-order').textContent=order?order.tradeNo+' · '+money(order.total):'';
+  $('stage-refresh').hidden=!refresh;$('stage-resume').hidden=!resume;
+  $('result-title').tabIndex=-1;$('result-title').focus();
+ }
+ function stageReceipt(order){
+  if(order.state==='stage_paid')stageView('綠界測試付款已確認','伺服器已確認測試付款；沒有真實收款，不會進入正式製作。',order,{refresh:true});
+  else stageView('等待測試付款確認','返回付款頁不代表付款成功。請重新查詢伺服器狀態；不會自動再發起付款。',order,{resume:!stageRecord.sent,refresh:true});
+ }
+ function stageFailure(){
+  stageView('暫時無法確認訂單','原訂單識別已保留。請重新查詢；若尚未送出付款，可繼續原測試訂單，不會另建新訂單。',null,{resume:!!stageRecord&&!stageRecord.sent,refresh:!!stageRecord});
+ }
+ function setStageBusy(v){stageBusy=v;$('pay').disabled=v;$('stage-refresh').disabled=v;$('stage-resume').disabled=v;}
+ async function refreshStage(){
+  if(stageBusy||!stageRecord)return;setStageBusy(true);
+  try{const b=stageRecord.body;const order=stage.validateOrder(await stage.call('status',{requestId:b.requestId,accessToken:b.accessToken}),stageRecord);stageReceipt(order);}
+  catch{stageFailure();}finally{setStageBusy(false);}
+ }
+ async function dispatchStage(){
+  if(stageBusy||!stageRecord||stageRecord.sent)return;setStageBusy(true);
+  try{
+   const response=await stage.call('create',stageRecord.body),order=stage.validateOrder(response.order,stageRecord);
+   if(order.state==='stage_paid'){stageReceipt(order);return;}
+   if(!response.form)throw Error('missing_form');
+   stageView('前往綠界測試付款','正在開啟綠界測試頁。若未跳轉，請返回查詢原訂單，不要重複付款。',order,{refresh:true});
+   stage.submit(response.form,order,stageRecord);
+   stageRecord={...stageRecord,sent:true};
+  }catch{try{stageRecord=stage.read()||stageRecord;}catch{}stageFailure();}finally{setStageBusy(false);}
+ }
+ async function startStage(){
+  if(stageBusy)return;
+  if(stageRecord){await refreshStage();return;}
+  const values={hardware:form.elements.hardware.value,quantity:price().qty,delivery:delivery(),payment:form.elements.payment.value,recipient:{name:$('name').value,phone:$('phone').value,email:$('email').value,address:delivery()==='home'?$('address').value:''}};
+  // Reject actual recipient data before making any request, even on stage.
+  if(values.recipient.name!=='測試顧客'||values.recipient.phone!=='0900000000'||values.recipient.email!=='customer@example.invalid'||values.recipient.address!==(delivery()==='home'?'測試市測試區測試路1號（非真實地址）':'')){showError('測試金流只能使用「填入測試資料」提供的合成收件資訊。');return;}
+  try{const next={version:1,sent:false,body:stage.bodyOf(snapshot,values)};stage.persist(next);stageRecord=next;}
+  catch{showError('無法保存測試訂單，請從完成作品重新進入，並保留原設計檔。');return;}
+  await dispatchStage();
+ }
+ if(stage.active){
+  $('notice').textContent='綠界測試環境 · 不收真實款項、不建立正式製作任務。只接受合成收件資料。';
+  $('payment-explanation').textContent='將跳轉至綠界官方測試付款頁。CAT LAB 不接觸信用卡資料。測試結果以伺服器查詢為準。';
+  $('pay').textContent='前往綠界測試付款';
+  $('checkout-footer').textContent='CAT LAB · MILU BANBAN｜隔離測試訂單，不會正式收款';
+  subtitles[1]='僅接受合成測試資料。';subtitles[3]='僅顯示伺服器核實的測試付款結果。';
+  $('stage-refresh').addEventListener('click',refreshStage);$('stage-resume').addEventListener('click',dispatchStage);
+  try{
+   stageRecord=stage.read();
+   if(stageRecord){
+    const b=stageRecord.body;
+    $('qty').value=String(b.quantity);form.elements.hardware.value=b.hardware;form.elements.delivery.value=b.delivery;form.elements.payment.value=b.payment;sync();
+    stageView('正在查詢原測試訂單','不會自動再發起付款。',null,{refresh:false});
+    void refreshStage();
+   }else if(new URLSearchParams(location.search).has('return')){
+    stageView('找不到此裝置的訂單憑證','請回到原付款分頁查詢。僅憑返回網址無法確認付款。',null,{refresh:false});
+   }
+  }catch{stageView('無法讀取原測試訂單','請保留原分頁與設計檔；不會另建或重複付款。',null,{refresh:false});}
+  window.addEventListener('pageshow',e=>{if(e.persisted&&stageRecord){try{stageRecord=stage.read()||stageRecord;}catch{}void refreshStage();}});
+ }
