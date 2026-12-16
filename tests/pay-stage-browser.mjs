@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {mkdir} from 'node:fs/promises';
 import {normalizeGeometry} from '../cat-calibration-renderer.mjs';
+import {syntheticCheckoutSnapshot} from './pay-stage-fixture.mjs';
 import {checkMac,verifyMac} from '../cat-ecpay-checkout.mjs';
 import {startStageHarness} from './pay-stage-harness.mjs';
 import {repo,q} from './pay-stage-postgres-helper.mjs';
@@ -12,10 +13,7 @@ const engine=process.env.CAT_BROWSER||'chromium', browser=await (engine==='webki
 const config={mode:'stage',merchantId:'3002607',hashKey:'synthetic-key',hashIV:'synthetic-iv',origin:'https://example.invalid'};
 const h=await startStageHarness({repo,config});
 const pageUrl=h.local+'/checkout-demo.html',gateway='https://payment-stage.ecpay.com.tw/Cashier/AioCheckOut/V5';
-const ear={mode:1,cols:['cream','cream','cream'],zones:Object.fromEntries(['leftEar','rightEar','leftForehead','rightForehead','centerForehead','leftCheek','rightCheek','muzzle'].map(k=>[k,0])),join:'meet',finish:'solid',muzzle:0,stripe:0,unpaintedBase:true,drawing:[{tool:'brush',color:'cream',width:8,points:[[42,52],[44,54]]}]};
-const design={format:'MILUBANBAN-CAT-DESIGN-V4',version:4,revision:'5.0.1',same:true,left:structuredClone(ear),right:structuredClone(ear),geometry:normalizeGeometry({}),palette:[{id:'cream',name:'奶油白',hex:'#E9D9C8',enabled:true}],title:'測試雙耳',code:'MB-CAT-TEST',specification:'not transmitted'};
-const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="35" fill="#E9D9C8"/></svg>';
-const snapshot={design,images:[svg,svg],pearls:true,render:{renderer:'catlab-2d-v1',pigment:'natural',pearls:true}};
+const snapshot=syntheticCheckoutSnapshot(normalizeGeometry({}));
 let providerIndex=1000000000;
 async function callback(fields,overrides={}){
  const f={MerchantID:config.merchantId,MerchantTradeNo:fields.MerchantTradeNo,TradeAmt:fields.TotalAmount,TradeNo:String(providerIndex),RtnCode:'1',SimulatePaid:'0',PaymentType:fields.ChoosePayment==='Credit'?'Credit_CreditCard':'ATM_TAISHIN',...overrides};
@@ -53,7 +51,7 @@ try{
  for(const [i,viewport] of [{width:320,height:568},{width:390,height:844},{width:1280,height:800},{width:844,height:390}].entries()){
   providerIndex++;
   const {ctx,p,posts,errors}=await setup(viewport);
-  await p.goto(pageUrl+'?stage=1');await layout(p);assert.equal(await p.locator('#art img').count(),2);
+  if(i===0){await p.goto(h.local+'/stage-fixture.html');await p.locator('#stage-fixture-start').click();await p.waitForURL(pageUrl+'?stage=1');}else await p.goto(pageUrl+'?stage=1');await layout(p);assert.equal(await p.locator('#art img').count(),2);
   await p.locator('#qty').selectOption('2');
   await p.screenshot({path:'pay-ui-results/'+engine+'-'+viewport.width+'-design.png',fullPage:true});
   const payment=i===1?'ATM':'Credit',delivery=i===1?'manual':'home';
@@ -67,6 +65,7 @@ try{
   await callback(f);await callback(f);await p.locator('#stage-refresh').click();await p.getByText('綠界測試付款已確認',{exact:true}).waitFor();await layout(p);
   await p.reload();await p.getByText('綠界測試付款已確認',{exact:true}).waitFor();assert.equal(posts.length,1);assert.deepEqual(errors,[]);
   await p.screenshot({path:'pay-ui-results/'+engine+'-'+viewport.width+'-result.png',fullPage:true});
+  if(i===0){await p.evaluate(()=>{const s=JSON.parse(sessionStorage.getItem('cat-checkout-demo-v1'));s.design.title='other';s.design.left.drawing[0].width=9;sessionStorage.setItem('cat-checkout-demo-v1',JSON.stringify(s));});await p.reload();await p.getByText('綠界測試付款已確認',{exact:true}).waitFor();assert.equal(await p.locator('#art img').count(),0);await p.locator('#stage-new').click();await p.getByText('將我的貓咪帶回家',{exact:true}).waitFor();assert.equal(posts.length,1);}
   await ctx.close();
  }
  // Lost create response after DB write: same order resumed; no new request.
