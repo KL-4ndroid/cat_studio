@@ -12,13 +12,14 @@ function read(){local();const raw=sessionStorage.getItem(KEY);if(!raw)return {pe
 function write(v){const raw=JSON.stringify(v);if(raw.length>1200000)fail('storage_limit');sessionStorage.setItem(KEY,raw);}
 export function txLocalOrders(){return read().orders.map(o=>({...o}));}
 export function txPending(){return read().pending;}
-export function txPrepare(body,role){
- if(!['guest','member'].includes(role))fail('forbidden');
+export function txPrepare(body,role,memberId=null){
+ if(!['guest','member'].includes(role)||role==='member'&&!/^[0-9a-f-]{36}$/.test(memberId||'')||role==='guest'&&memberId!==null)fail('forbidden');
  const v=read();
- if(v.pending){const payload=x=>Object.fromEntries(Object.entries(x).filter(([k])=>!['requestId','accessToken'].includes(k)));if(v.pending.role!==role||JSON.stringify(payload(body))!==JSON.stringify(payload(v.pending.body)))fail('request_conflict');return v.pending;}
- if(v.orders.length>=50)fail('storage_limit');v.pending={body,role};write(v);return v.pending;
+ if(v.pending){const payload=x=>Object.fromEntries(Object.entries(x).filter(([k])=>!['requestId','accessToken'].includes(k)));if(v.pending.role!==role||v.pending.memberId!==memberId||JSON.stringify(payload(body))!==JSON.stringify(payload(v.pending.body)))fail('request_conflict');return v.pending;}
+ if(v.orders.length>=50)fail('storage_limit');v.pending={body,role,memberId};write(v);return v.pending;
 }
 export async function txCreate(pending,jwt=null){
+ if(pending.role==='member'){const session=await txAuth('session');if(session.authenticated!==true||session.role!=='member'||session.userId!==pending.memberId)fail('request_conflict');}
  const v=await txCall(pending.role,'create',pending.body,jwt);
  if(v?.id!==pending.body.requestId||v.mode!=='candidate'||v.state?.manufacturingReleased!==false)fail('invalid_receipt');
  const s=read();if(s.pending?.body?.requestId!==v.id)fail('request_conflict');
