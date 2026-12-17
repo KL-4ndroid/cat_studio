@@ -29,6 +29,12 @@ export async function runPaymentConfigLocalQA({psql,url,serviceKey,anon,owner,me
  assert.equal((await rpc('save_credentials',{...creds,p_user:member,p_session:memberSession})).ok,false);
  assert.equal((await rpc('save_credentials',{...creds,p_session:memberSession})).ok,false);
  assert.equal((await rpc('save_credentials',{...creds,p_envelope:{merchantId:credentials.merchantId}})).ok,false);
+ for(const ciphertext of ['', 'A'.repeat(513), 'A!']) {
+  const rejected=await rpc('save_credentials',{...creds,p_envelope:{...creds.p_envelope,ciphertext}});
+  assert.equal(rejected.ok,false);assert.equal(rejected.body?.message,'cfg_invalid');
+ }
+ assert.equal((await rpc('status',args())).body.version,0);
+
  const concurrent=await Promise.all([rpc('save_credentials',creds),rpc('save_credentials',creds)]);
  // Log only HTTP status and constrained SQLSTATE / known error labels, never raw body.
  const summary=concurrent.map(r=>({status:r.status,code:typeof r.body?.code==='string'&&/^[A-Z0-9]{5}$/.test(r.body.code)?r.body.code:'unknown',reason:['cfg_invalid','cfg_forbidden','cfg_reauthentication_required','cfg_conflict','cfg_limit'].includes(r.body?.message)?r.body.message:'other'}));
