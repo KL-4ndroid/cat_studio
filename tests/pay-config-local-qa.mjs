@@ -30,7 +30,10 @@ export async function runPaymentConfigLocalQA({psql,url,serviceKey,anon,owner,me
  assert.equal((await rpc('save_credentials',{...creds,p_session:memberSession})).ok,false);
  assert.equal((await rpc('save_credentials',{...creds,p_envelope:{merchantId:credentials.merchantId}})).ok,false);
  const concurrent=await Promise.all([rpc('save_credentials',creds),rpc('save_credentials',creds)]);
- assert.equal(concurrent.filter(r=>r.ok).length,1,'concurrent save must have one winner');
+ // Log only HTTP status and constrained SQLSTATE / known error labels, never raw body.
+ const summary=concurrent.map(r=>({status:r.status,code:typeof r.body?.code==='string'&&/^[A-Z0-9]{5}$/.test(r.body.code)?r.body.code:'unknown',reason:['cfg_invalid','cfg_forbidden','cfg_reauthentication_required','cfg_conflict','cfg_limit'].includes(r.body?.message)?r.body.message:'other'}));
+ assert.equal(concurrent.filter(r=>r.ok).length,1,'concurrent save must have one winner '+JSON.stringify(summary));
+ assert.equal(concurrent.filter(r=>!r.ok&&r.body?.message==='cfg_conflict').length,1,'loser must be a version conflict');
  const saved=concurrent.find(r=>r.ok).body;assert.equal(saved.version,1);assert.equal(saved.configured,true);
  for(const value of Object.values(credentials))assert(!JSON.stringify(saved).includes(value));
  assert.equal((await rpc('status',args('production'))).body.version,0);
