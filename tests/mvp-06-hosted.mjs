@@ -53,7 +53,7 @@ try{for(const pigment of [false,true])for(const [width,height,mobile] of [[390,8
  });
  try{
   const feedResponse=p.waitForResponse(r=>r.url()===origin+'/api/studio?action=calibrated-inspiration').then(r=>({r}),error=>({error}));
-  const response=await p.goto(url+(pigment?'':'?pigment=flat'),{waitUntil:'domcontentloaded'});assert.equal(response.status(),200);assert.equal(hash(await response.body()),expected);
+  const response=await p.goto(url+(pigment?'?utm_source=chatgpt.com':'?pigment=flat&utm_source=instagram'),{waitUntil:'domcontentloaded'});assert.equal(response.status(),200);assert.equal(hash(await response.body()),expected);
   await p.waitForFunction(()=>!document.getElementById('v42Editor').inert&&!!document.getElementById('cloud50Status'));
   await p.locator('#catB02Start').click();
   await p.locator('[data-tool=bucket][data-ready=true]').waitFor();assert.equal(await p.locator('#cloud50Submit').count(),0);assert.equal(await p.locator('html.cat-mvp').count(),1);
@@ -64,11 +64,19 @@ try{for(const pigment of [false,true])for(const [width,height,mobile] of [[390,8
   const pair=await p.evaluate(()=>JSON.parse(localStorage.getItem('mb-cat-v4-pair')));assert.equal(pair.left.drawing.length,1);
   const count=await p.locator('#drawSvg pattern[data-pigment-profile="npr-02.2"]').count();assert(pigment?count>0:count===0,'deployed pigment mode mismatch');const sw=p.locator('#nprEditorSwitch'),tools=p.locator('#lab46More');if(await tools.isVisible())await tools.click();assert.equal(await sw.getAttribute('aria-checked'),String(pigment));await sw.click();assert.equal((await p.locator('#drawSvg pattern[data-pigment-profile="npr-02.2"]').count())>0,!pigment);assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('mb-cat-v4-pair'))),pair);await sw.click();assert.equal(await sw.getAttribute('aria-checked'),String(pigment));if(await p.locator('#lab46Close').isVisible())await p.locator('#lab46Close').click();
   await p.screenshot({path:dir+'/'+width+(pigment?'-natural':'')+'-editor.png'});await p.locator('#v42DoneTop').click();await p.locator('.clay-naming > summary').click();await p.locator('#v42Name').fill('MVP release synthetic QA');await p.locator('.clay-appearance > summary').click();await p.locator('#v42Order').click();
+  await p.locator('#catCheckoutSimulation').waitFor({state:'visible'});assert.equal(await p.locator('#catCheckoutDemo').count(),0);
+  const backup=p.locator('#v42OrderPanel .cat-order-info details').first();assert.equal(await backup.evaluate(e=>e.open),false);await backup.locator('summary').click();
   const download=async id=>{const pending=p.waitForEvent('download');await p.locator(id).click();const f=await pending;return fs.readFile(await f.path())};
   const png=await download('#v42OrderImage');assert.equal(png.readUInt32BE(16),1040);assert.equal(png.readUInt32BE(20),640);
   const design=JSON.parse(await download('#v42OrderSpec'));assert.equal(design.format,'MILUBANBAN-CAT-DESIGN-V4');assert.deepEqual(design.left,pair.left);assert.deepEqual(design.right,pair.right);
   await p.screenshot({path:dir+'/'+width+(pigment?'-natural':'')+'-handoff.png'});
   await p.locator('.clay-craft-back').click();await p.locator('#v42EditAgain').click();if(await p.locator('#clayMobileMenu > summary').isVisible())await p.locator('#clayMobileMenu > summary').click();await p.locator('#catPhotoLink').click();const outcome=await feedResponse;if(outcome.error)throw outcome.error;const feed=outcome.r;assert.equal(feed.status(),200);const data=await feed.json();assert(Array.isArray(data.hiddenIds));await p.locator('#cat14Gallery .cat14-note').waitFor({state:'visible'});if(await p.locator('.cat14-more').isVisible())await p.locator('.cat14-more').click();assert.equal(await p.locator('.cat14-card:visible').count(),19-data.hiddenIds.length);for(const id of data.hiddenIds)assert.equal(await p.locator('[data-inspiration-id="'+id+'"]').count(),0);
+  await p.locator('#v42DoneTop').click();await p.locator('#v42Order').click();
+  // Read-only deployed smoke: open the actual local simulation in the same tab
+  // after completing manual export and inspiration checks.
+  await p.locator('#catCheckoutSimulation').click();await p.waitForURL(u=>u.pathname==='/checkout-demo.html'&&u.search==='');await p.locator('#art .pair img').nth(1).waitFor();
+  assert.match(await p.locator('#design-code').textContent(),new RegExp(design.code));await p.locator('[data-next="1"]').click();await p.locator('#fill').click();await p.locator('[data-next="2"]').click();await p.locator('#confirm').check();await p.locator('#pay').click();await p.locator('[data-result="success"]').click();await p.getByRole('heading',{name:'模擬付款成功',exact:true}).waitFor();
+  await p.screenshot({path:dir+'/'+width+(pigment?'-natural':'')+'-demo-result.png'});
   assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);assert.deepEqual(three,[]);assert.equal(await p.evaluate(()=>Math.max(0,document.documentElement.scrollWidth-innerWidth)),0);
   console.log('PASS hosted MVP '+width+(pigment?' NPR-02.2':' pure')+' palette='+ (paletteFallback?'reference fallback':'published')+' external origins blocked='+new Set(external).size);
  }finally{await ctx.close()}
