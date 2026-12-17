@@ -26,6 +26,12 @@ create table cat_pay_stage_qa_private.evidence(
  or (source='return_url' and classification in ('simulation_ignored','not_confirmed','payment_reported'))
  or (source='query_response' and classification in ('not_confirmed','unknown_or_failed','payment_reported')))
 );
+create table cat_pay_stage_qa_private.query_attempts(
+ id bigint generated always as identity primary key,
+ trade_no text not null references cat_pay_stage_qa_private.attempts(trade_no),
+ kind text not null check(kind in ('atm','payment')), requested_at timestamptz not null default now()
+);
+alter table cat_pay_stage_qa_private.query_attempts enable row level security;
 alter table cat_pay_stage_qa_private.allowed_owners enable row level security;
 alter table cat_pay_stage_qa_private.attempts enable row level security;
 alter table cat_pay_stage_qa_private.evidence enable row level security;
@@ -88,6 +94,21 @@ begin
  insert into cat_pay_stage_qa_private.evidence(trade_no,source,digest,classification,provider_trade,amount) values(p_trade,p_source,p_digest,p_classification,p_provider,p_amount);
  return 'recorded';
 end;$qa$;
+-- Reserve before any outbound query, including failures; no automatic retry.
+create function cat_pay_stage_qa_private.reserve_query(p_user uuid,p_session uuid,p_id uuid,p_kind text) returns jsonb language plpgsql security definer set search_path='' as $qa$
+declare a cat_pay_stage_qa_private.attempts%rowtype;
+begin
+ perform cat_pay_stage_qa_private.check_owner(p_user,p_session);
+ select * into a from cat_pay_stage_qa_private.attempts where id=p_id and owner_id=p_user for update;
+ if not found then raise exception 'stage_not_found'; end if;
+ if p_kind is null or p_kind not in ('atm','payment') or (p_kind='atm' and a.payment<>'ATM') then raise exception 'stage_invalid'; end if;
+ perform pg_catalog.pg_advisory_xact_lock(485019,5);
+ if exists(select 1 from cat_pay_stage_qa_private.query_attempts where trade_no=a.trade_no and requested_at>now()-interval '60 seconds') or
+ (select count(*) from cat_pay_stage_qa_private.query_attempts where trade_no=a.trade_no)>=10 or
+ (select count(*) from cat_pay_stage_qa_private.query_attempts where requested_at>now()-interval '24 hours')>=100 then raise exception 'stage_limit'; end if;
+ insert into cat_pay_stage_qa_private.query_attempts(trade_no,kind) values(a.trade_no,p_kind);
+ return cat_pay_stage_qa_private.projection(a.trade_no);
+end;$qa$;
 revoke all on all functions in schema cat_pay_stage_qa_private from public,anon,authenticated,service_role;
 grant execute on function cat_pay_stage_qa_private.create_attempt(uuid,uuid,uuid,text,text),cat_pay_stage_qa_private.read_attempt(uuid,uuid,uuid),cat_pay_stage_qa_private.projection(text),cat_pay_stage_qa_private.record_evidence(text,text,text,text,text,integer,text) to service_role;
 create function public.cat_pay_stage_qa_create(p_user uuid,p_session uuid,p_id uuid,p_trade text,p_payment text) returns jsonb language sql security invoker set search_path='' as $qa$ select cat_pay_stage_qa_private.create_attempt(p_user,p_session,p_id,p_trade,p_payment) $qa$;
@@ -96,5 +117,9 @@ create function public.cat_pay_stage_qa_by_trade(p_trade text) returns jsonb lan
 create function public.cat_pay_stage_qa_record(p_trade text,p_source text,p_digest text,p_classification text,p_provider text,p_amount integer,p_method text) returns text language sql security invoker set search_path='' as $qa$ select cat_pay_stage_qa_private.record_evidence(p_trade,p_source,p_digest,p_classification,p_provider,p_amount,p_method) $qa$;
 revoke all on function public.cat_pay_stage_qa_create(uuid,uuid,uuid,text,text),public.cat_pay_stage_qa_read(uuid,uuid,uuid),public.cat_pay_stage_qa_by_trade(text),public.cat_pay_stage_qa_record(text,text,text,text,text,integer,text) from public,anon,authenticated,service_role;
 grant execute on function public.cat_pay_stage_qa_create(uuid,uuid,uuid,text,text),public.cat_pay_stage_qa_read(uuid,uuid,uuid),public.cat_pay_stage_qa_by_trade(text),public.cat_pay_stage_qa_record(text,text,text,text,text,integer,text) to service_role;
+grant execute on function cat_pay_stage_qa_private.reserve_query(uuid,uuid,uuid,text) to service_role;
+create function public.cat_pay_stage_qa_reserve_query(p_user uuid,p_session uuid,p_id uuid,p_kind text) returns jsonb language sql security invoker set search_path='' as $qa$ select cat_pay_stage_qa_private.reserve_query(p_user,p_session,p_id,p_kind) $qa$;
+revoke all on function public.cat_pay_stage_qa_reserve_query(uuid,uuid,uuid,text) from public,anon,authenticated,service_role;
+grant execute on function public.cat_pay_stage_qa_reserve_query(uuid,uuid,uuid,text) to service_role;
 notify pgrst,'reload schema';
 commit;
