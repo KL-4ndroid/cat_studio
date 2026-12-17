@@ -54,3 +54,7 @@ Owner 指示先不管 Vercel，先完成程式完整性。PR38 已合併 db47d47
 
 ### CFG05-D｜隔離付款狀態、對帳與 held 製作預覽（2026-12-17）
 52e25a0 exact CI 50077741476 已核對 offline 42/42、candidate-postgres success；另外三 job 仍執行，不先宣告 C 全綠。新增不可變 lifecycle event、revision CAS、pending/awaiting_confirmation/matched_evidence_candidate/exception/cancelled/expired/late_evidence 診斷狀態；明確不等於 paid，received=0、manufacturing=false、acceptNewPayments=false。跨單同 merchant/provider trade、矛盾證據、較新 query 否認均 HOLD；序列 ordinal 保留證據時序，舊 digest replay 不改 revision、不覆寫新證據，明示 SimulatePaid query 排除。Owner 交易內 session/role/ownership、取消僅本地 closure 不呼叫 provider，ATM 到期須依固定政策台灣曆日過期；信用卡不得假定到期。設計/材料 hash 與 exact revision 綁人工審核，證據有變或跨單矛盾即撤銷預覽資格；沿用既有 previewWorkPacket 再 hash 驗證，無個資/金鑰、無正式製作單。新增 offline 與 disposable 真實 Vault/Auth/REST tests（並發 review、重送、跨單、late、矛盾、held packet），尚待新 exact CI。仍是 fixture-only，未建真正收款/退款/製作權威、未掛正式 checkout；下一批 E 接隔離結帳與後台 UI/安全入口，後續正式 authority/啟用契約必須在 CFG06 前完成，正式外部驗收暫置。不改 Vercel/正式 DB/flags/費用/其他 HOLD。
+
+
+### CFG05-D 修正（2026-12-17）
+52e25a0 run 50077741476 5/5 PASS。d901ab4 run 50078788792 3/5，兩 isolated Supabase job 154393548514/154393548640 psql syntax error near object；追溯為 JS replacement string 的 $' 特殊展開導致 lifecycle SQL 重複插入。從 C 單一基線重建 D lifecycle table/function、record CAS 與 RPC；使用 callback replacement，核對 single BEGIN/COMMIT、unique function、paired dollar tags。保持 D 原測試及限制不變，待新 SHA CI，非 Vercel 問題。
