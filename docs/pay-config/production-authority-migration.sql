@@ -151,6 +151,9 @@ create function cat_pay_live_private.access_order(p_id uuid,p_user uuid,p_sessio
 language plpgsql security definer set search_path='' as $x$
 begin
  perform cat_pay_live_private.actor(p_user,p_session,p_guest,false);
+ -- Serialize the ownership check with claim_order and all order operations.
+ -- A waiting guest cannot pass authorization using the pre-claim snapshot.
+ perform pg_catalog.pg_advisory_xact_lock(485020,1);
  perform 1 from cat_pay_live_private.orders where id=p_id and ((p_user is not null and member_id=p_user) or (p_user is null and guest_hash=p_guest));
  if not found then raise exception 'not_found';end if;
 end $x$;
@@ -167,6 +170,7 @@ language plpgsql security definer set search_path='' as $x$
 declare o cat_pay_live_private.orders%rowtype;a cat_pay_live_private.approvals%rowtype;aid uuid;d jsonb;e jsonb;v record;
 begin
  perform cat_pay_live_private.actor(p_user,p_session,p_guest,p_id is null);
+ if p_id is not null then perform pg_catalog.pg_advisory_xact_lock(485020,1);end if;
  select * into o from cat_pay_live_private.orders where id=p_id;
  if found then
   perform cat_pay_live_private.access_order(p_id,p_user,p_session,p_guest);
@@ -186,7 +190,7 @@ begin
 end $x$;
 create function cat_pay_live_private.project(p_id uuid) returns jsonb
 language plpgsql security definer set search_path='' as $x$
-declare o cat_pay_live_private.orders%rowtype;au integer;cap integer;atm integer;rf integer;voided integer;conflict boolean;
+declare o cat_pay_live_private.orders%rowtype;au integer;cap integer;atm integer;rf integer;voided integer;conflict boolean;latest_detail jsonb;
 begin
  select * into strict o from cat_pay_live_private.orders where id=p_id;
  select coalesce(sum(amount) filter(where kind='authorized'),0),coalesce(sum(amount) filter(where kind='captured'),0),coalesce(sum(amount) filter(where kind='atm_received'),0),coalesce(sum(amount) filter(where kind='refunded'),0),coalesce(sum(amount) filter(where kind='authorization_voided'),0) into au,cap,atm,rf,voided from cat_pay_live_private.money_events where order_id=p_id;
@@ -194,6 +198,13 @@ begin
  select count(distinct (provider_trade,payment_type,payment_date))>1 into conflict from cat_pay_live_private.evidence where order_id=p_id and classification='payment_reported';
  conflict:=conflict or (select count(distinct credit_ref)>1 from cat_pay_live_private.evidence where order_id=p_id and classification='payment_reported') or exists(select 1 from cat_pay_live_private.evidence a join cat_pay_live_private.evidence b on a.provider_trade=b.provider_trade and a.order_id<>b.order_id join cat_pay_live_private.orders other on other.id=b.order_id and other.merchant_id=o.merchant_id where a.order_id=p_id and a.classification='payment_reported' and b.classification='payment_reported');
  conflict:=conflict or ((au+atm)>0 and exists(select 1 from cat_pay_live_private.query_requests q join cat_pay_live_private.evidence e on e.query_id=q.id where q.id=(select id from cat_pay_live_private.query_requests where order_id=p_id and kind='payment' order by created_at desc,id desc limit 1) and e.classification<>'payment_reported'));
+ -- Explicit contradictory latest credit detail is not allowed to erase a fact.
+ if o.method='Credit' then
+  select e.detail into latest_detail from cat_pay_live_private.evidence e where e.query_id=(select id from cat_pay_live_private.query_requests where order_id=p_id and kind='credit_detail' order by created_at desc,id desc limit 1);
+  if latest_detail is not null then
+   conflict:=conflict or (cap>0 and (latest_detail->>'captured')::int<>cap) or (rf>0 and (latest_detail->>'refunded')::int<>rf) or (voided>0 and latest_detail->>'state'<>'cancelled');
+  end if;
+ end if;
  return jsonb_build_object('id',o.id,'mode','production','revision',o.revision,'quantity',(o.snapshot->>'quantity')::int,'pricing',o.snapshot->'pricing','total',o.amount,'payment',o.method,'authorized',au,'captured',cap,'atmReceived',atm,'refunded',rf,'authorizationVoided',voided,'balance',cap+atm-rf,'bankPayoutVerified',false,'conflict',conflict,'refundRequested',exists(select 1 from cat_pay_live_private.refund_requests where order_id=p_id),'manufacturingReleased',false);
 end $x$;
 create function cat_pay_live_private.create_order(p_user uuid,p_session uuid,p_guest text,p_id uuid,p_approval uuid,p_policy_hash text,p_input_mac text,p_snapshot jsonb,p_envelope jsonb,p_palette uuid,p_merchant text,p_trade text) returns jsonb
@@ -292,6 +303,8 @@ begin
   if cr is null or (select count(distinct credit_ref) from cat_pay_live_private.evidence where order_id=p_id and classification='payment_reported')<>1 then raise exception 'credit_detail_unverified';end if;
  end if;
  insert into cat_pay_live_private.query_requests(id,order_id,kind) values(p_event,p_id,p_kind);
+ -- A new pending observation invalidates previous revision-bound reviews.
+ update cat_pay_live_private.orders set revision=revision+1 where id=p_id;
  return cat_pay_live_private.bound_attempt(o.trade_no)||jsonb_build_object('queryId',p_event,'creditRef',cr);
 end $x$;
 -- The trusted server verifies signatures and normalizes provider responses.
@@ -551,6 +564,16 @@ begin
  select coalesce(jsonb_agg(cat_pay_live_private.project(id) order by rn) filter(where rn<=p_limit),'[]'::jsonb),count(*),(array_agg(id order by rn) filter(where rn<=p_limit))[p_limit] into items,n,next_id from numbered;
  return jsonb_build_object('items',items,'nextCursor',case when n>p_limit then next_id else null end);
 end $x$;
+-- Held design review requires the latest reserved observations to be complete
+-- and consistent. Pending or failed observations cannot inherit an older approval.
+create function cat_pay_live_private.work_reviewable(p_id uuid,p_state jsonb) returns boolean
+language sql security definer set search_path='' as $x$
+ select not coalesce((p_state->>'conflict')::boolean,true)
+ and not coalesce((p_state->>'refundRequested')::boolean,true)
+ and coalesce((p_state->>'balance')::int=(p_state->>'total')::int,false)
+ and exists(select 1 from cat_pay_live_private.evidence e where e.query_id=(select id from cat_pay_live_private.query_requests where order_id=p_id and kind='payment' order by created_at desc,id desc limit 1) and e.classification='payment_reported')
+ and (p_state->>'payment'='ATM' or exists(select 1 from cat_pay_live_private.evidence e where e.query_id=(select id from cat_pay_live_private.query_requests where order_id=p_id and kind='credit_detail' order by created_at desc,id desc limit 1) and e.classification='credit_detail' and e.detail->>'state'='closed' and e.detail->>'captured'=p_state->>'total' and e.detail->>'refunded'='0'))
+$x$;
 create function cat_pay_live_private.owner_order(p_user uuid,p_session uuid,p_id uuid) returns jsonb
 language plpgsql security definer set search_path='' as $x$
 declare o cat_pay_live_private.orders%rowtype;st jsonb;review jsonb;ev jsonb;
@@ -560,7 +583,7 @@ begin
  select * into o from cat_pay_live_private.orders where id=p_id;
  if not found then raise exception 'not_found';end if;
  st:=cat_pay_live_private.project(p_id);
- select jsonb_build_object('revision',w.review_revision,'packetHash',w.packet_hash,'current',w.review_revision=o.revision and not (st->>'conflict')::boolean and not (st->>'refundRequested')::boolean and (st->>'balance')::int=o.amount) into review from cat_pay_live_private.work_reviews w where order_id=p_id order by review_revision desc limit 1;
+ select jsonb_build_object('revision',w.review_revision,'packetHash',w.packet_hash,'current',w.review_revision=o.revision and cat_pay_live_private.work_reviewable(p_id,st)) into review from cat_pay_live_private.work_reviews w where order_id=p_id order by review_revision desc limit 1;
  select coalesce(jsonb_agg(jsonb_build_object('id',x.id,'source',x.source,'classification',x.classification,'createdAt',x.created_at) order by x.id desc),'[]'::jsonb) into ev from (select id,source,classification,created_at from cat_pay_live_private.evidence where order_id=p_id order by id desc limit 20) x;
  return jsonb_build_object('order',st,'snapshot',o.snapshot,'review',review,'evidence',ev,'tradeNo',o.trade_no,'attemptReserved',exists(select 1 from cat_pay_live_private.attempts where order_id=p_id),'recipientAvailable',exists(select 1 from cat_pay_live_private.recipients where order_id=p_id and erase_after>clock_timestamp()));
 end $x$;
@@ -581,7 +604,7 @@ begin
  end if;
  st:=cat_pay_live_private.project(p_id);
  if o.revision<>p_expected then raise exception 'revision_conflict';end if;
- if o.snapshot->>'designHash' is distinct from p_design or o.snapshot->>'manifestHash' is distinct from p_manifest or (st->>'conflict')::boolean or (st->>'refundRequested')::boolean or (st->>'balance')::int<>o.amount or exists(select 1 from cat_pay_live_private.work_reviews where order_id=p_id and review_revision=o.revision) then raise exception 'review_conflict';end if;
+ if o.snapshot->>'designHash' is distinct from p_design or o.snapshot->>'manifestHash' is distinct from p_manifest or not cat_pay_live_private.work_reviewable(p_id,st) or exists(select 1 from cat_pay_live_private.work_reviews where order_id=p_id and review_revision=o.revision) then raise exception 'review_conflict';end if;
  insert into cat_pay_live_private.work_reviews(event_id,order_id,owner_id,expected_revision,review_revision,design_hash,manifest_hash,packet_hash) values(p_event,p_id,p_user,p_expected,p_expected+1,p_design,p_manifest,p_packet);
  update cat_pay_live_private.orders set revision=revision+1 where id=p_id;
  return cat_pay_live_private.owner_order(p_user,p_session,p_id);

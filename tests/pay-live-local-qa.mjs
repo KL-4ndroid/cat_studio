@@ -13,6 +13,23 @@ const lit=x=>"'"+String(typeof x==='object'?JSON.stringify(x):x).replaceAll("'",
 export async function runLiveAuthorityQA({psql,url,serviceKey,anon,owner,member,ownerSession,memberSession,master,keyId}){
  if(process.env.PAY_DISPOSABLE_DB!=='1'||process.env.PAY_TX_LOCAL!=='1'||url!=='http://127.0.0.1:54321')throw Error('disposable_required');
  psql(['-f',fileURLToPath(new URL('../docs/pay-config/production-authority-migration.sql',import.meta.url))]);
+ // QA-only lock barrier; never installed by the production migration.
+ // It claims while other requests are queued on the SAME authority lock.
+ psql(['-c',`create function public.cat_pay_qa_claim_barrier(p_id uuid,p_user uuid,p_session uuid) returns jsonb language plpgsql security definer set search_path='' as $body$
+ declare deadline timestamptz:=clock_timestamp()+interval '10 seconds';cap text;
+ begin
+  perform pg_catalog.pg_advisory_xact_lock(485020,1);
+  loop
+   exit when (select count(*) from pg_catalog.pg_locks where locktype='advisory' and classid=485020 and objid=1 and objsubid=2 and not granted)>=5;
+   if clock_timestamp()>deadline then raise exception 'qa_barrier_timeout';end if;
+   perform pg_catalog.pg_sleep(0.05);
+  end loop;
+  select guest_hash into strict cap from cat_pay_live_private.orders where id=p_id;
+  return cat_pay_live_private.claim_order(p_user,p_session,p_id,cap);
+ end $body$;
+ revoke all on function public.cat_pay_qa_claim_barrier(uuid,uuid,uuid) from public,anon,authenticated,service_role;
+ grant execute on function public.cat_pay_qa_claim_barrier(uuid,uuid,uuid) to service_role;
+ notify pgrst,'reload schema';`]);
  const safeFetch=async(...args)=>{const r=await fetch(...args);if(!r.ok){try{const e=await r.clone().json();if(/^[0-9A-Z]{5}$/.test(e?.code||''))console.log('CFG06-A isolated REST SQLSTATE '+e.code);}catch{}}return r;};
  const repo=makeLivePaymentRepository({url,serviceKey,fetcher:safeFetch,allowLoopback:true});
  const piiMaster=randomBytes(32).toString('base64url'),core=makeLivePaymentCore({repo,guestSecret:randomBytes(32),inputSecret:randomBytes(32),masterForKey:k=>k===keyId?master:null,piiKey:'pii-test',piiMasterForKey:k=>k==='pii-test'?piiMaster:null,origin:'https://checkout.example.invalid'});
@@ -77,7 +94,18 @@ export async function runLiveAuthorityQA({psql,url,serviceKey,anon,owner,member,
  assert.equal(psql(['-c',"select count(*) from cat_pay_live_private.evidence where order_id="+lit(atm.id)+" and classification='atm_issued'"]),'1');
  console.log('CFG06-A ATM guest signed issuance, read ACL, dual-source payment, purge and replay PASS');
  // Claim after stop: does not enable new payments or restore erased ATM data.
- const claimed=await core.claim(actor,access);assert.equal(claimed.id,atm.id);assert.equal(claimed.atmReceived,atm.total);
+ // Deterministic claim-wins race: queue four guest operations and a competing
+ // member claim behind the first claimant; old access must fail AFTER lock grant.
+ const barrier=fetch(url+'/rest/v1/rpc/cat_pay_qa_claim_barrier',{method:'POST',headers:{apikey:serviceKey,Authorization:'Bearer '+serviceKey,'Content-Type':'application/json'},body:JSON.stringify({p_id:atm.id,p_user:member,p_session:memberSession}),redirect:'error',signal:AbortSignal.timeout(15000)});
+ let locked=false;for(let i=0;i<30;i++){if(psql(['-c',"select count(*) from pg_locks where locktype='advisory' and classid=485020 and objid=1 and objsubid=2 and granted"])==='1'){locked=true;break;}await new Promise(r=>setTimeout(r,100));}
+ assert(locked,'claim race lock acquired');
+ const waiting=Promise.allSettled([core.detail(guest,access),core.form(guest,{...access,eventId:randomUUID()}),core.refund(guest,{...access,eventId:randomUUID()}),core.atmAccount(guest,access),core.claim({role:'member',userId:owner,sessionId:ownerSession},access)]);
+ const winner=await barrier;assert(winner.ok,'claim barrier transaction must commit');const claimed=await winner.json();
+ assert.equal(claimed.id,atm.id);assert.equal(claimed.atmReceived,atm.total);
+ const denied=await waiting;assert(denied.every(x=>x.status==='rejected'&&x.reason.message==='not_found'),'all old guest operations and competing claim denied');
+ assert.equal(psql(['-c',"select count(*) from cat_pay_live_private.refund_requests where order_id="+lit(atm.id)]),'0');
+ psql(['-c',"drop function public.cat_pay_qa_claim_barrier(uuid,uuid,uuid);notify pgrst,'reload schema'"]);
+ console.log('CFG06-B2 race: serialized claim beats queued guest detail/form/refund/ATM and competing member PASS');
  assert.deepEqual(await core.claim(actor,access),claimed);
  await assert.rejects(core.detail(guest,access),/not_found/);
  await assert.rejects(core.claim({role:'member',userId:owner,sessionId:ownerSession},access),/not_found/);
@@ -91,8 +119,18 @@ export async function runLiveAuthorityQA({psql,url,serviceKey,anon,owner,member,
  await assert.rejects(core.reviewWork(ownerActor,{...reviewReq,packetHash:'0'.repeat(64)}),/review_conflict/);
  const reviewed=await core.reviewWork(ownerActor,reviewReq);assert.equal(reviewed.review.current,true);assert.equal(reviewed.manufacturingReleased,false);
  assert.deepEqual(await core.reviewWork(ownerActor,reviewReq),reviewed);
+ // A pending newer query is not the earlier positive evidence. Reservation
+ // itself must stale the review, then new positive evidence requires new review.
+ psql(['-c',"update cat_pay_live_private.query_requests set created_at=created_at-interval '2 minutes' where order_id="+lit(atm.id)]);
+ const recheck=await repo.reserve_query({p_user:owner,p_session:ownerSession,p_id:atm.id,p_event:randomUUID(),p_kind:'payment'});
+ const pending=await core.ownerOrder(ownerActor,{id:atm.id});assert.equal(pending.review.current,false);assert(pending.order.revision>reviewed.order.revision);
+ await assert.rejects(core.reviewWork(ownerActor,{...reviewReq,eventId:randomUUID(),expected:pending.order.revision}),/review_conflict/);
+ await repo.record({p_id:atm.id,p_receipt:ar,p_query:recheck.queryId});
+ const refreshed=await core.ownerOrder(ownerActor,{id:atm.id});
+ const rereview=await core.reviewWork(ownerActor,{...reviewReq,eventId:randomUUID(),expected:refreshed.order.revision});assert.equal(rereview.review.current,true);
  await core.refund(actor,{id:atm.id,eventId:randomUUID()});
  assert.equal((await core.ownerOrder(ownerActor,{id:atm.id})).review.current,false);
+ console.log('CFG06-B2 pending latest query invalidates review; fresh positive evidence needs explicit new review PASS');
  console.log('CFG06-B2 claim once, old capability denied, pagination, owner inspection, revision-bound design review and refund invalidation PASS');
  await assert.rejects(core.quote(actor,quote),/checkout_disabled/);
  assert.deepEqual(await core.create(actor,body),a);
