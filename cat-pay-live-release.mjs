@@ -32,6 +32,14 @@ export function makeLiveRelease({repo,verificationKey=null,commit,origin,now=()=
   return {manifest:m,digest:sha256(body)};
  }
  return Object.freeze({
+  verifyRuntime(c){
+   const g=project(c?.gate);
+   if(g.state!=='armed'||!c.attestation)fail('checkout_disabled');
+   const {signature,...manifest}=c.attestation;
+   let p;try{p=proof({manifest,signature},c);}catch{fail('checkout_disabled');}
+   if(p.digest!==g.attestationHash||manifest.approvalId!==g.approvalId||Date.parse(manifest.expiresAt)!==Date.parse(g.expiresAt))fail('checkout_disabled');
+   return {p_runtime_hash:p.digest,p_runtime_revision:g.revision};
+  },
   async read(actor){return project((await repo.release_context(owner(actor))).gate);},
   async apply(actor,b){
    const a=owner(actor);
@@ -39,7 +47,7 @@ export function makeLiveRelease({repo,verificationKey=null,commit,origin,now=()=
    if(b.kind==='pause'){if(b.attestation!==null||b.confirmation!=='PAUSE')fail('invalid_fields');return project(await repo.release_apply({...a,p_event:b.eventId,p_expected:b.expected,p_kind:'pause',p_proof:null,p_hash:null}));}
    if(b.confirmation!==(b.kind==='prepare'?'REVIEW':'ENABLE_PRODUCTION_PAYMENTS'))fail('readiness_required');
    const c=await repo.release_context(a),p=proof(b.attestation,c);
-   return project(await repo.release_apply({...a,p_event:b.eventId,p_expected:b.expected,p_kind:b.kind,p_proof:p.manifest,p_hash:p.digest}));
+   return project(await repo.release_apply({...a,p_event:b.eventId,p_expected:b.expected,p_kind:b.kind,p_proof:{...p.manifest,signature:b.attestation.signature},p_hash:p.digest}));
   }
  });
 }

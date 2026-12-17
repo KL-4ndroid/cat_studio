@@ -76,3 +76,26 @@ test('batch B2 owner gate and review routing require owner; member claim has bin
  const s=await req('member-session',{});assert.equal((await req('member-claim',{})).status,409);
  assert.equal((await req('member-claim',{}, {'x-cat-live-binding':s.body.binding})).status,200);
 });
+
+test('CFG06-B3 composed runtime: verified cookie only, default closed, no provider dispatch',async()=>{
+ const {makeLiveRuntime}=await import('../cat-pay-live-runtime.mjs');
+ const origin='https://checkout.example.invalid',url='https://example.supabase.co',userId=randomUUID(),sessionId=randomUUID();
+ const token='e30.'+Buffer.from(JSON.stringify({sub:userId,iss:url+'/auth/v1',aud:'authenticated',role:'authenticated',session_id:sessionId,exp:Math.floor(Date.now()/1000)+60})).toString('base64url')+'.signature';
+ const cookie='__Host-cat-account-access='+token;
+ let active=true,dbCalls=0;
+ const fetcher=async(path,opts)=>{
+  if(path===url+'/auth/v1/user'){assert.equal(opts.headers.Authorization,'Bearer '+token);return new Response(JSON.stringify({id:userId,role:'authenticated',is_anonymous:false,email:'synthetic@example.invalid',email_confirmed_at:'2026-12-18T00:00:00Z'}));}
+  if(path===url+'/rest/v1/rpc/cat_account_session_active'){assert.deepEqual(JSON.parse(opts.body),{p_actor:userId,p_session:sessionId});return new Response(JSON.stringify(active));}
+  dbCalls++;throw Error('unexpected network');
+ };
+ const h=makeLiveRuntime({url,origin,anon:'synthetic-anon',serviceKey:'s'.repeat(40),commit:'a'.repeat(40),fetcher,guestSecret:randomBytes(32),inputSecret:randomBytes(32),bindingSecret:randomBytes(32),masterForKey:()=>master,piiKey:keyId,piiMasterForKey:()=>master});
+ async function req(action,headers={},body={}){let out;const res={setHeader(){},status(n){this.n=n;return this},json(v){out={status:this.n,body:v}},send(v){out={status:this.n,body:v}}};await h({method:'POST',query:{action},headers:{host:'checkout.example.invalid',origin,'content-type':'application/json',...headers},body},res);return out;}
+ const result=await req('member-session',{cookie});assert.equal(result.status,200);assert.match(result.body.binding,/^[a-f0-9]{64}$/);
+ assert.equal((await req('member-session',{cookie:cookie+'; '+cookie})).status,401);
+ assert.equal((await req('member-session',{cookie,authorization:'Bearer '+token})).status,403);
+ assert.equal((await req('member-session',{cookie,origin:'https://other.invalid'})).status,403);
+ assert.equal((await req('guest-quote',{}, {paletteVersion:randomUUID(),quantity:1,payment:'Credit'})).status,503);
+ assert.equal((await req('guest-form')).status,503);
+ active=false;assert.equal((await req('member-session',{cookie})).status,401);
+ assert.equal(dbCalls,0);
+});

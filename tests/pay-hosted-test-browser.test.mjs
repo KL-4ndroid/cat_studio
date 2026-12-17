@@ -263,6 +263,29 @@ test('hosted QA browser: actual editor, four steps, lost create response, same-o
   await p.locator('#lookup-id').fill(pendingCandidate.id);await p.locator('#lookup-token').fill(pendingCandidate.token);await p.getByRole('button',{name:'將訪客訂單加入此會員',exact:true}).click();await p.getByText('已加入此會員；原訪客憑證失效。',{exact:true}).waitFor();
   await p.getByRole('button',{name:'我的會員訂單',exact:true}).click();await p.getByText('已讀取會員訂單。',{exact:true}).waitFor();
   console.log('CFG05-E2B browser: quote, lost response recovery, guest capability, member claim/list, no provider POST PASS');
+  // B4/B5 independent live UI candidate; all responses intercepted, provider traffic forbidden.
+  const liveOrders=new Map(),liveBinding='e'.repeat(64);let liveCreates=0;
+  await p.route('**/api/checkout?action=guest-*',async route=>{
+   const op=new URL(route.request().url()).searchParams.get('action'),b=route.request().postDataJSON();
+   if(op==='guest-quote')return route.fulfill({json:{approvalId:candidateReview,policyVersion:'cfg-production-1',paletteVersion:b.paletteVersion,quantity:b.quantity,payment:b.payment,unit:800,subtotal:800*b.quantity,shipping:80,total:800*b.quantity+80,leadDaysMin:7,leadDaysMax:14}});
+   if(op==='guest-create'){liveCreates++;const i=b.input;assert.equal(i.recipient.email,'live-test@example.invalid');const v={id:i.requestId,mode:'production',total:880,quantity:1,payment:i.payment,revision:0,pricing:{version:i.policyVersion,unit:800,subtotal:800,shipping:80,total:880,currency:'TWD'},authorized:0,captured:0,atmReceived:0,refunded:0,authorizationVoided:0,balance:0,conflict:false,refundRequested:false,bankPayoutVerified:false,manufacturingReleased:false};liveOrders.set(v.id,v);return route.fulfill({status:503,json:{error:'ledger_unavailable'}});}
+   if(op==='guest-detail'&&liveOrders.has(b.id))return route.fulfill({json:liveOrders.get(b.id)});
+   return route.fulfill({status:503,json:{error:'checkout_disabled'}});
+  });
+  await p.evaluate(s=>sessionStorage.setItem('cat-pay-live-snapshot-v1',JSON.stringify(s)),snap);
+  await p.goto(f.origin+'/checkout-live.html');await p.getByRole('button',{name:'訪客訂製／查詢',exact:true}).click();
+  await p.getByRole('button',{name:'取得伺服器報價',exact:true}).click();await p.locator('#recipient:not([hidden])').waitFor();
+  await p.locator('#recipient-name').fill('合成測試');await p.locator('#recipient-phone').fill('0900000000');await p.locator('#recipient-email').fill('live-test@example.invalid');await p.locator('#recipient-address').fill('合成地址');
+  await p.locator('#confirm').check();await p.getByRole('button',{name:'建立訂單',exact:true}).click();await p.getByText(/操作尚未確認/).waitFor();
+  const lp=await p.evaluate(()=>sessionStorage.getItem('cat-pay-live-recovery-v1'));assert(!lp.includes('live-test@example.invalid')&&!lp.includes('合成地址'));assert.equal(liveCreates,1);
+  await p.reload();await p.getByRole('button',{name:'恢復原訂單',exact:true}).click();await p.getByText('已讀取訂單。',{exact:true}).waitFor();assert.equal(liveCreates,1);
+  const lv=[...liveOrders.values()][0];
+  await p.goto(f.origin+'/_qa-owner.html');
+  await p.route('**/api/checkout?action=owner-*',async route=>{const op=new URL(route.request().url()).searchParams.get('action');assert.equal(route.request().headers().authorization,'Bearer synthetic-live-owner');if(op==='owner-list')return route.fulfill({json:{items:[lv],nextCursor:null}});if(op==='owner-order')return route.fulfill({json:{order:lv,tradeNo:'CL0123456789ABCDEF',work:{packetHash:'a'.repeat(64),packet:{kind:'CAT-PAY-WORK-PREVIEW',sourceOrderId:lv.id,hardware:'clip',quantity:1,design:{},materials:{left:[],right:[]},manufacturingReleased:false}},review:null,evidence:[],queries:[],recipientAvailable:false,manufacturingReleased:false}});return route.fulfill({status:403,json:{error:'forbidden'}});});
+  await p.evaluate(async()=>{const {mountLiveStudio}=await import('/cat-pay-live-studio.mjs');window.liveSession={token:'synthetic-live-owner',role:'owner',epoch:1,view:'payment'};window.livePanel=mountLiveStudio({host:document.getElementById('owner'),getSession:()=>window.liveSession});await window.livePanel.open();});
+  await p.getByRole('button',{name:'讀取訂單列表',exact:true}).click();await p.getByRole('button',{name:lv.id+' · NT$ 880',exact:true}).click();await p.getByText('顏料與設計資料',{exact:true}).waitFor();
+  await p.evaluate(async()=>{window.liveSession.role='staff';window.liveSession.epoch++;window.livePanel.reset();await window.livePanel.open();});assert.equal(await p.locator('#owner button').count(),0);
+  console.log('CFG06-B4/B5 live candidate recovery without PII storage, no duplicate create, owner list/detail/staff denial PASS');
   assert.equal(f.orders.size,1);assert.equal(f.createCount(),createAttempts);assert.deepEqual(errors,[]);assert(!blocked.some(x=>/ecpay|supabase/i.test(x)));
   console.log('Hosted UI loopback TLS '+engine+': real editor + 4 steps + ambiguous response recovery + cross-account + owner review PASS');
  }finally{await writeFile(dir+'/manifest.json',JSON.stringify({manifest,errors,blocked,requests},null,2));console.log('TLS fixture request diagnostics: '+JSON.stringify(requests));await browser.close();server.closeAllConnections();await new Promise(ok=>server.close(ok));await rm(tlsDir,{recursive:true,force:true});}

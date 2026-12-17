@@ -2592,16 +2592,17 @@ function cloudCustomer50(){
   const localTx=candidateParams.size===2&&candidateParams.get('checkout-preview')==='1'&&candidateParams.get('checkout-tx')==='1'&&location.protocol==='http:'&&location.hostname==='127.0.0.1'&&location.pathname==='/editor.html'&&window.parent===window&&customer2DOnly;
   const hostedTest=candidateParams.size===1&&candidateParams.get('checkout-hosted-test')==='1'&&location.protocol==='https:'&&['/','/index.html'].includes(location.pathname)&&window.parent===window&&customer2DOnly;
   const productionCandidate=candidateParams.size===1&&candidateParams.get('checkout-candidate')==='1'&&location.protocol==='https:'&&['/','/index.html'].includes(location.pathname)&&window.parent===window&&customer2DOnly;
+  const liveCandidate=candidateParams.size===1&&candidateParams.get('checkout-live')==='1'&&location.protocol==='https:'&&['/','/index.html'].includes(location.pathname)&&window.parent===window&&customer2DOnly;
   // Marketing attribution is not a checkout mode. Allow only known tracking
   // keys (and the existing public pigment preference); never strip or reinterpret
   // control parameters, and keep both authoritative mode gates above unchanged.
   const trackingKeys=new Set(['utm_source','utm_medium','utm_campaign','utm_id','utm_term','utm_content','utm_source_platform','utm_creative_format','utm_marketing_tactic','fbclid','gclid','dclid','gbraid','wbraid','igsh','igshid','ttclid','msclkid']);
   const publicQuery=[...candidateParams].every(([key,value])=>trackingKeys.has(key)||(key==='pigment'&&candidateParams.getAll(key).length===1&&['natural','flat'].includes(value)));
   const ordinarySimulation=clayCandidate&&publicQuery&&window.parent===window&&customer2DOnly;
-  if((ordinarySimulation||productionCandidate||hostedTest||candidateParams.get('checkout-preview')==='1'&&!candidateParams.has('checkout-hosted-test')&&(!candidateParams.has('checkout-tx')||localTx))&&!adminMode&&!manualPreviewFrame){
+  if((ordinarySimulation||liveCandidate||productionCandidate||hostedTest||candidateParams.get('checkout-preview')==='1'&&!candidateParams.has('checkout-hosted-test')&&(!candidateParams.has('checkout-tx')||localTx))&&!adminMode&&!manualPreviewFrame){
    const checkout=document.createElement('button');
    checkout.type='button';checkout.id=ordinarySimulation?'catCheckoutSimulation':'catCheckoutDemo';checkout.className='action primary';
-   checkout.textContent=ordinarySimulation?'開始模擬結帳　→':productionCandidate?'隔離訂製驗收（不收款）':hostedTest?'線上測試訂製（不收款）':localTx?'本機交易候選（合成測試）':'試用線上訂製（測試）';
+   checkout.textContent=ordinarySimulation?'開始模擬結帳　→':liveCandidate?'訂製服務候選（尚未開放）':productionCandidate?'隔離訂製驗收（不收款）':hostedTest?'線上測試訂製（不收款）':localTx?'本機交易候選（合成測試）':'試用線上訂製（測試）';
    const guide=$('catOrderGuide');
    if(ordinarySimulation&&guide)guide.textContent='線上正式付款尚未開放。可先完整體驗規格、配送與模擬付款；不會收款或建立訂單。';
    if(productionCandidate&&guide)guide.textContent='隔離驗收入口，只使用測試資料，不會正式收款或製作。';
@@ -2641,8 +2642,8 @@ function cloudCustomer50(){
       if(!q.version||version!==q.version||!validPalette(q.palette)||!q.geometry||!['natural','flat'].includes(pigment)||sig(design.palette)!==sig(q.palette)||JSON.stringify(design.geometry)!==JSON.stringify(normalizedGeom(q.geometry)))throw Error('palette_mismatch');
       const quote=await c.quoteFor(q.version,s);hostedBinding=s.binding;txContext={paletteVersion:quote.paletteVersion,policyVersion:quote.policy.version};
      }
-     if(productionCandidate){
-      const c=await import('./cat-pay-production-client.mjs');c.assertHandoffAvailable();
+     if(productionCandidate||liveCandidate){
+      const c=liveCandidate?await import('./cat-pay-live-client.mjs'):await import('./cat-pay-production-client.mjs');c.assertHandoffAvailable();
       const res=await fetch('/api/studio?action=palette',{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(4000)});
       if(!res.ok)throw Error('palette_mismatch');const q=await res.json();
       const sig=p=>JSON.stringify(normalizedPalette(p).sort((a,b)=>a.id.localeCompare(b.id)));
@@ -2660,10 +2661,10 @@ function cloudCustomer50(){
      }
      const images=[];for(const svg of artwork)images.push(await boundedPreview(svg));
      if(!checkout.isConnected||panel.hidden||screen42!=='finish'||signature!==JSON.stringify(designPayload())||pearls!==showPearls2D||pigment!==nprMaterialMode(new URLSearchParams(location.search))||design.title!==$('v42Name').value.trim().slice(0,40))throw Error('demo_design_changed');
-     const data=JSON.stringify({design,images,pearls,render:{renderer:'catlab-2d-v1',pigment,pearls},...(localTx||hostedTest||productionCandidate?{txContext}:{}),...(hostedTest?{hostedBinding}:{})});
+     const data=JSON.stringify({design,images,pearls,render:{renderer:'catlab-2d-v1',pigment,pearls},...(localTx||hostedTest||productionCandidate||liveCandidate?{txContext}:{}),...(hostedTest?{hostedBinding}:{})});
      if(data.length>=4000000||images.some(s=>s.length>=1000000))throw Error('demo_snapshot_too_large');
-     sessionStorage.setItem(productionCandidate?'cat-pay-production-snapshot-v1':hostedTest?'cat-pay-hosted-test-snapshot-v1':'cat-checkout-demo-v1',data);
-     location.assign(ordinarySimulation?'./checkout-demo.html':productionCandidate?'./checkout-candidate.html':hostedTest?'./checkout-test.html':'./checkout-demo.html'+(localTx?'?tx=1':new URLSearchParams(location.search).get('checkout-stage')==='1'?'?stage=1':new URLSearchParams(location.search).get('checkout-mock')==='1'?'?mock=1':''));
+     sessionStorage.setItem(liveCandidate?'cat-pay-live-snapshot-v1':productionCandidate?'cat-pay-production-snapshot-v1':hostedTest?'cat-pay-hosted-test-snapshot-v1':'cat-checkout-demo-v1',data);
+     location.assign(ordinarySimulation?'./checkout-demo.html':liveCandidate?'./checkout-live.html':productionCandidate?'./checkout-candidate.html':hostedTest?'./checkout-test.html':'./checkout-demo.html'+(localTx?'?tx=1':new URLSearchParams(location.search).get('checkout-stage')==='1'?'?stage=1':new URLSearchParams(location.search).get('checkout-mock')==='1'?'?mock=1':''));
     }catch(e){
      status.textContent=productionCandidate?(e.message==='request_conflict'?'已有原測試訂單，請前往隔離結帳頁恢復，勿重複建立。':'作品或色票尚未確認，請先保存設計。未建立訂單。'):hostedTest?(e.message==='request_conflict'?'已有待確認的測試訂單。請先前往原結帳頁恢復，勿重複建立。':'測試身份或已發布色票尚未確認，請先保存設計檔。未建立訂單。'):localTx&&['tx_fixture_unavailable','tx_fixture_mismatch'].includes(e.message)?'本機合成色票未就緒或與作品不一致。請先備份設計檔，再使用本機測試色票；不會建立訂單。':'暫時無法開啟訂製測試。你的作品仍可下載，請先保存設計檔。';
      status.setAttribute('role','alert');

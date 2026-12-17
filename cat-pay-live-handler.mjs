@@ -5,7 +5,7 @@ import {requireAccountOrigin,verifiedAccountIdentity} from './cat-account-auth.m
 const fail=c=>{throw Error(c)};
 const exact=(v,ks)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===ks.length&&ks.every(k=>Object.hasOwn(v,k));
 const actions={quote:'quote',create:'create',detail:'detail',form:'form',refund:'refund',atm:'atmAccount',recipient:'recipient',purge:'purgeRecipient',query:'query',list:'list',claim:'claim',order:'ownerOrder',review:'reviewWork'};
-const status={forbidden:403,unauthorized:401,not_found:404,invalid_fields:400,invalid_recipient:400,invalid_callback:400,evidence_mismatch:400,invalid_evidence:400,request_conflict:409,checkout_disabled:503,policy_unavailable:409,palette_mismatch:409,form_already_reserved:409,refund_unavailable:409,query_limit:429,query_already_reserved:409,query_unavailable:503,rate_limited:429,cfg_reauthentication_required:403,cfg_forbidden:403,revision_conflict:409,review_conflict:409,readiness_required:409,pause_required:409,release_limit:429};
+const status={forbidden:403,unauthorized:401,not_found:404,invalid_fields:400,invalid_quote:400,account_unavailable:503,release_unavailable:503,invalid_recipient:400,invalid_callback:400,evidence_mismatch:400,invalid_evidence:400,request_conflict:409,checkout_disabled:503,policy_unavailable:409,palette_mismatch:409,form_already_reserved:409,refund_unavailable:409,query_limit:429,query_already_reserved:409,query_unavailable:503,rate_limited:429,cfg_reauthentication_required:403,cfg_forbidden:403,revision_conflict:409,review_conflict:409,readiness_required:409,pause_required:409,release_limit:429};
 export function makeLiveIdentity({url,anon,fetcher,checkSession,checkOwner,now=()=>Math.floor(Date.now()/1000),allowLoopback=false}={}){
  if(typeof fetcher!=='function'||typeof checkSession!=='function'||typeof checkOwner!=='function')fail('configuration_unavailable');
  return async(token,role,fresh=false)=>{
@@ -15,7 +15,7 @@ export function makeLiveIdentity({url,anon,fetcher,checkSession,checkOwner,now=(
   return Object.freeze({...a,role});
  };
 }
-export function makeLivePaymentHandler({origin,core,identity,bindingSecret,release=null,allowForm=false}={}){
+export function makeLivePaymentHandler({origin,core,identity,bindingSecret,release=null,allowForm=false,requestIdentity=null}={}){
  const u=new URL(origin);if(u.protocol!=='https:'||u.origin!==origin||!core||typeof identity!=='function'||!Buffer.isBuffer(bindingSecret)||bindingSecret.length<32)fail('configuration_unavailable');
  const bind=a=>createHmac('sha256',bindingSecret).update('cat-pay-live-member-v1\0'+a.userId+'\0'+a.sessionId).digest('hex');
  const checked=(a,h)=>{if(typeof h!=='string'||!/^[a-f0-9]{64}$/.test(h)||!timingSafeEqual(Buffer.from(h,'hex'),Buffer.from(bind(a),'hex')))fail('request_conflict');};
@@ -41,7 +41,7 @@ export function makeLivePaymentHandler({origin,core,identity,bindingSecret,relea
    if(!b||typeof b!=='object'||Array.isArray(b)||Buffer.byteLength(JSON.stringify(b))>limit)fail('invalid_fields');
    let actor;
    if(role==='guest'){if(req.headers.authorization!==undefined)fail('forbidden');actor={role:'guest'};}
-   else{const h=req.headers.authorization;if(typeof h!=='string'||!h.startsWith('Bearer ')||h.length>8192)fail('unauthorized');actor=await identity(h.slice(7),role,role==='owner'&&(['recipient','purge','review'].includes(action)||action==='release'&&b.kind!=='pause'));if(actor?.role!==role)fail('forbidden');}
+   else{const fresh=role==='owner'&&(['recipient','purge','review'].includes(action)||action==='release'&&b.kind!=='pause');if(requestIdentity)actor=await requestIdentity(req,role,fresh);else{const h=req.headers.authorization;if(typeof h!=='string'||!h.startsWith('Bearer ')||h.length>8192)fail('unauthorized');actor=await identity(h.slice(7),role,fresh);}if(actor?.role!==role)fail('forbidden');}
    if(action==='session'){if(!exact(b,[]))fail('invalid_fields');return res.status(200).json({binding:bind(actor)});}
    if(role==='member')checked(actor,req.headers['x-cat-live-binding']);
    if(role==='owner'&&['gate','release'].includes(action)){if(!release)fail('not_found');if(action==='gate'){if(!exact(b,[]))fail('invalid_fields');return res.status(200).json(await release.read(actor));}return res.status(200).json(await release.apply(actor,b));}
