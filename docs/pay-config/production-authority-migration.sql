@@ -72,14 +72,15 @@ create table cat_pay_live_private.evidence(
  query_id uuid unique references cat_pay_live_private.query_requests(id),
  classification text not null check(classification in ('payment_reported','not_confirmed','unknown_or_failed','simulation_ignored','atm_issued','credit_detail')),
  provider_trade text, payment_type text,payment_date text, credit_ref text,
- expires_on date, bank_code text, account_envelope jsonb,
+ expires_on date, bank_code text,
  detail jsonb,created_at timestamptz not null default clock_timestamp(),
  check((source in ('query_response','credit_detail'))=(query_id is not null)),
- check((classification='atm_issued' and expires_on is not null and bank_code ~ '^[0-9]{3}$' and account_envelope is not null) or (classification<>'atm_issued' and expires_on is null and bank_code is null and account_envelope is null)),
+ check((classification='atm_issued' and expires_on is not null and bank_code ~ '^[0-9]{3}$') or (classification<>'atm_issued' and expires_on is null and bank_code is null)),
  check((classification='credit_detail')=(detail is not null))
 );
 create unique index live_callback_digest on cat_pay_live_private.evidence(order_id,source,digest) where query_id is null;
 create index live_provider_evidence on cat_pay_live_private.evidence(provider_trade) where classification='payment_reported';
+create table cat_pay_live_private.atm_accounts(evidence_id bigint primary key references cat_pay_live_private.evidence(id),envelope jsonb not null check(jsonb_typeof(envelope)='object' and octet_length(envelope::text)<=4096));
 -- Financial facts, not a mutable balance. Payout to bank is NOT inferred.
 create table cat_pay_live_private.money_events(
  order_id uuid not null references cat_pay_live_private.orders(id),
@@ -110,7 +111,7 @@ create table cat_pay_live_private.credit_outcomes(
  created_at timestamptz not null default now()
 );
 do $acl$ declare t text;begin
- foreach t in array array['approvals','release_gate','orders','recipients','recipient_access','attempts','query_requests','evidence','money_events','refund_requests','credit_actions','credit_outcomes'] loop
+ foreach t in array array['approvals','release_gate','orders','recipients','recipient_access','attempts','query_requests','evidence','atm_accounts','money_events','refund_requests','credit_actions','credit_outcomes'] loop
   execute format('alter table cat_pay_live_private.%I enable row level security',t);
   execute format('revoke all on table cat_pay_live_private.%I from public,anon,authenticated,service_role',t);
  end loop;
@@ -299,8 +300,12 @@ begin
   if old.digest<>dig or old.source<>src or old.classification<>cls or old.provider_trade is distinct from ref or old.payment_type is distinct from pt or old.payment_date is distinct from pd or old.credit_ref is distinct from cr or old.detail is distinct from detail or old.expires_on is distinct from (case when cls='atm_issued' then (p_receipt->>'expiresOn')::date else null end) or old.bank_code is distinct from p_receipt->>'bankCode' then raise exception 'evidence_conflict';end if;
   return cat_pay_live_private.project(p_id);
  end if;
- insert into cat_pay_live_private.evidence(order_id,source,digest,query_id,classification,provider_trade,payment_type,payment_date,credit_ref,expires_on,bank_code,account_envelope,detail)
- values(p_id,src,dig,p_query,cls,ref,pt,pd,cr,case when cls='atm_issued' then (p_receipt->>'expiresOn')::date else null end,p_receipt->>'bankCode',nullif(p_receipt->'accountEnvelope','null'::jsonb),detail) returning id into eid;
+ insert into cat_pay_live_private.evidence(order_id,source,digest,query_id,classification,provider_trade,payment_type,payment_date,credit_ref,expires_on,bank_code,detail)
+ values(p_id,src,dig,p_query,cls,ref,pt,pd,cr,case when cls='atm_issued' then (p_receipt->>'expiresOn')::date else null end,p_receipt->>'bankCode',detail) returning id into eid;
+ if cls='atm_issued' then
+  if jsonb_typeof(p_receipt->'accountEnvelope') is distinct from 'object' or octet_length((p_receipt->'accountEnvelope')::text)>4096 then raise exception 'invalid_evidence';end if;
+  if (p_receipt->>'expiresOn')::date>=(clock_timestamp() at time zone 'Asia/Taipei')::date and not exists(select 1 from cat_pay_live_private.money_events where order_id=p_id) then insert into cat_pay_live_private.atm_accounts values(eid,p_receipt->'accountEnvelope');end if;
+ end if;
  update cat_pay_live_private.orders set revision=revision+1 where id=p_id;
  st:=cat_pay_live_private.project(p_id);
  if (st->>'conflict')::boolean then return st;end if;
@@ -386,7 +391,7 @@ end $x$;
 -- removed in batch A. Fulfillment-completed retention is integrated in batch B.
 create function cat_pay_live_private.purge_recipient(p_user uuid,p_session uuid,p_limit int) returns jsonb
 language plpgsql security definer set search_path='' as $x$
-declare n int;
+declare n int;k int;
 begin
  perform cat_pay_cfg_private.owner_check(p_user,p_session,true);
  if p_limit is null or p_limit<1 or p_limit>100 then raise exception 'invalid_fields';end if;
@@ -396,20 +401,24 @@ begin
  order by r.erase_after,r.order_id limit p_limit for update)
  delete from cat_pay_live_private.recipients r using due where r.order_id=due.order_id;
  get diagnostics n=row_count;
- return jsonb_build_object('purged',n);
+ with due_atm as (select a.evidence_id from cat_pay_live_private.atm_accounts a join cat_pay_live_private.evidence e on e.id=a.evidence_id where e.expires_on<(clock_timestamp() at time zone 'Asia/Taipei')::date or exists(select 1 from cat_pay_live_private.money_events m where m.order_id=e.order_id) order by e.expires_on,e.id limit p_limit for update of a) delete from cat_pay_live_private.atm_accounts a using due_atm where a.evidence_id=due_atm.evidence_id;
+ get diagnostics k=row_count;
+ return jsonb_build_object('purged',n,'atmPurged',k);
 end $x$;
 -- Member/guest may read the verified ATM account only before expiry and
 -- before payment; never include it in general order or owner projections.
 create function cat_pay_live_private.atm_account(p_user uuid,p_session uuid,p_guest text,p_id uuid) returns jsonb
 language plpgsql security definer set search_path='' as $x$
-declare e cat_pay_live_private.evidence%rowtype;
+declare e cat_pay_live_private.evidence%rowtype;enc jsonb;
 begin
  perform cat_pay_live_private.access_order(p_id,p_user,p_session,p_guest);
  perform pg_catalog.pg_advisory_xact_lock(485020,1);
  if exists(select 1 from cat_pay_live_private.money_events where order_id=p_id) or (select count(distinct digest) from cat_pay_live_private.evidence where order_id=p_id and classification='atm_issued')<>1 then raise exception 'not_found';end if;
  select * into e from cat_pay_live_private.evidence where order_id=p_id and classification='atm_issued' and expires_on>=(clock_timestamp() at time zone 'Asia/Taipei')::date order by id desc limit 1;
  if not found then raise exception 'not_found';end if;
- return jsonb_build_object('bankCode',e.bank_code,'expiresOn',e.expires_on,'envelope',e.account_envelope);
+ select envelope into enc from cat_pay_live_private.atm_accounts where evidence_id=e.id;
+ if not found then raise exception 'not_found';end if;
+ return jsonb_build_object('bankCode',e.bank_code,'expiresOn',e.expires_on,'envelope',enc);
 end $x$;
 
 -- Explicit wrapper allowlist. No client grant, no activation or direct table access.
