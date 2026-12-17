@@ -203,6 +203,34 @@ test('hosted QA browser: actual editor, four steps, lost create response, same-o
   await p.evaluate(async()=>{window.stageSession.role='staff';window.stageSession.epoch++;window.stagePanel.reset();await window.stagePanel.open();});assert.equal(await p.locator('#owner button').count(),0);
   await p.goto(f.origin+'/checkout-stage.html?return=1');assert.match(await p.locator('main').textContent(),/不代表付款成功/);assert.equal(await p.locator('script,form').count(),0);
   console.log('CFG04 browser: same-ID retry, explicit intercepted stage POST, inert return, query diagnostics, wrong endpoint and staff denial PASS');
+  // CFG05-E1 owner-only lifecycle panel; intercepted API, no provider or live route.
+  await p.goto(f.origin+'/_qa-owner.html');
+  const productionId='abca0000-0000-4000-8000-000000000001';
+  let prod={orderId:productionId,tradeNo:'CP0123456789ABCDEF',total:880,payment:'Credit',revision:2,closure:'open',paymentState:'matched_evidence_candidate',reconcileState:'matched_candidate',workState:'held',evidenceCount:2,received:0,canPersistPayment:false,manufacturingReleased:false,acceptNewPayments:false,designHash:'a'.repeat(64),manifestHash:'b'.repeat(64)},lostReview=true,reviewIds=[];
+  await p.route('**/api/checkout?action=candidate-*',async route=>{
+   const req=route.request(),op=new URL(req.url()).searchParams.get('action'),b=req.postDataJSON();
+   assert.equal(req.headers().authorization,'Bearer synthetic-production-owner');assert.equal(b.id,productionId);
+   if(op==='candidate-apply'){
+    reviewIds.push(b.event.eventId);assert.equal(b.event.expected,2);assert.equal(b.event.kind,'review');
+    prod={...prod,revision:3,workState:'reviewed_preview'};
+    if(lostReview){lostReview=false;return route.fulfill({status:503,json:{error:'ledger_unavailable'}});}
+   }
+   if(op==='candidate-work')return route.fulfill({status:200,json:{revision:3,workState:'reviewed_preview',manufacturingReleased:false,packetHash:'c'.repeat(64),packet:{kind:'CAT-PAY-WORK-PREVIEW',sourceOrderId:productionId,designHash:prod.designHash,manifestHash:prod.manifestHash,manufacturingReleased:false}}});
+   if(op==='candidate-query')prod={...prod,revision:4,paymentState:'exception',reconcileState:'conflict',workState:'held'};
+   return route.fulfill({status:200,json:prod});
+  });
+  await p.evaluate(async()=>{const {mountProductionCandidateStudio}=await import('/cat-pay-production-studio.mjs');window.prodSession={token:'synthetic-production-owner',role:'owner',epoch:1,view:'payment'};window.prodPanel=mountProductionCandidateStudio({host:document.getElementById('owner'),getSession:()=>window.prodSession});await window.prodPanel.open();});
+  await p.getByLabel('訂單 ID',{exact:true}).fill(productionId);
+  await p.getByRole('button',{name:'讀取訂單',exact:true}).click();
+  await p.getByText('雙來源證據一致（僅診斷）',{exact:true}).waitFor();
+  await viewportShots('CFG05-E1-owner');
+  await p.getByRole('button',{name:'確認設計與材料審核',exact:true}).click();await p.getByText(/保留原請求 ID/).waitFor();
+  await p.getByRole('button',{name:'以原審核請求重試',exact:true}).click();await p.getByRole('button',{name:'讀取製作預覽',exact:true}).waitFor();
+  assert.equal(reviewIds.length,2);assert.equal(reviewIds[0],reviewIds[1]);
+  await p.getByRole('button',{name:'讀取製作預覽',exact:true}).click();await p.getByText('製作資料預覽（未放行）',{exact:true}).waitFor();
+  await p.getByRole('button',{name:'查詢交易證據',exact:true}).click();await p.getByText('對帳異常，維持暫停',{exact:true}).waitFor();assert.equal(await p.getByText('製作資料預覽（未放行）',{exact:true}).count(),0);
+  await p.evaluate(async()=>{window.prodSession.role='staff';window.prodSession.epoch++;window.prodPanel.reset();await window.prodPanel.open();});assert.equal(await p.locator('#owner button').count(),0);
+  console.log('CFG05-E1 browser: same-event retry, revision preview, conflict removal, staff denial PASS');
   assert.equal(f.orders.size,1);assert.equal(f.createCount(),createAttempts);assert.deepEqual(errors,[]);assert(!blocked.some(x=>/ecpay|supabase/i.test(x)));
   console.log('Hosted UI loopback TLS '+engine+': real editor + 4 steps + ambiguous response recovery + cross-account + owner review PASS');
  }finally{await writeFile(dir+'/manifest.json',JSON.stringify({manifest,errors,blocked,requests},null,2));console.log('TLS fixture request diagnostics: '+JSON.stringify(requests));await browser.close();server.closeAllConnections();await new Promise(ok=>server.close(ok));await rm(tlsDir,{recursive:true,force:true});}

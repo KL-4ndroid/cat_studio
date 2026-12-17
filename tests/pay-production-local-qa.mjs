@@ -74,6 +74,11 @@ export async function runProductionCandidateLocalQA({psql,url,serviceKey,anon,ow
  assert.equal(concurrentQueries.filter(x=>x.status==='fulfilled').length,1);
  assert.equal(concurrentQueries.filter(x=>x.status==='rejected'&&x.reason.message==='query_limit').length,1);
  assert.equal(queryCalls,1);assert.equal(psql(['-c','select count(*) from cat_pay_prod_candidate_private.query_attempts']),'1');
+ const {makeProductionCandidateHandler}=await import('../cat-pay-production-handler.mjs');
+ const isolatedHandler=makeProductionCandidateHandler({mode:'disposable',origin:'https://candidate.invalid',identity:async token=>{if(token!=='synthetic-owner-token')throw Error('unauthorized');return lifeOwner;},lifecycle:life,evidence:service});
+ let projected;const res={setHeader(){},status(n){this.code=n;return this},json(v){projected={status:this.code,body:v}},send(v){projected={status:this.code,body:v}}};
+ await isolatedHandler({method:'POST',query:{action:'candidate-state'},headers:{host:'candidate.invalid',origin:'https://candidate.invalid',authorization:'Bearer synthetic-owner-token','content-type':'application/json'},body:{id:attempt.orderId}},res);
+ assert.equal(projected.status,200);assert.equal(projected.body.tradeNo,attempt.tradeNo);assert.equal(projected.body.total,880);assert.equal(projected.body.manufacturingReleased,false);
  const matched=await life.state(lifeOwner,attempt.orderId);assert.equal(matched.paymentState,'matched_evidence_candidate');assert.equal(matched.workState,'held');
  assert.equal((await rpc('state',{p_user:owner,p_session:ownerSession,p_id:attempt.orderId},anon)).ok,false);
  assert.equal((await rpc('state',{p_user:member,p_session:memberSession,p_id:attempt.orderId})).ok,false);

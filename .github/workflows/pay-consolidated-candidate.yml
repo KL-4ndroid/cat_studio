@@ -47,7 +47,7 @@ jobs:
           node-version: '22'
       - run: |
           for file in cat-pay-*.mjs cat-checkout-*.js cat-account-client.mjs api/checkout.js api/pay-test.js api/pay-config.js api/pay-stage.js; do node --check "$file"; done
-          node --test tests/ecpay-checkout-protocol.test.mjs tests/pay-stage-service.test.mjs tests/pay-stage-http.test.mjs tests/pay-mock.test.mjs tests/pay-authority-candidate.test.mjs tests/pay-ecpay-evidence.test.mjs tests/pay-hosted-boundary.test.mjs tests/pay-tx-security-http.test.mjs tests/pay-hosted-test-handler.test.mjs tests/pay-config-candidate.test.mjs tests/pay-config-handler.test.mjs tests/pay-official-stage-candidate.test.mjs tests/pay-official-stage-service.test.mjs tests/pay-official-stage-handler.test.mjs tests/pay-production-candidate.test.mjs tests/pay-production-service.test.mjs tests/pay-production-lifecycle.test.mjs
+          node --test tests/ecpay-checkout-protocol.test.mjs tests/pay-stage-service.test.mjs tests/pay-stage-http.test.mjs tests/pay-mock.test.mjs tests/pay-authority-candidate.test.mjs tests/pay-ecpay-evidence.test.mjs tests/pay-hosted-boundary.test.mjs tests/pay-tx-security-http.test.mjs tests/pay-hosted-test-handler.test.mjs tests/pay-config-candidate.test.mjs tests/pay-config-handler.test.mjs tests/pay-official-stage-candidate.test.mjs tests/pay-official-stage-service.test.mjs tests/pay-official-stage-handler.test.mjs tests/pay-production-candidate.test.mjs tests/pay-production-service.test.mjs tests/pay-production-lifecycle.test.mjs tests/pay-production-handler.test.mjs
   customer-regression:
     uses: ./.github/workflows/uiux-06-release.yml
   candidate-postgres:

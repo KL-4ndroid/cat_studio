@@ -164,7 +164,7 @@ begin
  else 'pending' end;
  work:='held';
  if payment='matched_evidence_candidate' and exists(select 1 from cat_pay_prod_candidate_private.lifecycle_events e where e.order_id=o.id and e.kind='review' and e.revision=o.revision) then work:='reviewed_preview'; end if;
- return jsonb_build_object('orderId',o.id,'revision',o.revision,'closure',o.closure,'paymentState',payment,'reconcileState',reconcile,'workState',work,'evidenceCount',n,'received',0,'canPersistPayment',false,'manufacturingReleased',false,'acceptNewPayments',false,'designHash',o.snapshot->>'designHash','manifestHash',o.snapshot->>'manifestHash');
+ return jsonb_build_object('orderId',o.id,'tradeNo',o.trade_no,'total',o.amount,'payment',o.method,'revision',o.revision,'closure',o.closure,'paymentState',payment,'reconcileState',reconcile,'workState',work,'evidenceCount',n,'received',0,'canPersistPayment',false,'manufacturingReleased',false,'acceptNewPayments',false,'designHash',o.snapshot->>'designHash','manifestHash',o.snapshot->>'manifestHash');
 end $cfg$;
 
 -- Record only normalized, server-verified evidence receipts; never a browser body.

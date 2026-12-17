@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {makeProductionCandidateLifecycle} from '../cat-pay-production-lifecycle.mjs';
 const id=randomUUID(),actor={role:'owner',userId:randomUUID(),sessionId:randomUUID()};
-const st={orderId:id,revision:3,closure:'open',paymentState:'matched_evidence_candidate',reconcileState:'matched_candidate',workState:'held',evidenceCount:2,received:0,canPersistPayment:false,manufacturingReleased:false,acceptNewPayments:false,designHash:'a'.repeat(64),manifestHash:'b'.repeat(64)};
+const st={orderId:id,tradeNo:'CP0123456789ABCDEF',total:880,payment:'Credit',revision:3,closure:'open',paymentState:'matched_evidence_candidate',reconcileState:'matched_candidate',workState:'held',evidenceCount:2,received:0,canPersistPayment:false,manufacturingReleased:false,acceptNewPayments:false,designHash:'a'.repeat(64),manifestHash:'b'.repeat(64)};
 test('CFG05-D only trusted owner and safe revision-bound projection, no release',async()=>{
  let calls=0;const life=makeProductionCandidateLifecycle({repo:{state:async()=>({...st,secret:'not returned'}),apply:async p=>{calls++;assert.equal(p.p_expected,3);assert.equal(p.p_design,st.designHash);return {...st,revision:4,workState:'reviewed_preview'}},work:async()=>({state:{...st,workState:'reviewed_preview',revision:4},snapshot:{}})}});
  const v=await life.state(actor,id);assert(!Object.hasOwn(v,'secret'));

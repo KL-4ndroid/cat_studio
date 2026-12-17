@@ -657,3 +657,7 @@ Owner 指示先不管 Vercel，先完成程式完整性。PR38 已合併 db47d47
 
 ### CFG05-D 修正（2026-12-17）
 52e25a0 run 50077741476 5/5 PASS。d901ab4 run 50078788792 3/5，兩 isolated Supabase job 154393548514/154393548640 psql syntax error near object；追溯為 JS replacement string 的 $' 特殊展開導致 lifecycle SQL 重複插入。從 C 單一基線重建 D lifecycle table/function、record CAS 與 RPC；使用 callback replacement，核對 single BEGIN/COMMIT、unique function、paired dollar tags。保持 D 原測試及限制不變，待新 SHA CI，非 Vercel 問題。
+
+
+### CFG05-E1｜管理驗收介面與隔離 HTTP（2026-12-17）
+修復 D 後候選繼續：新增 unmounted disposable HTTP adapter（exact HTTPS origin/host、identity injection、Owner/DB ACL、嚴格 action/body、query 由已授權訂單解析 trade、callback raw/ACK、固定錯誤投影）；現有 /api/checkout.js 不變且硬關閉。studio.html?pay-candidate=1 exact Owner opt-in 管理面板，訂單 ID 查詢、付款診斷、同 event ID 人工重試、版本審核、本地取消/到期、held work 摘要；證據衝突移除預覽，登出/離頁清除，無真實付款/退款/製作按鈕。候選 state 加入 server-owned trade/total/method。新增 unit、real disposable RPC→handler、雙引擎 intercepted UI tests；尚待 exact CI。E1 不是完整顧客正式結帳：E2 接 server-owned quote/create、會員/訪客權限與顧客 UI，後續正式持久化/啟用權威仍必須完成，既有 checkout-test 維持。無 Vercel/正式 DB/keys/費用/HOLD 變更。
