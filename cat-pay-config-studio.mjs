@@ -13,7 +13,7 @@ export function mountPaymentConfig({host,getSession}){
   const title=el('h2','金流與營運設定'),intro=el('p','金鑰只可更新，不可回讀。測試與正式環境分開；儲存設定不會啟用正式收款。');
   const modes=el('div'),stage=button('測試環境'),production=button('正式環境'),reload=button('重新讀取');modes.className='pay-cfg-modes';modes.append(stage,production,reload);
   const status=el('p','正在確認管理者資格…');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
-  const body=el('div');host.append(title,intro,modes,status,body);
+  const body=el('div');body.className='pay-cfg-content';host.append(title,intro,modes,status,body);
   const field=(label,type='text')=>{const l=el('label',label),i=el('input');i.type=type;i.autocomplete='off';i.spellcheck=false;l.append(i);return {l,i}};
   const render=()=>{
    for(const i of body.querySelectorAll('input'))i.value='';body.replaceChildren();
@@ -51,5 +51,6 @@ export function mountPaymentConfig({host,getSession}){
   stage.onclick=()=>{if(!busy&&mode!=='stage'){mode='stage';void load();}};production.onclick=()=>{if(!busy&&mode!=='production'){mode='production';void load();}};reload.onclick=()=>load();
   await load();
  }
+ window.addEventListener('pagehide',reset);
  return Object.freeze({open,reset});
 }
