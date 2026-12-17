@@ -42,3 +42,7 @@ f750b53 exact run 50051220864 5/5 PASS，offline 33/33、PostgreSQL job154297869
 
 ### CFG05-A｜程式完整性優先：版本鎖定與付款證據候選（2026-12-17）
 Owner 指示先不管 Vercel，先完成程式完整性。PR38 已合併 db47d47，candidate 1c1e3af 與 main 無檔案差異；50062925661 5/5、offline 36/36、display 50062927325 1/1，實際官方 stage 未測。正式站仍 92e0741、Vercel quota，延後部署/hosted/migration/flags/金鑰/官方實測，不因延期降低安全門檻。新增 cat-pay-production-candidate.mjs：production reviewed policy pin（不是啟用）、既有可信 V4/色票/實體色號/收件驗證與 server pricing、滿額免運、版本與 policy hash 鎖定、歷史 AES-GCM envelope exact mode/version/merchant 驗證、固定 query request 與雙來源驗章/金額/交易/方式/日期比對、simulation/錯配 HOLD。純候選、不連外、不掛 HTTP、不寫 DB、不授權入帳/製作；既有上限5與本批 home delivery 契約保守維持，不偷偷接受未支援 maxQuantity 或人工配送政策。新增合成單元測試進既有集中 CI。此批 IMPLEMENTED_UNVERIFIED；尚未有 DB 原子核准/attempt pin、訂單持久化、可信 transport/回呼持久化及真實交易權威，下一批完成這些核心接合後再集中驗收。正式 /api/checkout.js 保持硬關閉、其他 HOLD/費用不變。
+
+
+### CFG05-B｜隔離交易候選原子 ledger（2026-12-17）
+新增 production-ledger-candidate.sql，嚴格 disposable fixture guard（不是正式 migration）、獨立 private/RLS、無 table grants，Owner 近期 session 核對與不可變 review，精確 credential/policy FK，建立訂單時在同交易核對目前 review、server price、合成收件資料及可信 palette，重送先讀舊 pin 不因輪替重建；既有 attempt 精確歷史 Vault 封裝只由 service-role 讀取。付款通知及查詢的已驗章摘要按 order lock append-only、digest 去重、雙來源一致才 diagnostic matched，矛盾即 HOLD，received=0/manufacturing=false 永不入帳。新增 real disposable Vault/Auth/REST QA（併入原雙引擎），驗證權限、價格竄改、並發、金鑰輪替、舊單回讀、simulation/replay/mismatch，尚待 exact SHA CI；不裝正式 DB、不使用外部綠界、不掛正式 API、不接受真實收件資料。此為完整性開發候選，並非正式訂單 authority；下一批接可信 server transport、回呼與真正交易狀態機前仍需完成隔離測試、安全 review、既有 checkout/held work 整合。維持正式 checkout hard-off，Vercel/正式環境後置，其他 HOLD/費用不變。

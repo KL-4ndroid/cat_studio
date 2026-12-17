@@ -1,0 +1,152 @@
+-- CFG05-B isolated production-intended ledger. Not a migration or live authority.
+-- Only disposable fixture owner and synthetic recipients; no settlement or release.
+begin;
+do $guard$ begin
+ if to_regnamespace('cat_pay_local_fixture') is null or to_regnamespace('cat_pay_cfg_private') is null then raise exception 'disposable_fixture_required'; end if;
+end $guard$;
+create schema cat_pay_prod_candidate_private;
+revoke all on schema cat_pay_prod_candidate_private from public,anon,authenticated,service_role;
+grant usage on schema cat_pay_prod_candidate_private to service_role;
+create table cat_pay_prod_candidate_private.reviews(
+ id uuid primary key,mode text not null default 'production' check(mode='production'),
+ credential_version integer not null,policy_version integer not null,
+ owner_id uuid not null,created_at timestamptz not null default now(),
+ foreign key(mode,credential_version) references cat_pay_cfg_private.credentials(mode,version),
+ foreign key(mode,policy_version) references cat_pay_cfg_private.policies(mode,version)
+);
+create table cat_pay_prod_candidate_private.orders(
+ id uuid primary key,review_id uuid not null references cat_pay_prod_candidate_private.reviews(id),
+ owner_id uuid not null, input_hash text not null check(input_hash ~ '^[0-9a-f]{64}$'),
+ policy_hash text not null check(policy_hash ~ '^[0-9a-f]{64}$'),
+ snapshot jsonb not null check(jsonb_typeof(snapshot)='object' and octet_length(snapshot::text)<=1100000),
+ merchant_id text not null check(merchant_id ~ '^[0-9]{1,10}$'),
+ trade_no text not null unique check(trade_no ~ '^CP[A-Z0-9]{16}$'),
+ amount integer not null check(amount between 1 and 1000000),method text not null check(method in ('Credit','ATM')),
+ created_at timestamptz not null default now(),
+ manufacturing_released boolean not null default false check(not manufacturing_released),
+ received integer not null default 0 check(received=0)
+);
+create table cat_pay_prod_candidate_private.evidence(
+ order_id uuid not null references cat_pay_prod_candidate_private.orders(id),
+ source text not null check(source in ('return_url','query_response')),
+ digest text not null check(digest ~ '^[a-f0-9]{64}$'),
+ classification text not null,
+ provider_trade text check(provider_trade is null or provider_trade ~ '^[0-9]{1,20}$'),
+ payment_type text check(payment_type is null or length(payment_type)<=48),
+ payment_date text check(payment_date is null or payment_date ~ '^[0-9]{4}/[0-9]{2}/[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$'),
+ received_at timestamptz not null default now(),
+ primary key(order_id,source,digest),
+ check((source='return_url' and classification in ('payment_reported','simulation_ignored','not_confirmed')) or
+       (source='query_response' and classification in ('payment_reported','not_confirmed','unknown_or_failed'))),
+ check(classification<>'payment_reported' or (provider_trade is not null and payment_type is not null and payment_date is not null))
+);
+alter table cat_pay_prod_candidate_private.reviews enable row level security;
+alter table cat_pay_prod_candidate_private.orders enable row level security;
+alter table cat_pay_prod_candidate_private.evidence enable row level security;
+revoke all on all tables in schema cat_pay_prod_candidate_private from public,anon,authenticated,service_role;
+create function cat_pay_prod_candidate_private.review(p_user uuid,p_session uuid,p_id uuid,p_credential integer,p_policy integer) returns jsonb
+language plpgsql security definer set search_path='' as $cfg$
+declare p cat_pay_cfg_private.profiles%rowtype; x cat_pay_prod_candidate_private.reviews%rowtype; d jsonb;
+begin
+ perform cat_pay_cfg_private.owner_check(p_user,p_session,true);
+ if p_id is null or p_credential is null or p_policy is null or p_credential<1 or p_policy<1 then raise exception 'production_review_required'; end if;
+ select * into p from cat_pay_cfg_private.profiles where mode='production' for update;
+ select * into x from cat_pay_prod_candidate_private.reviews where id=p_id;
+ if found then
+  if x.owner_id<>p_user or x.credential_version<>p_credential or x.policy_version<>p_policy then raise exception 'review_conflict'; end if;
+ else
+  if p.credential_version is distinct from p_credential or p.policy_version is distinct from p_policy then raise exception 'review_conflict'; end if;
+  insert into cat_pay_prod_candidate_private.reviews(id,credential_version,policy_version,owner_id) values(p_id,p_credential,p_policy,p_user);
+ end if;
+ select policy into d from cat_pay_cfg_private.policies where mode='production' and version=p_policy;
+ if not cat_pay_cfg_private.valid_policy(d) or (d->>'maxQuantity')::int>5 then raise exception 'policy_unavailable'; end if;
+ return jsonb_build_object('reviewId',p_id,'mode','production','credentialVersion',p_credential,'policyVersion',p_policy,'policy',d,'reviewed',true);
+end $cfg$;
+-- Projection is internal to the trusted server. It contains neither PII nor a secret.
+create function cat_pay_prod_candidate_private.project(p_id uuid) returns jsonb language sql stable security definer set search_path='' as $cfg$
+ select jsonb_build_object('mode','production','orderId',o.id,'reviewId',r.id,'credentialVersion',r.credential_version,'policyVersion',r.policy_version,
+ 'policyHash',o.policy_hash,'tradeNo',o.trade_no,'merchantId',o.merchant_id,'total',o.amount,'payment',o.method,'manufacturingReleased',false)
+ from cat_pay_prod_candidate_private.orders o join cat_pay_prod_candidate_private.reviews r on r.id=o.review_id where o.id=p_id
+$cfg$;
+create function cat_pay_prod_candidate_private.create_order(p_user uuid,p_session uuid,p_id uuid,p_review uuid,p_policy_hash text,p_input text,p_snapshot jsonb,p_recipient jsonb,p_merchant text,p_trade text) returns jsonb
+language plpgsql security definer set search_path='' as $cfg$
+declare p cat_pay_cfg_private.profiles%rowtype;r cat_pay_prod_candidate_private.reviews%rowtype;o cat_pay_prod_candidate_private.orders%rowtype;d jsonb;q integer;subtotal integer;shipping integer;total integer;pv uuid;v record;actual jsonb;provided jsonb;
+begin
+ perform cat_pay_cfg_private.owner_check(p_user,p_session,false);
+ if p_id is null or p_review is null or p_policy_hash is null or p_policy_hash !~ '^[0-9a-f]{64}$' or p_input is null or p_input !~ '^[0-9a-f]{64}$' or p_merchant is null or p_merchant !~ '^[0-9]{1,10}$' or p_trade is null or p_trade !~ '^CP[A-Z0-9]{16}$' or jsonb_typeof(p_snapshot) is distinct from 'object' then raise exception 'invalid_fields'; end if;
+ if p_recipient is distinct from '{"name":"測試顧客","phone":"0900000000","email":"customer@example.invalid","address":"測試市測試區測試路1號（非真實地址）"}'::jsonb then raise exception 'synthetic_recipient_required'; end if;
+ -- Serialize config edits with creation. Replay old immutable order before checking current profile.
+ perform pg_catalog.pg_advisory_xact_lock(485019,51);
+ select * into o from cat_pay_prod_candidate_private.orders where id=p_id for update;
+ if found then
+  if o.owner_id<>p_user or o.review_id<>p_review or o.policy_hash<>p_policy_hash or o.input_hash<>p_input or o.snapshot is distinct from p_snapshot or o.merchant_id<>p_merchant then raise exception 'request_conflict'; end if;
+  return cat_pay_prod_candidate_private.project(p_id);
+ end if;
+ select * into p from cat_pay_cfg_private.profiles where mode='production' for share;
+ select * into r from cat_pay_prod_candidate_private.reviews where id=p_review and owner_id=p_user;
+ if not found or p.credential_version is distinct from r.credential_version or p.policy_version is distinct from r.policy_version then raise exception 'production_review_required'; end if;
+ select policy into d from cat_pay_cfg_private.policies where mode='production' and version=r.policy_version;
+ if not cat_pay_cfg_private.valid_policy(d) or (d->>'maxQuantity')::int>5 then raise exception 'policy_unavailable'; end if;
+ if coalesce(p_snapshot->>'quantity','') !~ '^[1-5]$' then raise exception 'invalid_quote'; end if;
+ q:=(p_snapshot->>'quantity')::int;
+ if q>(d->>'maxQuantity')::int or p_snapshot->>'delivery' is distinct from 'home' or coalesce(p_snapshot->>'payment','') not in ('Credit','ATM') or not (d->'paymentMethods' ? (p_snapshot->>'payment')) then raise exception 'invalid_quote'; end if;
+ subtotal:=(d->>'unitPrice')::int*q;
+ shipping:=case when d->'freeShippingThreshold'<>'null'::jsonb and subtotal>=(d->>'freeShippingThreshold')::int then 0 else (d->>'homeShipping')::int end;
+ total:=subtotal+shipping;
+ if p_snapshot->'pricing' is distinct from jsonb_build_object('version','cfg-production-'||r.policy_version,'unit',(d->>'unitPrice')::int,'subtotal',subtotal,'shipping',shipping,'total',total,'currency','TWD') then raise exception 'invalid_quote'; end if;
+ if coalesce(p_snapshot->>'designHash','') !~ '^[0-9a-f]{64}$' or coalesce(p_snapshot->>'manifestHash','') !~ '^[0-9a-f]{64}$' or p_snapshot->'materials'->>'manufacturingReleased' is distinct from 'false' then raise exception 'invalid_fields'; end if;
+ pv:=(p_snapshot->'materials'->>'paletteVersion')::uuid;
+ select id,palette,geometry into v from public.studio_palette_versions where id=pv for share;
+ if not found or v.geometry::jsonb is distinct from p_snapshot->'design'->'geometry' then raise exception 'palette_mismatch'; end if;
+ select jsonb_agg(jsonb_build_object('id',a->>'id','name',a->>'name','hex',upper(a->>'hex')) order by a->>'id') into actual from jsonb_array_elements(v.palette::jsonb) a where a->>'enabled'='true';
+ select jsonb_agg(jsonb_build_object('id',a->>'id','name',a->>'name','hex',upper(a->>'hex')) order by a->>'id') into provided from jsonb_array_elements(p_snapshot->'design'->'palette') a;
+ if actual is null or actual is distinct from provided or jsonb_typeof(p_snapshot->'materials'->'left') is distinct from 'array' or jsonb_typeof(p_snapshot->'materials'->'right') is distinct from 'array' then raise exception 'palette_mismatch'; end if;
+ if exists(select 1 from jsonb_array_elements((p_snapshot->'materials'->'left')||(p_snapshot->'materials'->'right')) m where not exists(select 1 from jsonb_array_elements(v.palette::jsonb) a where a->>'enabled'='true' and a->>'id'=m->>'id' and trim(a->>'code')=m->>'code' and upper(a->>'hex')=m->>'hex')) then raise exception 'palette_mismatch'; end if;
+ insert into cat_pay_prod_candidate_private.orders(id,review_id,owner_id,input_hash,policy_hash,snapshot,merchant_id,trade_no,amount,method) values(p_id,p_review,p_user,p_input,p_policy_hash,p_snapshot,p_merchant,p_trade,total,p_snapshot->>'payment');
+ return cat_pay_prod_candidate_private.project(p_id);
+end $cfg$;
+-- Only exact historical version of an existing attempt. Never returns plaintext.
+create function cat_pay_prod_candidate_private.bound_context(p_trade text) returns jsonb
+language plpgsql security definer set search_path='' as $cfg$
+declare o cat_pay_prod_candidate_private.orders%rowtype;r cat_pay_prod_candidate_private.reviews%rowtype; e jsonb;
+begin
+ select * into o from cat_pay_prod_candidate_private.orders where trade_no=p_trade;
+ if not found then raise exception 'not_found'; end if;
+ select * into strict r from cat_pay_prod_candidate_private.reviews where id=o.review_id;
+ select v.decrypted_secret::jsonb into e from cat_pay_cfg_private.credentials c join vault.decrypted_secrets v on v.id=c.vault_id where c.mode='production' and c.version=r.credential_version;
+ if e is null then raise exception 'credential_unavailable'; end if;
+ return jsonb_build_object('attempt',cat_pay_prod_candidate_private.project(o.id),'credentialRow',jsonb_build_object('mode','production','version',r.credential_version,'envelope',e));
+end $cfg$;
+-- Record only normalized, server-verified evidence receipts; never a browser body.
+create function cat_pay_prod_candidate_private.record(p_receipt jsonb) returns jsonb
+language plpgsql security definer set search_path='' as $cfg$
+declare o cat_pay_prod_candidate_private.orders%rowtype;r cat_pay_prod_candidate_private.reviews%rowtype;old cat_pay_prod_candidate_private.evidence%rowtype;n integer;matched boolean;conflict boolean;
+begin
+ if jsonb_typeof(p_receipt) is distinct from 'object' or octet_length(p_receipt::text)>4096 then raise exception 'invalid_evidence'; end if;
+ select * into o from cat_pay_prod_candidate_private.orders where id=(p_receipt->>'orderId')::uuid for update;
+ if not found then raise exception 'not_found'; end if;
+ select * into strict r from cat_pay_prod_candidate_private.reviews where id=o.review_id;
+ if p_receipt->>'reviewId' is distinct from r.id::text or p_receipt->>'credentialVersion' is distinct from r.credential_version::text or p_receipt->>'policyVersion' is distinct from r.policy_version::text or p_receipt->>'policyHash' is distinct from o.policy_hash or p_receipt->>'merchantTradeNo' is distinct from o.trade_no or p_receipt->>'amount' is distinct from o.amount::text or p_receipt->>'method' is distinct from o.method or p_receipt->'canPersistPayment' is distinct from 'false'::jsonb or p_receipt->'manufacturingReleased' is distinct from 'false'::jsonb then raise exception 'evidence_mismatch'; end if;
+ if p_receipt->>'classification'='payment_reported' and coalesce(p_receipt->>'paymentType','') !~ ('^'||o.method||'_[A-Za-z0-9_]{1,40}$') then raise exception 'evidence_mismatch'; end if;
+ select * into old from cat_pay_prod_candidate_private.evidence where order_id=o.id and source=p_receipt->>'source' and digest=p_receipt->>'digest';
+ if found then
+  if old.classification is distinct from p_receipt->>'classification' or old.provider_trade is distinct from p_receipt->>'providerTradeNo' or old.payment_type is distinct from p_receipt->>'paymentType' or old.payment_date is distinct from p_receipt->>'paymentDate' then raise exception 'evidence_conflict'; end if;
+ else
+  if (select count(*) from cat_pay_prod_candidate_private.evidence where order_id=o.id)>=32 then raise exception 'evidence_limit'; end if;
+  insert into cat_pay_prod_candidate_private.evidence(order_id,source,digest,classification,provider_trade,payment_type,payment_date) values(o.id,p_receipt->>'source',p_receipt->>'digest',p_receipt->>'classification',p_receipt->>'providerTradeNo',p_receipt->>'paymentType',p_receipt->>'paymentDate');
+ end if;
+ select count(*) into n from cat_pay_prod_candidate_private.evidence where order_id=o.id;
+ select exists(select 1 from cat_pay_prod_candidate_private.evidence a join cat_pay_prod_candidate_private.evidence b on a.order_id=b.order_id and a.provider_trade=b.provider_trade and a.payment_type=b.payment_type and a.payment_date=b.payment_date where a.order_id=o.id and a.source='return_url' and b.source='query_response' and a.classification='payment_reported' and b.classification='payment_reported') into matched;
+ select count(distinct (provider_trade,payment_type,payment_date))>1 into conflict from cat_pay_prod_candidate_private.evidence where order_id=o.id and classification='payment_reported';
+ return jsonb_build_object('classification',case when matched and not conflict then 'matched_evidence_candidate' else 'hold' end,'evidenceCount',n,'received',0,'canPersistPayment',false,'manufacturingReleased',false);
+end $cfg$;
+revoke all on all functions in schema cat_pay_prod_candidate_private from public,anon,authenticated,service_role;
+grant execute on function cat_pay_prod_candidate_private.review(uuid,uuid,uuid,integer,integer),cat_pay_prod_candidate_private.create_order(uuid,uuid,uuid,uuid,text,text,jsonb,jsonb,text,text),cat_pay_prod_candidate_private.bound_context(text),cat_pay_prod_candidate_private.record(jsonb) to service_role;
+create function public.cat_pay_prod_candidate_review(p_user uuid,p_session uuid,p_id uuid,p_credential integer,p_policy integer) returns jsonb language sql security invoker set search_path='' as $cfg$ select cat_pay_prod_candidate_private.review(p_user,p_session,p_id,p_credential,p_policy) $cfg$;
+create function public.cat_pay_prod_candidate_create(p_user uuid,p_session uuid,p_id uuid,p_review uuid,p_policy_hash text,p_input text,p_snapshot jsonb,p_recipient jsonb,p_merchant text,p_trade text) returns jsonb language sql security invoker set search_path='' as $cfg$ select cat_pay_prod_candidate_private.create_order(p_user,p_session,p_id,p_review,p_policy_hash,p_input,p_snapshot,p_recipient,p_merchant,p_trade) $cfg$;
+create function public.cat_pay_prod_candidate_context(p_trade text) returns jsonb language sql security invoker set search_path='' as $cfg$ select cat_pay_prod_candidate_private.bound_context(p_trade) $cfg$;
+create function public.cat_pay_prod_candidate_record(p_receipt jsonb) returns jsonb language sql security invoker set search_path='' as $cfg$ select cat_pay_prod_candidate_private.record(p_receipt) $cfg$;
+revoke all on function public.cat_pay_prod_candidate_review(uuid,uuid,uuid,integer,integer),public.cat_pay_prod_candidate_create(uuid,uuid,uuid,uuid,text,text,jsonb,jsonb,text,text),public.cat_pay_prod_candidate_context(text),public.cat_pay_prod_candidate_record(jsonb) from public,anon,authenticated,service_role;
+grant execute on function public.cat_pay_prod_candidate_review(uuid,uuid,uuid,integer,integer),public.cat_pay_prod_candidate_create(uuid,uuid,uuid,uuid,text,text,jsonb,jsonb,text,text),public.cat_pay_prod_candidate_context(text),public.cat_pay_prod_candidate_record(jsonb) to service_role;
+notify pgrst,'reload schema';
+commit;

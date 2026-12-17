@@ -28,6 +28,7 @@ on:
       - 'cat-pay-hosted.css'
       - 'docs/pay-hosted-test/hosted-test-order-candidate.sql'
       - 'docs/pay-config/pay-config-candidate.sql'
+      - 'docs/pay-config/production-ledger-candidate.sql'
       - 'docs/pay-config/official-stage-qa-candidate.sql'
       - '.github/workflows/uiux-06-release.yml'
       - 'supabase/pay_transaction_candidate.sql'

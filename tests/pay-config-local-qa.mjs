@@ -71,5 +71,7 @@ export async function runPaymentConfigLocalQA({psql,url,serviceKey,anon,owner,me
  assert.equal((await rpc('save_credentials',write('stage',2))).ok,false);
  psql(['-c','update public.studio_members set active=true where user_id='+lit(owner)]);
  assert.equal((await rpc('status',args())).body.version,2);
+ const {runProductionCandidateLocalQA}=await import('./pay-production-local-qa.mjs');
+ await runProductionCandidateLocalQA({psql,url,serviceKey,anon,owner,member,ownerSession,memberSession,credentials,master,keyId});
  console.log('PAY-CFG real isolated Vault/Auth/REST: no plaintext, immutable versions, independent modes, CAS, policy validation, fresh owner and role revocation PASS');
 }
