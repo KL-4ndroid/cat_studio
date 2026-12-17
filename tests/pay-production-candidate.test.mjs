@@ -51,6 +51,8 @@ test('CFG05 exact signed notification/query match, simulations and mismatches ho
  for(const v of Object.values(f.credentials).slice(1))assert(!JSON.stringify(e).includes(v));
  const receipt=productionEvidenceReceipt({...base,source:'return_url',raw:noticeRaw});assert.equal(receipt.digest,e.notification.digest);assert.equal(receipt.credentialVersion,1);
  assert.equal(productionEvidenceCandidate({...base,noticeRaw:f.signed({...f.shared,RtnCode:'1',SimulatePaid:'1'}),queryRaw}).classification,'hold');
+ assert.equal(productionEvidenceCandidate({...base,noticeRaw,queryRaw:f.signed({...f.shared,TradeStatus:'1',SimulatePaid:'1'})}).classification,'hold');
+ assert.equal(productionEvidenceReceipt({...base,source:'query_response',raw:f.signed({...f.shared,TradeStatus:'1',SimulatePaid:'1'})}).classification,'simulation_ignored');
  assert.equal(productionEvidenceCandidate({...base,noticeRaw,queryRaw:f.signed({...f.shared,TradeNo:'456',TradeStatus:'1'})}).classification,'hold');
  assert.throws(()=>productionEvidenceCandidate({...base,noticeRaw,queryRaw:f.signed({...f.shared,TradeAmt:'1',TradeStatus:'1'})}),/evidence_mismatch/);
  assert.throws(()=>productionEvidenceCandidate({...base,noticeRaw:noticeRaw+'&RtnCode=1',queryRaw}),/invalid_fields/);
