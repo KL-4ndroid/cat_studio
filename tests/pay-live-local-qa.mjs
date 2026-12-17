@@ -1,0 +1,60 @@
+// Execute exact non-fixture migration only inside existing disposable Supabase QA.
+import assert from 'node:assert/strict';
+import {fileURLToPath} from 'node:url';
+import {randomUUID,randomBytes} from 'node:crypto';
+import {normalizeGeometry} from '../cat-calibration-renderer.mjs';
+import {syntheticCheckoutSnapshot} from './pay-stage-fixture.mjs';
+import {productionReviewPin} from '../cat-pay-production-candidate.mjs';
+import {makeLivePaymentRepository} from '../cat-pay-live-repository.mjs';
+import {makeLivePaymentCore} from '../cat-pay-live-core.mjs';
+const lit=x=>"'"+String(typeof x==='object'?JSON.stringify(x):x).replaceAll("'","''")+"'";
+export async function runLiveAuthorityQA({psql,url,serviceKey,anon,owner,member,ownerSession,memberSession,master,keyId}){
+ if(process.env.PAY_DISPOSABLE_DB!=='1'||process.env.PAY_TX_LOCAL!=='1'||url!=='http://127.0.0.1:54321')throw Error('disposable_required');
+ psql(['-f',fileURLToPath(new URL('../docs/pay-config/production-authority-migration.sql',import.meta.url))]);
+ const repo=makeLivePaymentRepository({url,serviceKey,fetcher:fetch,allowLoopback:true});
+ const piiMaster=randomBytes(32).toString('base64url'),core=makeLivePaymentCore({repo,guestSecret:randomBytes(32),inputSecret:randomBytes(32),masterForKey:k=>k===keyId?master:null,piiKey:'pii-test',piiMasterForKey:k=>k==='pii-test'?piiMaster:null,origin:'https://checkout.example.invalid'});
+ const paletteVersion='0ca70000-0000-4000-8000-000000000001',actor={role:'member',userId:member,sessionId:memberSession},ownerActor={role:'owner',userId:owner,sessionId:ownerSession},quote={paletteVersion,quantity:1,payment:'Credit'};
+ let ready=false;for(let i=0;i<20;i++){try{await core.quote(actor,quote)}catch(e){if(e.message==='checkout_disabled'){ready=true;break}}await new Promise(r=>setTimeout(r,500));}assert(ready,'live migration closed by default');
+ // Seed approval/gate ONLY with direct disposable DBA fixture, not a runtime RPC.
+ const p=JSON.parse(psql(['-c',"select jsonb_build_object('credential',p.credential_version,'version',p.policy_version,'policy',d.policy) from cat_pay_cfg_private.profiles p join cat_pay_cfg_private.policies d on d.mode=p.mode and d.version=p.policy_version where p.mode='production'"]));
+ const approvalId=randomUUID(),pin=productionReviewPin({reviewId:approvalId,mode:'production',credentialVersion:p.credential,policyVersion:p.version,policy:p.policy,reviewed:true});
+ psql(['-c',"insert into cat_pay_live_private.approvals(id,credential_version,policy_version,policy_hash,commercial_hash,privacy_hash,retention_days,owner_id) values("+[approvalId,p.credential,p.version,pin.policyHash,'a'.repeat(64),'b'.repeat(64),30,owner].map(lit).join(',')+"); insert into cat_pay_live_private.release_gate values(true,"+lit(approvalId)+",1,true,clock_timestamp()+interval '30 minutes')"]);
+ const price=await core.quote(actor,quote);assert.equal(price.approvalId,approvalId);
+ const snap=syntheticCheckoutSnapshot(normalizeGeometry({})),{title,code,specification,...design}=snap.design;
+ const input={requestId:randomUUID(),accessToken:randomBytes(32).toString('base64url'),design,render:snap.render,hardware:'clip',quantity:1,paletteVersion,delivery:'home',payment:'Credit',recipient:{name:'Synthetic test recipient',phone:'0900000000',email:'customer@example.invalid',address:'Synthetic test address'},confirmed:true,policyVersion:price.policyVersion};
+ const body={approvalId,input};
+ const [a,b]=await Promise.all([core.create(actor,body),core.create(actor,body)]);assert.deepEqual(a,b);assert.equal(a.total,price.total);assert.equal(a.authorized,0);
+ assert(!JSON.stringify(a).includes(input.recipient.email));
+ assert.equal(psql(['-c',"select count(*) from cat_pay_live_private.recipients where envelope::text like '%customer@example.invalid%'"]),'0');
+ await assert.rejects(core.create(actor,{...body,input:{...input,recipient:{...input.recipient,name:'Different'}}}),/request_conflict/);
+ await assert.rejects(core.detail({role:'guest'},{id:a.id,accessToken:input.accessToken}),/not_found/);
+ assert.deepEqual(await core.recipient(ownerActor,{id:a.id,eventId:randomUUID(),purpose:'customer_support'}),input.recipient);
+ const race=await Promise.allSettled([core.form(actor,{id:a.id,eventId:randomUUID()}),core.form(actor,{id:a.id,eventId:randomUUID()})]);assert.equal(race.filter(x=>x.status==='fulfilled').length,1);assert.equal(race.filter(x=>x.status==='rejected'&&x.reason.message==='form_already_reserved').length,1);
+ const f=race.find(x=>x.status==='fulfilled').value;assert.equal(f.fields.TotalAmount,String(a.total));assert.equal(f.fields.NeedExtraPaidInfo,'Y');
+ psql(['-c',"update cat_pay_live_private.release_gate set enabled=false where singleton"]);
+ await assert.rejects(core.quote(actor,quote),/checkout_disabled/);
+ assert.deepEqual(await core.create(actor,body),a);
+ const v=await repo.bound_attempt({p_trade:f.fields.MerchantTradeNo});assert.equal(v.attempt.orderId,a.id);
+ // No actual provider request, just synthetic signature verified by production code.
+ const {openPaymentCredentials}=await import('../cat-pay-config-candidate.mjs'),{checkMac}=await import('../cat-ecpay-checkout.mjs');
+ const creds=openPaymentCredentials({mode:'production',version:v.credentialRow.version,keyId:v.credentialRow.envelope.keyId,master,envelope:v.credentialRow.envelope});
+ const common={MerchantID:v.attempt.merchantId,MerchantTradeNo:v.attempt.tradeNo,TradeAmt:String(a.total),TradeNo:'87654321',PaymentType:'Credit_CreditCard',PaymentDate:'2026/12/18 00:01:00'};
+ const signed=x=>new URLSearchParams({...x,CheckMacValue:checkMac(x,creds)}).toString();
+ const notice=signed({...common,RtnCode:'1',SimulatePaid:'0',gwsr:'123456'});
+ assert.equal(await core.notice('return_url',notice),'1|OK');
+ assert.equal((await core.detail(actor,{id:a.id})).authorized,0);
+ const q=await repo.reserve_query({p_user:owner,p_session:ownerSession,p_id:a.id,p_event:randomUUID(),p_kind:'payment'});
+ const {livePaymentReceipt,liveCreditReceipt}=await import('../cat-pay-live-provider.mjs');
+ const rec=livePaymentReceipt(q,()=>master,'query_response',signed({...common,TradeStatus:'1'}));
+ const auth=await repo.record({p_id:a.id,p_receipt:rec,p_query:q.queryId});assert.equal(auth.authorized,a.total);assert.equal(auth.captured,0);assert.equal(auth.balance,0);
+ assert.equal(await core.notice('return_url',notice),'1|OK');
+ // Bypass waiting only by changing disposable fixture request time, not application rules.
+ psql(['-c',"update cat_pay_live_private.query_requests set created_at=clock_timestamp()-interval '2 minutes' where order_id="+lit(a.id)]);
+ const cq=await repo.reserve_query({p_user:owner,p_session:ownerSession,p_id:a.id,p_event:randomUUID(),p_kind:'credit_detail'});
+ const response={RtnMsg:'',RtnValue:{TradeID:'123456',amount:String(a.total),clsamt:String(a.total),status:'已關帳',close_data:[{sno:'1234',amount:String(a.total),status:'已關帳'}]}};
+ const captured=await repo.record({p_id:a.id,p_receipt:liveCreditReceipt(cq,()=>master,JSON.stringify(response)),p_query:cq.queryId});assert.equal(captured.captured,a.total);assert.equal(captured.bankPayoutVerified,false);
+ const requested=await core.refund(actor,{id:a.id,eventId:randomUUID()});assert.equal(requested.refundRequested,true);assert.equal(requested.refunded,0);
+ for(const role of ['anon','authenticated','service_role'])assert.equal(psql(['-c',"select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='cat_pay_live_private' and c.relkind='r' and (not c.relrowsecurity or has_table_privilege("+lit(role)+",c.oid,'SELECT,INSERT,UPDATE,DELETE'))"]),'0');
+ for(const role of ['anon','authenticated'])assert.equal(psql(['-c',"select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where (n.nspname='cat_pay_live_private' or (n.nspname='public' and p.proname like 'cat_pay_live_%')) and has_function_privilege("+lit(role)+",p.oid,'EXECUTE')"]),'0');
+ console.log('CFG06-A real namespace isolated migration: closed by default, encrypted PII, immutable retry, one signed reservation, paused historical callback, dual-source authorization not capture, credit detail capture, refund request and RLS PASS');
+}
