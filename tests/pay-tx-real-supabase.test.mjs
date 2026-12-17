@@ -39,6 +39,7 @@ test('QA02 real Supabase: verified password sessions, REST RPC, ownership and re
  const call=async(route,body,cookie='',actor=null,extra={})=>{const r=await fetch(h.local+'/api/pay-tx/'+route,{method:'POST',headers:{Origin:h.local,'Content-Type':'application/json',...(cookie?{Cookie:cookie}:{}),...(actor?{'X-Cat-Expected-Member':actor}:{}),...extra},body:JSON.stringify(body),redirect:'error'});return {status:r.status,body:await r.json(),cookie:r.headers.get('set-cookie')?.split(';')[0]||''};};
  const login=async(i,role,cookie='')=>{const r=await call('auth?op=login',{email:emails[i],password:passwords[i],role},cookie);assert.equal(r.status,200,'local login status');assert(r.cookie);return {cookie:r.cookie,id:r.body.userId};};
  const a=await login(0,'member'),b=await login(1,'member'),o=await login(2,'owner');
+ const {runPaymentConfigLocalQA}=await import('./pay-config-local-qa.mjs');await runPaymentConfigLocalQA({psql,url,serviceKey,anon,owner:o.id,member:a.id});
  const x=data(),g=data();
  assert.equal((await call('member?op=create',x,a.cookie,a.id)).status,200);
  assert.equal((await call('guest?op=create',g)).status,200);
