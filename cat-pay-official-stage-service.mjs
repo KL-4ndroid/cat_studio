@@ -1,6 +1,7 @@
 // CFG04 diagnostic service candidate; no hosted route or network transport.
 // Public stage credentials never create payment authority, even with valid signatures.
 import {createHash} from 'node:crypto';
+import {verifyMac} from './cat-ecpay-checkout.mjs';
 import {parseCallback,tradeNo,tradeDate} from './cat-pay-stage-contract.mjs';
 import {hostedStageForm,inspectStageATMNotice,inspectStageATMQuery,stagePaymentNotice,stagePaymentQuery,stageEvidenceQueryRequest} from './cat-pay-official-stage-candidate.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -37,7 +38,7 @@ export function makeOfficialStageQA({repo,config,queryTransport=null,now=()=>Mat
   async read(a,id){if(!UUID.test(id||''))fail('stage_invalid');const saved=attempt(await repo.read({...actor(a),p_id:id}));if(saved.id!==id)fail('stage_mismatch');return saved;},
   async notice(kind,raw){
    if(!['atm','payment'].includes(kind))fail('stage_invalid');
-   const f=parseCallback(raw);if(!TRADE.test(f.MerchantTradeNo||''))fail('stage_invalid');
+   const f=parseCallback(raw);if(!TRADE.test(f.MerchantTradeNo||'')||f.MerchantID!==config.merchantId||!verifyMac(f,config))fail('stage_invalid');
    const a=attempt(await repo.byTrade({p_trade:f.MerchantTradeNo}));
    if(a.tradeNo!==f.MerchantTradeNo)fail('stage_mismatch');
    const v=kind==='atm'?inspectStageATMNotice(raw,a,config):stagePaymentNotice(raw,a,config);
@@ -45,8 +46,9 @@ export function makeOfficialStageQA({repo,config,queryTransport=null,now=()=>Mat
    return '1|OK';
   },
   async query(a,id,kind){
-   if(!UUID.test(id||'')||typeof queryTransport!=='function')fail('stage_query_deferred');
-   const saved=attempt(await repo.read({...actor(a),p_id:id}));if(saved.id!==id)fail('stage_mismatch');
+   if(!UUID.test(id||'')||typeof queryTransport!=='function'||typeof repo.reserveQuery!=='function')fail('stage_query_deferred');
+   if(!['atm','payment'].includes(kind))fail('stage_invalid');
+   const saved=attempt(await repo.reserveQuery({...actor(a),p_id:id,p_kind:kind}));if(saved.id!==id)fail('stage_mismatch');
    const request=stageEvidenceQueryRequest(saved,config,kind,now());
    const raw=await queryTransport(request); // future trusted transport; never browser evidence
    const v=kind==='atm'?inspectStageATMQuery(raw,saved,config):stagePaymentQuery(raw,saved,config);
