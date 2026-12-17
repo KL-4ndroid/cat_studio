@@ -2566,7 +2566,7 @@ function cloudCustomer50(){
    const price=document.createElement('p');price.className='cat-order-price';price.textContent='預計 NT$800／副（正式售價與運費待確認）';
    details.append(summary,downloads,identity,hint,msg[1]);
    panel.setAttribute('aria-labelledby',heading.id);panel.removeAttribute('aria-label');
-   const step=document.createElement('p');step.className='cat-order-step';step.textContent='02 / 04 · 訂製確認';
+   const step=document.createElement('p');step.className='cat-order-step';step.textContent='CUSTOM ORDER · 訂製確認';
    const layout=document.createElement('div');layout.className='cat-order-layout';
    const preview=document.createElement('section');preview.className='cat-order-preview';preview.setAttribute('aria-label','你的左右耳設計');
    const info=document.createElement('section');info.className='cat-order-info';
@@ -2994,9 +2994,9 @@ if(!manualPreviewFrame&&mvpRelease&&customer2DOnly&&!adminMode){
  $('v42DoneTop').textContent='確認設計';$('v42Done').textContent='確認設計';
  $('v42FinishTitle').textContent='把你的貓咪帶回家';
  $('v42Order').textContent='我要訂製這副耳環';
- const hint=$('cozyOrderHint');if(hint)hint.textContent='正式售價待確認 · 目前可體驗模擬結帳';
+ const hint=$('cozyOrderHint');if(hint)hint.textContent='正式售價待確認 · 線上正式付款尚未開放';
  const orderRow=$('v42Order').parentElement;const lead=document.createElement('div');lead.className='cat-pay-ux-lead';const title=document.createElement('span');title.textContent='專屬手工貓咪耳環';const amount=document.createElement('span');amount.className='cat-pay-ux-amount';amount.textContent='NT$800';const unit=document.createElement('small');unit.textContent='預計／副';amount.append(unit);lead.append(title,amount);orderRow.prepend(lead);
- const flow=document.createElement('p');flow.className='cat-pay-ux-flow';flow.textContent='01 / 04 · 設計完成';$('v42FinishTitle').before(flow);
+ const flow=document.createElement('p');flow.className='cat-pay-ux-flow';flow.textContent='DESIGN COMPLETE · 設計完成';$('v42FinishTitle').before(flow);
 }
 // The chosen customer landing keeps the existing editor and saved designs.
 if(!manualPreviewFrame&&mvpRelease&&customer2DOnly&&!adminMode&&screen42==='editor'&&b02Startup.eligible&&!remixRouteRequested){
