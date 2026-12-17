@@ -56,6 +56,11 @@ jobs:
             test "$(git rev-parse HEAD:api/pay-config.js)" = "379eb13a879530dc798cd0e7184dbf090859df4f"
             hosted_exclusions+=(':!api/pay-config.js')
           fi
+          # CFG04: exact additive default-off diagnostic wrapper only.
+          if git cat-file -e HEAD:api/pay-stage.js 2>/dev/null; then
+            test "$(git rev-parse HEAD:api/pay-stage.js)" = "6ddcfc55133937bec576f47b256000132a689885"
+            hosted_exclusions+=(':!api/pay-stage.js')
+          fi
           if git cat-file -e HEAD:api/checkout.js 2>/dev/null; then
             pay_base=63b97648f9d98ad69dabfc8ec8a35a134fa699d5
             git merge-base --is-ancestor "$pay_base" HEAD
