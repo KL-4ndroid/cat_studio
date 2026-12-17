@@ -165,6 +165,44 @@ test('hosted QA browser: actual editor, four steps, lost create response, same-o
   await p.evaluate(async()=>{window.cfgSession.role='staff';await window.cfgPanel.open();});assert.equal(await p.locator('#owner input').count(),0);
   assert.equal(cfgStates.stage.version,1);assert.equal(cfgWrites,3);
   console.log('PAY-CFG browser: mode isolation, write-only fields, version readback, conflict, reset and staff denial PASS');
+  // Official stage Owner center: all provider requests intercepted in the browser.
+  // No actual ECPay transaction, no live credentials, no hosted writes.
+  await p.goto(f.origin+'/_qa-owner.html');
+  let stageAttempt=null,createIds=[],lost=true,providerPosts=0,badForm=false;
+  const stageURL='https://payment-stage.ecpay.com.tw/Cashier/AioCheckOut/V5';
+  await ctx.route(stageURL,async route=>{
+   providerPosts++;assert.equal(route.request().method(),'POST');const body=new URLSearchParams(route.request().postData());
+   assert.equal(body.get('MerchantID'),'3002607');assert.equal(body.get('TotalAmount'),'880');assert.equal(body.get('ChoosePayment'),'ATM');assert.equal(body.get('MerchantTradeNo'),stageAttempt.tradeNo);
+   assert.equal(body.get('PaymentInfoURL'),f.origin+'/api/pay-stage?action=atm-notice');assert.equal(body.get('ReturnURL'),f.origin+'/api/pay-stage?action=payment-notice');
+   assert(!body.has('HashKey')&&!body.has('HashIV'));await route.fulfill({status:200,contentType:'text/html',body:'<!doctype html><h1>Isolated stage form fixture</h1>'});
+  });
+  await p.route('**/api/pay-stage?action=*',async route=>{
+   const req=route.request(),b=req.postDataJSON(),op=new URL(req.url()).searchParams.get('action');
+   assert.equal(req.headers().authorization,'Bearer synthetic-stage-owner');
+   if(op==='create'){
+    createIds.push(b.requestId);stageAttempt={id:b.requestId,tradeNo:'CTS0123456789ABCDEF',tradeDate:'2026/12/31 10:00:00',merchantId:'3002607',total:880,payment:b.payment,atmExpiryDays:3,mode:'stage',state:'awaiting_stage_payment',manufacturingReleased:false,canPersistPayment:false,evidence:[]};
+    if(lost){lost=false;return route.fulfill({status:503,json:{error:'stage_unavailable'}});}
+    const fields={MerchantID:'3002607',MerchantTradeNo:stageAttempt.tradeNo,MerchantTradeDate:stageAttempt.tradeDate,PaymentType:'aio',TotalAmount:'880',TradeDesc:'CAT LAB 客製耳環',ItemName:'CAT LAB 客製貓咪耳環',ReturnURL:f.origin+'/api/pay-stage?action=payment-notice',ClientBackURL:f.origin+'/checkout-stage.html?return=1',ChoosePayment:b.payment,EncryptType:'1',CheckMacValue:'A'.repeat(64),...(b.payment==='ATM'?{ExpireDate:'3',PaymentInfoURL:f.origin+'/api/pay-stage?action=atm-notice'}:{})};
+    return route.fulfill({status:200,json:{attempt:stageAttempt,form:{url:badForm?'https://payment.ecpay.com.tw/Cashier/AioCheckOut/V5':stageURL,fields}}});
+   }
+   assert.equal(b.id,stageAttempt.id);
+   if(op==='query'){assert.equal(b.kind,'atm');stageAttempt.evidence=[{source:'atm_query',classification:'atm_query_unverified',digest:'b'.repeat(64),receivedAt:'2026-12-17T12:00:00Z'}];return route.fulfill({status:200,json:{classification:'atm_query_unverified',canPersistPayment:false,manufacturingReleased:false}});}
+   assert.equal(op,'read');await route.fulfill({status:200,json:stageAttempt});
+  });
+  await p.evaluate(async()=>{const {mountOfficialStageStudio}=await import('/cat-pay-official-stage-studio.mjs');window.stageSession={token:'synthetic-stage-owner',role:'owner',epoch:1,view:'payment'};window.stagePanel=mountOfficialStageStudio({host:document.getElementById('owner'),getSession:()=>window.stageSession});await window.stagePanel.open();});
+  await p.getByRole('button',{name:'建立 ATM 測試單',exact:true}).click();await p.getByText(/保留原請求 ID/).waitFor();assert.equal(providerPosts,0);
+  await p.getByRole('button',{name:'以原請求重試',exact:true}).click();await p.getByText('測試單已建立；尚未確認任何付款。',{exact:true}).waitFor();assert.equal(createIds.length,2);assert.equal(createIds[0],createIds[1]);assert.equal(providerPosts,0);
+  await viewportShots('CFG04-owner-stage');
+  await p.setViewportSize({width:390,height:844});
+  const popup=ctx.waitForEvent('page');await p.getByRole('button',{name:'前往綠界官方測試付款頁（新分頁）',exact:true}).click();const stagePage=await popup;await stagePage.getByRole('heading',{name:'Isolated stage form fixture'}).waitFor();assert.equal(providerPosts,1);await stagePage.close();
+  assert.equal(await p.locator('#owner form').count(),0);
+  await p.getByRole('button',{name:'查詢 ATM 取號資料',exact:true}).click();await p.getByText('ATM 查詢回應待核實；不代表正式付款。',{exact:true}).waitFor();
+  await p.getByRole('button',{name:'更新診斷紀錄',exact:true}).click();await p.getByText('已讀取診斷資料；不代表正式付款。',{exact:true}).waitFor();
+  assert.equal(await p.locator('#owner form').count(),0);assert.equal(providerPosts,1);
+  badForm=true;await p.getByRole('button',{name:'建立信用卡測試單',exact:true}).click();await p.getByText(/保留原請求 ID/).waitFor();assert.equal(await p.locator('#owner form').count(),0);assert.equal(providerPosts,1);
+  await p.evaluate(async()=>{window.stageSession.role='staff';window.stageSession.epoch++;window.stagePanel.reset();await window.stagePanel.open();});assert.equal(await p.locator('#owner button').count(),0);
+  await p.goto(f.origin+'/checkout-stage.html?return=1');assert.match(await p.locator('main').textContent(),/不代表付款成功/);assert.equal(await p.locator('script,form').count(),0);
+  console.log('CFG04 browser: same-ID retry, explicit intercepted stage POST, inert return, query diagnostics, wrong endpoint and staff denial PASS');
   assert.equal(f.orders.size,1);assert.equal(f.createCount(),createAttempts);assert.deepEqual(errors,[]);assert(!blocked.some(x=>/ecpay|supabase/i.test(x)));
   console.log('Hosted UI loopback TLS '+engine+': real editor + 4 steps + ambiguous response recovery + cross-account + owner review PASS');
  }finally{await writeFile(dir+'/manifest.json',JSON.stringify({manifest,errors,blocked,requests},null,2));console.log('TLS fixture request diagnostics: '+JSON.stringify(requests));await browser.close();server.closeAllConnections();await new Promise(ok=>server.close(ok));await rm(tlsDir,{recursive:true,force:true});}
