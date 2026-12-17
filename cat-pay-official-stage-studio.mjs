@@ -59,9 +59,11 @@ export function mountOfficialStageStudio({host,getSession}){
    form.append(el('p','請使用官方測試資料。開啟後保留本頁，以便查閱診斷紀錄。'),submit);
    form.onsubmit=ev=>{
     if(!active()||busy||prepared!==fields||form.action!==ROOT){ev.preventDefault();return;}
-    // Let native form submission use the exact signed fields, once. Never auto-submit.
-    prepared=null;submit.disabled=true;status.textContent='已送出開啟測試付款頁請求；不代表付款成功。';
-    queueMicrotask(()=>{if(active())external.replaceChildren();});
+    // Explicit user gesture, one native POST with the exact validated fields.
+    ev.preventDefault();prepared=null;submit.disabled=true;
+    try{HTMLFormElement.prototype.submit.call(form);status.textContent='已送出開啟測試付款頁請求；不代表付款成功。';}
+    catch{status.textContent='無法開啟測試付款頁，請保留請求 ID 並讀取診斷紀錄。';}
+    for(const i of form.querySelectorAll('input'))i.value='';external.replaceChildren();
    };
    external.append(form);
   }
