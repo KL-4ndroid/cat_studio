@@ -1732,6 +1732,7 @@ for(const id of ['v42Done','v42DoneTop'])btn42(id,()=>show42('finish'));btn42('v
 // Preserve a recoverable draft before opening a fresh blank canvas.
 // Older drafts without their palette cannot be color-restored reliably; keep raw source separately.
 let previousDraft43=null,rawDraft43=null;
+function draftLabel43(d){const name=String(d?.title||'未命名作品');const t=new Date(d?.exportedAt||'');return name+(Number.isFinite(t.getTime())?' · 備份 '+t.toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'');}
 try{const old=JSON.parse(localStorage.getItem(priorDraftKey)||'null');if(validDesign(old))previousDraft43=old;rawDraft43=localStorage.getItem('mb-cat-v20-raw-recovery');}catch(_){}
 const meaningful43=st=>st.mode!==1||!!st.drawing?.length||!hasUnpaintedBase(st);
 const meaningfulPair43=()=>!!remixMeta||!pair.same||meaningful43(pair.left)||meaningful43(pair.right)||meaningful43(state)||!!$('v42Name').value.trim();
@@ -2149,7 +2150,7 @@ function lab45(){
    document.addEventListener('cat-theme-change',syncCozyLoad);syncCozyLoad();
   }
   reportDraftWrite(draftStorageBlocked?'blocked':draftWriteState);
-  const oldRenderGallery=renderGallery42;renderGallery42=function(){oldRenderGallery();count.textContent='此裝置收藏 '+savedDesigns.length+' / 30 份作品';draftInfo.hidden=!previousDraft43;draftInfo.textContent=previousDraft43?'上次未收藏的創作｜'+(previousDraft43.title||'未命名作品')+'（與收藏作品分開保存）':'';};
+  const oldRenderGallery=renderGallery42;renderGallery42=function(){oldRenderGallery();count.textContent='此裝置收藏 '+savedDesigns.length+' / 30 份作品';draftInfo.hidden=!previousDraft43;draftInfo.textContent=previousDraft43?'上次未收藏的創作｜'+draftLabel43(previousDraft43)+'（與收藏作品分開保存）':'';};
   shareDialog.classList.add('c1-share-dialog');
   const shareControls=section('c1-share-controls'),sharePreview=section('c1-share-preview'),shareLayout=section('c1-share-layout');
   const cardLabels=[...shareDialog.querySelectorAll(':scope > label')],cardActions=$('cardDownload').parentElement;
@@ -2976,7 +2977,9 @@ if(!manualPreviewFrame&&mvpRelease&&customer2DOnly&&!adminMode&&screen42==='edit
  show42=function(which){home.hidden=true;document.body.classList.remove('cat-b02-landing');originalShow(which);};
  if(previousDraft43&&validDesign(previousDraft43)){
   const resume=document.createElement('button');resume.id='catResumeDraftHome';resume.type='button';resume.className='quiet-btn';resume.textContent='繼續上次未收藏的創作';
-  home.querySelector('.b02-links').append(resume);
+  const draftLabel=document.createElement('p');draftLabel.id='catResumeDraftLabel';draftLabel.textContent='未收藏草稿｜'+draftLabel43(previousDraft43)+'（與已收藏作品分開保存）';
+  resume.setAttribute('aria-describedby',draftLabel.id);
+  home.querySelector('.b02-links').append(draftLabel,resume);
   resume.onclick=()=>{$('v43RestoreDraft').click();};
  }
  const importEntry=document.createElement('button');importEntry.id='catImportHome';importEntry.type='button';importEntry.className='quiet-btn';importEntry.textContent='匯入 JSON 設計檔';home.querySelector('.b02-links').append(importEntry);
