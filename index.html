@@ -2132,8 +2132,8 @@ function lab45(){
    const galleryTitle=gallery.querySelector('#v42GalleryTitle'),classicTitle=galleryTitle.textContent,intro=gallery.querySelector(':scope > p:not(.c1-action-error)'),classicIntro=intro?.textContent;
    function applyFinishTheme(){
     const cozy=document.documentElement.classList.contains('cat-cozy');
-    if(cozy){if(!clayCandidate)heading.prepend(stamp);orderRow.append(orderHint);if(appearance){mainActions.before(orderRow);orderRow.classList.add('cat-pay-ux-primary');}else mainActions.after(orderRow);orderRow.classList.add('cozy-order-entry');order.setAttribute('aria-describedby',orderHint.id);}
-    else{stamp.remove();orderHint.remove();if(appearance){mainActions.before(orderRow);orderRow.classList.add('cat-pay-ux-primary');orderRow.append(orderHint);}else orderArea.insertBefore(orderRow,$('v42OrderPanel'));orderRow.classList.remove('cozy-order-entry');if(classicDescription===null)order.removeAttribute('aria-describedby');else order.setAttribute('aria-describedby',classicDescription);savedStatus.getAnimations?.().forEach(a=>a.cancel());delete savedStatus.dataset.cozySaved;}
+    if(cozy){if(!clayCandidate)heading.prepend(stamp);orderRow.append(orderHint);if(appearance){info.insertBefore(orderRow,info.querySelector('.clay-naming')||mainActions);orderRow.classList.add('cat-pay-ux-primary');}else mainActions.after(orderRow);orderRow.classList.add('cozy-order-entry');order.setAttribute('aria-describedby',orderHint.id);}
+    else{stamp.remove();orderHint.remove();if(appearance){info.insertBefore(orderRow,info.querySelector('.clay-naming')||mainActions);orderRow.classList.add('cat-pay-ux-primary');orderRow.append(orderHint);}else orderArea.insertBefore(orderRow,$('v42OrderPanel'));orderRow.classList.remove('cozy-order-entry');if(classicDescription===null)order.removeAttribute('aria-describedby');else order.setAttribute('aria-describedby',classicDescription);savedStatus.getAnimations?.().forEach(a=>a.cancel());delete savedStatus.dataset.cozySaved;}
     kicker.textContent=cozy?'MADE WITH LOVE · CAT LAB':classicKicker;galleryTitle.textContent=clayCandidate?'我的收藏':cozy?'我的貓咪':classicTitle;if(intro)intro.textContent=cozy?'每一隻都是你親手畫的貓咪。選擇作品繼續創作；裝置收藏只保存在此瀏覽器。':classicIntro;if(mvpRelease)$('v42FinishGallery').textContent='我的貓咪';
    }
    applyFinishTheme();document.addEventListener('cat-theme-change',applyFinishTheme);compactFinish.addEventListener('change',applyFinishTheme);
@@ -2979,7 +2979,7 @@ if(!manualPreviewFrame&&mvpRelease&&customer2DOnly&&!adminMode){
  $('v42DoneTop').textContent='確認設計';$('v42Done').textContent='確認設計';
  $('v42FinishTitle').textContent='把你的貓咪帶回家';
  $('v42Order').textContent='我要訂製這副耳環';
- const hint=$('cozyOrderHint');if(hint)hint.textContent='預計 NT$800／副 · 正式售價待確認';
+ const hint=$('cozyOrderHint');if(hint)hint.textContent='預計 NT$800／副 · 正式售價待確認；線上正式付款尚未開放。';
  const orderRow=$('v42Order').parentElement;const lead=document.createElement('p');lead.className='cat-pay-ux-lead';lead.textContent='專屬手工貓咪耳環 · 一副雙耳';orderRow.prepend(lead);
  const flow=document.createElement('p');flow.className='cat-pay-ux-flow';flow.textContent='設計完成 · 下一步：確認訂製';$('v42FinishTitle').after(flow);
 }
