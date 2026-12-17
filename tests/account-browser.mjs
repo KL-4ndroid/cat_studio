@@ -114,6 +114,17 @@ try{
  await p.reload();await p.locator('#catB02Start').waitFor({state:'visible'});
  await p.goto('http://127.0.0.1:8765/#my-cats');await cloudCard.waitFor({state:'visible'});assert.equal(await cloudCard.count(),1);
  await p.screenshot({path:'gallery-ui-results/'+engine+'-r3-clay-original-save-readback.png',fullPage:true});
+ // PAY-UX: ordering a saved design uses the existing owner-verified snapshot,
+ // does not save another account item or require editing/drawing again.
+ const writesBeforeOrder=writes.length;
+ await cloudCard.getByRole('button',{name:'訂製這副耳環',exact:true}).click();
+ await p.getByRole('button',{name:'確認設計',exact:true}).click();
+ await p.locator('#v42Finish:not([hidden])').waitFor();assert.equal(await p.locator('#v42Name').inputValue(),'Member QA');assert.equal(await p.locator('#v42Order').isVisible(),true);assert.equal(writes.length,writesBeforeOrder);
+ await p.locator('#v42FinishGallery').click();await p.locator('#catDeviceTab').click();await localCard.waitFor({state:'visible'});
+ await localCard.locator('[data-order42]').click();
+ const confirmOrder=p.getByRole('button',{name:'開啟作品',exact:true});if(await confirmOrder.isVisible())await confirmOrder.click();
+ await p.locator('#v42Finish:not([hidden])').waitFor();assert.equal(await p.locator('#v42Name').inputValue(),'Member QA');assert.equal(writes.length,writesBeforeOrder);
+ await p.locator('#v42FinishGallery').click();await p.locator('#catCloudTab').click();await cloudCard.waitFor({state:'visible'});console.log('PASS '+engine+' PAY-UX saved cloud/device design to order confirmation without writes');
  mode='guest';await p.getByRole('button',{name:'重新整理',exact:true}).click();await p.locator('.cat-account-collection [role=status]').filter({hasText:'登入即可'}).waitFor({state:'attached'});
  assert.equal(await cloudCard.count(),0);assert.deepEqual(errors,[]);console.log('PASS '+engine+' R3 production Clay original quick-save, first device copy, refresh, reload and logout clearing');
  await ctx.close();
