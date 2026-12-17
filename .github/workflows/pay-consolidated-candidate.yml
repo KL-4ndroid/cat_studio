@@ -26,6 +26,7 @@ on:
       - 'cat-pay-hosted.css'
       - 'docs/pay-hosted-test/hosted-test-order-candidate.sql'
       - 'docs/pay-config/pay-config-candidate.sql'
+      - 'docs/pay-config/official-stage-qa-candidate.sql'
       - '.github/workflows/uiux-06-release.yml'
       - 'supabase/pay_transaction_candidate.sql'
       - 'tests/pay-*.mjs'
@@ -80,6 +81,8 @@ jobs:
       - run: node --test tests/pay-transaction-postgres.test.mjs
       - run: psql -X -v ON_ERROR_STOP=1 -f docs/pay-hosted-test/hosted-test-order-candidate.sql
       - run: node --test tests/pay-hosted-test-postgres.test.mjs
+      - run: psql -X -v ON_ERROR_STOP=1 -f docs/pay-config/official-stage-qa-candidate.sql
+      - run: node --test tests/pay-official-stage-postgres.test.mjs
 
   local-supabase-auth-rest:
     runs-on: ubuntu-24.04
