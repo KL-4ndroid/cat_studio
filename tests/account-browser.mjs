@@ -84,10 +84,15 @@ try{
  // first device copy renders in the real Clay DOM, not the legacy ?release=mvp card.
  mode='member';managed=null;
  await p.evaluate(()=>localStorage.removeItem('mb-cat-v4-saved'));
+ // The previous guest scenario ended on the same root URL and explicitly
+ // selected the device tab. A hash-only navigation retains that document,
+ // including explicitCollection and the in-memory savedDesigns array.
+ // Start a genuinely new document while retaining origin storage and fixtures.
+ await p.goto('about:blank');
  await p.goto('http://127.0.0.1:8765/#my-cats');
  assert.equal(await p.locator('html').evaluate(e=>e.classList.contains('cat-clay')),true);
  const cloudCard=p.locator('#catCloudCollection .cat-account-card');
- await cloudCard.waitFor({state:'visible'});assert.equal(await cloudCard.count(),1);
+ await cloudCard.waitFor({state:'visible'});assert.equal(await cloudCard.count(),1);assert.equal(await p.locator('#catCloudTab').getAttribute('aria-pressed'),'true');
  assert.equal(await p.locator('#v42GalleryGrid .v42-gallery-card').count(),0);
  const before=writes.length,previousSeq=privateItem.seq;
  await cloudCard.getByRole('button',{name:'查看作品',exact:true}).click();
@@ -104,7 +109,9 @@ try{
  assert.equal(await localCard.locator('.v42-quick').count(),0);assert.equal(await localCard.locator('.cat-device-actions').count(),1);
  await p.locator('#catCloudTab').click();await cloudCard.waitFor({state:'visible'});
  await p.getByRole('button',{name:'重新整理',exact:true}).click();await cloudCard.waitFor({state:'visible'});
- await p.reload();await p.locator('#catDeviceTab').waitFor({state:'visible'});
+ // The app consumes #my-cats using replaceState, so reloading the root
+ // intentionally opens the home screen. Re-enter collection from that document.
+ await p.reload();await p.locator('#catB02Start').waitFor({state:'visible'});
  await p.goto('http://127.0.0.1:8765/#my-cats');await cloudCard.waitFor({state:'visible'});assert.equal(await cloudCard.count(),1);
  await p.screenshot({path:'gallery-ui-results/'+engine+'-r3-clay-original-save-readback.png',fullPage:true});
  mode='guest';await p.getByRole('button',{name:'重新整理',exact:true}).click();await p.locator('.cat-account-collection [role=status]').filter({hasText:'登入即可'}).waitFor({state:'attached'});
