@@ -1,0 +1,58 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {randomUUID,randomBytes} from 'node:crypto';
+import {normalizeGeometry} from '../cat-calibration-renderer.mjs';
+import {syntheticCheckoutSnapshot} from './pay-stage-fixture.mjs';
+import {sealPaymentCredentials} from '../cat-pay-config-candidate.mjs';
+import {checkMac} from '../cat-ecpay-checkout.mjs';
+import {productionReviewPin,productionOrderCandidate,pinnedProductionCredentials,productionEvidenceCandidate,productionEvidenceReceipt,productionQueryCandidate,assertProductionActivationDeferred} from '../cat-pay-production-candidate.mjs';
+const fixture=()=>{
+ const snap=syntheticCheckoutSnapshot(normalizeGeometry({})),{title,code,specification,...design}=snap.design;
+ const trustedPalette={id:randomUUID(),geometry:design.geometry,palette:design.palette.map(p=>({...p,code:'SYNTHETIC-001'}))};
+ const review={reviewId:randomUUID(),mode:'production',credentialVersion:1,policyVersion:2,reviewed:true,policy:{unitPrice:800,homeShipping:80,freeShippingThreshold:1600,maxQuantity:5,leadDaysMin:7,leadDaysMax:14,atmExpiryDays:3,paymentMethods:['Credit','ATM']}};
+ const input={requestId:randomUUID(),accessToken:randomBytes(32).toString('base64url'),design,render:snap.render,hardware:'clip',quantity:2,paletteVersion:trustedPalette.id,delivery:'home',payment:'Credit',recipient:{name:'測試顧客',phone:'0900000000',email:'customer@example.invalid',address:'合成測試地址'},confirmed:true,policyVersion:'cfg-production-2'};
+ const ctx={review,trustedPalette,actor:{role:'guest'},secret:randomBytes(32)};
+ const pin=productionReviewPin(review);
+ const attempt={mode:'production',orderId:input.requestId,reviewId:pin.reviewId,credentialVersion:pin.credentialVersion,policyVersion:pin.policyVersion,policyHash:pin.policyHash,tradeNo:'CPABC123456789012345',merchantId:'9000000001',total:1600,payment:'Credit',manufacturingReleased:false};
+ const credentials={merchantId:attempt.merchantId,hashKey:'SyntheticKey0001',hashIV:'SyntheticIV00001'},master=randomBytes(32).toString('base64url'),masterForKey=k=>k==='v1'?master:null;
+ const row=(mode,version)=>({mode,version,envelope:sealPaymentCredentials({mode,version,keyId:'v1',master,credentials})});
+ const signed=fields=>new URLSearchParams({...fields,CheckMacValue:checkMac(fields,credentials)}).toString();
+ const shared={MerchantID:attempt.merchantId,MerchantTradeNo:attempt.tradeNo,TradeAmt:'1600',TradeNo:'123456789',PaymentType:'Credit_CreditCard',PaymentDate:'2026/12/17 21:00:00'};
+ return {input,ctx,review,attempt,credentials,masterForKey,row,signed,shared};
+};
+test('CFG05 reviewed policy prices immutable snapshot, free shipping, palette, no activation',()=>{
+ const f=fixture(),o=productionOrderCandidate(f.input,f.ctx);
+ assert.equal(o.mode,'production-candidate');assert.equal(o.snapshot.pricing.total,1600);assert.equal(o.snapshot.pricing.shipping,0);assert.equal(o.binding.policyVersion,2);assert.equal(o.binding.credentialVersion,1);assert.equal(o.acceptNewPayments,false);
+ const one=productionOrderCandidate({...f.input,quantity:1},f.ctx);assert.equal(one.snapshot.pricing.total,880);
+ assert.throws(()=>productionOrderCandidate({...f.input,total:1},f.ctx),/invalid_fields/);
+ assert.throws(()=>productionOrderCandidate(f.input,{...f.ctx,review:{...f.review,reviewed:false}}),/production_review_required/);
+ assert.throws(()=>productionOrderCandidate(f.input,{...f.ctx,review:{...f.review,mode:'stage'}}),/production_review_required/);
+ assert.throws(()=>productionOrderCandidate(f.input,{...f.ctx,review:{...f.review,policy:{...f.review.policy,maxQuantity:6}}}),/policy_quantity_unsupported/);
+ assert.throws(()=>productionOrderCandidate({...f.input,policyVersion:'cfg-production-3'},f.ctx),/policy_unavailable/);
+ const next=productionOrderCandidate(f.input,{...f.ctx,review:{...f.review,reviewId:randomUUID(),credentialVersion:2}});
+ assert.notEqual(o.inputHash,next.inputHash);assert.equal(o.binding.credentialVersion,1);
+ assert.throws(assertProductionActivationDeferred,/production_activation_deferred/);
+});
+test('CFG05 key rotation never substitutes current or stage credentials; exact historical envelope',()=>{
+ const f=fixture(),old=f.row('production',1);
+ assert.equal(pinnedProductionCredentials(f.attempt,old,f.masterForKey).merchantId,f.attempt.merchantId);
+ assert.throws(()=>pinnedProductionCredentials(f.attempt,f.row('production',2),f.masterForKey),/credential_pin_mismatch/);
+ assert.throws(()=>pinnedProductionCredentials(f.attempt,f.row('stage',1),f.masterForKey),/credential_pin_mismatch/);
+ assert.throws(()=>pinnedProductionCredentials(f.attempt,{...old,envelope:f.row('stage',1).envelope},f.masterForKey),/credential_verification_failed/);
+ assert.throws(()=>pinnedProductionCredentials({...f.attempt,merchantId:'1'},old,f.masterForKey),/credential_pin_mismatch/);
+ const req=productionQueryCandidate(f.attempt,old,f.masterForKey,1800000000);
+ assert.equal(req.url,'https://payment.ecpay.com.tw/Cashier/QueryTradeInfo/V5');assert.equal(req.fields.MerchantTradeNo,f.attempt.tradeNo);
+});
+test('CFG05 exact signed notification/query match, simulations and mismatches hold; no payment authority',()=>{
+ const f=fixture(),base={attempt:f.attempt,credentialRow:f.row('production',1),masterForKey:f.masterForKey};
+ const noticeRaw=f.signed({...f.shared,RtnCode:'1',SimulatePaid:'0'}),queryRaw=f.signed({...f.shared,TradeStatus:'1'});
+ const e=productionEvidenceCandidate({...base,noticeRaw,queryRaw});
+ assert.equal(e.classification,'matched_evidence_candidate');assert.equal(e.canPersistPayment,false);assert.equal(e.manufacturingReleased,false);
+ for(const v of Object.values(f.credentials).slice(1))assert(!JSON.stringify(e).includes(v));
+ const receipt=productionEvidenceReceipt({...base,source:'return_url',raw:noticeRaw});assert.equal(receipt.digest,e.notification.digest);assert.equal(receipt.credentialVersion,1);
+ assert.equal(productionEvidenceCandidate({...base,noticeRaw:f.signed({...f.shared,RtnCode:'1',SimulatePaid:'1'}),queryRaw}).classification,'hold');
+ assert.equal(productionEvidenceCandidate({...base,noticeRaw,queryRaw:f.signed({...f.shared,TradeNo:'456',TradeStatus:'1'})}).classification,'hold');
+ assert.throws(()=>productionEvidenceCandidate({...base,noticeRaw,queryRaw:f.signed({...f.shared,TradeAmt:'1',TradeStatus:'1'})}),/evidence_mismatch/);
+ assert.throws(()=>productionEvidenceCandidate({...base,noticeRaw:noticeRaw+'&RtnCode=1',queryRaw}),/invalid_fields/);
+ assert.throws(()=>productionEvidenceReceipt({...base,source:'browser',raw:noticeRaw}),/invalid_source/);
+});
