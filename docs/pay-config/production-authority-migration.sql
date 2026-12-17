@@ -51,6 +51,16 @@ create table cat_pay_live_private.orders(
  check((member_id is not null and guest_hash is null) or (member_id is null and guest_hash is not null and guest_hash ~ '^[a-f0-9]{64}$'))
 );
 create index live_member_orders on cat_pay_live_private.orders(member_id,created_at desc,id desc);
+create table cat_pay_live_private.claims(
+ order_id uuid primary key references cat_pay_live_private.orders(id),member_id uuid not null,
+ capability_hash text not null check(capability_hash ~ '^[a-f0-9]{64}$'),claimed_at timestamptz not null default clock_timestamp()
+);
+create table cat_pay_live_private.work_reviews(
+ event_id uuid primary key,order_id uuid not null references cat_pay_live_private.orders(id),owner_id uuid not null,
+ expected_revision integer not null check(expected_revision>=0),review_revision integer not null check(review_revision=expected_revision+1),
+ design_hash text not null check(design_hash ~ '^[a-f0-9]{64}$'),manifest_hash text not null check(manifest_hash ~ '^[a-f0-9]{64}$'),
+ packet_hash text not null check(packet_hash ~ '^[a-f0-9]{64}$'),created_at timestamptz not null default clock_timestamp(),unique(order_id,review_revision)
+);
 create table cat_pay_live_private.recipients(
  order_id uuid primary key references cat_pay_live_private.orders(id),
  envelope jsonb not null,
@@ -119,7 +129,7 @@ create table cat_pay_live_private.credit_outcomes(
  created_at timestamptz not null default now()
 );
 do $acl$ declare t text;begin
- foreach t in array array['approvals','release_gate','release_events','orders','recipients','recipient_access','attempts','query_requests','evidence','atm_accounts','money_events','refund_requests','credit_actions','credit_outcomes'] loop
+ foreach t in array array['approvals','release_gate','release_events','orders','claims','work_reviews','recipients','recipient_access','attempts','query_requests','evidence','atm_accounts','money_events','refund_requests','credit_actions','credit_outcomes'] loop
   execute format('alter table cat_pay_live_private.%I enable row level security',t);
   execute format('revoke all on table cat_pay_live_private.%I from public,anon,authenticated,service_role',t);
  end loop;
@@ -502,6 +512,81 @@ begin
  return cat_pay_live_private.release_projection();
 end $x$;
 
+
+-- No guest capability can authorize access after claim. Only the original
+-- member can replay an identical claim; a second member cannot transfer it.
+create function cat_pay_live_private.claim_order(p_user uuid,p_session uuid,p_id uuid,p_capability text) returns jsonb
+language plpgsql security definer set search_path='' as $x$
+declare o cat_pay_live_private.orders%rowtype;
+begin
+ if p_user is null or p_capability is null or p_capability !~ '^[a-f0-9]{64}$' then raise exception 'forbidden';end if;
+ perform cat_pay_live_private.actor(p_user,p_session,null,false);
+ perform pg_catalog.pg_advisory_xact_lock(485020,1);
+ select * into o from cat_pay_live_private.orders where id=p_id for update;
+ if not found then raise exception 'not_found';end if;
+ if o.member_id is not null then
+  if o.member_id=p_user and exists(select 1 from cat_pay_live_private.claims where order_id=p_id and member_id=p_user and capability_hash=p_capability) then return cat_pay_live_private.project(p_id);end if;
+  raise exception 'not_found';
+ end if;
+ if o.guest_hash is distinct from p_capability then raise exception 'not_found';end if;
+ insert into cat_pay_live_private.claims(order_id,member_id,capability_hash) values(p_id,p_user,p_capability);
+ update cat_pay_live_private.orders set member_id=p_user,guest_hash=null,revision=revision+1 where id=p_id;
+ return cat_pay_live_private.project(p_id);
+end $x$;
+-- Keyset pagination; never return contact details, capability hashes or raw evidence.
+create function cat_pay_live_private.order_list(p_user uuid,p_session uuid,p_owner boolean,p_cursor uuid,p_limit int) returns jsonb
+language plpgsql security definer set search_path='' as $x$
+declare cursor_at timestamptz;items jsonb;next_id uuid;n int;
+begin
+ if p_user is null or p_owner is null or p_limit is null or p_limit<1 or p_limit>30 then raise exception 'invalid_fields';end if;
+ if p_owner then perform cat_pay_cfg_private.owner_check(p_user,p_session,false);
+ else perform cat_pay_live_private.actor(p_user,p_session,null,false);end if;
+ perform pg_catalog.pg_advisory_xact_lock(485020,1);
+ if p_cursor is not null then
+  select created_at into cursor_at from cat_pay_live_private.orders where id=p_cursor and (p_owner or member_id=p_user);
+  if not found then raise exception 'not_found';end if;
+ end if;
+ with page as (select id,created_at from cat_pay_live_private.orders where (p_owner or member_id=p_user) and (p_cursor is null or (created_at,id)<(cursor_at,p_cursor)) order by created_at desc,id desc limit p_limit+1),
+ numbered as (select id,created_at,row_number() over(order by created_at desc,id desc) rn from page)
+ select coalesce(jsonb_agg(cat_pay_live_private.project(id) order by rn) filter(where rn<=p_limit),'[]'::jsonb),count(*),(array_agg(id order by rn) filter(where rn<=p_limit))[p_limit] into items,n,next_id from numbered;
+ return jsonb_build_object('items',items,'nextCursor',case when n>p_limit then next_id else null end);
+end $x$;
+create function cat_pay_live_private.owner_order(p_user uuid,p_session uuid,p_id uuid) returns jsonb
+language plpgsql security definer set search_path='' as $x$
+declare o cat_pay_live_private.orders%rowtype;st jsonb;review jsonb;ev jsonb;
+begin
+ perform cat_pay_cfg_private.owner_check(p_user,p_session,false);
+ perform pg_catalog.pg_advisory_xact_lock(485020,1);
+ select * into o from cat_pay_live_private.orders where id=p_id;
+ if not found then raise exception 'not_found';end if;
+ st:=cat_pay_live_private.project(p_id);
+ select jsonb_build_object('revision',w.review_revision,'packetHash',w.packet_hash,'current',w.review_revision=o.revision and not (st->>'conflict')::boolean and not (st->>'refundRequested')::boolean and (st->>'balance')::int=o.amount) into review from cat_pay_live_private.work_reviews w where order_id=p_id order by review_revision desc limit 1;
+ select coalesce(jsonb_agg(jsonb_build_object('id',x.id,'source',x.source,'classification',x.classification,'createdAt',x.created_at) order by x.id desc),'[]'::jsonb) into ev from (select id,source,classification,created_at from cat_pay_live_private.evidence where order_id=p_id order by id desc limit 20) x;
+ return jsonb_build_object('order',st,'snapshot',o.snapshot,'review',review,'evidence',ev,'tradeNo',o.trade_no,'attemptReserved',exists(select 1 from cat_pay_live_private.attempts where order_id=p_id),'recipientAvailable',exists(select 1 from cat_pay_live_private.recipients where order_id=p_id and erase_after>clock_timestamp()));
+end $x$;
+-- Design review is an audit record, never manufacturing permission.
+create function cat_pay_live_private.review_work(p_user uuid,p_session uuid,p_id uuid,p_event uuid,p_expected int,p_design text,p_manifest text,p_packet text) returns jsonb
+language plpgsql security definer set search_path='' as $x$
+declare o cat_pay_live_private.orders%rowtype;old cat_pay_live_private.work_reviews%rowtype;st jsonb;
+begin
+ perform cat_pay_cfg_private.owner_check(p_user,p_session,true);
+ if p_event is null or p_expected is null or p_expected<0 or coalesce(p_design,'') !~ '^[a-f0-9]{64}$' or coalesce(p_manifest,'') !~ '^[a-f0-9]{64}$' or coalesce(p_packet,'') !~ '^[a-f0-9]{64}$' then raise exception 'invalid_fields';end if;
+ perform pg_catalog.pg_advisory_xact_lock(485020,1);
+ select * into o from cat_pay_live_private.orders where id=p_id for update;
+ if not found then raise exception 'not_found';end if;
+ select * into old from cat_pay_live_private.work_reviews where event_id=p_event;
+ if found then
+  if old.order_id<>p_id or old.owner_id<>p_user or old.expected_revision<>p_expected or old.design_hash<>p_design or old.manifest_hash<>p_manifest or old.packet_hash<>p_packet then raise exception 'request_conflict';end if;
+  return cat_pay_live_private.owner_order(p_user,p_session,p_id);
+ end if;
+ st:=cat_pay_live_private.project(p_id);
+ if o.revision<>p_expected then raise exception 'revision_conflict';end if;
+ if o.snapshot->>'designHash' is distinct from p_design or o.snapshot->>'manifestHash' is distinct from p_manifest or (st->>'conflict')::boolean or (st->>'refundRequested')::boolean or (st->>'balance')::int<>o.amount or exists(select 1 from cat_pay_live_private.work_reviews where order_id=p_id and review_revision=o.revision) then raise exception 'review_conflict';end if;
+ insert into cat_pay_live_private.work_reviews(event_id,order_id,owner_id,expected_revision,review_revision,design_hash,manifest_hash,packet_hash) values(p_event,p_id,p_user,p_expected,p_expected+1,p_design,p_manifest,p_packet);
+ update cat_pay_live_private.orders set revision=revision+1 where id=p_id;
+ return cat_pay_live_private.owner_order(p_user,p_session,p_id);
+end $x$;
+
 -- Explicit wrapper allowlist. No client grant, no activation or direct table access.
 revoke all on all functions in schema cat_pay_live_private from public,anon,authenticated,service_role;
 grant execute on function cat_pay_live_private.context(uuid,uuid,text,uuid,uuid) to service_role;
@@ -564,5 +649,21 @@ grant execute on function cat_pay_live_private.release_apply(uuid,uuid,uuid,int,
 create function public.cat_pay_live_release_apply(p_user uuid,p_session uuid,p_event uuid,p_expected int,p_kind text,p_proof jsonb,p_hash text) returns jsonb language sql security invoker set search_path='' as $x$ select cat_pay_live_private.release_apply(p_user,p_session,p_event,p_expected,p_kind,p_proof,p_hash) $x$;
 revoke all on function public.cat_pay_live_release_apply(uuid,uuid,uuid,int,text,jsonb,text) from public,anon,authenticated,service_role;
 grant execute on function public.cat_pay_live_release_apply(uuid,uuid,uuid,int,text,jsonb,text) to service_role;
+grant execute on function cat_pay_live_private.claim_order(uuid,uuid,uuid,text) to service_role;
+create function public.cat_pay_live_claim_order(p_user uuid,p_session uuid,p_id uuid,p_capability text) returns jsonb language sql security invoker set search_path='' as $x$ select cat_pay_live_private.claim_order(p_user,p_session,p_id,p_capability) $x$;
+revoke all on function public.cat_pay_live_claim_order(uuid,uuid,uuid,text) from public,anon,authenticated,service_role;
+grant execute on function public.cat_pay_live_claim_order(uuid,uuid,uuid,text) to service_role;
+grant execute on function cat_pay_live_private.order_list(uuid,uuid,boolean,uuid,int) to service_role;
+create function public.cat_pay_live_order_list(p_user uuid,p_session uuid,p_owner boolean,p_cursor uuid,p_limit int) returns jsonb language sql security invoker set search_path='' as $x$ select cat_pay_live_private.order_list(p_user,p_session,p_owner,p_cursor,p_limit) $x$;
+revoke all on function public.cat_pay_live_order_list(uuid,uuid,boolean,uuid,int) from public,anon,authenticated,service_role;
+grant execute on function public.cat_pay_live_order_list(uuid,uuid,boolean,uuid,int) to service_role;
+grant execute on function cat_pay_live_private.owner_order(uuid,uuid,uuid) to service_role;
+create function public.cat_pay_live_owner_order(p_user uuid,p_session uuid,p_id uuid) returns jsonb language sql security invoker set search_path='' as $x$ select cat_pay_live_private.owner_order(p_user,p_session,p_id) $x$;
+revoke all on function public.cat_pay_live_owner_order(uuid,uuid,uuid) from public,anon,authenticated,service_role;
+grant execute on function public.cat_pay_live_owner_order(uuid,uuid,uuid) to service_role;
+grant execute on function cat_pay_live_private.review_work(uuid,uuid,uuid,uuid,int,text,text,text) to service_role;
+create function public.cat_pay_live_review_work(p_user uuid,p_session uuid,p_id uuid,p_event uuid,p_expected int,p_design text,p_manifest text,p_packet text) returns jsonb language sql security invoker set search_path='' as $x$ select cat_pay_live_private.review_work(p_user,p_session,p_id,p_event,p_expected,p_design,p_manifest,p_packet) $x$;
+revoke all on function public.cat_pay_live_review_work(uuid,uuid,uuid,uuid,int,text,text,text) from public,anon,authenticated,service_role;
+grant execute on function public.cat_pay_live_review_work(uuid,uuid,uuid,uuid,int,text,text,text) to service_role;
 notify pgrst,'reload schema';
 commit;

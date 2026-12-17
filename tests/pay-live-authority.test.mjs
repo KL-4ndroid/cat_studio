@@ -63,3 +63,16 @@ test('batch B1 readiness signature is bound to code, origin and approved policy;
  for(const patch of [{commit:'e'.repeat(40)},{origin:'https://other.example.invalid'},{retentionDays:2},{credentialVersion:2}])await assert.rejects(service.apply(actor,{...event,attestation:{...attestation,manifest:{...manifest,...patch}}}),/readiness_required/);
  await assert.rejects(makeLiveRelease({repo,commit,origin,now:()=>t}).apply(actor,event),/readiness_required/);
 });
+
+test('batch B2 owner gate and review routing require owner; member claim has binding',async()=>{
+ const {makeLivePaymentHandler}=await import('../cat-pay-live-handler.mjs');
+ const origin='https://checkout.example.invalid',userId=randomUUID(),sessionId=randomUUID();let calls=[];
+ const h=makeLivePaymentHandler({origin,bindingSecret:randomBytes(32),identity:async(t,role,fresh)=>{calls.push([role,fresh]);return {role,userId,sessionId}},core:{claim:async()=>({ok:true}),reviewWork:async()=>({manufacturingReleased:false})},release:{read:async()=>({state:'paused'}),apply:async()=>({state:'paused'})}});
+ async function req(action,body,headers={}){let out;const res={setHeader(){},status(n){this.n=n;return this},json(v){out={status:this.n,body:v}}};await h({method:'POST',query:{action},headers:{host:'checkout.example.invalid',origin,'content-type':'application/json',authorization:'Bearer valid',...headers},body},res);return out;}
+ assert.equal((await req('member-review',{})).status,404);
+ assert.equal((await req('owner-review',{})).status,200);assert.deepEqual(calls.at(-1),['owner',true]);
+ assert.equal((await req('owner-release',{kind:'pause'})).status,200);assert.deepEqual(calls.at(-1),['owner',false]);
+ assert.equal((await req('owner-release',{kind:'arm'})).status,200);assert.deepEqual(calls.at(-1),['owner',true]);
+ const s=await req('member-session',{});assert.equal((await req('member-claim',{})).status,409);
+ assert.equal((await req('member-claim',{}, {'x-cat-live-binding':s.body.binding})).status,200);
+});

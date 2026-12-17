@@ -7,6 +7,7 @@ import {openPaymentCredentials} from './cat-pay-config-candidate.mjs';
 import {sealLivePrivate,openLivePrivate,liveInputMac} from './cat-pay-live-private.mjs';
 import {liveSignedForm,livePaymentReceipt,liveATMReceipt,livePaymentQuery,liveCreditQuery,liveCreditReceipt,liveCreditAction} from './cat-pay-live-provider.mjs';
 import {parseCallback} from './cat-pay-stage-contract.mjs';
+import {previewWorkPacket} from './cat-pay-work-packet.mjs';
 const fail=c=>{throw Error(c)};
 const id=v=>typeof v==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(v);
 const exact=(v,ks)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===ks.length&&ks.every(k=>Object.hasOwn(v,k));
@@ -18,7 +19,7 @@ function project(v,orderId){
  return {id:v.id,mode:v.mode,revision:v.revision,quantity:v.quantity,total:v.total,pricing:{version:p.version,currency:p.currency,unit:p.unit,subtotal:p.subtotal,shipping:p.shipping,total:p.total},payment:v.payment,authorized:v.authorized,captured:v.captured,atmReceived:v.atmReceived,refunded:v.refunded,authorizationVoided:v.authorizationVoided,balance:v.balance,bankPayoutVerified:false,conflict:v.conflict,refundRequested:v.refundRequested,manufacturingReleased:false};
 }
 export function makeLivePaymentCore({repo,guestSecret,inputSecret,masterForKey,piiKey,piiMasterForKey,origin,transport=null,creditCheckCodeForVersion,now=()=>Math.floor(Date.now()/1000)}={}){
- if(!repo||!['context','create_order','detail','recipient','bound_attempt','reserve_form','reserve_query','record','request_refund','reserve_action','record_outcome','purge_recipient','atm_account'].every(k=>typeof repo[k]==='function')||!Buffer.isBuffer(guestSecret)||guestSecret.length<32||!Buffer.isBuffer(inputSecret)||inputSecret.length<32||guestSecret.equals(inputSecret)||typeof masterForKey!=='function'||typeof piiMasterForKey!=='function'||typeof piiKey!=='string'||typeof origin!=='string')fail('configuration_unavailable');
+ if(!repo||!['context','create_order','detail','recipient','bound_attempt','reserve_form','reserve_query','record','request_refund','reserve_action','record_outcome','purge_recipient','atm_account','claim_order','order_list','owner_order','review_work'].every(k=>typeof repo[k]==='function')||!Buffer.isBuffer(guestSecret)||guestSecret.length<32||!Buffer.isBuffer(inputSecret)||inputSecret.length<32||guestSecret.equals(inputSecret)||typeof masterForKey!=='function'||typeof piiMasterForKey!=='function'||typeof piiKey!=='string'||typeof origin!=='string')fail('configuration_unavailable');
  const u=new URL(origin);if(u.protocol!=='https:'||u.origin!==origin)fail('configuration_unavailable');
  const pii=()=>({keyId:piiKey,master:piiMasterForKey(piiKey)});
  function auth(actor,orderId,token){
@@ -28,7 +29,32 @@ export function makeLivePaymentCore({repo,guestSecret,inputSecret,masterForKey,p
  }
  function owner(actor){if(actor?.role!=='owner'||!id(actor.userId)||!id(actor.sessionId))fail('forbidden');return {p_user:actor.userId,p_session:actor.sessionId};}
  function pin(ctx){const p=productionReviewPin(ctx?.review);if(ctx.policyHash!==p.policyHash)fail('policy_unavailable');return p;}
+ function ownerProjection(v,orderId){
+  const order=project(v?.order,orderId),s=v.snapshot;
+  if(!s||!/^CL[A-F0-9]{16}$/.test(v.tradeNo||'')||typeof v.attemptReserved!=='boolean'||typeof v.recipientAvailable!=='boolean'||!Array.isArray(v.evidence)||v.evidence.length>20)fail('ledger_unavailable');
+  const work=previewWorkPacket({mode:'candidate',requestId:orderId,snapshot:s,manufacturingReleased:false},{designHash:s.designHash,manifestHash:s.manifestHash});
+  const evidence=v.evidence.map(e=>{if(!Number.isSafeInteger(e?.id)||e.id<1||!['return_url','query_response','atm_notice','credit_detail'].includes(e.source)||!['payment_reported','not_confirmed','unknown_or_failed','simulation_ignored','atm_issued','credit_detail'].includes(e.classification)||!Number.isFinite(Date.parse(e.createdAt)))fail('ledger_unavailable');return {id:e.id,source:e.source,classification:e.classification,createdAt:e.createdAt};});
+  let review=null;if(v.review!==null){const x=v.review;if(!Number.isInteger(x?.revision)||x.revision<1||x.revision>order.revision||x.packetHash!==work.packetHash||typeof x.current!=='boolean')fail('ledger_unavailable');review={revision:x.revision,packetHash:x.packetHash,current:x.current};}
+  return {order,work,review,evidence,tradeNo:v.tradeNo,attemptReserved:v.attemptReserved,recipientAvailable:v.recipientAvailable,manufacturingReleased:false};
+ }
  return Object.freeze({
+  async list(actor,b){
+   if(!exact(b,['cursor','limit'])||b.cursor!==null&&!id(b.cursor)||!Number.isInteger(b.limit)||b.limit<1||b.limit>30||!['member','owner'].includes(actor?.role))fail('invalid_fields');
+   const who=actor.role==='owner'?owner(actor):auth(actor);const v=await repo.order_list({p_user:who.p_user,p_session:who.p_session,p_owner:actor.role==='owner',p_cursor:b.cursor,p_limit:b.limit});
+   if(!Array.isArray(v?.items)||v.items.length>b.limit||v.nextCursor!==null&&(!id(v.nextCursor)||v.nextCursor!==v.items.at(-1)?.id))fail('ledger_unavailable');
+   return {items:v.items.map(x=>project(x,x.id)),nextCursor:v.nextCursor};
+  },
+  async claim(actor,b){
+   if(actor?.role!=='member'||!exact(b,['id','accessToken'])||!id(b.id))fail('invalid_fields');
+   const who=auth(actor);return project(await repo.claim_order({p_user:who.p_user,p_session:who.p_session,p_id:b.id,p_capability:authorizeGuestHash(b.id,b.accessToken,guestSecret)}),b.id);
+  },
+  async ownerOrder(actor,b){if(!exact(b,['id'])||!id(b.id))fail('invalid_fields');return ownerProjection(await repo.owner_order({...owner(actor),p_id:b.id}),b.id);},
+  async reviewWork(actor,b){
+   if(!exact(b,['id','eventId','expected','packetHash','confirmation'])||!id(b.id)||!id(b.eventId)||!Number.isInteger(b.expected)||b.expected<0||!(/^[a-f0-9]{64}$/).test(b.packetHash||'')||b.confirmation!=='REVIEW_DESIGN_ONLY')fail('invalid_fields');
+   const who=owner(actor),v=ownerProjection(await repo.owner_order({...who,p_id:b.id}),b.id);
+   if(v.work.packetHash!==b.packetHash)fail('review_conflict');
+   return ownerProjection(await repo.review_work({...who,p_id:b.id,p_event:b.eventId,p_expected:b.expected,p_design:v.work.packet.designHash,p_manifest:v.work.packet.manifestHash,p_packet:b.packetHash}),b.id);
+  },
   async quote(actor,b){
    if(!exact(b,['paletteVersion','quantity','payment'])||!id(b.paletteVersion))fail('invalid_fields');
    const c=await repo.context({...auth(actor),p_id:null,p_palette:b.paletteVersion}),p=pin(c),v=p.policy;

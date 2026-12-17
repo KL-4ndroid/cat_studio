@@ -76,6 +76,24 @@ export async function runLiveAuthorityQA({psql,url,serviceKey,anon,owner,member,
  assert.equal(psql(['-c',"select count(*) from cat_pay_live_private.atm_accounts"]),'0');
  assert.equal(psql(['-c',"select count(*) from cat_pay_live_private.evidence where order_id="+lit(atm.id)+" and classification='atm_issued'"]),'1');
  console.log('CFG06-A ATM guest signed issuance, read ACL, dual-source payment, purge and replay PASS');
+ // Claim after stop: does not enable new payments or restore erased ATM data.
+ const claimed=await core.claim(actor,access);assert.equal(claimed.id,atm.id);assert.equal(claimed.atmReceived,atm.total);
+ assert.deepEqual(await core.claim(actor,access),claimed);
+ await assert.rejects(core.detail(guest,access),/not_found/);
+ await assert.rejects(core.claim({role:'member',userId:owner,sessionId:ownerSession},access),/not_found/);
+ const page=await core.list(actor,{cursor:null,limit:1});assert.equal(page.items.length,1);assert(page.nextCursor);
+ const next=await core.list(actor,{cursor:page.nextCursor,limit:1});assert.equal(next.items.length,1);assert.notEqual(next.items[0].id,page.items[0].id);
+ assert.equal(next.nextCursor,null);
+ assert.equal((await core.list(ownerActor,{cursor:null,limit:30})).items.length,2);
+ await assert.rejects(core.ownerOrder(actor,{id:atm.id}),/forbidden/);
+ const inspection=await core.ownerOrder(ownerActor,{id:atm.id});assert.equal(inspection.order.balance,atm.total);assert.equal(inspection.work.packet.sourceOrderId,atm.id);assert(!JSON.stringify(inspection).includes(ai.recipient.email));
+ const reviewReq={id:atm.id,eventId:randomUUID(),expected:inspection.order.revision,packetHash:inspection.work.packetHash,confirmation:'REVIEW_DESIGN_ONLY'};
+ await assert.rejects(core.reviewWork(ownerActor,{...reviewReq,packetHash:'0'.repeat(64)}),/review_conflict/);
+ const reviewed=await core.reviewWork(ownerActor,reviewReq);assert.equal(reviewed.review.current,true);assert.equal(reviewed.manufacturingReleased,false);
+ assert.deepEqual(await core.reviewWork(ownerActor,reviewReq),reviewed);
+ await core.refund(actor,{id:atm.id,eventId:randomUUID()});
+ assert.equal((await core.ownerOrder(ownerActor,{id:atm.id})).review.current,false);
+ console.log('CFG06-B2 claim once, old capability denied, pagination, owner inspection, revision-bound design review and refund invalidation PASS');
  await assert.rejects(core.quote(actor,quote),/checkout_disabled/);
  assert.deepEqual(await core.create(actor,body),a);
  const v=await repo.bound_attempt({p_trade:f.fields.MerchantTradeNo});assert.equal(v.attempt.orderId,a.id);
