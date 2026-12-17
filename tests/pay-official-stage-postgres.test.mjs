@@ -34,6 +34,11 @@ test('CFG04 isolated stage ledger: allowlist, immutable diagnostic attempts, rep
  assert.equal(await record('return_url','simulation_ignored',digest('simulated')),'recorded');
  assert.equal(await record('query_response','payment_reported',digest('query')),'recorded');
  assert.equal(await record('return_url','payment_reported',digest('notice')),'recorded');
+ const reservations=await Promise.allSettled([rpc('reserve_query',a.user,a.session,id,'atm'),rpc('reserve_query',a.user,a.session,id,'payment')]);
+ assert.equal(reservations.filter(x=>x.status==='fulfilled').length,1);
+ assert.equal(reservations.filter(x=>x.status==='rejected'&&String(x.reason).includes('stage_limit')).length,1);
+ await assert.rejects(rpc('reserve_query',b.user,b.session,id,'atm'),/stage_not_found/);
+ assert.equal(await q('select count(*) from cat_pay_stage_qa_private.query_attempts'),'1');
  const after=JSON.parse(await rpc('read',a.user,a.session,id));assert.equal(after.evidence.length,4);assert.equal(after.state,'awaiting_stage_payment');assert.equal(after.manufacturingReleased,false);assert.equal(after.canPersistPayment,false);
  for(const role of ['anon','authenticated','service_role'])await assert.rejects(q('select * from cat_pay_stage_qa_private.attempts',role),/permission denied/);
  for(const role of ['anon','authenticated'])await assert.rejects(q('select public.cat_pay_stage_qa_by_trade('+lit(v.tradeNo)+')',role),/permission denied/);
