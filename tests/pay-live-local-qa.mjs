@@ -32,7 +32,7 @@ export async function runLiveAuthorityQA({psql,url,serviceKey,anon,owner,member,
  notify pgrst,'reload schema';`]);
  const safeFetch=async(...args)=>{const r=await fetch(...args);if(!r.ok){try{const e=await r.clone().json();if(/^[0-9A-Z]{5}$/.test(e?.code||''))console.log('CFG06-A isolated REST SQLSTATE '+e.code);}catch{}}return r;};
  const repo=makeLivePaymentRepository({url,serviceKey,fetcher:safeFetch,allowLoopback:true});
- const piiMaster=randomBytes(32).toString('base64url'),core=makeLivePaymentCore({repo,guestSecret:randomBytes(32),inputSecret:randomBytes(32),masterForKey:k=>k===keyId?master:null,piiKey:'pii-test',piiMasterForKey:k=>k==='pii-test'?piiMaster:null,origin:'https://checkout.example.invalid'});
+ const piiMaster=randomBytes(32).toString('base64url'),coreConfig={repo,guestSecret:randomBytes(32),inputSecret:randomBytes(32),masterForKey:k=>k===keyId?master:null,piiKey:'pii-test',piiMasterForKey:k=>k==='pii-test'?piiMaster:null,origin:'https://checkout.example.invalid'},core=makeLivePaymentCore(coreConfig);
  const paletteVersion='0ca70000-0000-4000-8000-000000000001',actor={role:'member',userId:member,sessionId:memberSession},ownerActor={role:'owner',userId:owner,sessionId:ownerSession},quote={paletteVersion,quantity:1,payment:'Credit'};
  let ready=false;for(let i=0;i<20;i++){try{await core.quote(actor,quote)}catch(e){if(e.message==='checkout_disabled'){ready=true;break}}await new Promise(r=>setTimeout(r,500));}assert(ready,'live migration closed by default');
  // Ephemeral independent attestation signer exists ONLY inside this disposable QA.
@@ -194,6 +194,24 @@ export async function runLiveAuthorityQA({psql,url,serviceKey,anon,owner,member,
  assert.deepEqual(await core.purgeRecipient(ownerActor,{limit:10}),{purged:1,atmPurged:0});
  await assert.rejects(core.recipient(ownerActor,{id:a.id,eventId:randomUUID(),purpose:'customer_support'}),/not_found/);
  assert.deepEqual(await core.detail(actor,{id:a.id}),done);
+ // G08: transport uncertainty is an audited query outcome, not proof of a
+ // declined payment/refund. The same reserved event cannot dispatch twice.
+ psql(['-c',"update cat_pay_live_private.query_requests set created_at=created_at-interval '2 minutes' where order_id="+lit(a.id)]);
+ let transfers=0;
+ const failureCore=makeLivePaymentCore({...coreConfig,transport:async()=>{transfers++;throw Error('synthetic sensitivity must not persist')}});
+ const failedEvent=randomUUID(),failedArgs={id:a.id,eventId:failedEvent,kind:'payment'};
+ await assert.rejects(failureCore.query(ownerActor,failedArgs),/query_unavailable/);
+ assert.equal(transfers,1);
+ await assert.rejects(failureCore.query(ownerActor,failedArgs),/query_already_reserved/);assert.equal(transfers,1);
+ let historical=await core.ownerOrder(ownerActor,{id:a.id});
+ assert.equal(historical.queries[0].id,failedEvent);assert.equal(historical.queries[0].state,'unknown_or_failed');assert.equal(historical.queries[0].failureStage,'transport_or_response');
+ assert.equal(historical.order.refunded,a.total);assert.equal(historical.order.balance,0);assert(!JSON.stringify(historical).includes('synthetic sensitivity'));
+ // A lost acknowledgement after committed evidence cannot turn it into failure.
+ await repo.record_query_failure({p_id:a.id,p_query:rq.queryId,p_stage:'record_unconfirmed'});
+ historical=await core.ownerOrder(ownerActor,{id:a.id});
+ const observed=historical.queries.find(x=>x.id===rq.queryId);assert.equal(observed.state,'observed');assert.equal(observed.failureStage,null);
+ assert.equal(psql(['-c',"select count(*) from cat_pay_live_private.query_failures where query_id="+lit(failedEvent)]),'1');
+ console.log('G08 durable unknown query, no retry, observed evidence survives lost ack, unchanged money facts PASS');
  for(const role of ['anon','authenticated','service_role'])assert.equal(psql(['-c',"select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='cat_pay_live_private' and c.relkind='r' and (not c.relrowsecurity or has_table_privilege("+lit(role)+",c.oid,'SELECT,INSERT,UPDATE,DELETE'))"]),'0');
  for(const role of ['anon','authenticated'])assert.equal(psql(['-c',"select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where (n.nspname='cat_pay_live_private' or (n.nspname='public' and p.proname like 'cat_pay_live_%')) and has_function_privilege("+lit(role)+",p.oid,'EXECUTE')"]),'0');
  console.log('CFG06-A real namespace isolated migration: closed by default, encrypted PII, immutable retry, one signed reservation, paused historical callback, dual-source authorization not capture, credit detail capture, refund evidence/retention and RLS PASS');

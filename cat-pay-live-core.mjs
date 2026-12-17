@@ -19,7 +19,7 @@ function project(v,orderId){
  return {id:v.id,mode:v.mode,revision:v.revision,quantity:v.quantity,total:v.total,pricing:{version:p.version,currency:p.currency,unit:p.unit,subtotal:p.subtotal,shipping:p.shipping,total:p.total},payment:v.payment,authorized:v.authorized,captured:v.captured,atmReceived:v.atmReceived,refunded:v.refunded,authorizationVoided:v.authorizationVoided,balance:v.balance,bankPayoutVerified:false,conflict:v.conflict,refundRequested:v.refundRequested,manufacturingReleased:false};
 }
 export function makeLivePaymentCore({repo,guestSecret,inputSecret,masterForKey,piiKey,piiMasterForKey,origin,transport=null,creditCheckCodeForVersion,now=()=>Math.floor(Date.now()/1000)}={}){
- if(!repo||!['context','create_order','detail','recipient','bound_attempt','reserve_form','reserve_query','record','request_refund','reserve_action','record_outcome','purge_recipient','atm_account','claim_order','order_list','owner_order','review_work'].every(k=>typeof repo[k]==='function')||!Buffer.isBuffer(guestSecret)||guestSecret.length<32||!Buffer.isBuffer(inputSecret)||inputSecret.length<32||guestSecret.equals(inputSecret)||typeof masterForKey!=='function'||typeof piiMasterForKey!=='function'||typeof piiKey!=='string'||typeof origin!=='string')fail('configuration_unavailable');
+ if(!repo||!['context','create_order','detail','recipient','bound_attempt','reserve_form','reserve_query','record_query_failure','record','request_refund','reserve_action','record_outcome','purge_recipient','atm_account','claim_order','order_list','owner_order','review_work'].every(k=>typeof repo[k]==='function')||!Buffer.isBuffer(guestSecret)||guestSecret.length<32||!Buffer.isBuffer(inputSecret)||inputSecret.length<32||guestSecret.equals(inputSecret)||typeof masterForKey!=='function'||typeof piiMasterForKey!=='function'||typeof piiKey!=='string'||typeof origin!=='string')fail('configuration_unavailable');
  const u=new URL(origin);if(u.protocol!=='https:'||u.origin!==origin)fail('configuration_unavailable');
  const pii=()=>({keyId:piiKey,master:piiMasterForKey(piiKey)});
  function auth(actor,orderId,token){
@@ -34,8 +34,10 @@ export function makeLivePaymentCore({repo,guestSecret,inputSecret,masterForKey,p
   if(!s||!/^CL[A-F0-9]{16}$/.test(v.tradeNo||'')||typeof v.attemptReserved!=='boolean'||typeof v.recipientAvailable!=='boolean'||!Array.isArray(v.evidence)||v.evidence.length>20)fail('ledger_unavailable');
   const work=previewWorkPacket({mode:'candidate',requestId:orderId,snapshot:s,manufacturingReleased:false},{designHash:s.designHash,manifestHash:s.manifestHash});
   const evidence=v.evidence.map(e=>{if(!Number.isSafeInteger(e?.id)||e.id<1||!['return_url','query_response','atm_notice','credit_detail'].includes(e.source)||!['payment_reported','not_confirmed','unknown_or_failed','simulation_ignored','atm_issued','credit_detail'].includes(e.classification)||!Number.isFinite(Date.parse(e.createdAt)))fail('ledger_unavailable');return {id:e.id,source:e.source,classification:e.classification,createdAt:e.createdAt};});
+  if(!Array.isArray(v.queries)||v.queries.length>20)fail('ledger_unavailable');
+  const queries=v.queries.map(q=>{if(!id(q?.id)||!['payment','credit_detail'].includes(q.kind)||!['reserved','observed','unknown_or_failed'].includes(q.state)||!Number.isFinite(Date.parse(q.createdAt))||!(q.failureStage===null||['request_preparation','transport_or_response','record_unconfirmed'].includes(q.failureStage))||q.state==='reserved'&&q.failureStage!==null||q.state==='unknown_or_failed'&&q.failureStage===null)fail('ledger_unavailable');return {id:q.id,kind:q.kind,state:q.state,createdAt:q.createdAt,failureStage:q.failureStage};});
   let review=null;if(v.review!==null){const x=v.review;if(!Number.isInteger(x?.revision)||x.revision<1||x.revision>order.revision||x.packetHash!==work.packetHash||typeof x.current!=='boolean')fail('ledger_unavailable');review={revision:x.revision,packetHash:x.packetHash,current:x.current};}
-  return {order,work,review,evidence,tradeNo:v.tradeNo,attemptReserved:v.attemptReserved,recipientAvailable:v.recipientAvailable,manufacturingReleased:false};
+  return {order,work,review,evidence,queries,tradeNo:v.tradeNo,attemptReserved:v.attemptReserved,recipientAvailable:v.recipientAvailable,manufacturingReleased:false};
  }
  return Object.freeze({
   async list(actor,b){
@@ -90,11 +92,21 @@ export function makeLivePaymentCore({repo,guestSecret,inputSecret,masterForKey,p
   async query(actor,b){
    if(!transport||!exact(b,['id','eventId','kind'])||!id(b.id)||!id(b.eventId)||!['payment','credit_detail'].includes(b.kind))fail('query_unavailable');
    const v=await repo.reserve_query({...owner(actor),p_id:b.id,p_event:b.eventId,p_kind:b.kind});
-   if(v?.attempt?.orderId!==b.id||v.queryId!==b.eventId)fail('ledger_unavailable');
-   const req=b.kind==='payment'?livePaymentQuery(v,masterForKey,now()):liveCreditQuery(v,masterForKey,creditCheckCodeForVersion?.(v.attempt.credentialVersion));
-   const raw=await transport(req);
-   const e=b.kind==='payment'?livePaymentReceipt(v,masterForKey,'query_response',raw):liveCreditReceipt(v,masterForKey,raw);
-   return project(await repo.record({p_id:b.id,p_receipt:e,p_query:b.eventId}),b.id);
+   let stage='request_preparation';
+   try {
+    if(v?.attempt?.orderId!==b.id||v.queryId!==b.eventId)fail('ledger_unavailable');
+    const req=b.kind==='payment'?livePaymentQuery(v,masterForKey,now()):liveCreditQuery(v,masterForKey,creditCheckCodeForVersion?.(v.attempt.credentialVersion));
+    stage='transport_or_response';
+    const raw=await transport(req);
+    const e=b.kind==='payment'?livePaymentReceipt(v,masterForKey,'query_response',raw):liveCreditReceipt(v,masterForKey,raw);
+    stage='record_unconfirmed';
+    return project(await repo.record({p_id:b.id,p_receipt:e,p_query:b.eventId}),b.id);
+   } catch {
+    // Do not retry the external request, infer failure of payment, or persist
+    // provider payload/error. A failed journal leaves the reservation pending.
+    await repo.record_query_failure({p_id:b.id,p_query:b.eventId,p_stage:stage});
+    fail('query_unavailable');
+   }
   },
   async refund(actor,b){if(!exact(b,actor?.role==='guest'?['id','eventId','accessToken']:['id','eventId'])||!id(b.id)||!id(b.eventId))fail('invalid_fields');return project(await repo.request_refund({...auth(actor,b.id,b.accessToken),p_id:b.id,p_event:b.eventId}),b.id);},
   // Batch A deliberately exposes no mutation transport. Reserve + sign only

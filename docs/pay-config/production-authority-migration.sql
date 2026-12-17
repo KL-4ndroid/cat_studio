@@ -82,6 +82,13 @@ create table cat_pay_live_private.query_requests(
  kind text not null check(kind in ('payment','credit_detail')),
  created_at timestamptz not null default clock_timestamp()
 );
+-- A failed/ambiguous request does not become financial evidence. Its durable
+-- journal retains only a bounded diagnostic stage, never raw provider payloads.
+create table cat_pay_live_private.query_failures(
+ query_id uuid primary key references cat_pay_live_private.query_requests(id),
+ stage text not null check(stage in ('request_preparation','transport_or_response','record_unconfirmed')),
+ created_at timestamptz not null default clock_timestamp()
+);
 create table cat_pay_live_private.evidence(
  id bigint generated always as identity primary key,
  order_id uuid not null references cat_pay_live_private.orders(id),
@@ -129,7 +136,7 @@ create table cat_pay_live_private.credit_outcomes(
  created_at timestamptz not null default now()
 );
 do $acl$ declare t text;begin
- foreach t in array array['approvals','release_gate','release_events','orders','claims','work_reviews','recipients','recipient_access','attempts','query_requests','evidence','atm_accounts','money_events','refund_requests','credit_actions','credit_outcomes'] loop
+ foreach t in array array['approvals','release_gate','release_events','orders','claims','work_reviews','recipients','recipient_access','attempts','query_requests','query_failures','evidence','atm_accounts','money_events','refund_requests','credit_actions','credit_outcomes'] loop
   execute format('alter table cat_pay_live_private.%I enable row level security',t);
   execute format('revoke all on table cat_pay_live_private.%I from public,anon,authenticated,service_role',t);
  end loop;
@@ -296,6 +303,7 @@ begin
  if p_event is null or p_kind is null or p_kind not in ('payment','credit_detail') then raise exception 'invalid_fields';end if;
  perform pg_catalog.pg_advisory_xact_lock(485020,1);
  select * into strict o from cat_pay_live_private.orders where id=p_id for update;
+ if exists(select 1 from cat_pay_live_private.query_requests where id=p_event) then raise exception 'query_already_reserved';end if;
  if exists(select 1 from cat_pay_live_private.query_requests where order_id=p_id and created_at>clock_timestamp()-interval '60 seconds') then raise exception 'query_limit';end if;
  if p_kind='credit_detail' then
   if o.method<>'Credit' then raise exception 'invalid_fields';end if;
@@ -306,6 +314,18 @@ begin
  -- A new pending observation invalidates previous revision-bound reviews.
  update cat_pay_live_private.orders set revision=revision+1 where id=p_id;
  return cat_pay_live_private.bound_attempt(o.trade_no)||jsonb_build_object('queryId',p_event,'creditRef',cr);
+end $x$;
+-- Record uncertainty for an already reserved query, never retry or update
+-- evidence. If the record committed before the HTTP acknowledgement was lost,
+-- the observed evidence remains authoritative; a failure cannot overwrite it.
+create function cat_pay_live_private.record_query_failure(p_id uuid,p_query uuid,p_stage text) returns void
+language plpgsql security definer set search_path='' as $x$
+begin
+ if p_stage is null or p_stage not in ('request_preparation','transport_or_response','record_unconfirmed') then raise exception 'invalid_fields';end if;
+ perform pg_catalog.pg_advisory_xact_lock(485020,1);
+ if not exists(select 1 from cat_pay_live_private.query_requests where id=p_query and order_id=p_id) then raise exception 'not_found';end if;
+ if exists(select 1 from cat_pay_live_private.evidence where query_id=p_query) then return;end if;
+ insert into cat_pay_live_private.query_failures(query_id,stage) values(p_query,p_stage) on conflict do nothing;
 end $x$;
 -- The trusted server verifies signatures and normalizes provider responses.
 -- DB independently binds every receipt to the historical attempt and query reservation.
@@ -576,7 +596,7 @@ language sql security definer set search_path='' as $x$
 $x$;
 create function cat_pay_live_private.owner_order(p_user uuid,p_session uuid,p_id uuid) returns jsonb
 language plpgsql security definer set search_path='' as $x$
-declare o cat_pay_live_private.orders%rowtype;st jsonb;review jsonb;ev jsonb;
+declare o cat_pay_live_private.orders%rowtype;st jsonb;review jsonb;ev jsonb;qs jsonb;
 begin
  perform cat_pay_cfg_private.owner_check(p_user,p_session,false);
  perform pg_catalog.pg_advisory_xact_lock(485020,1);
@@ -585,7 +605,8 @@ begin
  st:=cat_pay_live_private.project(p_id);
  select jsonb_build_object('revision',w.review_revision,'packetHash',w.packet_hash,'current',w.review_revision=o.revision and cat_pay_live_private.work_reviewable(p_id,st)) into review from cat_pay_live_private.work_reviews w where order_id=p_id order by review_revision desc limit 1;
  select coalesce(jsonb_agg(jsonb_build_object('id',x.id,'source',x.source,'classification',x.classification,'createdAt',x.created_at) order by x.id desc),'[]'::jsonb) into ev from (select id,source,classification,created_at from cat_pay_live_private.evidence where order_id=p_id order by id desc limit 20) x;
- return jsonb_build_object('order',st,'snapshot',o.snapshot,'review',review,'evidence',ev,'tradeNo',o.trade_no,'attemptReserved',exists(select 1 from cat_pay_live_private.attempts where order_id=p_id),'recipientAvailable',exists(select 1 from cat_pay_live_private.recipients where order_id=p_id and erase_after>clock_timestamp()));
+ select coalesce(jsonb_agg(jsonb_build_object('id',z.id,'kind',z.kind,'createdAt',z.created_at,'state',case when e.id is not null then 'observed' when f.query_id is not null then 'unknown_or_failed' else 'reserved' end,'failureStage',f.stage) order by z.created_at desc,z.id desc),'[]'::jsonb) into qs from (select id,kind,created_at from cat_pay_live_private.query_requests where order_id=p_id order by created_at desc,id desc limit 20) z left join cat_pay_live_private.evidence e on e.query_id=z.id left join cat_pay_live_private.query_failures f on f.query_id=z.id;
+ return jsonb_build_object('order',st,'snapshot',o.snapshot,'review',review,'evidence',ev,'queries',qs,'tradeNo',o.trade_no,'attemptReserved',exists(select 1 from cat_pay_live_private.attempts where order_id=p_id),'recipientAvailable',exists(select 1 from cat_pay_live_private.recipients where order_id=p_id and erase_after>clock_timestamp()));
 end $x$;
 -- Design review is an audit record, never manufacturing permission.
 create function cat_pay_live_private.review_work(p_user uuid,p_session uuid,p_id uuid,p_event uuid,p_expected int,p_design text,p_manifest text,p_packet text) returns jsonb
@@ -640,6 +661,10 @@ grant execute on function cat_pay_live_private.reserve_query(uuid,uuid,uuid,uuid
 create function public.cat_pay_live_reserve_query(p_user uuid,p_session uuid,p_id uuid,p_event uuid,p_kind text) returns jsonb language sql security invoker set search_path='' as $x$ select cat_pay_live_private.reserve_query(p_user,p_session,p_id,p_event,p_kind) $x$;
 revoke all on function public.cat_pay_live_reserve_query(uuid,uuid,uuid,uuid,text) from public,anon,authenticated,service_role;
 grant execute on function public.cat_pay_live_reserve_query(uuid,uuid,uuid,uuid,text) to service_role;
+grant execute on function cat_pay_live_private.record_query_failure(uuid,uuid,text) to service_role;
+create function public.cat_pay_live_record_query_failure(p_id uuid,p_query uuid,p_stage text) returns void language sql security invoker set search_path='' as $x$ select cat_pay_live_private.record_query_failure(p_id,p_query,p_stage) $x$;
+revoke all on function public.cat_pay_live_record_query_failure(uuid,uuid,text) from public,anon,authenticated,service_role;
+grant execute on function public.cat_pay_live_record_query_failure(uuid,uuid,text) to service_role;
 grant execute on function cat_pay_live_private.record(uuid,jsonb,uuid) to service_role;
 create function public.cat_pay_live_record(p_id uuid,p_receipt jsonb,p_query uuid) returns jsonb language sql security invoker set search_path='' as $x$ select cat_pay_live_private.record(p_id,p_receipt,p_query) $x$;
 revoke all on function public.cat_pay_live_record(uuid,jsonb,uuid) from public,anon,authenticated,service_role;
