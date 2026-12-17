@@ -18,3 +18,7 @@
 - docs/pay-config/pay-config-candidate.sql：只接受加密封裝、Vault+版本、policy drafts、角色/近期 session/CAS/權限。
 - tests/pay-config-candidate.test.mjs、tests/pay-config-local-qa.mjs，接入既有集中 CI offline 與 real local Supabase；合成資料，未執行，不宣稱 PASS。
 - CFG02 後台/API 尚未掛接；CFG03 僅資料層；CFG04–06 待實作。無 production schema/flags/secrets/fees/payment change，不需要 Owner 現在提供金鑰。下一步按 CI 修正資料層，完成 gated settings API/Studio UI + 雙瀏覽器再集中驗收。
+
+
+### CFG01 PASS、CFG02/03 接合候選（2026-12-17）
+8d13082 集中 CI 50040924799 5/5 success；offline 26/26、Chromium 154262565972/WebKit 154262566085 均實際 isolated Vault/Auth/REST PASS（加密封裝、獨立環境、版本/CAS、無明文、近期 owner/撤權及政策驗證），ARE 修正有效。新候選新增獨立 api/pay-config.js（default off，固定 blob 379eb13a879530dc798cd0e7184dbf090859df4f、保留其餘 frozen gate），cat-pay-config-handler.mjs（production flag、exact HTTPS origin/host、verified provider token/live session、近期 password AMR、DB transaction 再驗 owner、body 4KB、safe projection、封裝後才 RPC、無 key read/enable/provider）、cat-pay-config-studio.mjs（studio.html?pay-config=1 exact opt-in Owner panel，普通/hosted test view 不變；測試/正式分離、完整三項 replacement、政策草稿、送出/錯誤/換頁/logout/pagehide 清空、readback/version conflict 不自動重送）；offline handler synthetic fetch 與雙引擎隔離 UI fixture 已加入集中 CI，尚未執行至最新 SHA。UI 尚未顯示 saved_at；正式部署/備份/主金鑰/實際 HTTP Auth/安全上線及官方 stage/正式金流均後置。無正式 SQL、flag、master/真實 ECPay key、費用或 HOLD 變動；CFG02/03 尚未宣告完成，先驗收本候選。正式付款 API 硬關閉。
