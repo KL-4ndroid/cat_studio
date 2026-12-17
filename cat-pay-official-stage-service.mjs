@@ -1,7 +1,7 @@
 // CFG04 diagnostic service candidate; no hosted route or network transport.
 // Public stage credentials never create payment authority, even with valid signatures.
 import {createHash} from 'node:crypto';
-import {parseCallback,tradeNo} from './cat-pay-stage-contract.mjs';
+import {parseCallback,tradeNo,tradeDate} from './cat-pay-stage-contract.mjs';
 import {hostedStageForm,inspectStageATMNotice,inspectStageATMQuery,stagePaymentNotice,stagePaymentQuery,stageEvidenceQueryRequest} from './cat-pay-official-stage-candidate.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const TRADE=/^CTS[0-9A-F]{16}$/;
@@ -25,9 +25,9 @@ export function makeOfficialStageQA({repo,config,queryTransport=null,now=()=>Mat
    const identity=actor(a);
    if(!input||Object.keys(input).length!==2||!UUID.test(input.requestId||'')||!['Credit','ATM'].includes(input.payment))fail('stage_invalid');
    // Validate configuration before writing. No real recipient or design is accepted.
-   const t=tradeNo(),date=new Date(now()*1000).toISOString();
-   if(!Number.isFinite(Date.parse(date)))fail('stage_invalid');
-   const preflight={id:input.requestId,tradeNo:t,tradeDate:'2026/01/01 00:00:00',merchantId:'3002607',total:880,payment:input.payment,atmExpiryDays:3,mode:'stage',state:'awaiting_stage_payment',manufacturingReleased:false};
+   const t=tradeNo(),date=new Date(now()*1000);
+   if(!Number.isFinite(date.getTime()))fail('stage_invalid');
+   const preflight={id:input.requestId,tradeNo:t,tradeDate:tradeDate(date),merchantId:'3002607',total:880,payment:input.payment,atmExpiryDays:3,mode:'stage',state:'awaiting_stage_payment',manufacturingReleased:false};
    hostedStageForm(preflight,config);
    const saved=attempt(await repo.create({...identity,p_id:input.requestId,p_trade:t,p_payment:input.payment}));
    if(saved.id!==input.requestId||saved.payment!==input.payment)fail('stage_mismatch');
