@@ -2761,6 +2761,7 @@ if(!manualPreviewFrame&&mvpRelease&&customer2DOnly&&!adminMode){
  catAccountMount=import('./cat-account-collection.mjs').then(({mountAccountCollection})=>mountAccountCollection({
   editor:$('v42Editor'),finish:$('v42Finish'),collection:$('v42Gallery'),localGrid:$('v42GalleryGrid'),
   localItems:()=>savedDesigns,saveLocal:save42,renderSnapshot:galleryManualSnapshotSvg,
+  orderFirst:clayCandidate,
   snapshot:()=>{
    if(remixMeta)throw Object.assign(Error('remix_attribution_pending'),{code:'invalid_submission'});
    const d=designPayload();d.left=clone(pair.active==='left'?state:pair.left);d.right=clone(pair.same?d.left:(pair.active==='right'?state:pair.right));
