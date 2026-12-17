@@ -1,7 +1,9 @@
 // Execute exact non-fixture migration only inside existing disposable Supabase QA.
 import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
-import {randomUUID,randomBytes} from 'node:crypto';
+import {randomUUID,randomBytes,generateKeyPairSync,sign} from 'node:crypto';
+import {makeLiveRelease} from '../cat-pay-live-release.mjs';
+import {canonical} from '../cat-gallery-contract.mjs';
 import {normalizeGeometry} from '../cat-calibration-renderer.mjs';
 import {syntheticCheckoutSnapshot} from './pay-stage-fixture.mjs';
 import {productionReviewPin} from '../cat-pay-production-candidate.mjs';
@@ -16,10 +18,23 @@ export async function runLiveAuthorityQA({psql,url,serviceKey,anon,owner,member,
  const piiMaster=randomBytes(32).toString('base64url'),core=makeLivePaymentCore({repo,guestSecret:randomBytes(32),inputSecret:randomBytes(32),masterForKey:k=>k===keyId?master:null,piiKey:'pii-test',piiMasterForKey:k=>k==='pii-test'?piiMaster:null,origin:'https://checkout.example.invalid'});
  const paletteVersion='0ca70000-0000-4000-8000-000000000001',actor={role:'member',userId:member,sessionId:memberSession},ownerActor={role:'owner',userId:owner,sessionId:ownerSession},quote={paletteVersion,quantity:1,payment:'Credit'};
  let ready=false;for(let i=0;i<20;i++){try{await core.quote(actor,quote)}catch(e){if(e.message==='checkout_disabled'){ready=true;break}}await new Promise(r=>setTimeout(r,500));}assert(ready,'live migration closed by default');
- // Seed approval/gate ONLY with direct disposable DBA fixture, not a runtime RPC.
+ // Ephemeral independent attestation signer exists ONLY inside this disposable QA.
  const p=JSON.parse(psql(['-c',"select jsonb_build_object('credential',p.credential_version,'version',p.policy_version,'policy',d.policy) from cat_pay_cfg_private.profiles p join cat_pay_cfg_private.policies d on d.mode=p.mode and d.version=p.policy_version where p.mode='production'"]));
  const approvalId=randomUUID(),pin=productionReviewPin({reviewId:approvalId,mode:'production',credentialVersion:p.credential,policyVersion:p.version,policy:p.policy,reviewed:true});
- psql(['-c',"insert into cat_pay_live_private.approvals(id,credential_version,policy_version,policy_hash,commercial_hash,privacy_hash,retention_days,owner_id) values("+[approvalId,p.credential,p.version,pin.policyHash,'a'.repeat(64),'b'.repeat(64),30,owner].map(lit).join(',')+"); insert into cat_pay_live_private.release_gate values(true,"+lit(approvalId)+",1,true,clock_timestamp()+interval '30 minutes')"]);
+ const {publicKey,privateKey}=generateKeyPairSync('ed25519'),commit='a'.repeat(40),origin='https://checkout.example.invalid';
+ const release=makeLiveRelease({repo,verificationKey:publicKey,commit,origin}),noKey=makeLiveRelease({repo,commit,origin});
+ const issued=Date.now(),manifest={scope:'production',approvalId,commit,origin,credentialVersion:p.credential,policyVersion:p.version,policyHash:pin.policyHash,commercialHash:'a'.repeat(64),privacyHash:'b'.repeat(64),retentionDays:30,issuedAt:new Date(issued).toISOString(),expiresAt:new Date(issued+1200000).toISOString(),evidence:Object.fromEntries(['officialStage','backup','recovery','merchantEligibility','security','runtime','independentOwnerApproval'].map(k=>[k,'c'.repeat(64)]))};
+ const attestation={manifest,signature:sign(null,Buffer.from(canonical(manifest)),privateKey).toString('base64url')};
+ const event=(expected,kind,att=attestation)=>({eventId:randomUUID(),expected,kind,attestation:kind==='pause'?null:att,confirmation:kind==='prepare'?'REVIEW':kind==='arm'?'ENABLE_PRODUCTION_PAYMENTS':'PAUSE'});
+ assert.equal((await release.read(ownerActor)).state,'paused');
+ await assert.rejects(noKey.apply(ownerActor,event(0,'prepare')),/readiness_required/);
+ await assert.rejects(release.apply(ownerActor,event(0,'prepare',{...attestation,manifest:{...manifest,retentionDays:1}})),/readiness_required/);
+ await assert.rejects(release.apply(ownerActor,event(0,'arm')),/readiness_required/);
+ const prepared=await release.apply(ownerActor,event(0,'prepare'));assert.equal(prepared.state,'prepared');assert.equal(prepared.acceptNewPayments,false);
+ await assert.rejects(core.quote(actor,quote),/checkout_disabled/);
+ const armed=await release.apply(ownerActor,event(1,'arm'));assert.equal(armed.state,'armed');assert.equal(armed.acceptNewPayments,true);
+ await assert.rejects(release.apply(ownerActor,event(1,'arm')),/revision_conflict/);
+ console.log('CFG06-B1 independently signed readiness, exact configuration pin, separate arm, default closed, tamper denial PASS');
  const price=await core.quote(actor,quote);assert.equal(price.approvalId,approvalId);
  const snap=syntheticCheckoutSnapshot(normalizeGeometry({})),{title,code,specification,...design}=snap.design;
  const input={requestId:randomUUID(),accessToken:randomBytes(32).toString('base64url'),design,render:snap.render,hardware:'clip',quantity:1,paletteVersion,delivery:'home',payment:'Credit',recipient:{name:'Synthetic test recipient',phone:'0900000000',email:'customer@example.invalid',address:'Synthetic test address'},confirmed:true,policyVersion:price.policyVersion};
@@ -46,7 +61,8 @@ export async function runLiveAuthorityQA({psql,url,serviceKey,anon,owner,member,
  assert.equal(await core.notice('atm_notice',noticeATM),'1|OK');
  await assert.rejects(core.atmAccount(actor,{id:atm.id}),/not_found/);
  assert.equal(psql(['-c',"select count(*) from cat_pay_live_private.atm_accounts where envelope::text like '%12345678901234%'"]),'0');
- psql(['-c',"update cat_pay_live_private.release_gate set enabled=false where singleton"]);
+ const emergency=event(1,'pause');const paused=await noKey.apply(ownerActor,emergency);assert.equal(paused.state,'paused');assert.equal(paused.revision,3);assert.deepEqual(await noKey.apply(ownerActor,emergency),paused);
+ console.log('CFG06-B1 emergency stale revision pause without verifier key PASS');
  const paid={MerchantID:ac.attempt.merchantId,MerchantTradeNo:ac.attempt.tradeNo,TradeAmt:String(atm.total),TradeNo:'87654322',PaymentType:'ATM_TAISHIN',PaymentDate:'2026/12/18 00:01:00'};
  const signATM=x=>new URLSearchParams({...x,CheckMacValue:mac(x,ak)}).toString();
  assert.equal(await core.notice('return_url',signATM({...paid,RtnCode:'1',SimulatePaid:'0'})),'1|OK');

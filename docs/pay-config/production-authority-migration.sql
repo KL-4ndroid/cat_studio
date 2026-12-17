@@ -8,8 +8,8 @@ end $guard$;
 create schema cat_pay_live_private;
 revoke all on schema cat_pay_live_private from public,anon,authenticated,service_role;
 grant usage on schema cat_pay_live_private to service_role;
--- Approval and release rows are intentionally EMPTY and have no mutation RPC in batch A.
--- Batch B must supply independent audited approval authority.
+-- Approval and release rows are intentionally EMPTY on installation.
+-- Only the independently verified release service may request prepare/arm.
 create table cat_pay_live_private.approvals(
  id uuid primary key,mode text not null default 'production' check(mode='production'),
  credential_version integer not null,policy_version integer not null,
@@ -27,6 +27,14 @@ create table cat_pay_live_private.release_gate(
  revision integer not null check(revision>0),
  enabled boolean not null default false,
  expires_at timestamptz not null
+);
+create table cat_pay_live_private.release_events(
+ revision integer primary key check(revision between 1 and 1000000),
+ event_id uuid not null unique, expected_revision integer not null check(expected_revision>=0),
+ actor_id uuid not null, approval_id uuid not null references cat_pay_live_private.approvals(id),
+ kind text not null check(kind in ('prepare','arm','pause')),
+ attestation_hash text, created_at timestamptz not null default clock_timestamp(),
+ check((kind='pause' and attestation_hash is null) or (kind<>'pause' and attestation_hash ~ '^[a-f0-9]{64}$' and attestation_hash is not null))
 );
 create table cat_pay_live_private.orders(
  id uuid primary key, approval_id uuid not null references cat_pay_live_private.approvals(id),
@@ -111,7 +119,7 @@ create table cat_pay_live_private.credit_outcomes(
  created_at timestamptz not null default now()
 );
 do $acl$ declare t text;begin
- foreach t in array array['approvals','release_gate','orders','recipients','recipient_access','attempts','query_requests','evidence','atm_accounts','money_events','refund_requests','credit_actions','credit_outcomes'] loop
+ foreach t in array array['approvals','release_gate','release_events','orders','recipients','recipient_access','attempts','query_requests','evidence','atm_accounts','money_events','refund_requests','credit_actions','credit_outcomes'] loop
   execute format('alter table cat_pay_live_private.%I enable row level security',t);
   execute format('revoke all on table cat_pay_live_private.%I from public,anon,authenticated,service_role',t);
  end loop;
@@ -142,6 +150,7 @@ language sql security definer set search_path='' as $x$
  join cat_pay_cfg_private.profiles p on p.mode='production' and p.credential_version=a.credential_version and p.policy_version=a.policy_version
  join public.studio_members m on m.user_id=a.owner_id and m.active and m.role='owner'
  where g.singleton and g.enabled and g.expires_at>clock_timestamp()
+ and exists(select 1 from cat_pay_live_private.release_events e where e.revision=g.revision and e.approval_id=g.approval_id and e.kind='arm')
 $x$;
 create function cat_pay_live_private.context(p_user uuid,p_session uuid,p_guest text,p_id uuid,p_palette uuid) returns jsonb
 language plpgsql security definer set search_path='' as $x$
@@ -421,6 +430,78 @@ begin
  return jsonb_build_object('bankCode',e.bank_code,'expiresOn',e.expires_on,'envelope',enc);
 end $x$;
 
+
+-- Readiness signatures are verified by a separate server-only verifier. The DB
+-- treats the service role as the trusted boundary, rechecks owner/config/expiry,
+-- and atomically records all release changes. No browser-supplied boolean enables.
+create function cat_pay_live_private.release_projection() returns jsonb
+language plpgsql security definer set search_path='' as $x$
+declare g cat_pay_live_private.release_gate%rowtype;e cat_pay_live_private.release_events%rowtype;st text;
+begin
+ select * into g from cat_pay_live_private.release_gate where singleton;
+ if not found then return jsonb_build_object('revision',0,'state','paused','approvalId',null,'expiresAt',null,'attestationHash',null,'acceptNewPayments',false,'manufacturingReleased',false);end if;
+ select * into strict e from cat_pay_live_private.release_events where revision=g.revision;
+ st:=case when e.kind='pause' then 'paused' when g.expires_at<=clock_timestamp() then 'stale'
+ when e.kind='arm' and cat_pay_live_private.active_approval()=g.approval_id then 'armed'
+ when e.kind='prepare' and exists(select 1 from cat_pay_live_private.approvals a join cat_pay_cfg_private.profiles p on p.mode='production' and p.credential_version=a.credential_version and p.policy_version=a.policy_version join public.studio_members m on m.user_id=a.owner_id and m.active and m.role='owner' where a.id=g.approval_id) then 'prepared' else 'stale' end;
+ return jsonb_build_object('revision',g.revision,'state',st,'approvalId',g.approval_id,'expiresAt',g.expires_at,'attestationHash',e.attestation_hash,'acceptNewPayments',st='armed','manufacturingReleased',false);
+end $x$;
+create function cat_pay_live_private.release_context(p_user uuid,p_session uuid) returns jsonb
+language plpgsql security definer set search_path='' as $x$
+declare p cat_pay_cfg_private.profiles%rowtype;d jsonb;
+begin
+ perform cat_pay_cfg_private.owner_check(p_user,p_session,false);
+ select * into strict p from cat_pay_cfg_private.profiles where mode='production';
+ select policy into d from cat_pay_cfg_private.policies where mode='production' and version=p.policy_version;
+ return jsonb_build_object('credentialVersion',p.credential_version,'policyVersion',p.policy_version,'policy',d,'gate',cat_pay_live_private.release_projection());
+end $x$;
+create function cat_pay_live_private.release_apply(p_user uuid,p_session uuid,p_event uuid,p_expected int,p_kind text,p_proof jsonb,p_hash text) returns jsonb
+language plpgsql security definer set search_path='' as $x$
+declare g cat_pay_live_private.release_gate%rowtype;e cat_pay_live_private.release_events%rowtype;old cat_pay_live_private.release_events%rowtype;p cat_pay_cfg_private.profiles%rowtype;aid uuid;cv int;pv int;days int;until_at timestamptz;now_at timestamptz;current_revision int;
+begin
+ if p_event is null or p_expected is null or p_expected<0 or p_kind is null or p_kind not in ('prepare','arm','pause') then raise exception 'invalid_fields';end if;
+ perform cat_pay_cfg_private.owner_check(p_user,p_session,p_kind<>'pause');
+ perform pg_catalog.pg_advisory_xact_lock(485020,1);
+ select * into g from cat_pay_live_private.release_gate where singleton for update;
+ current_revision:=coalesce(g.revision,0);
+ select * into old from cat_pay_live_private.release_events where event_id=p_event;
+ if found then
+  if old.actor_id<>p_user or old.expected_revision<>p_expected or old.kind<>p_kind or old.attestation_hash is distinct from p_hash or (p_kind<>'pause' and old.approval_id::text is distinct from p_proof->>'approvalId') then raise exception 'request_conflict';end if;
+  return cat_pay_live_private.release_projection();
+ end if;
+ if p_kind='pause' then
+  if p_proof is not null or p_hash is not null or p_expected>current_revision then raise exception 'invalid_fields';end if;
+  if current_revision=0 then return cat_pay_live_private.release_projection();end if;
+  if current_revision>=1000000 then
+   if not g.enabled then return cat_pay_live_private.release_projection();end if;
+   raise exception 'release_limit';
+  end if;
+  update cat_pay_live_private.release_gate set enabled=false,revision=current_revision+1 where singleton;
+  insert into cat_pay_live_private.release_events(revision,event_id,expected_revision,actor_id,approval_id,kind) values(current_revision+1,p_event,p_expected,p_user,g.approval_id,'pause');
+  return cat_pay_live_private.release_projection();
+ end if;
+ if current_revision<>p_expected then raise exception 'revision_conflict';end if;
+ if current_revision>=999999 then raise exception 'release_limit';end if;
+ if jsonb_typeof(p_proof) is distinct from 'object' or octet_length(p_proof::text)>8192 or p_proof->>'scope' is distinct from 'production' or coalesce(p_hash,'') !~ '^[a-f0-9]{64}$' or coalesce(p_proof->>'policyHash','') !~ '^[a-f0-9]{64}$' or coalesce(p_proof->>'commercialHash','') !~ '^[a-f0-9]{64}$' or coalesce(p_proof->>'privacyHash','') !~ '^[a-f0-9]{64}$' then raise exception 'readiness_required';end if;
+ aid:=(p_proof->>'approvalId')::uuid;cv:=(p_proof->>'credentialVersion')::int;pv:=(p_proof->>'policyVersion')::int;days:=(p_proof->>'retentionDays')::int;until_at:=(p_proof->>'expiresAt')::timestamptz;now_at:=clock_timestamp();
+ if aid is null or cv is null or cv<1 or pv is null or pv<1 or days is null or days<1 or days>3650 or until_at is null or until_at<=now_at or until_at>now_at+interval '30 minutes' then raise exception 'readiness_required';end if;
+ select * into strict p from cat_pay_cfg_private.profiles where mode='production' for share;
+ if p.credential_version<>cv or p.policy_version<>pv then raise exception 'readiness_required';end if;
+ if p_kind='prepare' then
+  if g.enabled is true then raise exception 'pause_required';end if;
+  if exists(select 1 from cat_pay_live_private.approvals where id=aid) then raise exception 'request_conflict';end if;
+  insert into cat_pay_live_private.approvals(id,credential_version,policy_version,policy_hash,commercial_hash,privacy_hash,retention_days,owner_id) values(aid,cv,pv,p_proof->>'policyHash',p_proof->>'commercialHash',p_proof->>'privacyHash',days,p_user);
+  insert into cat_pay_live_private.release_gate(singleton,approval_id,revision,enabled,expires_at) values(true,aid,current_revision+1,false,until_at)
+  on conflict(singleton) do update set approval_id=excluded.approval_id,revision=excluded.revision,enabled=false,expires_at=excluded.expires_at;
+ else
+  select * into e from cat_pay_live_private.release_events where revision=current_revision;
+  if e.kind is distinct from 'prepare' or e.actor_id is distinct from p_user or e.approval_id is distinct from aid or e.attestation_hash is distinct from p_hash or g.expires_at is distinct from until_at or g.expires_at<=clock_timestamp() then raise exception 'readiness_required';end if;
+  update cat_pay_live_private.release_gate set enabled=true,revision=current_revision+1 where singleton;
+ end if;
+ insert into cat_pay_live_private.release_events(revision,event_id,expected_revision,actor_id,approval_id,kind,attestation_hash) values(current_revision+1,p_event,p_expected,p_user,aid,p_kind,p_hash);
+ return cat_pay_live_private.release_projection();
+end $x$;
+
 -- Explicit wrapper allowlist. No client grant, no activation or direct table access.
 revoke all on all functions in schema cat_pay_live_private from public,anon,authenticated,service_role;
 grant execute on function cat_pay_live_private.context(uuid,uuid,text,uuid,uuid) to service_role;
@@ -475,5 +556,13 @@ grant execute on function cat_pay_live_private.atm_account(uuid,uuid,text,uuid) 
 create function public.cat_pay_live_atm_account(p_user uuid,p_session uuid,p_guest text,p_id uuid) returns jsonb language sql security invoker set search_path='' as $x$ select cat_pay_live_private.atm_account(p_user,p_session,p_guest,p_id) $x$;
 revoke all on function public.cat_pay_live_atm_account(uuid,uuid,text,uuid) from public,anon,authenticated,service_role;
 grant execute on function public.cat_pay_live_atm_account(uuid,uuid,text,uuid) to service_role;
+grant execute on function cat_pay_live_private.release_context(uuid,uuid) to service_role;
+create function public.cat_pay_live_release_context(p_user uuid,p_session uuid) returns jsonb language sql security invoker set search_path='' as $x$ select cat_pay_live_private.release_context(p_user,p_session) $x$;
+revoke all on function public.cat_pay_live_release_context(uuid,uuid) from public,anon,authenticated,service_role;
+grant execute on function public.cat_pay_live_release_context(uuid,uuid) to service_role;
+grant execute on function cat_pay_live_private.release_apply(uuid,uuid,uuid,int,text,jsonb,text) to service_role;
+create function public.cat_pay_live_release_apply(p_user uuid,p_session uuid,p_event uuid,p_expected int,p_kind text,p_proof jsonb,p_hash text) returns jsonb language sql security invoker set search_path='' as $x$ select cat_pay_live_private.release_apply(p_user,p_session,p_event,p_expected,p_kind,p_proof,p_hash) $x$;
+revoke all on function public.cat_pay_live_release_apply(uuid,uuid,uuid,int,text,jsonb,text) from public,anon,authenticated,service_role;
+grant execute on function public.cat_pay_live_release_apply(uuid,uuid,uuid,int,text,jsonb,text) to service_role;
 notify pgrst,'reload schema';
 commit;

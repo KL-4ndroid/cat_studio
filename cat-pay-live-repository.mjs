@@ -1,8 +1,8 @@
 // Production repository adapter. No default fetch or browser import.
 // Trusted server must authenticate the identity before invoking core.
 // Explicit configured transport, fixed host and RPC allowlist; no raw logging.
-const names=['context','create_order','detail','recipient','bound_attempt','reserve_form','reserve_query','record','request_refund','reserve_action','record_outcome','purge_recipient','atm_account'];
-const errors=new Set(['checkout_disabled','forbidden','not_found','request_conflict','invalid_fields','invalid_quote','palette_mismatch','policy_unavailable','form_already_reserved','query_limit','credit_detail_unverified','action_unavailable','action_review_required','refund_unavailable','evidence_mismatch','invalid_evidence','evidence_conflict','invalid_recipient_envelope']);
+const names=['context','create_order','detail','recipient','bound_attempt','reserve_form','reserve_query','record','request_refund','reserve_action','record_outcome','purge_recipient','atm_account','release_context','release_apply'];
+const errors=new Set(['checkout_disabled','forbidden','not_found','request_conflict','invalid_fields','invalid_quote','palette_mismatch','policy_unavailable','form_already_reserved','query_limit','credit_detail_unverified','action_unavailable','action_review_required','refund_unavailable','evidence_mismatch','invalid_evidence','evidence_conflict','invalid_recipient_envelope','readiness_required','revision_conflict','pause_required','release_limit','cfg_forbidden','cfg_reauthentication_required']);
 export function makeLivePaymentRepository({url,serviceKey,fetcher,allowLoopback=false}={}){
  if(!((typeof url==='string'&&/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url))||(allowLoopback===true&&url==='http://127.0.0.1:54321'))||typeof serviceKey!=='string'||serviceKey.length<32||typeof fetcher!=='function')throw Error('configuration_unavailable');
  return Object.freeze(Object.fromEntries(names.map(name=>[name,async body=>{

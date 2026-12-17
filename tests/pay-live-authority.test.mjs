@@ -51,3 +51,15 @@ test('batch A HTTP boundary: callback raw only, no guest downgrade, fresh member
  assert.equal((await req('payment-notice',{}, {'content-type':'application/x-www-form-urlencoded'})).status,400);
  assert.equal((await req('payment-notice','signed=raw', {'content-type':'application/x-www-form-urlencoded',origin:undefined})).body,'1|OK');assert.equal(calls,2);
 });
+
+test('batch B1 readiness signature is bound to code, origin and approved policy; missing key cannot arm',async()=>{
+ const {generateKeyPairSync,sign}=await import('node:crypto'),{makeLiveRelease}=await import('../cat-pay-live-release.mjs'),{canonical,sha256}=await import('../cat-gallery-contract.mjs');
+ const {publicKey,privateKey}=generateKeyPairSync('ed25519'),origin='https://checkout.example.invalid',commit='a'.repeat(40),policy={unitPrice:800,homeShipping:80,freeShippingThreshold:null,maxQuantity:5,leadDaysMin:3,leadDaysMax:7,atmExpiryDays:3,paymentMethods:['Credit','ATM']};
+ const gate={revision:0,state:'paused',approvalId:null,expiresAt:null,attestationHash:null,acceptNewPayments:false,manufacturingReleased:false};
+ const repo={release_context:async()=>({credentialVersion:1,policyVersion:1,policy,gate}),release_apply:async()=>gate};
+ const t=Date.now(),manifest={scope:'production',approvalId:randomUUID(),commit,origin,credentialVersion:1,policyVersion:1,policyHash:sha256(canonical(policy)),commercialHash:'b'.repeat(64),privacyHash:'c'.repeat(64),retentionDays:30,issuedAt:new Date(t).toISOString(),expiresAt:new Date(t+600000).toISOString(),evidence:Object.fromEntries(['officialStage','backup','recovery','merchantEligibility','security','runtime','independentOwnerApproval'].map(x=>[x,'d'.repeat(64)]))};
+ const attestation={manifest,signature:sign(null,Buffer.from(canonical(manifest)),privateKey).toString('base64url')},actor={role:'owner',userId:randomUUID(),sessionId:randomUUID()},event={eventId:randomUUID(),expected:0,kind:'prepare',attestation,confirmation:'REVIEW'};
+ const service=makeLiveRelease({repo,verificationKey:publicKey,commit,origin,now:()=>t});assert.deepEqual(await service.apply(actor,event),gate);
+ for(const patch of [{commit:'e'.repeat(40)},{origin:'https://other.example.invalid'},{retentionDays:2},{credentialVersion:2}])await assert.rejects(service.apply(actor,{...event,attestation:{...attestation,manifest:{...manifest,...patch}}}),/readiness_required/);
+ await assert.rejects(makeLiveRelease({repo,commit,origin,now:()=>t}).apply(actor,event),/readiness_required/);
+});
