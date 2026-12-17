@@ -74,11 +74,11 @@ create table cat_pay_live_private.evidence(
  provider_trade text, payment_type text,payment_date text, credit_ref text,
  expires_on date, bank_code text, account_envelope jsonb,
  detail jsonb,created_at timestamptz not null default clock_timestamp(),
- unique(order_id,source,digest),
  check((source in ('query_response','credit_detail'))=(query_id is not null)),
  check((classification='atm_issued' and expires_on is not null and bank_code ~ '^[0-9]{3}$' and account_envelope is not null) or (classification<>'atm_issued' and expires_on is null and bank_code is null and account_envelope is null)),
  check((classification='credit_detail')=(detail is not null))
 );
+create unique index live_callback_digest on cat_pay_live_private.evidence(order_id,source,digest) where query_id is null;
 create index live_provider_evidence on cat_pay_live_private.evidence(provider_trade) where classification='payment_reported';
 -- Financial facts, not a mutable balance. Payout to bank is NOT inferred.
 create table cat_pay_live_private.money_events(
@@ -172,7 +172,8 @@ begin
  select coalesce(sum(amount) filter(where kind='authorized'),0),coalesce(sum(amount) filter(where kind='captured'),0),coalesce(sum(amount) filter(where kind='atm_received'),0),coalesce(sum(amount) filter(where kind='refunded'),0),coalesce(sum(amount) filter(where kind='authorization_voided'),0) into au,cap,atm,rf,voided from cat_pay_live_private.money_events where order_id=p_id;
  if au not in (0,o.amount) or cap not in (0,au) or atm not in (0,o.amount) or rf not in (0,cap+atm) or voided not in (0,au) or (voided>0 and cap>0) then raise exception 'ledger_invariant';end if;
  select count(distinct (provider_trade,payment_type,payment_date))>1 into conflict from cat_pay_live_private.evidence where order_id=p_id and classification='payment_reported';
- conflict:=conflict or exists(select 1 from cat_pay_live_private.evidence a join cat_pay_live_private.evidence b on a.provider_trade=b.provider_trade and a.order_id<>b.order_id join cat_pay_live_private.orders other on other.id=b.order_id and other.merchant_id=o.merchant_id where a.order_id=p_id and a.classification='payment_reported' and b.classification='payment_reported');
+ conflict:=conflict or (select count(distinct credit_ref)>1 from cat_pay_live_private.evidence where order_id=p_id and classification='payment_reported') or exists(select 1 from cat_pay_live_private.evidence a join cat_pay_live_private.evidence b on a.provider_trade=b.provider_trade and a.order_id<>b.order_id join cat_pay_live_private.orders other on other.id=b.order_id and other.merchant_id=o.merchant_id where a.order_id=p_id and a.classification='payment_reported' and b.classification='payment_reported');
+ conflict:=conflict or ((au+atm)>0 and exists(select 1 from cat_pay_live_private.query_requests q join cat_pay_live_private.evidence e on e.query_id=q.id where q.id=(select id from cat_pay_live_private.query_requests where order_id=p_id and kind='payment' order by created_at desc,id desc limit 1) and e.classification<>'payment_reported'));
  return jsonb_build_object('id',o.id,'mode','production','revision',o.revision,'quantity',(o.snapshot->>'quantity')::int,'pricing',o.snapshot->'pricing','total',o.amount,'payment',o.method,'authorized',au,'captured',cap,'atmReceived',atm,'refunded',rf,'authorizationVoided',voided,'balance',cap+atm-rf,'bankPayoutVerified',false,'conflict',conflict,'refundRequested',exists(select 1 from cat_pay_live_private.refund_requests where order_id=p_id),'manufacturingReleased',false);
 end $x$;
 create function cat_pay_live_private.create_order(p_user uuid,p_session uuid,p_guest text,p_id uuid,p_approval uuid,p_policy_hash text,p_input_mac text,p_snapshot jsonb,p_envelope jsonb,p_palette uuid,p_merchant text,p_trade text) returns jsonb
@@ -192,7 +193,7 @@ begin
  if cat_pay_live_private.active_approval() is distinct from p_approval or p_approval is null then raise exception 'checkout_disabled';end if;
  select * into strict a from cat_pay_live_private.approvals where id=p_approval;
  if p_policy_hash is distinct from a.policy_hash or p_input_mac is null or p_input_mac !~ '^[a-f0-9]{64}$' or p_id is null or p_trade is null or p_merchant is null or jsonb_typeof(p_snapshot) is distinct from 'object' or p_snapshot ?| array['recipient','privateRecipient','accessToken','guestHash'] or octet_length(p_snapshot::text)>1100000 then raise exception 'invalid_fields';end if;
- if jsonb_typeof(p_envelope) is distinct from 'object' or (select count(*) from jsonb_object_keys(p_envelope))<>5 or p_envelope->'format' is distinct from '1'::jsonb or coalesce(p_envelope->>'keyId','') !~ '^[A-Za-z0-9_-]{1,32}$' or coalesce(p_envelope->>'iv','') !~ '^[A-Za-z0-9_-]{16}$' or coalesce(p_envelope->>'tag','') !~ '^[A-Za-z0-9_-]{22}$' or coalesce(p_envelope->>'ciphertext','') !~ '^[A-Za-z0-9_-]{1,3500}$' then raise exception 'invalid_recipient_envelope';end if;
+ if jsonb_typeof(p_envelope) is distinct from 'object' or (select count(*) from jsonb_object_keys(p_envelope))<>5 or p_envelope->'format' is distinct from '1'::jsonb or coalesce(p_envelope->>'keyId','') !~ '^[A-Za-z0-9_-]{1,32}$' or coalesce(p_envelope->>'iv','') !~ '^[A-Za-z0-9_-]{16}$' or coalesce(p_envelope->>'tag','') !~ '^[A-Za-z0-9_-]{22}$' or coalesce(p_envelope->>'ciphertext','') !~ '^[A-Za-z0-9_-]+$' or length(p_envelope->>'ciphertext')>3500 then raise exception 'invalid_recipient_envelope';end if;
  select policy into d from cat_pay_cfg_private.policies where mode='production' and version=a.policy_version;
  if not cat_pay_cfg_private.valid_policy(d) or (d->>'maxQuantity')::int>5 then raise exception 'policy_unavailable';end if;
  q:=(p_snapshot->>'quantity')::int;
@@ -292,10 +293,10 @@ begin
  end if;
  if cls='payment_reported' and (coalesce(ref,'') !~ '^[0-9]{1,20}$' or coalesce(pt,'') !~ ('^'||o.method||'_[A-Za-z0-9_]{1,40}$') or coalesce(pd,'') !~ '^[0-9]{4}/[0-9]{2}/[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$') then raise exception 'invalid_evidence';end if;
  if cls='atm_issued' and (src<>'atm_notice' or o.method<>'ATM' or coalesce(ref,'') !~ '^[0-9]{1,20}$') then raise exception 'invalid_evidence';end if;
- if cls='credit_detail' and (src<>'credit_detail' or o.method<>'Credit' or jsonb_typeof(detail) is distinct from 'object' or coalesce(cr,'') !~ '^[0-9]{1,20}$' or not exists(select 1 from cat_pay_live_private.evidence where order_id=p_id and source='return_url' and classification='payment_reported' and credit_ref=cr)) then raise exception 'invalid_evidence';end if;
- select * into old from cat_pay_live_private.evidence where order_id=p_id and source=src and digest=dig;
+ if cls='credit_detail' and (src<>'credit_detail' or o.method<>'Credit' or jsonb_typeof(detail) is distinct from 'object' or (select count(*) from jsonb_object_keys(detail))<>3 or coalesce(detail->>'state','') not in ('authorized','closing','closed','cancelled','close_cancelled','unknown') or coalesce(detail->>'captured','') not in ('0',o.amount::text) or coalesce(detail->>'refunded','') not in ('0',detail->>'captured') or coalesce(cr,'') !~ '^[0-9]{1,20}$' or not exists(select 1 from cat_pay_live_private.evidence where order_id=p_id and source='return_url' and classification='payment_reported' and credit_ref=cr)) then raise exception 'invalid_evidence';end if;
+ select * into old from cat_pay_live_private.evidence where order_id=p_id and ((p_query is null and query_id is null and source=src and digest=dig) or (p_query is not null and query_id=p_query));
  if found then
-  if old.classification<>cls or old.provider_trade is distinct from ref or old.payment_type is distinct from pt or old.payment_date is distinct from pd or old.credit_ref is distinct from cr or old.detail is distinct from detail then raise exception 'evidence_conflict';end if;
+  if old.digest<>dig or old.source<>src or old.classification<>cls or old.provider_trade is distinct from ref or old.payment_type is distinct from pt or old.payment_date is distinct from pd or old.credit_ref is distinct from cr or old.detail is distinct from detail or old.expires_on is distinct from case when cls='atm_issued' then (p_receipt->>'expiresOn')::date else null end or old.bank_code is distinct from p_receipt->>'bankCode' then raise exception 'evidence_conflict';end if;
   return cat_pay_live_private.project(p_id);
  end if;
  insert into cat_pay_live_private.evidence(order_id,source,digest,query_id,classification,provider_trade,payment_type,payment_date,credit_ref,expires_on,bank_code,account_envelope,detail)
@@ -304,7 +305,7 @@ begin
  st:=cat_pay_live_private.project(p_id);
  if (st->>'conflict')::boolean then return st;end if;
  -- Matching callback plus latest reserved payment query (not response arrival order).
- select r.id into latest_query from cat_pay_live_private.query_requests r join cat_pay_live_private.evidence e on e.query_id=r.id where r.order_id=p_id and r.kind='payment' order by r.created_at desc,r.id desc limit 1;
+ select r.id into latest_query from cat_pay_live_private.query_requests r where r.order_id=p_id and r.kind='payment' order by r.created_at desc,r.id desc limit 1;
  select exists(select 1 from cat_pay_live_private.evidence n join cat_pay_live_private.evidence b on n.order_id=b.order_id and n.provider_trade=b.provider_trade and n.payment_type=b.payment_type and n.payment_date=b.payment_date where n.order_id=p_id and n.source='return_url' and b.query_id=latest_query and n.classification='payment_reported' and b.classification='payment_reported') into matched;
  if matched then
   select provider_trade into ref from cat_pay_live_private.evidence where query_id=latest_query;
@@ -351,13 +352,18 @@ begin
  select * into strict o from cat_pay_live_private.orders where id=p_id for update;
  st:=cat_pay_live_private.project(p_id);
  if o.method<>'Credit' or p_event is null or p_kind is null or p_kind not in ('C','N','E','R') or o.revision is distinct from p_expected or (st->>'conflict')::boolean or (st->>'authorized')::int<>o.amount or (st->>'authorizationVoided')::int>0 or (st->>'refunded')::int>0 then raise exception 'action_unavailable';end if;
- if exists(select 1 from cat_pay_live_private.credit_actions where order_id=p_id) then raise exception 'action_review_required';end if;
  select * into e from cat_pay_live_private.evidence where id=p_detail and order_id=p_id and source='credit_detail' and created_at>clock_timestamp()-interval '5 minutes';
- if not found or e.query_id is distinct from (select id from cat_pay_live_private.query_requests where order_id=p_id and kind='credit_detail' order by created_at desc,id desc limit 1) then raise exception 'credit_detail_unverified';end if;
+ if not found or e.query_id is distinct from (select id from cat_pay_live_private.query_requests where order_id=p_id and kind='credit_detail' order by created_at desc,id desc limit 1) or not exists(select 1 from cat_pay_live_private.query_requests q where q.id=e.query_id and q.created_at>clock_timestamp()-interval '5 minutes') then raise exception 'credit_detail_unverified';end if;
+ -- A different next action is possible only after new provider evidence
+ -- proves the prior action's outcome; a reserved action is never resubmitted.
+ if exists(select 1 from cat_pay_live_private.credit_actions prev where prev.order_id=p_id and (
+ prev.kind=p_kind or not exists(select 1 from cat_pay_live_private.query_requests q where q.id=e.query_id and q.created_at>prev.created_at)
+ or not ((prev.kind='C' and e.detail->>'captured'=o.amount::text and e.detail->>'state'='closed' and p_kind='R')
+ or (prev.kind='E' and e.detail->>'state'='close_cancelled' and e.detail->>'captured'='0' and p_kind='N')))) then raise exception 'action_review_required';end if;
  if p_kind='C' then
   if (st->>'refundRequested')::boolean or e.detail->>'state' is distinct from 'authorized' or e.detail->>'captured' is distinct from '0' then raise exception 'action_unavailable';end if;
  else
-  if not (st->>'refundRequested')::boolean or (p_kind='N' and e.detail->>'state' not in ('authorized','close_cancelled')) or (p_kind='E' and e.detail->>'state' is distinct from 'closing') or (p_kind='R' and (e.detail->>'state' is distinct from 'closed' or e.detail->>'captured' is distinct from o.amount::text)) then raise exception 'action_unavailable';end if;
+  if not (st->>'refundRequested')::boolean or (p_kind='N' and coalesce(e.detail->>'state','') not in ('authorized','close_cancelled')) or (p_kind='E' and e.detail->>'state' is distinct from 'closing') or (p_kind='R' and (e.detail->>'state' is distinct from 'closed' or e.detail->>'captured' is distinct from o.amount::text)) then raise exception 'action_unavailable';end if;
  end if;
  -- Conservative: block daily auto-close interval irrespective of merchant configuration.
  if (clock_timestamp() at time zone 'Asia/Taipei')::time between time '20:15' and time '20:30' then raise exception 'action_unavailable';end if;
@@ -373,6 +379,38 @@ begin
  insert into cat_pay_live_private.credit_outcomes values(p_action,p_outcome,p_hash,clock_timestamp()) on conflict do nothing;
  if not exists(select 1 from cat_pay_live_private.credit_outcomes where action_id=p_action and outcome=p_outcome and response_hash=p_hash) then raise exception 'request_conflict';end if;
 end $x$;
+
+-- PII purge is explicitly owner-triggered; no scheduling or policy defaults.
+-- Only expired recipient records with a proved terminal refund/void can be
+-- removed in batch A. Fulfillment-completed retention is integrated in batch B.
+create function cat_pay_live_private.purge_recipient(p_user uuid,p_session uuid,p_limit int) returns jsonb
+language plpgsql security definer set search_path='' as $x$
+declare n int;
+begin
+ perform cat_pay_cfg_private.owner_check(p_user,p_session,true);
+ if p_limit is null or p_limit<1 or p_limit>100 then raise exception 'invalid_fields';end if;
+ perform pg_catalog.pg_advisory_xact_lock(485020,1);
+ with due as (select r.order_id from cat_pay_live_private.recipients r where r.erase_after<=clock_timestamp()
+ and exists(select 1 from cat_pay_live_private.money_events m where m.order_id=r.order_id and m.kind in ('refunded','authorization_voided'))
+ order by r.erase_after,r.order_id limit p_limit for update)
+ delete from cat_pay_live_private.recipients r using due where r.order_id=due.order_id;
+ get diagnostics n=row_count;
+ return jsonb_build_object('purged',n);
+end $x$;
+-- Member/guest may read the verified ATM account only before expiry and
+-- before payment; never include it in general order or owner projections.
+create function cat_pay_live_private.atm_account(p_user uuid,p_session uuid,p_guest text,p_id uuid) returns jsonb
+language plpgsql security definer set search_path='' as $x$
+declare e cat_pay_live_private.evidence%rowtype;
+begin
+ perform cat_pay_live_private.access_order(p_id,p_user,p_session,p_guest);
+ perform pg_catalog.pg_advisory_xact_lock(485020,1);
+ if exists(select 1 from cat_pay_live_private.money_events where order_id=p_id) or (select count(distinct (provider_trade,expires_on,bank_code)) from cat_pay_live_private.evidence where order_id=p_id and classification='atm_issued')<>1 then raise exception 'not_found';end if;
+ select * into e from cat_pay_live_private.evidence where order_id=p_id and classification='atm_issued' and expires_on>=(clock_timestamp() at time zone 'Asia/Taipei')::date order by id desc limit 1;
+ if not found then raise exception 'not_found';end if;
+ return jsonb_build_object('bankCode',e.bank_code,'expiresOn',e.expires_on,'envelope',e.account_envelope);
+end $x$;
+
 -- Explicit wrapper allowlist. No client grant, no activation or direct table access.
 revoke all on all functions in schema cat_pay_live_private from public,anon,authenticated,service_role;
 grant execute on function cat_pay_live_private.context(uuid,uuid,text,uuid,uuid) to service_role;
@@ -419,5 +457,13 @@ grant execute on function cat_pay_live_private.record_outcome(uuid,text,text) to
 create function public.cat_pay_live_record_outcome(p_action uuid,p_outcome text,p_hash text) returns void language sql security invoker set search_path='' as $x$ select cat_pay_live_private.record_outcome(p_action,p_outcome,p_hash) $x$;
 revoke all on function public.cat_pay_live_record_outcome(uuid,text,text) from public,anon,authenticated,service_role;
 grant execute on function public.cat_pay_live_record_outcome(uuid,text,text) to service_role;
+grant execute on function cat_pay_live_private.purge_recipient(uuid,uuid,int) to service_role;
+create function public.cat_pay_live_purge_recipient(p_user uuid,p_session uuid,p_limit int) returns jsonb language sql security invoker set search_path='' as $x$ select cat_pay_live_private.purge_recipient(p_user,p_session,p_limit) $x$;
+revoke all on function public.cat_pay_live_purge_recipient(uuid,uuid,int) from public,anon,authenticated,service_role;
+grant execute on function public.cat_pay_live_purge_recipient(uuid,uuid,int) to service_role;
+grant execute on function cat_pay_live_private.atm_account(uuid,uuid,text,uuid) to service_role;
+create function public.cat_pay_live_atm_account(p_user uuid,p_session uuid,p_guest text,p_id uuid) returns jsonb language sql security invoker set search_path='' as $x$ select cat_pay_live_private.atm_account(p_user,p_session,p_guest,p_id) $x$;
+revoke all on function public.cat_pay_live_atm_account(uuid,uuid,text,uuid) from public,anon,authenticated,service_role;
+grant execute on function public.cat_pay_live_atm_account(uuid,uuid,text,uuid) to service_role;
 notify pgrst,'reload schema';
 commit;

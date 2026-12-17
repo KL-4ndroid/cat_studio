@@ -11,7 +11,8 @@ const lit=x=>"'"+String(typeof x==='object'?JSON.stringify(x):x).replaceAll("'",
 export async function runLiveAuthorityQA({psql,url,serviceKey,anon,owner,member,ownerSession,memberSession,master,keyId}){
  if(process.env.PAY_DISPOSABLE_DB!=='1'||process.env.PAY_TX_LOCAL!=='1'||url!=='http://127.0.0.1:54321')throw Error('disposable_required');
  psql(['-f',fileURLToPath(new URL('../docs/pay-config/production-authority-migration.sql',import.meta.url))]);
- const repo=makeLivePaymentRepository({url,serviceKey,fetcher:fetch,allowLoopback:true});
+ const safeFetch=async(...args)=>{const r=await fetch(...args);if(!r.ok){try{const e=await r.clone().json();if(/^[0-9A-Z]{5}$/.test(e?.code||''))console.log('CFG06-A isolated REST SQLSTATE '+e.code);}catch{}}return r;};
+ const repo=makeLivePaymentRepository({url,serviceKey,fetcher:safeFetch,allowLoopback:true});
  const piiMaster=randomBytes(32).toString('base64url'),core=makeLivePaymentCore({repo,guestSecret:randomBytes(32),inputSecret:randomBytes(32),masterForKey:k=>k===keyId?master:null,piiKey:'pii-test',piiMasterForKey:k=>k==='pii-test'?piiMaster:null,origin:'https://checkout.example.invalid'});
  const paletteVersion='0ca70000-0000-4000-8000-000000000001',actor={role:'member',userId:member,sessionId:memberSession},ownerActor={role:'owner',userId:owner,sessionId:ownerSession},quote={paletteVersion,quantity:1,payment:'Credit'};
  let ready=false;for(let i=0;i<20;i++){try{await core.quote(actor,quote)}catch(e){if(e.message==='checkout_disabled'){ready=true;break}}await new Promise(r=>setTimeout(r,500));}assert(ready,'live migration closed by default');
@@ -54,6 +55,18 @@ export async function runLiveAuthorityQA({psql,url,serviceKey,anon,owner,member,
  const response={RtnMsg:'',RtnValue:{TradeID:'123456',amount:String(a.total),clsamt:String(a.total),status:'已關帳',close_data:[{sno:'1234',amount:String(a.total),status:'已關帳'}]}};
  const captured=await repo.record({p_id:a.id,p_receipt:liveCreditReceipt(cq,()=>master,JSON.stringify(response)),p_query:cq.queryId});assert.equal(captured.captured,a.total);assert.equal(captured.bankPayoutVerified,false);
  const requested=await core.refund(actor,{id:a.id,eventId:randomUUID()});assert.equal(requested.refundRequested,true);assert.equal(requested.refunded,0);
+ // Independent later provider evidence records the refund, not the request or DoAction ACK.
+ psql(['-c',"update cat_pay_live_private.query_requests set created_at=clock_timestamp()-interval '2 minutes' where order_id="+lit(a.id)]);
+ const rq=await repo.reserve_query({p_user:owner,p_session:ownerSession,p_id:a.id,p_event:randomUUID(),p_kind:'credit_detail'});
+ const rr={...response,RtnValue:{...response.RtnValue,close_data:[...response.RtnValue.close_data,{sno:'1235',amount:String(-a.total),status:'已關帳'}]}};
+ const refundEvidence=liveCreditReceipt(rq,()=>master,JSON.stringify(rr));
+ const done=await repo.record({p_id:a.id,p_receipt:refundEvidence,p_query:rq.queryId});assert.equal(done.refunded,a.total);assert.equal(done.balance,0);
+ assert.deepEqual(await repo.record({p_id:a.id,p_receipt:refundEvidence,p_query:rq.queryId}),done);
+ assert.deepEqual(await core.purgeRecipient(ownerActor,{limit:10}),{purged:0});
+ psql(['-c',"update cat_pay_live_private.recipients set erase_after=clock_timestamp()-interval '1 minute' where order_id="+lit(a.id)]);
+ assert.deepEqual(await core.purgeRecipient(ownerActor,{limit:10}),{purged:1});
+ await assert.rejects(core.recipient(ownerActor,{id:a.id,eventId:randomUUID(),purpose:'customer_support'}),/not_found/);
+ assert.deepEqual(await core.detail(actor,{id:a.id}),done);
  for(const role of ['anon','authenticated','service_role'])assert.equal(psql(['-c',"select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='cat_pay_live_private' and c.relkind='r' and (not c.relrowsecurity or has_table_privilege("+lit(role)+",c.oid,'SELECT,INSERT,UPDATE,DELETE'))"]),'0');
  for(const role of ['anon','authenticated'])assert.equal(psql(['-c',"select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where (n.nspname='cat_pay_live_private' or (n.nspname='public' and p.proname like 'cat_pay_live_%')) and has_function_privilege("+lit(role)+",p.oid,'EXECUTE')"]),'0');
  console.log('CFG06-A real namespace isolated migration: closed by default, encrypted PII, immutable retry, one signed reservation, paused historical callback, dual-source authorization not capture, credit detail capture, refund request and RLS PASS');

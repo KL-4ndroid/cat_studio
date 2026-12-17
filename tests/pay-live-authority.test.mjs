@@ -36,3 +36,18 @@ test('batch A credit authorization detail, capture/refund separation, fixed endp
  const action=liveCreditAction({...v,actionId:randomUUID(),action:'R',providerTradeNo:'12345'},key);assert(verifyMac(action.fields,credentials));let calls=0;
  const transport=makeLiveQueryTransport(async()=>{calls++;return new Response('ok')});await assert.rejects(transport(action),/query_unavailable/);assert.equal(calls,0);assert.equal(await transport(q),'ok');assert.equal(calls,1);
 });
+
+test('batch A HTTP boundary: callback raw only, no guest downgrade, fresh member binding, no mutation dispatch',async()=>{
+ const {makeLivePaymentHandler}=await import('../cat-pay-live-handler.mjs');
+ const origin='https://checkout.example.invalid',userId=randomUUID(),sessionId=randomUUID();let who=userId,calls=0;
+ const h=makeLivePaymentHandler({origin,bindingSecret:randomBytes(32),identity:async(t,role)=>{if(t==='bad')throw Error('unauthorized');return {role,userId:who,sessionId}},core:{quote:async()=>{calls++;return {total:880}},notice:async()=>{calls++;return '1|OK'}}});
+ async function req(action,body,headers={}){let out;const res={setHeader(){},status(n){this.n=n;return this},json(v){out={status:this.n,body:v}},send(v){out={status:this.n,body:v}}};await h({method:'POST',query:{action},headers:{host:'checkout.example.invalid',origin,'content-type':'application/json',...headers},body},res);return out;}
+ assert.equal((await req('member-quote',{}, {authorization:'Bearer bad'})).status,401);
+ const s=await req('member-session',{}, {authorization:'Bearer valid'});assert.equal(s.status,200);
+ assert.equal((await req('member-quote',{}, {authorization:'Bearer valid','x-cat-live-binding':s.body.binding})).status,200);
+ who=randomUUID();assert.equal((await req('member-quote',{}, {authorization:'Bearer valid','x-cat-live-binding':s.body.binding})).status,409);
+ assert.equal((await req('guest-quote',{}, {authorization:'Bearer valid'})).status,403);
+ assert.equal((await req('guest-form',{})).status,503);assert.equal((await req('owner-reserveCreditAction',{})).status,404);
+ assert.equal((await req('payment-notice',{}, {'content-type':'application/x-www-form-urlencoded'})).status,400);
+ assert.equal((await req('payment-notice','signed=raw', {'content-type':'application/x-www-form-urlencoded',origin:undefined})).body,'1|OK');assert.equal(calls,2);
+});
