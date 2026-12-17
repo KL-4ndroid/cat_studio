@@ -116,13 +116,22 @@ test('hosted QA browser: actual editor, four steps, lost create response, same-o
   f.actors.owner.allowed=false;await p.getByRole('button',{name:'重新確認',exact:true}).click();await p.getByText('測試入口未開放或管理員資格未確認。',{exact:true}).waitFor();assert.equal(await p.locator('#owner .pay-hosted-pair img').count(),0);
   // Ordinary route now exposes the pure client-only checkout demo, never the hosted
   // order authority. Use a guest, real editor artwork, exact no-query destination.
-  await ctx.clearCookies();await p.goto(f.origin+'/');await p.locator('#catB02Start').click();await p.locator('#v42DoneTop').click();await p.locator('#v42Order').click();
+  await ctx.clearCookies();
+  // A clean link and common marketing links must show the same local-only CTA.
+  // Unknown controls and mixed authoritative flags must not become ordinary mode.
+  for(const [query,expected] of [['',true],['?utm_source=instagram&utm_medium=social&fbclid=synthetic',true],['?pigment=flat&utm_campaign=synthetic',true],['?checkout-hosted-test=1&utm_source=chatgpt.com',false],['?checkout-tx=1&utm_source=chatgpt.com',false],['?unknown_control=1&utm_source=chatgpt.com',false]]){
+   await p.goto(f.origin+'/'+query);await p.locator('#catB02Start').click();await p.locator('#v42DoneTop').click();await p.locator('#v42Order').click();
+   assert.equal(await p.locator('#catCheckoutSimulation').isVisible(),expected,query||'clean root');
+   assert.equal(await p.locator('#catCheckoutDemo').count(),0,query||'clean root');await p.waitForLoadState('networkidle');
+  }
+  // Reproduce the Owner's exact tracked link and complete all four demo steps.
+  await p.goto(f.origin+'/?utm_source=chatgpt.com');await p.locator('#catB02Start').click();await p.locator('#v42DoneTop').click();await p.locator('#v42Order').click();
   assert.equal(await p.locator('#catCheckoutDemo').count(),0);assert.match(await p.locator('#catOrderGuide').textContent(),/正式付款尚未開放/);
   assert.equal(await p.locator('#v42OrderPanel .cat-order-preview svg').count(),2);assert.equal(await p.locator('#v42OrderPanel .cat-order-info > a').isVisible(),true);assert.equal(await p.locator('#v42OrderPanel .cat-order-info details[open]').count(),0);
   const ordinaryCode=await p.locator('#v42HandoffCode').textContent();assert(ordinaryCode?.startsWith('MB-CAT-'));
   const simulate=p.locator('#catCheckoutSimulation');await simulate.waitFor({state:'visible'});await viewportShots('PAY-UX-polished-order');await p.setViewportSize({width:390,height:844});await p.evaluate(()=>window.scrollTo(0,0));assert(await simulate.evaluate(e=>{const r=e.getBoundingClientRect();return r.width>=44&&r.height>=44&&r.top>=0&&r.bottom<=innerHeight+1}),'simulate CTA in first mobile viewport');await shot('PAY-UX-ordinary-simulation-entry');
   const demoNetwork=[];const observeDemo=r=>{if(r.url().includes('/api/')||r.method()!=='GET'||!r.url().startsWith(f.origin+'/')&&!r.url().startsWith('data:')&&!r.url().startsWith('blob:'))demoNetwork.push({url:r.url(),method:r.method()});};
-  await simulate.click();await p.waitForURL(u=>u.pathname==='/checkout-demo.html'&&u.search==='');p.on('request',observeDemo);
+  await p.waitForLoadState('networkidle');p.on('request',observeDemo);await simulate.click();await p.waitForURL(u=>u.pathname==='/checkout-demo.html'&&u.search==='');
   assert.equal(await p.locator('#art .pair img').count(),2);assert.match(await p.locator('#design-code').textContent(),new RegExp(ordinaryCode));assert.equal(await p.locator('#total').textContent(),'NT$ 880');await shot('PAY-UX-demo-step1');
   await p.locator('[data-next="1"]').click();for(const id of ['name','phone','email','address'])assert.equal(await p.locator('#'+id).evaluate(e=>e.readOnly),true);await p.locator('#fill').click();await p.locator('[data-next="2"]').click();await p.locator('#confirm').check();await p.locator('#pay').click();
   await p.locator('[data-result="success"]').click();await p.getByRole('heading',{name:'模擬付款成功',exact:true}).waitFor();assert.match(await p.locator('#result-msg').textContent(),/不代表收款/);assert.match(await p.locator('#test-order').textContent(),/^DEMO-/);await shot('PAY-UX-demo-result');p.off('request',observeDemo);assert.deepEqual(demoNetwork,[],'no checkout API or payment gateway traffic');assert.equal(f.orders.size,1);assert.equal(f.createCount(),createAttempts);
