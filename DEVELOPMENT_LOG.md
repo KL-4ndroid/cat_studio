@@ -629,3 +629,7 @@ PR34 candidate 8466dd0 9/9 PASS，main aff21e74f43cca041c0673d49e8ac1472dc54156 
 
 ### PAY-UX PR35｜WebKit 橫向回歸修正（2026-12-17）
 候選 4527a283：ECPay 50018895234 4/4；PAY 50018895201 初次與重跑均 4/5，兩引擎 hosted HTTPS fixture（含普通訪客 DEMO、零付款/API 流量）通過，唯 WebKit account-browser 舊比較路徑 /?release=mvp 844×390 的 v55Finish3D 首屏斷言失敗（jobs 154186971729、154190522210）；非新結帳缺陷，確切失敗座標未被舊測試記錄。修正非 Clay 短橫向 previewRow 置於左側作品圖上方，與右欄命名/收藏/帳號訊息獨立；CSS 兩欄、44px 最低觸控、保留作品尺寸及全部既有操作。測試等待實際媒體條件與 DOM 就位、兩個 animation frame，保留五個控件首屏/44px 斷言並增加左右邊界與失敗座標。待新 exact head 集中 CI，不宣稱修復已通過。普通 DEMO、受控 hosted、API、DB、flags、金流、費用及 HOLD 不變；未合併、未部署。
+
+
+## PAY-UX｜實機追蹤網址修正（2026-12-17）
+PR35 candidate 691e047 9/9 PASS；main fec074fe846f420b665b4a7338650823a90d09e0，production READY dpl_5dGJTE8ngt71kMBN8DSFMY4U8cUt；push 13/14，MVP-06 deployed smoke 50026744184 因備份預設收合、舊測試未展開而 download timeout。Owner 實機截圖 URL `/?utm_source=chatgpt.com`，新版訂製頁存在但缺少 DEMO：原 ordinarySimulation 僅 candidateParams.size===0，行銷來源參數誤阻擋。修正普通 Clay 入口允許已知 UTM/廣告追蹤鍵與單一既有 pigment=flat/natural，不移除 URL、不放寬 hostedTest/localTx exact query、未知或交易控制參數不自動當普通模式；普通 DEMO 固定導往無 query 的 checkout-demo.html，無付款/訂單 API 或正式資料庫寫入。雙引擎測試新增 clean root、Instagram 多追蹤、pigment、混合 hosted/tx/未知參數拒絕及 Owner exact tracked link 完整四步，網路監控自導航前開始；正式 MVP-06 smoke 先展開備份再驗證 PNG/JSON、使用實際 UTM 入口並完成 DEMO。僅 PAY-UX 既有範圍，不啟用金流、不增費用、不修改 DB/flags/API 或 HOLD。待 exact candidate CI 與部署後 smoke，不宣稱已修復正式站。
