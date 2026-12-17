@@ -128,7 +128,7 @@ export async function mountAccountCollection(opts){
   deviceTab.textContent='裝置收藏 '+items.length;
   cards.forEach((card,i)=>{
    const d=items[i];if(!d)return;
-   let actions=card.querySelector('.cat-device-actions');if(!actions){actions=node('div',null,'cat-device-actions');card.querySelector('.v42-quick').before(actions);}
+   let actions=card.querySelector('.cat-device-actions');if(!actions){actions=node('div',null,'cat-device-actions');const anchor=card.querySelector('.v42-quick, .clay-book-delete');if(anchor)anchor.before(actions);else card.append(actions);}
    actions.replaceChildren();const status=node('p','此裝置收藏','cat-device-state');actions.append(status);
    if(d.remixMeta)return;
    if(!signed||caps.write===false)return;
@@ -145,7 +145,11 @@ export async function mountAccountCollection(opts){
   refreshRunning=true;
   try{while(refreshRequested&&!busy&&document.visibilityState!=='hidden'){
    const show=refreshListRequested;refreshRequested=refreshListRequested=false;
-   await refreshOnce(show);
+   try{await refreshOnce(show);}catch(e){
+    // A UI exception must not leave a signed-in but empty collection or a
+    // permanent loading label. Clear private DOM and offer the existing retry.
+    if(document.visibilityState!=='hidden'){clearList();authChecked=false;claimLink.hidden=true;say('收藏暫時無法載入。請按重新整理再試。');}
+   }
   }}finally{refreshRunning=false;}
  }
  async function refreshOnce(showList){
@@ -169,6 +173,19 @@ export async function mountAccountCollection(opts){
    if(!Array.isArray(v?.items))throw Object.assign(Error('account_unavailable'),{code:'account_unavailable'});
    const found=required?v.items.some(item=>item.itemId===required.itemId&&item.seq===required.seq):v.items.length>0||pageCursor!==null;
    if(found||(!required&&attempt===1))return v;
+   if(attempt<2)await new Promise(resolve=>setTimeout(resolve,250*(attempt+1)));
+  }
+  throw Object.assign(Error('account_unavailable'),{code:'account_unavailable'});
+ }
+ async function confirmUpdatedList(c,g,receipt){
+  for(let attempt=0;attempt<3;attempt++){
+   let next=null,seen=new Set();
+   for(let page=0;page<60;page++){
+    const v=await readList(c,g,next);
+    if(v.items.some(item=>item.itemId===receipt.itemId&&item.seq===receipt.seq))return;
+    if(!v.nextCursor)break;
+    const key=JSON.stringify(v.nextCursor);if(seen.has(key))break;seen.add(key);next=v.nextCursor;
+   }
    if(attempt<2)await new Promise(resolve=>setTimeout(resolve,250*(attempt+1)));
   }
   throw Object.assign(Error('account_unavailable'),{code:'account_unavailable'});
@@ -248,9 +265,10 @@ export async function mountAccountCollection(opts){
     let d;try{d=await request('detail-private',{itemId:v.itemId},c)}catch(e){if(['unauthorized','request_conflict'].includes(e.code))throw e;throw Object.assign(Error('account_unavailable'),{code:'account_unavailable'});}
     if(g!==epoch||c!==context||document.visibilityState==='hidden')return null;
     if(d?.itemId!==v.itemId||d.seq!==v.seq||d.name!==snapshot.name.trim()||!d.design||canonical(d.design)!==canonical(snapshot.design)||JSON.stringify([d.render?.renderer,d.render?.pigment,d.render?.pearls])!==JSON.stringify([snapshot.render.renderer,snapshot.render.pigment,snapshot.render.pearls]))throw Object.assign(Error('account_unavailable'),{code:'account_unavailable'});
-    // New items sort into the first page. Do not announce cloud success
-    // until the collection projection also confirms the exact saved item.
+    // Require the list projection to confirm the exact item and revision for
+    // both new and edited works. Older items may be on a later keyset page.
     if(action==='save-private')await readList(c,g,null,v);
+    else await confirmUpdatedList(c,g,v);
     await verifySame(c,g);
    }
    await settleJournal(c,action,{...snapshot,...slot},pending.requestId);pending=null;return v;
@@ -305,7 +323,7 @@ export async function mountAccountCollection(opts){
  }
  for(const id of ['v42SaveFinal','v42SaveQuick'])$(id).addEventListener('click',e=>{void save(e,id)},true);
  document.addEventListener('cat-account-canvas-reset',()=>{canvasRevision++;active=null;canvasAccount=null;saveSay('');});
- const observer=new MutationObserver(()=>{if(!opts.collection.hidden)void refreshAccount(true);else{clearDetail();clearThumbs();}});const deviceObserver=new MutationObserver(()=>refreshDeviceCards());deviceObserver.observe(opts.localGrid,{childList:true});
+ const observer=new MutationObserver(()=>{if(!opts.collection.hidden)void refreshAccount(true);else{clearDetail();clearThumbs();}});const deviceObserver=new MutationObserver(()=>{try{refreshDeviceCards();}catch{localSay('裝置收藏操作暫時無法載入，請重新整理。');}});deviceObserver.observe(opts.localGrid,{childList:true});
  observer.observe(opts.collection,{attributes:true,attributeFilter:['hidden']});
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){epoch++;clearList();claimLink.hidden=true;authChecked=false;refreshDeviceCards();}else void refreshAccount(true);});
  window.addEventListener('pagehide',resetContext);window.addEventListener('pageshow',e=>{if(e.persisted)void refreshAccount(true)});
