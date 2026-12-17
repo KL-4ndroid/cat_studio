@@ -18,3 +18,15 @@ test('CFG05-E2 member failure cannot fall through to guest; client role is not a
  assert.equal((await request('candidate-member-quote',{})).status,401);assert.equal(calls,0);
  assert.equal((await request('candidate-guest-quote',{})).body.role,'guest');assert.equal(calls,1);
 });
+
+test('CFG05-E2B stable member binding is enforced at every member mutation, not supplied by body',async()=>{
+ const id=randomUUID(),other=randomUUID(),sessionId=randomUUID(),origin='https://candidate.invalid';
+ let userId=id,calls=0;
+ const customer=makeProductionCandidateCustomer({mode:'disposable',secret:randomBytes(32),masterForKey:()=>null,repo:{context:async()=>{calls++;throw Error('policy_unavailable')},create:async()=>{},detail:async()=>{}}});
+ const h=makeProductionCandidateCustomerHandler({mode:'disposable',origin,memberIdentity:async()=>({role:'member',userId,sessionId}),customer});
+ async function req(action,body,binding){let out;const res={setHeader(){},status(n){this.code=n;return this},json(v){out={status:this.code,body:v}}};await h({method:'POST',query:{action:'candidate-member-'+action},headers:{host:'candidate.invalid',origin,'content-type':'application/json',...(binding?{'x-cat-candidate-binding':binding}:{})},body},res);return out;}
+ const s=await req('session',{});assert.equal(s.status,200);assert.equal(s.body.binding.length,64);
+ const b={paletteVersion:randomUUID(),quantity:1,payment:'Credit'};
+ assert.equal((await req('quote',b)).status,409);userId=other;assert.equal((await req('quote',b,s.body.binding)).status,409);assert.equal(calls,0);
+ userId=id;assert.equal((await req('quote',b,s.body.binding)).status,409);assert.equal(calls,1);
+});

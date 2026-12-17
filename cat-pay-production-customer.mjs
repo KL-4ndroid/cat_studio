@@ -1,5 +1,5 @@
 // CFG05-E2 isolated customer checkout; not mounted; no real recipient or payment.
-import {createHash} from 'node:crypto';
+import {createHash,createHmac,timingSafeEqual} from 'node:crypto';
 import {productionReviewPin,productionOrderCandidate} from './cat-pay-production-candidate.mjs';
 import {openPaymentCredentials} from './cat-pay-config-candidate.mjs';
 import {authorizeGuestHash} from './cat-pay-order-candidate.mjs';
@@ -21,7 +21,24 @@ export function makeProductionCandidateCustomer({mode,repo,secret,masterForKey}=
   if(v?.id!==id||v.mode!=='production-candidate'||v.testOnly!==true||v.externalPayments!==false||v.manufacturingReleased!==false||!Number.isInteger(v.quantity)||v.quantity<1||v.quantity>5||!money(v.total)||v.total<1||!['Credit','ATM'].includes(v.payment)||!Number.isInteger(v.revision)||v.revision<0||v.revision>1000||!['pending','awaiting_confirmation','matched_evidence_candidate','exception','cancelled','expired','late_evidence'].includes(v.paymentState)||!p||!/^cfg-production-[1-9]\d{0,3}$/.test(p.version)||p.currency!=='TWD'||!money(p.unit)||!money(p.subtotal)||!money(p.shipping)||p.subtotal!==p.unit*v.quantity||p.total!==v.total||p.total!==p.subtotal+p.shipping)fail('ledger_unavailable');
   return {id,mode:v.mode,quantity:v.quantity,total:v.total,payment:v.payment,revision:v.revision,paymentState:v.paymentState,pricing:{version:p.version,unit:p.unit,subtotal:p.subtotal,shipping:p.shipping,total:p.total,currency:'TWD'},...flags};
  }
+ function binding(actor){
+  const x=auth(actor,null,null);if(x.p_role!=='member')fail('forbidden');
+  return createHmac('sha256',secret).update('cat-pay-prod-member-v1\0'+x.p_user).digest('hex');
+ }
  return Object.freeze({
+  session(actor){return {role:'member',binding:binding(actor),...flags};},
+  verifyBinding(actor,value){const expected=binding(actor);if(typeof value!=='string'||!/^[a-f0-9]{64}$/.test(value)||!timingSafeEqual(Buffer.from(value,'hex'),Buffer.from(expected,'hex')))fail('request_conflict');},
+  async list(actor,body){
+   if(!exact(body,[])||actor?.role!=='member'||typeof repo.list!=='function')fail('forbidden');
+   const {p_user,p_session}=auth(actor,null,null),v=await repo.list({p_user,p_session});
+   if(!Array.isArray(v)||v.length>20||v.some(x=>!uuid(x?.id)))fail('ledger_unavailable');
+   return {items:v.map(x=>project(x,x.id)),...flags};
+  },
+  async claim(actor,body){
+   if(actor?.role!=='member'||!exact(body,['id','accessToken'])||!uuid(body.id)||typeof repo.claim!=='function')fail('invalid_fields');
+   const {p_user,p_session}=auth(actor,null,null);
+   return project(await repo.claim({p_user,p_session,p_id:body.id,p_guest:authorizeGuestHash(body.id,body.accessToken,secret)}),body.id);
+  },
   async quote(actor,body){
    if(!exact(body,['paletteVersion','quantity','payment'])||!uuid(body.paletteVersion))fail('invalid_fields');
    const c=await repo.context({...auth(actor,null,null),p_id:null,p_palette:body.paletteVersion}),pin=productionReviewPin(c?.review),p=pin.policy;

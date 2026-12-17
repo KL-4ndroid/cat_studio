@@ -46,7 +46,7 @@ export async function runProductionCandidateLocalQA({psql,url,serviceKey,anon,ow
  await assert.rejects(life.apply(lifeOwner,otherAttempt.orderId,{...close,eventId:randomUUID()}),/revision_conflict/);
  const {makeProductionCandidateCustomer}=await import('../cat-pay-production-customer.mjs');
  const custCall=async(name,body)=>{const res=await rpc('customer_'+name,body);if(!res.ok)throw Error(['not_found','production_review_required','palette_mismatch','request_conflict'].includes(res.body?.message)?res.body.message:'rpc_failed');return res.body};
- const customer=makeProductionCandidateCustomer({mode:'disposable',secret:randomBytes(32),masterForKey:k=>k===keyId?master:null,repo:{context:p=>custCall('context',p),create:p=>custCall('create',p),detail:p=>custCall('detail',p)}});
+ const customer=makeProductionCandidateCustomer({mode:'disposable',secret:randomBytes(32),masterForKey:k=>k===keyId?master:null,repo:{context:p=>custCall('context',p),create:p=>custCall('create',p),detail:p=>custCall('detail',p),list:p=>custCall('list',p),claim:p=>custCall('claim',p)}});
  const guest={role:'guest'},memberActor={role:'member',userId:member,sessionId:memberSession},otherMember={role:'member',userId:owner,sessionId:ownerSession};
  const quote=await customer.quote(memberActor,{paletteVersion:paletteId,quantity:1,payment:'Credit'});assert.equal(quote.total,880);assert.equal(quote.reviewId,review.reviewId);assert(!Object.hasOwn(quote,'credentialRow'));
  const customerInput=()=>({...input,requestId:randomUUID(),accessToken:randomBytes(32).toString('base64url')});
@@ -70,7 +70,14 @@ export async function runProductionCandidateLocalQA({psql,url,serviceKey,anon,ow
  assert.deepEqual(await customer.create(memberActor,mb),concurrentCustomers[0]);
  assert.deepEqual(await customer.create(guest,gb),guestReceipt);
  await assert.rejects(customer.quote(guest,{paletteVersion:paletteId,quantity:1,payment:'Credit'}),/production_review_required/);
- console.log('CFG05-E2 isolated customer: trusted quote, concurrent create, member and guest separation, old-pin retry after rotation PASS');
+ const memberBinding=customer.session(memberActor).binding;assert.equal(customer.session(memberActor).binding,memberBinding);assert.throws(()=>customer.verifyBinding(otherMember,memberBinding),/request_conflict/);
+ assert.deepEqual((await customer.list(memberActor,{})).items.map(x=>x.id),[mi.requestId]);
+ const claim=await customer.claim(memberActor,{id:gi.requestId,accessToken:gi.accessToken});assert.equal(claim.id,gi.requestId);
+ assert.equal((await customer.claim(memberActor,{id:gi.requestId,accessToken:gi.accessToken})).id,gi.requestId);
+ await assert.rejects(customer.claim(otherMember,{id:gi.requestId,accessToken:gi.accessToken}),/not_found/);
+ await assert.rejects(customer.detail(guest,{id:gi.requestId,accessToken:gi.accessToken}),/not_found/);
+ assert.equal((await customer.list(memberActor,{})).items.length,2);
+ console.log('CFG05-E2 isolated customer: trusted quote, concurrent create, member and guest separation, old-pin retry after rotation, single claim and list PASS');
  assert.equal((await rpc('create',{...create,p_id:randomUUID(),p_trade:'CP'+randomBytes(8).toString('hex').toUpperCase()})).ok,false);
  const old=await rpc('context',{p_trade:create.p_trade});assert.deepEqual(old.body,current.body);
  const common={MerchantID:attempt.merchantId,MerchantTradeNo:attempt.tradeNo,TradeAmt:'880',TradeNo:'123456789',PaymentType:'Credit_CreditCard',PaymentDate:'2026/12/17 21:00:00'};

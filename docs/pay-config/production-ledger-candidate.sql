@@ -396,5 +396,40 @@ create function public.cat_pay_prod_candidate_customer_detail(p_role text,p_user
 revoke all on function public.cat_pay_prod_candidate_customer_context(text,uuid,uuid,text,uuid,uuid),public.cat_pay_prod_candidate_customer_create(text,uuid,uuid,text,uuid,uuid,text,text,jsonb,jsonb,text,text),public.cat_pay_prod_candidate_customer_detail(text,uuid,uuid,text,uuid) from public,anon,authenticated,service_role;
 grant execute on function public.cat_pay_prod_candidate_customer_context(text,uuid,uuid,text,uuid,uuid),public.cat_pay_prod_candidate_customer_create(text,uuid,uuid,text,uuid,uuid,text,text,jsonb,jsonb,text,text),public.cat_pay_prod_candidate_customer_detail(text,uuid,uuid,text,uuid) to service_role;
 
+
+-- CFG05-E2B: bounded member list and single-use guest-to-member claim.
+create function cat_pay_prod_candidate_private.customer_list(p_user uuid,p_session uuid) returns jsonb
+language plpgsql security definer set search_path='' as $cfg$
+declare result jsonb;
+begin
+ perform cat_pay_prod_candidate_private.customer_actor('member',p_user,p_session,null,null);
+ perform pg_catalog.pg_advisory_xact_lock(485019,53);
+ select coalesce(jsonb_agg(cat_pay_prod_candidate_private.customer_projection(x.id) order by x.created_at desc,x.id desc),'[]'::jsonb) into result
+ from (select o.id,o.created_at from cat_pay_prod_candidate_private.orders o join cat_pay_prod_candidate_private.customer_bindings b on b.order_id=o.id where b.member_id=p_user order by o.created_at desc,o.id desc limit 20) x;
+ return result;
+end $cfg$;
+create function cat_pay_prod_candidate_private.customer_claim(p_user uuid,p_session uuid,p_id uuid,p_guest text) returns jsonb
+language plpgsql security definer set search_path='' as $cfg$
+declare b cat_pay_prod_candidate_private.customer_bindings%rowtype;
+begin
+ perform cat_pay_prod_candidate_private.customer_actor('member',p_user,p_session,null,null);
+ if p_id is null or p_guest is null or p_guest !~ '^[a-f0-9]{64}$' then raise exception 'not_found'; end if;
+ perform pg_catalog.pg_advisory_xact_lock(485019,51);
+ perform pg_catalog.pg_advisory_xact_lock(485019,53);
+ select * into b from cat_pay_prod_candidate_private.customer_bindings where order_id=p_id for update;
+ if not found then raise exception 'not_found'; end if;
+ if b.member_id=p_user then return cat_pay_prod_candidate_private.customer_projection(p_id); end if;
+ if b.member_id is not null or b.guest_hash is distinct from p_guest then raise exception 'not_found'; end if;
+ if (select count(*) from cat_pay_prod_candidate_private.customer_bindings where member_id=p_user)>=20 then raise exception 'order_limit'; end if;
+ update cat_pay_prod_candidate_private.customer_bindings set member_id=p_user,guest_hash=null where order_id=p_id;
+ return cat_pay_prod_candidate_private.customer_projection(p_id);
+end $cfg$;
+revoke all on function cat_pay_prod_candidate_private.customer_list(uuid,uuid),cat_pay_prod_candidate_private.customer_claim(uuid,uuid,uuid,text) from public,anon,authenticated,service_role;
+grant execute on function cat_pay_prod_candidate_private.customer_list(uuid,uuid),cat_pay_prod_candidate_private.customer_claim(uuid,uuid,uuid,text) to service_role;
+create function public.cat_pay_prod_candidate_customer_list(p_user uuid,p_session uuid) returns jsonb language sql security invoker set search_path='' as $cfg$ select cat_pay_prod_candidate_private.customer_list(p_user,p_session) $cfg$;
+create function public.cat_pay_prod_candidate_customer_claim(p_user uuid,p_session uuid,p_id uuid,p_guest text) returns jsonb language sql security invoker set search_path='' as $cfg$ select cat_pay_prod_candidate_private.customer_claim(p_user,p_session,p_id,p_guest) $cfg$;
+revoke all on function public.cat_pay_prod_candidate_customer_list(uuid,uuid),public.cat_pay_prod_candidate_customer_claim(uuid,uuid,uuid,text) from public,anon,authenticated,service_role;
+grant execute on function public.cat_pay_prod_candidate_customer_list(uuid,uuid),public.cat_pay_prod_candidate_customer_claim(uuid,uuid,uuid,text) to service_role;
+
 notify pgrst,'reload schema';
 commit;

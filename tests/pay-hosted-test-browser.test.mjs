@@ -231,6 +231,38 @@ test('hosted QA browser: actual editor, four steps, lost create response, same-o
   await p.getByRole('button',{name:'查詢交易證據',exact:true}).click();await p.getByText('對帳異常，維持暫停',{exact:true}).waitFor();assert.equal(await p.getByText('製作資料預覽（未放行）',{exact:true}).count(),0);
   await p.evaluate(async()=>{window.prodSession.role='staff';window.prodSession.epoch++;window.prodPanel.reset();await window.prodPanel.open();});assert.equal(await p.locator('#owner button').count(),0);
   console.log('CFG05-E1 browser: same-event retry, revision preview, conflict removal, staff denial PASS');
+  // CFG05-E2B actual candidate checkout page; isolated intercepted customer API.
+  const candidateOrders=new Map(),candidateReview='abca0000-0000-4000-8000-000000000002',candidateBinding='d'.repeat(64);
+  let candidateCreates=0,lostCandidate=true,accountBinding=candidateBinding;
+  await p.route('**/api/checkout?action=candidate-*-*',async route=>{
+   const req=route.request(),parts=new URL(req.url()).searchParams.get('action').split('-'),role=parts[1],op=parts[2],b=req.postDataJSON();
+   const flags={testOnly:true,externalPayments:false,manufacturingReleased:false};
+   if(op==='session')return route.fulfill({json:{...flags,role:'member',binding:accountBinding}});
+   if(role==='member'&&req.headers()['x-cat-candidate-binding']!==accountBinding)return route.fulfill({status:409,json:{error:'request_conflict'}});
+   if(op==='quote')return route.fulfill({json:{...flags,reviewId:candidateReview,policyVersion:'cfg-production-1',paletteVersion:b.paletteVersion,quantity:b.quantity,payment:b.payment,unit:800,subtotal:800*b.quantity,shipping:b.quantity>=2?0:80,total:800*b.quantity+(b.quantity>=2?0:80),leadDaysMin:7,leadDaysMax:14,atmExpiryDays:3,paymentMethods:['Credit','ATM'],maxQuantity:5}});
+   if(op==='create'){
+    candidateCreates++;const i=b.input;assert.equal(b.reviewId,candidateReview);assert.equal(i.recipient.email,'customer@example.invalid');assert.equal(i.quantity,2);
+    const v={...flags,id:i.requestId,mode:'production-candidate',total:1600,quantity:2,payment:i.payment,revision:0,paymentState:'pending',pricing:{version:i.policyVersion,unit:800,subtotal:1600,shipping:0,total:1600,currency:'TWD'}};
+    candidateOrders.set(v.id,{role,token:i.accessToken,binding:accountBinding,v});
+    if(lostCandidate){lostCandidate=false;return route.fulfill({status:503,json:{error:'ledger_unavailable'}});}
+    return route.fulfill({json:v});
+   }
+   if(op==='list')return route.fulfill({json:{...flags,items:[...candidateOrders.values()].filter(x=>x.role==='member'&&x.binding===accountBinding).map(x=>x.v)}});
+   const x=candidateOrders.get(b.id);if(!x)return route.fulfill({status:404,json:{error:'not_found'}});
+   if(op==='claim'&&role==='member'&&x.role==='guest'&&x.token===b.accessToken){x.role='member';x.binding=accountBinding;x.token=null;return route.fulfill({json:x.v});}
+   if(op==='detail'&&x.role===role&&(role==='member'?x.binding===accountBinding:x.token===b.accessToken))return route.fulfill({json:x.v});
+   return route.fulfill({status:404,json:{error:'not_found'}});
+  });
+  await p.evaluate(s=>sessionStorage.setItem('cat-pay-production-snapshot-v1',JSON.stringify({...s,txContext:{paletteVersion:s.txContext.paletteVersion}})),snap);
+  await p.goto(f.origin+'/checkout-candidate.html');await p.getByRole('button',{name:'訪客訂製／查詢',exact:true}).click();
+  await p.locator('#checkout:not([hidden])').waitFor();await p.locator('#qty').selectOption('2');await p.getByRole('button',{name:'取得伺服器報價',exact:true}).click();await p.getByText('已取得伺服器報價，請核對。',{exact:true}).waitFor();assert.equal(await p.locator('#total').textContent(),'NT$ 1,600');await viewportShots('CFG05-E2B-customer');
+  await p.locator('#confirm').check();await p.getByRole('button',{name:'建立隔離測試訂單',exact:true}).click();await p.getByText(/操作尚未確認/).waitFor();assert.equal(candidateCreates,1);
+  await p.reload();await p.getByRole('button',{name:'恢復原訂單',exact:true}).click();await p.getByText('已讀取訂單診斷。',{exact:true}).waitFor();assert.equal(candidateCreates,1);
+  const pendingCandidate=await p.evaluate(()=>JSON.parse(sessionStorage.getItem('cat-pay-production-pending-v1')));assert.equal(pendingCandidate.status,'complete');assert.equal(await p.locator('#capability').inputValue(),pendingCandidate.token);assert(!Object.hasOwn(pendingCandidate,'body'));
+  await p.getByRole('button',{name:'已保存原訂單，清除本頁暫存',exact:true}).click();await p.getByRole('button',{name:'會員訂製／查詢',exact:true}).click();
+  await p.locator('#lookup-id').fill(pendingCandidate.id);await p.locator('#lookup-token').fill(pendingCandidate.token);await p.getByRole('button',{name:'將訪客訂單加入此會員',exact:true}).click();await p.getByText('已加入此會員；原訪客憑證失效。',{exact:true}).waitFor();
+  await p.getByRole('button',{name:'我的會員訂單',exact:true}).click();await p.getByText('已讀取會員訂單。',{exact:true}).waitFor();
+  console.log('CFG05-E2B browser: quote, lost response recovery, guest capability, member claim/list, no provider POST PASS');
   assert.equal(f.orders.size,1);assert.equal(f.createCount(),createAttempts);assert.deepEqual(errors,[]);assert(!blocked.some(x=>/ecpay|supabase/i.test(x)));
   console.log('Hosted UI loopback TLS '+engine+': real editor + 4 steps + ambiguous response recovery + cross-account + owner review PASS');
  }finally{await writeFile(dir+'/manifest.json',JSON.stringify({manifest,errors,blocked,requests},null,2));console.log('TLS fixture request diagnostics: '+JSON.stringify(requests));await browser.close();server.closeAllConnections();await new Promise(ok=>server.close(ok));await rm(tlsDir,{recursive:true,force:true});}

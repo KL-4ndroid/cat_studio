@@ -10,7 +10,7 @@ export function makeProductionCandidateCustomerHandler({mode,origin,memberIdenti
   for(const [k,v] of Object.entries({'Cache-Control':'private, no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex, nofollow'}))res.setHeader(k,v);
   try{
    const op=req.query?.action;
-   if(req.method!=='POST'||Object.keys(req.query||{}).length!==1||!['candidate-member-quote','candidate-member-create','candidate-member-detail','candidate-guest-quote','candidate-guest-create','candidate-guest-detail'].includes(op))fail('not_found');
+   if(req.method!=='POST'||Object.keys(req.query||{}).length!==1||!['candidate-member-session','candidate-member-list','candidate-member-claim','candidate-member-quote','candidate-member-create','candidate-member-detail','candidate-guest-quote','candidate-guest-create','candidate-guest-detail'].includes(op))fail('not_found');
    if(req.headers?.host!==u.host)fail('forbidden');requireAccountOrigin(req,origin);
    if(req.headers.authorization!==undefined||String(req.headers['content-type']||'').split(';')[0].trim().toLowerCase()!=='application/json')fail('invalid_fields');
    const member=op.startsWith('candidate-member-'),actor=member?await memberIdentity(req):{role:'guest'};
@@ -18,6 +18,11 @@ export function makeProductionCandidateCustomerHandler({mode,origin,memberIdenti
    const action=op.split('-').at(-1),max=action==='create'?958192:4096;
    let b=req.body;if(typeof b==='string'){if(Buffer.byteLength(b)>max)fail('body_too_large');try{b=JSON.parse(b)}catch{fail('invalid_fields')}}
    if(!b||typeof b!=='object'||Array.isArray(b)||Buffer.byteLength(JSON.stringify(b))>max)fail('invalid_fields');
+   if(action==='session'){
+    if(Object.keys(b).length!==0)fail('invalid_fields');
+    return res.status(200).json(customer.session(actor));
+   }
+   if(member)customer.verifyBinding(actor,req.headers['x-cat-candidate-binding']);
    return res.status(200).json(await customer[action](actor,b));
   }catch(e){const code=Object.hasOwn(status,e?.code)?e.code:Object.hasOwn(status,e?.message)?e.message:'ledger_unavailable';return res.status(status[code]||503).json({error:code});}
  };
