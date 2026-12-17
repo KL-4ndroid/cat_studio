@@ -50,6 +50,9 @@ test('hosted QA browser: actual editor, four steps, lost create response, same-o
     return json(result.body,result.status,result.headers);
    }
    if(u.pathname==='/api/studio'&&action==='palette')return json({version:f.paletteVersion,palette:f.design.palette,geometry:f.design.geometry});
+   // The actual editor lazily requests this public feed; use an isolated, valid
+   // empty calibration feed instead of a generic 404. Never access live Studio.
+   if(u.pathname==='/api/studio'&&action==='calibrated-inspiration'&&req.method==='GET')return json({hiddenIds:[],paletteVersion:f.paletteVersion,items:[]});
    if(u.pathname.startsWith('/api/'))return json({error:'not_found'},404);
    if(u.pathname==='/_qa-owner.html')return send(200,'text/html; charset=utf-8','<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/cat-pay-hosted.css"><main id="owner"></main>');
    const path=resolve(base,'.'+(u.pathname==='/'?'/index.html':decodeURIComponent(u.pathname))),mime=types[extname(path)];
@@ -124,6 +127,8 @@ test('hosted QA browser: actual editor, four steps, lost create response, same-o
   await p.locator('[data-next="1"]').click();for(const id of ['name','phone','email','address'])assert.equal(await p.locator('#'+id).evaluate(e=>e.readOnly),true);await p.locator('#fill').click();await p.locator('[data-next="2"]').click();await p.locator('#confirm').check();await p.locator('#pay').click();
   await p.locator('[data-result="success"]').click();await p.getByRole('heading',{name:'模擬付款成功',exact:true}).waitFor();assert.match(await p.locator('#result-msg').textContent(),/不代表收款/);assert.match(await p.locator('#test-order').textContent(),/^DEMO-/);await shot('PAY-UX-demo-result');p.off('request',observeDemo);assert.deepEqual(demoNetwork,[],'no checkout API or payment gateway traffic');assert.equal(f.orders.size,1);assert.equal(f.createCount(),createAttempts);
   await cookie(f.actors.outsider);await p.goto(f.origin+'/?checkout-hosted-test=1');await p.locator('#catB02Start').click();await p.locator('#v42DoneTop').click();await p.locator('#v42Order').click();await p.getByText(/未取得測試資格/).waitFor();assert.equal(await p.locator('#catCheckoutDemo').isVisible(),false);await shot('PAY-UX-ineligible');
+  // Complete the final document's in-flight public reads before checking errors.
+  await p.waitForLoadState('networkidle');
   assert.equal(f.orders.size,1);assert.equal(f.createCount(),createAttempts);assert.deepEqual(errors,[]);assert(!blocked.some(x=>/ecpay|supabase/i.test(x)));
   console.log('Hosted UI loopback TLS '+engine+': real editor + 4 steps + ambiguous response recovery + cross-account + owner review PASS');
  }finally{await writeFile(dir+'/manifest.json',JSON.stringify({manifest,errors,blocked,requests},null,2));console.log('TLS fixture request diagnostics: '+JSON.stringify(requests));await browser.close();server.closeAllConnections();await new Promise(ok=>server.close(ok));await rm(tlsDir,{recursive:true,force:true});}
