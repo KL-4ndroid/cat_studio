@@ -263,12 +263,13 @@ begin
  if o.revision<>p_expected then raise exception 'revision_conflict'; end if;
  st:=cat_pay_prod_candidate_private.lifecycle(o.id);
  if p_kind='review' then
-  if st->>'paymentState'<>'matched_evidence_candidate' or st->>'workState'<>'held' or p_design is distinct from o.snapshot->>'designHash' or p_manifest is distinct from o.snapshot->>'manifestHash' then raise exception 'review_conflict'; end if;
+  if exists(select 1 from cat_pay_prod_candidate_private.financial_events f where f.order_id=o.id and f.kind='refund_request') or st->>'paymentState'<>'matched_evidence_candidate' or st->>'workState'<>'held' or p_design is distinct from o.snapshot->>'designHash' or p_manifest is distinct from o.snapshot->>'manifestHash' then raise exception 'review_conflict'; end if;
  else
   if p_design is not null or p_manifest is not null or o.closure<>'open' or exists(select 1 from cat_pay_prod_candidate_private.evidence where order_id=o.id and classification='payment_reported') then raise exception 'closure_conflict'; end if;
   if p_kind='expire' then
-   select (p.policy->>'atmExpiryDays')::int into expiry_days from cat_pay_prod_candidate_private.reviews r join cat_pay_cfg_private.policies p on p.mode=r.mode and p.version=r.policy_version where r.id=o.review_id;
-   if o.method<>'ATM' or expiry_days is null or (now() at time zone 'Asia/Taipei')::date <= (o.created_at at time zone 'Asia/Taipei')::date+expiry_days then raise exception 'expiry_unverified'; end if;
+   -- Order creation is not ATM issuance. Production ATM issuance evidence is
+   -- not implemented in this disposable ledger; never infer expiry from it.
+   raise exception 'expiry_unverified';
   end if;
  end if;
  insert into cat_pay_prod_candidate_private.lifecycle_events(order_id,event_id,kind,actor,expected_revision,revision,design_hash,manifest_hash) values(o.id,p_event,p_kind,p_user,p_expected,p_expected+1,p_design,p_manifest);
@@ -548,6 +549,7 @@ grant execute on function public.cat_pay_prod_candidate_finance_read(uuid,uuid,u
 create table cat_pay_prod_candidate_private.release_events(
  revision integer primary key check(revision between 1 and 1000),
  event_id uuid not null unique,
+ expected_revision integer not null check(expected_revision between 0 and 1000),
  actor_id uuid not null,
  kind text not null check(kind in ('prepare','arm','pause')),
  review_id uuid references cat_pay_prod_candidate_private.reviews(id),
@@ -617,19 +619,28 @@ begin
  perform pg_catalog.pg_advisory_xact_lock(485019,51);
  select * into old from cat_pay_prod_candidate_private.release_events where event_id=p_event;
  if found then
-  if old.actor_id<>p_user or old.revision<>p_expected+1 or old.kind<>p_kind or old.review_id is distinct from p_review or old.proof is distinct from p_proof or old.proof_hash is distinct from p_hash then raise exception 'request_conflict';end if;
+  if old.actor_id<>p_user or old.expected_revision<>p_expected or old.kind<>p_kind or old.review_id is distinct from p_review or old.proof is distinct from p_proof or old.proof_hash is distinct from p_hash then raise exception 'request_conflict';end if;
   return cat_pay_prod_candidate_private.release_projection();
  end if;
  select * into cur from cat_pay_prod_candidate_private.release_events order by revision desc limit 1;
- if coalesce(cur.revision,0)<>p_expected then raise exception 'revision_conflict';end if;
- if p_expected>=1000 then raise exception 'release_limit';end if;
+ -- Pause supersedes an older screen revision; prepare/arm always require exact CAS.
+ if p_kind='pause' then
+  if p_expected>coalesce(cur.revision,0) then raise exception 'revision_conflict';end if;
+  if coalesce(cur.revision,0)>=1000 then
+   if cur.kind='pause' then return cat_pay_prod_candidate_private.release_projection();end if;
+   raise exception 'release_limit';
+  end if;
+ else
+  if coalesce(cur.revision,0)<>p_expected then raise exception 'revision_conflict';end if;
+  if coalesce(cur.revision,0)>=999 then raise exception 'release_limit';end if;
+ end if;
  if p_kind<>'pause' then
   perform 1 from cat_pay_cfg_private.profiles where mode='production' for share;
   if not cat_pay_prod_candidate_private.release_current(p_review,p_user) then raise exception 'readiness_required';end if;
  end if;
  if p_kind='arm' and (cur.kind is distinct from 'prepare' or cur.review_id is distinct from p_review or cur.proof is distinct from p_proof or cur.proof_hash is distinct from p_hash or cur.actor_id is distinct from p_user or cur.expires_at<=clock_timestamp()) then raise exception 'readiness_required';end if;
- insert into cat_pay_prod_candidate_private.release_events(revision,event_id,actor_id,kind,review_id,proof,proof_hash,expires_at)
- values(p_expected+1,p_event,p_user,p_kind,p_review,p_proof,p_hash,case when p_kind='prepare' then clock_timestamp()+interval '30 minutes' when p_kind='arm' then cur.expires_at else null end);
+ insert into cat_pay_prod_candidate_private.release_events(revision,event_id,expected_revision,actor_id,kind,review_id,proof,proof_hash,expires_at)
+ values(coalesce(cur.revision,0)+1,p_event,p_expected,p_user,p_kind,p_review,p_proof,p_hash,case when p_kind='prepare' then clock_timestamp()+interval '30 minutes' when p_kind='arm' then cur.expires_at else null end);
  return cat_pay_prod_candidate_private.release_projection();
 end $cfg$;
 -- Reserve one non-dispatchable form rehearsal for an existing order. Never issue

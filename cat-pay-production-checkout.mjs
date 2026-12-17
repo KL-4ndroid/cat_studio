@@ -46,7 +46,7 @@ $('create').onclick=()=>run(async active=>{
 });
 $('resume').onclick=()=>run(recover);
 $('lookup-go').onclick=()=>run(async active=>{if(!s)throw Error('unauthorized');const token=$('lookup-token').value;const v=await detail(s,$('lookup-id').value.trim(),token);if(active()){showReceipt(v);$('lookup-token').value='';}});
-$('list').onclick=()=>run(async active=>{const rows=await list(s);if(!active())return;$('orders').replaceChildren();for(const v of rows){const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=v.id+' · '+money(v.total);b.onclick=()=>showReceipt(v);$('orders').append(b);}status.textContent=rows.length?'已讀取會員訂單。':'尚無會員測試訂單。';});
+$('list').onclick=()=>run(async active=>{const rows=await list(s);if(!active())return;$('orders').replaceChildren();for(const v of rows){const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=v.id+' · '+money(v.total);b.onclick=()=>run(async active=>{if(!s||s.role!=='member')throw Error('unauthorized');const latest=await detail(s,v.id);if(active())showReceipt(latest);});$('orders').append(b);}status.textContent=rows.length?'已讀取會員訂單。':'尚無會員測試訂單。';});
 $('claim').onclick=()=>run(async active=>{const id=$('lookup-id').value.trim(),token=$('lookup-token').value;if(!s||s.role!=='member')throw Error('forbidden');const v=await claim(s,id,token);if(active()){$('lookup-token').value='';showReceipt(v);status.textContent='已加入此會員；原訪客憑證失效。';}});
 $('clear').onclick=()=>{if(busy)return;try{clearConfirmed();lock('已清除原訂單暫存，可查詢或返回設計室。');}catch(e){status.textContent=messages[e.message]||'尚不能清除。';}};
 try{const channel=new BroadcastChannel('cat-account-auth-v1');channel.onmessage=()=>lock('登入狀態已變更，請重新確認。');}catch{}

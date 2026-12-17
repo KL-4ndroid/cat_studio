@@ -27,7 +27,7 @@ export function mountProductionCandidateStudio({host,getSession}){
    if(!active())throw Error('unauthorized');
    controller=new AbortController();
    const r=await fetch('/api/checkout?action=candidate-'+op,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+s.token},body:JSON.stringify(data),credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(20000)])});
-   const v=await r.json();if(!r.ok)throw Error(Object.hasOwn(errors,v?.error)?v.error:'ledger_unavailable');return v;
+   const v=await r.json();if(!active())throw Error('unauthorized');if(!r.ok)throw Error(Object.hasOwn(errors,v?.error)?v.error:'ledger_unavailable');return v;
   }
   function render(){
    result.replaceChildren();preview.replaceChildren();if(!current)return;
@@ -39,7 +39,7 @@ export function mountProductionCandidateStudio({host,getSession}){
    }
    if(v.closure==='open'&&v.paymentState==='pending'){
     const cancel=button('本地取消（非退款）');cancel.onclick=()=>mutate('cancel',{});result.append(cancel);
-    if(v.payment==='ATM'){const expire=button('確認本地到期');expire.onclick=()=>mutate('expire',{});result.append(expire);}
+    if(v.payment==='ATM')result.append(el('p','尚無可驗證的 ATM 取號到期資料；不自動判定到期。'));
    }
    if(v.workState==='reviewed_preview'){
     const work=button('讀取製作預覽');work.onclick=()=>run(async()=>{

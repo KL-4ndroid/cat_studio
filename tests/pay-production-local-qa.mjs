@@ -76,7 +76,7 @@ export async function runProductionCandidateLocalQA({psql,url,serviceKey,anon,ow
  const formRace=await Promise.allSettled([gate.reserve(lifeOwner,attempt.orderId,randomUUID(),2),gate.reserve(lifeOwner,attempt.orderId,randomUUID(),2)]);
  assert.equal(formRace.filter(x=>x.status==='fulfilled').length,1);assert.equal(formRace.filter(x=>x.status==='rejected'&&x.reason.message==='form_already_reserved').length,1);
  const form=formRace.find(x=>x.status==='fulfilled').value;assert.equal(form.externalPayments,false);assert(!Object.hasOwn(form,'fields'));
- const pause=await gate.apply(lifeOwner,ge(2,'pause'));assert.equal(pause.state,'paused');assert.equal(pause.fixtureDispatchAllowed,false);
+ const stalePause=ge(1,'pause');const pause=await gate.apply(lifeOwner,stalePause);assert.equal(pause.revision,3);assert.equal(pause.state,'paused');assert.equal(pause.fixtureDispatchAllowed,false);assert.deepEqual(await gate.apply(lifeOwner,stalePause),pause);
  await assert.rejects(gate.reserve(lifeOwner,mi.requestId,randomUUID(),3),/release_closed/);
  await gate.apply(lifeOwner,ge(3,'prepare',review.reviewId,proof));await gate.apply(lifeOwner,ge(4,'arm',review.reviewId,proof));
  assert.equal((await rpc('release_read',{p_user:owner,p_session:ownerSession},anon)).ok,false);
@@ -185,6 +185,18 @@ export async function runProductionCandidateLocalQA({psql,url,serviceKey,anon,ow
  assert.deepEqual(await finance.confirmFixtureRefund(mi.requestId,confirmEvent,'SIM-REFUND-TEST-01'),confirmed);
  await assert.rejects(finance.confirmFixtureRefund(mi.requestId,{...confirmEvent,eventId:randomUUID()},'SIM-REFUND-TEST-02'),/revision_conflict/);
  assert.equal(psql(['-c',"select count(*) from cat_pay_prod_candidate_private.financial_events where kind='refund_confirm'"]),'1');
+ const afterRefund=await life.state(lifeOwner,mi.requestId);
+ await assert.rejects(life.apply(lifeOwner,mi.requestId,{eventId:randomUUID(),expected:afterRefund.revision,kind:'review',data:{designHash:afterRefund.designHash,manifestHash:afterRefund.manifestHash}}),/review_conflict/);
+ // Inventory every private table/function and public wrapper, not just orders.
+ for(const role of ['anon','authenticated','service_role']){
+  assert.equal(psql(['-c',"select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='cat_pay_prod_candidate_private' and c.relkind='r' and (not c.relrowsecurity or has_table_privilege("+lit(role)+",c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER'))"]),'0');
+ }
+ for(const role of ['anon','authenticated']){
+  assert.equal(psql(['-c',"select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where (n.nspname='cat_pay_prod_candidate_private' or (n.nspname='public' and p.proname like 'cat_pay_prod_candidate_%')) and has_function_privilege("+lit(role)+",p.oid,'EXECUTE')"]),'0');
+ }
+ assert.equal(psql(['-c',"select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname like 'cat_pay_prod_candidate_%' and p.prosecdef"]),'0');
+ assert.equal(psql(['-c',"select has_function_privilege('service_role','cat_pay_prod_candidate_private.create_order_core(uuid,uuid,uuid,text,text,jsonb,jsonb,text,text)','EXECUTE')::text"]),'false');
+ console.log('CFG06 all private table RLS and grants, public invoker RPC, internal core ACL, refund review denial and stale emergency pause PASS');
  console.log('CFG05-F1 isolated finance: evidence-derived payment, CAS replay, work revoke, customer refund ACL, held approval, synthetic confirmation and conservation PASS');
  console.log('CFG05-D isolated lifecycle: CAS review, held packet, stale evidence, local closure, late evidence and cross-order provider conflict PASS');
  const wrong=receipt('query_response',{...common,TradeNo:'456',TradeStatus:'1'});assert.equal((await record(wrong)).body.classification,'hold');
