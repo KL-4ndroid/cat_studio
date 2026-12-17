@@ -534,3 +534,9 @@ html.cat-clay-public {
  .cat-clay-public .work h2 {font-size:1.1rem}
  .cat-clay-public #cgLoading .cg-skeleton:nth-child(n+3) {display:none}
 }
+
+/* QA04: state contrast and existing recovery entry, no artwork changes. */
+html.cat-clay [data-pearl-toggle][data-pearl-state="off"]{background:#f8f4ee!important;color:#725b48!important;border:1px solid #cbbdb0!important;box-shadow:none!important}
+html.cat-clay [data-pearl-toggle][data-pearl-state="on"]{background:#dce7d4!important;color:#405c4c!important;border:1px solid #9aad91!important}
+html.cat-clay #catB02Home .b02-links button{min-height:44px;max-width:100%;white-space:normal}
+html.cat-clay #catB02Home .b02-links{flex-wrap:wrap}

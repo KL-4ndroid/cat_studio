@@ -11,6 +11,9 @@ on:
       - 'checkout-demo.html'
       - 'cat-pay-tx-ui.css'
       - 'cat-account-client.mjs'
+      - 'cat-account-collection.mjs'
+      - 'cat-clay.css'
+      - 'tests/account-browser.mjs'
       - 'api/checkout.js'
       - 'api/pay-test.js'
       - 'index.html'
@@ -115,11 +118,26 @@ jobs:
         run: node --test tests/pay-tx-real-supabase.test.mjs
       - name: Hosted HTTPS UI adapter (synthetic Auth/REST; no live traffic)
         run: node --test tests/pay-hosted-test-browser.test.mjs
+      - name: Account collection initial probe failure and readback (isolated)
+        env:
+          CAT_BROWSER: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          python3 -m http.server 8765 --bind 127.0.0.1 >"$RUNNER_TEMP/account-regression.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8765/ >/dev/null; then break; fi
+            sleep 1
+          done
+          node tests/account-browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: pay-tx-visual-${{ matrix.engine }}
-          path: pay-tx-visual-results/
+          path: |
+            pay-tx-visual-results/
+            gallery-ui-results/
           if-no-files-found: ignore
       - name: Stop disposable stack
         if: always()

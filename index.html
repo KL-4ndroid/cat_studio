@@ -327,7 +327,7 @@ select.catux-enhanced{display:none!important}
 #v2Dialog #v2OrbitStatus{color:#496050;font-size:.82rem;margin:.6rem 0 0}
 #v2Dialog #v2OrbitStatus:empty{display:none}
 #v2Dialog .v2-note,.v2-note{font-size:12px;margin:8px 0 12px;color:#52685c}
- .lab53-viewtools{display:none}.lab46-mobile .lab53-viewtools{display:flex;align-items:center;justify-content:center;gap:6px;margin:3px 0}.lab46-mobile .lab53-viewtools button{min-height:36px;min-width:38px;padding:5px 9px;font-size:12px}.lab53-viewtools button[aria-pressed=true]{background:#426455;color:white}.lab53-zoomtext{font-size:12px;font-variant-numeric:tabular-nums;min-width:42px;text-align:center}.lab46-mobile #drawSvg{touch-action:none}
+ .lab53-viewtools{display:none}.lab46-mobile .lab53-viewtools,.cat-mvp .lab53-viewtools{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;margin:3px 0}.cat-mvp .lab53-viewtools button{min-width:44px;min-height:44px;padding:5px 8px;font-size:12px}.cat-mvp .lab53-viewtools button:disabled{opacity:.45}.cat-mvp #drawSvg[data-pan-mode=true]{cursor:grab}.cat-mvp #drawSvg[data-pan-mode=true]:active{cursor:grabbing}.lab46-mobile .lab53-viewtools button{min-height:36px;min-width:38px;padding:5px 9px;font-size:12px}.lab53-viewtools button[aria-pressed=true]{background:#426455;color:white}.lab53-zoomtext{font-size:12px;font-variant-numeric:tabular-nums;min-width:42px;text-align:center}.lab46-mobile #drawSvg{touch-action:none}
 #creativePhotoCanvas{display:block;width:100%;max-width:420px;height:auto;max-height:320px;object-fit:contain;background:#eeeae1;border-radius:12px;cursor:crosshair;touch-action:pan-y}#creativePhotoTools[hidden],#curatedPresets[hidden]{display:none!important}.creative-match{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #e6e7e0}.creative-chip{width:23px;height:23px;border:1px solid #c9c9c1;border-radius:50%;flex:none}.creative-match button{min-height:38px}.creative-match span{font-size:12px}.creative-match strong{font-size:12px;flex:1;min-width:90px}.curated-preset svg{height:72px}.curated-swatch{display:inline-block;width:13px;height:13px;border:1px solid #ccc;border-radius:50%;margin:2px} 
 #v24Hardware[hidden],#v55ColorRefs[hidden],#v55LinkControls[hidden],#v55PairLabels[hidden],#v55ActiveL[hidden],#v55ActiveR[hidden]{display:none!important}.v55-pair-labels{display:flex;justify-content:space-around;font-size:12px;color:#52685c;margin:4px 0}.v55-design-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center}.v55-design-pair svg{width:100%;height:auto;max-height:240px}.v55-pair-mode canvas{height:min(43dvh,300px)!important}.v55-pair-mode .v55-design-pair{min-height:150px}#v55LinkControls{flex-wrap:wrap}.v55-colorrefs{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:11px;color:#52685c}.v55-colorrefs span{display:inline-flex;align-items:center;gap:5px}.v55-colorrefs i{width:15px;height:15px;border-radius:50%;border:1px solid #c6c6bd}
 .v55-finish-design{background:#f8f6ef;border-radius:13px;padding:clamp(16px,4vw,32px) clamp(12px,4vw,36px);text-align:center}.v55-finish-brand,.v55-finish-caption{font-family:Georgia,serif;letter-spacing:.18em;color:#829187;font-size:clamp(9px,1.5vw,13px)}.v55-finish-brand{display:flex;align-items:center;justify-content:center;gap:12px}.v55-finish-brand::before,.v55-finish-brand::after{content:"";width:clamp(18px,12vw,82px);height:1px;background:#d9d4c8}.v55-finish-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,4vw,32px);max-width:600px;margin:clamp(16px,4vw,32px) auto 22px}.v55-finish-pair figure{margin:0;min-width:0}.v55-finish-pair svg{width:100%;max-width:220px;height:auto;margin:0 auto}.v55-finish-pair figcaption{font-size:clamp(12px,2vw,15px);color:#61776a;margin-top:8px}.v55-finish-caption{letter-spacing:.12em;line-height:1.5}.v55-finish-caption::after{content:"";display:block;margin:8px auto 0;width:64px;height:1px;background:#d9d4c8}
@@ -972,7 +972,7 @@ function pearlMarkup2D(id){
  return `<g data-pearl2d="" pointer-events="none" aria-hidden="true"><defs><radialGradient id="${grad}" cx="32%" cy="25%" r="75%"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".38" stop-color="#F8F5EC"/><stop offset=".75" stop-color="#DFD9CC"/><stop offset="1" stop-color="#BEB6A8"/></radialGradient></defs>${[-1,0,1].map(i=>`<circle cx="${(cx+i*spacing).toFixed(2)}" cy="${cy}" r="${r}" fill="url(#${grad})" stroke="#B8AFA1" stroke-width=".28"/>`).join('')}</g>`;
 }
 function syncPearlSwitch2D(button){
- button.setAttribute('aria-checked',String(showPearls2D));
+ button.setAttribute('aria-checked',String(showPearls2D));button.dataset.pearlState=showPearls2D?'on':'off';
  button.textContent=document.documentElement.classList.contains('cat-ui-concept1')?'珍珠 '+(showPearls2D?'開':'關'):'珍珠：'+(showPearls2D?'開啟':'關閉');
 }
 function updatePearlSwitches2D(){
@@ -1239,7 +1239,7 @@ function restoreDesign(d){if(!validDesign(d))throw Error('設計檔格式不符'
 $('loadDesign').addEventListener('click',()=>{const v=$('savedDesigns').value;if(v===''||!savedDesigns[Number(v)]){toast('請先選擇設計');return;}restoreDesign(savedDesigns[Number(v)]);});
 $('deleteDesign').addEventListener('click',async()=>{const v=$('savedDesigns').value;if(v===''||!savedDesigns[Number(v)])return;if(!await catUX.ask('刪除這份作品？','這份作品將從本機收藏中移除。','刪除',true))return;savedDesigns.splice(Number(v),1);storeSaved();renderSaved();});
 let importRevision=0;
-$('importDesign').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;const rev=++importRevision;clearActionError42('import');try{if(f.size>64000000)throw Error('檔案過大');const d=JSON.parse(await f.text());if(rev!==importRevision)return;if(mvpRelease){if(!validDesign(d))throw Error('設計檔格式不符');if(meaningfulPair43()&&!await catUX.ask('匯入這份設計？','目前畫布將被匯入的作品取代。若想保留目前作品，請先收藏或下載設計檔。','匯入設計',true,'保留目前作品'))return;if(rev!==importRevision)return;const meta=localRemixMeta(d.remixMeta);if(meta){d.remixMeta={...meta,id:crypto.randomUUID()};delete d.localCopyId;}else if(localCopyId(d.localCopyId))d.localCopyId=crypto.randomUUID();}restoreDesign(d);}catch(err){if(rev===importRevision){if(mvpRelease){const hint=err.message==='檔案過大'?'作品檔超過 64 MB。請選擇較小的 CAT LAB JSON 設計檔。':'無法讀取這份作品檔。請重新選擇 CAT LAB 下載的 JSON 設計檔。';actionError42('import',hint);toast(hint);}else toast('匯入失敗：'+err.message);}}finally{if(rev===importRevision)e.target.value='';}});
+$('importDesign').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;const rev=++importRevision;clearActionError42('import');try{if(f.size>64000000)throw Error('檔案過大');const d=JSON.parse(await f.text());if(rev!==importRevision)return;if(mvpRelease){if(!validDesign(d))throw Error('設計檔格式不符');if(meaningfulPair43()&&!await catUX.ask('匯入這份設計？','目前畫布將被匯入的作品取代。若想保留目前作品，請先收藏或下載設計檔。','匯入設計',true,'保留目前作品'))return;if(rev!==importRevision)return;const meta=localRemixMeta(d.remixMeta);if(meta){d.remixMeta={...meta,id:crypto.randomUUID()};delete d.localCopyId;}else if(localCopyId(d.localCopyId))d.localCopyId=crypto.randomUUID();}restoreDesign(d);if(mvpRelease&&!adminMode)show42('editor');}catch(err){if(rev===importRevision){if(mvpRelease){const hint=err.message==='檔案過大'?'作品檔超過 64 MB。請選擇較小的 CAT LAB JSON 設計檔。':'無法讀取這份作品檔。請重新選擇 CAT LAB 下載的 JSON 設計檔。';actionError42('import',hint);toast(hint);}else toast('匯入失敗：'+err.message);}}finally{if(rev===importRevision)e.target.value='';}});
 let refUrl='';function clearReference(){if(refUrl)URL.revokeObjectURL(refUrl);refUrl='';$('refImage').removeAttribute('src');$('refImage').hidden=true;$('clearRef').hidden=true;$('refFile').value='';}
 $('refFile').addEventListener('change',e=>{const f=e.target.files?.[0];if(!f)return;if(!f.type.startsWith('image/')||f.size>15000000){toast('請選擇 15 MB 以下的圖片');return;}if(refUrl)URL.revokeObjectURL(refUrl);refUrl=URL.createObjectURL(f);$('refImage').src=refUrl;$('refImage').hidden=false;$('clearRef').hidden=false;});$('refImage').addEventListener('error',()=>{clearReference();toast('無法讀取此圖片格式');});$('clearRef').addEventListener('click',clearReference);
 let paletteDraft=[];
@@ -1316,7 +1316,7 @@ function renderDraw(refreshArt=true){if(adminMode)return;const a=availablePalett
 }
 function renderDrawHistory(){
  const count=(state.drawing||[]).length;
- $('drawUndo').disabled=!drawUndo.length;
+ $('drawUndo').disabled=!drawUndo.length;$('drawUndo').title=drawUndo.length?'復原上一筆':'目前沒有可復原的筆畫；切換耳朵或恢復草稿不保留操作歷史。';
  $('drawRedo').disabled=!drawRedo.length;
  $('drawClear').disabled=!count;
  $('drawStatus').textContent=`已畫 ${count} 筆／最多 ${MAX_OPS} 筆`;
@@ -1676,7 +1676,7 @@ function openProductPreview(initial){
 
 function previewDesign42(d,prefix,album=false){const oldP=designPalette,oldG=designGeom,oldN=nprDisplayOverride,oldPearls=showPearls2D;try{const meta=localRemixMeta(d.remixMeta);if(meta){nprDisplayOverride=meta.render.pigment;showPearls2D=meta.render.pearls;}designPalette=d.palette;designGeom=d.geometry;const defs=$('earringSvg').querySelector('defs').outerHTML.replace(/stdDeviation="[\d.]+"(?=\/><\/filter>\s*<filter id="noseSoft")/,'stdDeviation="'+d.geometry.softness+'"');const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox',album?'78 51 372 182':'0 45 520 190');svg.innerHTML=defs+`<rect x="0" y="45" width="520" height="190" fill="#f2efe6"/>`+withState(d.left,()=>paintCatDisplay('galleryL',65,{headOnly:customer2DOnly,pearls:customer2DOnly&&showPearls2D}))+withState(d.same?d.left:d.right,()=>paintCatDisplay('galleryR',265,{headOnly:customer2DOnly,pearls:customer2DOnly&&showPearls2D}));return svgCopy42(svg,prefix);}finally{designPalette=oldP;designGeom=oldG;nprDisplayOverride=oldN;showPearls2D=oldPearls;}}
 function refreshDrawingHint(message=''){
- $('v42Hint').textContent=message||(drawTool==='bucket'?'點封閉筆畫內部填色，或點已畫花紋換色；同一貓頭的對稱畫筆暫停。':drawTool==='shape'?'畫一圈，放開就會填滿顏色。':drawTool==='erase'?'擦掉剛剛畫的花紋，不會擦掉底色。':document.documentElement.classList.contains('cat-cozy')&&state.unpaintedBase&&!(state.drawing||[]).length?'先挑個顏色，再畫第一筆。':'選個顏色，直接在貓咪上畫。');
+ $('v42Hint').textContent=message||(drawTool==='bucket'?'點封閉筆畫內部填色，或點已畫花紋換色；同一貓頭的對稱畫筆暫停。':drawTool==='shape'?'畫一圈，放開就會填滿顏色。':drawTool==='erase'?'擦掉剛剛畫的花紋，不會擦掉底色。':document.documentElement.classList.contains('cat-cozy')&&state.unpaintedBase&&!(state.drawing||[]).length?'選好顏色後，直接在貓咪上畫第一筆。':'選個顏色，直接在貓咪上畫。');
  $('v42Status').textContent=(state.drawing||[]).length>=MAX_OPS?'花紋已達上限，可復原或清除後再畫。':'';
 }
 function renderEarThumbnails(drawingOnly=false){
@@ -2333,34 +2333,39 @@ function mobileCanvas46(){
  const touches=new Map();
  editor.addEventListener('cat-theme-before-change',e=>{if(touches.size||gesture||drawPointer!==null)e.preventDefault()});
  function syncConcept1Actions(){if(concept1&&mobile&&drawPointer===null&&!touches.size)placeConcept1Actions(true)}
- const viewTools=el('div','lab53ViewTools','lab46-only lab53-viewtools');
+ const desktopView=mvpRelease&&customer2DOnly&&!manualPreviewFrame;
+ const viewAllowed=()=>!adminMode&&screen42==='editor'&&(mobile||desktopView);
+ const viewTools=el('div','lab53ViewTools',desktopView?'lab53-viewtools':'lab46-only lab53-viewtools');
+ viewTools.setAttribute('role','group');viewTools.setAttribute('aria-label','畫布移動與縮放');
  const panBtn=button('lab53Pan','移動畫布','移動'),resetViewBtn=button('lab53Reset','畫布回正','回正'),zoomBtn=button('lab53Zoom','放大畫布','＋'),zoomOutBtn=button('lab53ZoomOut','縮小畫布','－');
  const zoomText=el('span','lab53ZoomText','lab53-zoomtext','100%');
+ if(desktopView)for(const b of [panBtn,zoomOutBtn,resetViewBtn,zoomBtn])b.classList.remove('lab46-only');
+ zoomText.setAttribute('role','status');zoomText.setAttribute('aria-label','畫布縮放比例');
  viewTools.append(panBtn,zoomOutBtn,zoomText,zoomBtn,resetViewBtn);
  if(clayCandidate){
-  const viewOptions=el('details','clayViewOptions','lab46-only clay-view-options');
+  const viewOptions=el('details','clayViewOptions',desktopView?'clay-view-options':'lab46-only clay-view-options');
   const summary=el('summary',null,'','畫布移動與縮放');
   viewOptions.append(summary,viewTools);
   primaryDock.after(viewOptions);
- }else if(concept1)primaryDock.after(viewTools);
+ }else if(concept1&&!desktopView)primaryDock.after(viewTools);
  else $('v42CanvasMount').before(viewTools);
  panBtn.setAttribute('aria-pressed','false');
  function paintView(v){viewNow=CatViewport.constrain(v,viewBase);svg.setAttribute('viewBox',viewNow.join(' '));const zoom=viewBase[2]/viewNow[2];zoomText.textContent=Math.round(zoom*100)+'%';zoomOutBtn.disabled=zoom<=1.001;zoomBtn.disabled=zoom>=2.999;resetViewBtn.disabled=zoom<=1.001}
- function resetGesture(){touches.clear();gesture=null;blocked=false;panMode=false;panBtn.setAttribute('aria-pressed','false');panBtn.textContent='移動';panBtn.setAttribute('aria-label','移動畫布')}
+ function resetGesture(){touches.clear();gesture=null;blocked=false;panMode=false;svg.removeAttribute('data-pan-mode');panBtn.setAttribute('aria-pressed','false');panBtn.textContent='移動';panBtn.setAttribute('aria-label','移動畫布')}
  function applyView(){resetGesture();viewBase=CatViewport.parseView(mobile?(focused?(customer2DOnly?'33 75 131 133':'33 70 131 133'):'28 65 142 144'):originalView);paintView(viewBase)}
- function viewChange(ratio){if(!mobile||drawPointer!==null||touches.size)return;paintView(CatViewport.transform(viewNow,viewBase,[.5,.5],[.5,.5],ratio))}
- zoomBtn.onclick=()=>viewChange(1.25);zoomOutBtn.onclick=()=>viewChange(.8);resetViewBtn.onclick=()=>{if(drawPointer===null&&!touches.size)paintView(viewBase)};
- panBtn.onclick=()=>{if(drawPointer!==null||touches.size)return;panMode=!panMode;panBtn.setAttribute('aria-pressed',String(panMode));panBtn.textContent=panMode?'繪畫':'移動';panBtn.setAttribute('aria-label',panMode?'返回繪畫':'移動畫布')};
+ function viewChange(ratio){if(!viewAllowed()||drawPointer!==null||touches.size)return;paintView(CatViewport.transform(viewNow,viewBase,[.5,.5],[.5,.5],ratio))}
+ zoomBtn.onclick=()=>viewChange(1.25);zoomOutBtn.onclick=()=>viewChange(.8);resetViewBtn.onclick=()=>{if(viewAllowed()&&drawPointer===null&&!touches.size){resetGesture();paintView(viewBase)}};
+ panBtn.onclick=()=>{if(!viewAllowed()||drawPointer!==null||touches.size)return;panMode=!panMode;svg.dataset.panMode=String(panMode);panBtn.setAttribute('aria-pressed',String(panMode));panBtn.textContent=panMode?'繪畫':'移動';panBtn.setAttribute('aria-label',panMode?'返回繪畫':'移動畫布')};
  function touchGeometry(){const points=[...touches.values()].slice(0,2);return {x:points.reduce((t,p)=>t+p.x,0)/points.length,y:points.reduce((t,p)=>t+p.y,0)/points.length,d:points.length===2?Math.max(1,Math.hypot(points[0].x-points[1].x,points[0].y-points[1].y)):1}}
  function stopEvent(e){e.preventDefault();e.stopImmediatePropagation()}
  function setGesture(){const g=touchGeometry();gesture={g,view:viewNow.slice()}}
  svg.addEventListener('pointerdown',e=>{
-  if(!mobile||e.pointerType!=='touch')return;
+  if(!viewAllowed()||e.button!==0||(e.pointerType!=='touch'&&!panMode))return;
   touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(touches.size>=2||panMode||blocked){stopEvent(e);if(drawPointer!==null)finishDraw({pointerId:drawPointer},false);blocked=true;try{svg.setPointerCapture(e.pointerId)}catch(_){};setGesture()}
  },true);
  svg.addEventListener('pointermove',e=>{
-  if(!mobile||!touches.has(e.pointerId))return;
+  if(!viewAllowed()||!touches.has(e.pointerId))return;
   touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(!blocked)return;stopEvent(e);if(!gesture||!(touches.size>=2||panMode))return;
   const next=touchGeometry(),rect=svg.getBoundingClientRect(),from=CatViewport.relativePoint(gesture.g.x,gesture.g.y,rect,gesture.view),to=CatViewport.relativePoint(next.x,next.y,rect,gesture.view);
@@ -2417,8 +2422,8 @@ function mobileCanvas46(){
   else{closeSize();closeSheet(false);focused=false;document.body.classList.remove('lab46-focus');focusBtn.innerHTML=icon(iconPaths.expand);focusBtn.setAttribute('aria-label','專注創作');focusBtn.title='專注創作';focusBtn.setAttribute('aria-pressed','false');applyView()}
  }
  const oldDraw=renderDraw;renderDraw=function(refreshArt=true){const row=$('drawPalette');if(mobile)scrollLeft=row.scrollLeft;oldDraw(refreshArt);if(mobile){row.scrollLeft=scrollLeft;refreshPalette()}};
- const oldShow=show42;show42=function(which){const previous=screen42;if(which!=='editor'){closeSize();closeSheet(false)}oldShow(which);setMobile();if(mvpRelease&&!adminMode&&previous!==which){const id={editor:'v42Editor',finish:'v42Finish',gallery:'v42Gallery'}[which];const view=$(id);if(view&&!view.hidden&&!view.inert){view.focus({preventScroll:true});document.title=({editor:'創作貓咪',finish:'完成作品',gallery:'我的貓咪'}[which])+'｜CAT LAB 貓咪 DIY 實驗室';}}};
- const oldEnter=enterAdmin;enterAdmin=function(yes){oldEnter(yes);setMobile()};
+ const oldShow=show42;show42=function(which){const previous=screen42;if(which!=='editor'){cancelInteraction();resetGesture();closeSize();closeSheet(false)}oldShow(which);setMobile();if(desktopView&&!mobile&&previous!==which&&which==='editor')applyView();if(mvpRelease&&!adminMode&&previous!==which){const id={editor:'v42Editor',finish:'v42Finish',gallery:'v42Gallery'}[which];const view=$(id);if(view&&!view.hidden&&!view.inert){view.focus({preventScroll:true});document.title=({editor:'創作貓咪',finish:'完成作品',gallery:'我的貓咪'}[which])+'｜CAT LAB 貓咪 DIY 實驗室';}}};
+ const oldEnter=enterAdmin;enterAdmin=function(yes){cancelInteraction();resetGesture();oldEnter(yes);setMobile();viewTools.hidden=yes;const options=$('clayViewOptions');if(options)options.hidden=yes;};
  // Guard layout and tool changes from a second touch while a stroke is active.
  editor.addEventListener('click',e=>{if(mobile&&(drawPointer!==null||touches.size>0)&&!svg.contains(e.target)){e.preventDefault();e.stopImmediatePropagation()}},true);
  focusBtn.addEventListener('click',()=>{
@@ -2959,7 +2964,7 @@ if(!manualPreviewFrame&&mvpRelease&&customer2DOnly&&!adminMode){
  if(appearance?.contains($('drawRedo')))appearance.insertBefore(pearl,$('drawRedo'));
  else if(size&&size.parentElement===tools)tools.insertBefore(pearl,size);
  else tools.append(pearl);
- $('v42Order').textContent='了解手工製作';
+ $('v42Order').textContent='下載作品／了解手工製作';
  const hint=$('cozyOrderHint');if(hint)hint.textContent='依確認設計圖手工上色，實際製作由工作室確認。';
 }
 // The chosen customer landing keeps the existing editor and saved designs.
@@ -2969,6 +2974,13 @@ if(!manualPreviewFrame&&mvpRelease&&customer2DOnly&&!adminMode&&screen42==='edit
  document.body.classList.add('cat-b02-landing');document.body.dataset.catView='home';$('v42Editor').hidden=true;$('cat-color-photos').hidden=true;$('catPhotoLink').hidden=true;
  const originalShow=show42;
  show42=function(which){home.hidden=true;document.body.classList.remove('cat-b02-landing');originalShow(which);};
+ if(previousDraft43&&validDesign(previousDraft43)){
+  const resume=document.createElement('button');resume.id='catResumeDraftHome';resume.type='button';resume.className='quiet-btn';resume.textContent='繼續上次未收藏的創作';
+  home.querySelector('.b02-links').append(resume);
+  resume.onclick=()=>{$('v43RestoreDraft').click();};
+ }
+ const importEntry=document.createElement('button');importEntry.id='catImportHome';importEntry.type='button';importEntry.className='quiet-btn';importEntry.textContent='匯入 JSON 設計檔';home.querySelector('.b02-links').append(importEntry);
+ importEntry.onclick=()=>{$('importDesign').click();};
  const start=()=>{if(location.hash==='#b02Inspiration')history.replaceState(history.state,'',location.pathname+location.search);show42('editor');const title=$('v42EditorTitle');title.tabIndex=-1;title.focus({preventScroll:true});};
  if(b02Startup.earlyStart)$('catB02Start').removeEventListener('click',b02Startup.earlyStart);
  $('catB02Start').addEventListener('click',start);

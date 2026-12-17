@@ -602,3 +602,7 @@ A01–A06 同一候選提交：新增 api/pay-test.js 獨立受控 HTTPS endpoin
 
 ### A01–A06 第二輪 CI 修正（2026-12-16）
 e67f3a0 run 49840343442：offline、PG、UIUX-06、WebKit（real local + loopback TLS）全 PASS，Chromium real local PASS，loopback TLS fixture 因瀏覽器自動重送同一個已提交請求並取得正常回執，測試仍等待 #resume 而 timeout。診斷紀錄顯示 create 200 丟失→create 200；不把此輪標記全綠。只修正測試：所有 transport replay 在手動恢復前均丟失回執，驗證重送 body 完全一致、已提交資料庫只有一筆、恢復後 create 次數不增加、另一帳號不可讀；兩引擎沿用真 TLS/實際 cookie。原產品程式與 SQL 不變。Stage 49840343348 / display 49840343564 均 PASS；未合併、未啟用正式站白名單或旗標。
+
+## PAY-QA04｜Muse 階段 B 回收與 FIX-01～06 集中修正（2026-12-17 Asia/Taipei）
+正式 main ac94b0d，部署 dpl_4oUZZ8r2iSpKDSHNgtHU9tiZzro5 READY，第三輪 CI 49843127230 與主線有效 16/16 PASS；Owner 已明示啟用測試旗標、兩身份與 hosted-test-v1（800/80/0），正式 Supabase 角色驗收 8/8。Muse ZIP SHA256 b81168ce92c10422ba38813ec591edd8023c7e4a027492bb5977b34f64e4c394 完整性核對；B01/03/04/05（匯入未驗）/07/08/09/10 PASS，B06 FAIL（收藏 P1），B02/B11 BLOCKED。DB 直接確認唯一測試單 9eb491d8-de24-4441-bb9b-593afd173496、880、pending、received/refunded=0、attempt pending 無 provider/ATM、held outbox 1、events 0、production orders 0、account items 0。保留原訂單，不再建立正式測試單。
+FIX-01：明確收藏時先本機備份、固定快照、fresh session-mode、epoch/context/canvas 檢查、readback 比對身份/seq/name/design/render 後才顯示雲端成功，保留原 idempotency journal。FIX-02：既有 viewport transform 延伸桌面滑鼠 pan/zoom/reset；不修改設計。FIX-03：首頁草稿/JSON 入口，成功匯入進創作室。FIX-04：會員頁即時顯示測試資格。FIX-05：珍珠開關狀態對比及復原歷史提示。FIX-06：雙引擎 320/390/844/1280 viewport 與桌面 pan、不畫入、收藏初次 probe 失敗及讀回回歸。候選尚未 CI；真機仍待 C。原本 API/SQL/交易旗標、真實金流退款製作、其他 HOLD 不變。不得將候選/CI 等同正式站 Muse 複驗。

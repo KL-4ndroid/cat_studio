@@ -9,7 +9,7 @@ const msg={unauthorized:'登入狀態已失效，請重新登入。',forbidden:'
 const status=s=>{$('accStatus').textContent=s};
 const show=id=>{for(const name of sections)$(name).hidden=name!==id;if(id)$('accRetry').hidden=true;};
 const passwordToggles=new Map();for(const id of ['accPassword','accSignupPassword','accNewPassword']){const input=$(id),toggle=document.createElement('button');toggle.type='button';toggle.className='account-quiet password-toggle';toggle.setAttribute('aria-controls',id);const reveal=v=>{input.type=v?'text':'password';toggle.textContent=v?'隱藏密碼':'顯示密碼';toggle.setAttribute('aria-pressed',String(v));};toggle.onclick=()=>reveal(input.type==='password');const row=document.createElement('div');row.className='account-password-row';input.before(row);row.append(input,toggle);passwordToggles.set(id,reveal);reveal(false);}
-function clearPrivate(){$('accOrdersEntry').hidden=true;for(const reveal of passwordToggles.values())reveal(false);epoch++;pendingClaim=null;pendingClaimContext=null;memberContext=null;for(const id of ['accPassword','accSignupPassword','accNewPassword','accCode'])$(id).value='';}
+function clearPrivate(){$('accTestStatus').hidden=true;$('accTestStatus').textContent='';$('accOrdersEntry').hidden=true;for(const reveal of passwordToggles.values())reveal(false);epoch++;pendingClaim=null;pendingClaimContext=null;memberContext=null;for(const id of ['accPassword','accSignupPassword','accNewPassword','accCode'])$(id).value='';}
 function error(e){status(msg[e?.code]||msg.network_error);if(sections.every(id=>$(id).hidden))$('accRetry').hidden=false;}
 async function request(action,body={},context=null){
  let r;try{r=await fetch('./api/account?action='+encodeURIComponent(action),{...(action==='capabilities'?{method:'GET',credentials:'omit'}:{method:'POST',headers:{'Content-Type':'application/json',...(context?{'x-cat-account-context':context}:{})},body:JSON.stringify(body),credentials:'same-origin'}),cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)})}catch{throw Object.assign(Error('network_error'),{code:'network_error'})}
@@ -26,7 +26,15 @@ async function run(fn){
  for(const el of document.querySelectorAll('button,input'))el.disabled=true;
  const before=sections.find(id=>!$(id).hidden);try{await fn()}catch(e){error(e)}finally{busy=false;for(const el of document.querySelectorAll('button,input'))el.disabled=false;const after=sections.find(id=>!$(id).hidden);if(before!==after)$('accStatus').focus({preventScroll:true});}
 }
-function member(v){memberContext=v?.context??null;show('accMember');$('accClaim').hidden=caps?.claim!==true;status('已登入。');$('accOrdersEntry').hidden=true;const current=epoch,ctx=memberContext;void import('./cat-pay-hosted-test-client.mjs').then(c=>c.memberSession()).then(s=>{if(current===epoch&&ctx&&ctx===memberContext&&s.context===ctx&&!$('accMember').hidden)$('accOrdersEntry').hidden=false;}).catch(()=>{});}
+function member(v){
+ memberContext=v?.context??null;show('accMember');$('accClaim').hidden=caps?.claim!==true;status('已登入。');$('accOrdersEntry').hidden=true;
+ const hint=$('accTestStatus'),current=epoch,ctx=memberContext;hint.hidden=false;hint.textContent='正在確認線上測試訂製資格…';
+ const fresh=()=>current===epoch&&ctx===memberContext&&!$('accMember').hidden;
+ if(!ctx){hint.textContent='會員已登入；線上測試資格尚未確認。';return;}
+ void import('./cat-pay-hosted-test-client.mjs').then(m=>m.memberSession()).then(s=>{
+  if(fresh()&&s.context===ctx){$('accOrdersEntry').hidden=false;hint.textContent='已取得受控測試資格（不收款、不放行製作）。';}
+ }).catch(e=>{if(fresh())hint.textContent=e.message==='forbidden'?'已登入會員；此帳號尚未取得線上測試資格，仍可創作與收藏。':e.message==='not_found'?'已登入會員；線上測試訂製尚未開放。':'已登入會員；目前無法確認測試資格，請重新整理後確認。';});
+}
 function guest(){
  clearPrivate();show('accGuest');
  $('accShowSignup').hidden=caps?.signup!==true;
