@@ -296,7 +296,7 @@ begin
  if cls='credit_detail' and (src<>'credit_detail' or o.method<>'Credit' or jsonb_typeof(detail) is distinct from 'object' or (select count(*) from jsonb_object_keys(detail))<>3 or coalesce(detail->>'state','') not in ('authorized','closing','closed','cancelled','close_cancelled','unknown') or coalesce(detail->>'captured','') not in ('0',o.amount::text) or coalesce(detail->>'refunded','') not in ('0',detail->>'captured') or coalesce(cr,'') !~ '^[0-9]{1,20}$' or not exists(select 1 from cat_pay_live_private.evidence where order_id=p_id and source='return_url' and classification='payment_reported' and credit_ref=cr)) then raise exception 'invalid_evidence';end if;
  select * into old from cat_pay_live_private.evidence where order_id=p_id and ((p_query is null and query_id is null and source=src and digest=dig) or (p_query is not null and query_id=p_query));
  if found then
-  if old.digest<>dig or old.source<>src or old.classification<>cls or old.provider_trade is distinct from ref or old.payment_type is distinct from pt or old.payment_date is distinct from pd or old.credit_ref is distinct from cr or old.detail is distinct from detail or old.expires_on is distinct from case when cls='atm_issued' then (p_receipt->>'expiresOn')::date else null end or old.bank_code is distinct from p_receipt->>'bankCode' then raise exception 'evidence_conflict';end if;
+  if old.digest<>dig or old.source<>src or old.classification<>cls or old.provider_trade is distinct from ref or old.payment_type is distinct from pt or old.payment_date is distinct from pd or old.credit_ref is distinct from cr or old.detail is distinct from detail or old.expires_on is distinct from (case when cls='atm_issued' then (p_receipt->>'expiresOn')::date else null end) or old.bank_code is distinct from p_receipt->>'bankCode' then raise exception 'evidence_conflict';end if;
   return cat_pay_live_private.project(p_id);
  end if;
  insert into cat_pay_live_private.evidence(order_id,source,digest,query_id,classification,provider_trade,payment_type,payment_date,credit_ref,expires_on,bank_code,account_envelope,detail)
@@ -351,6 +351,7 @@ begin
  perform pg_catalog.pg_advisory_xact_lock(485020,1);
  select * into strict o from cat_pay_live_private.orders where id=p_id for update;
  st:=cat_pay_live_private.project(p_id);
+ if not exists(select 1 from cat_pay_live_private.evidence x where x.query_id=(select id from cat_pay_live_private.query_requests where order_id=p_id and kind='payment' order by created_at desc,id desc limit 1) and x.classification='payment_reported') then raise exception 'action_review_required';end if;
  if o.method<>'Credit' or p_event is null or p_kind is null or p_kind not in ('C','N','E','R') or o.revision is distinct from p_expected or (st->>'conflict')::boolean or (st->>'authorized')::int<>o.amount or (st->>'authorizationVoided')::int>0 or (st->>'refunded')::int>0 then raise exception 'action_unavailable';end if;
  select * into e from cat_pay_live_private.evidence where id=p_detail and order_id=p_id and source='credit_detail' and created_at>clock_timestamp()-interval '5 minutes';
  if not found or e.query_id is distinct from (select id from cat_pay_live_private.query_requests where order_id=p_id and kind='credit_detail' order by created_at desc,id desc limit 1) or not exists(select 1 from cat_pay_live_private.query_requests q where q.id=e.query_id and q.created_at>clock_timestamp()-interval '5 minutes') then raise exception 'credit_detail_unverified';end if;
@@ -405,7 +406,7 @@ declare e cat_pay_live_private.evidence%rowtype;
 begin
  perform cat_pay_live_private.access_order(p_id,p_user,p_session,p_guest);
  perform pg_catalog.pg_advisory_xact_lock(485020,1);
- if exists(select 1 from cat_pay_live_private.money_events where order_id=p_id) or (select count(distinct (provider_trade,expires_on,bank_code)) from cat_pay_live_private.evidence where order_id=p_id and classification='atm_issued')<>1 then raise exception 'not_found';end if;
+ if exists(select 1 from cat_pay_live_private.money_events where order_id=p_id) or (select count(distinct digest) from cat_pay_live_private.evidence where order_id=p_id and classification='atm_issued')<>1 then raise exception 'not_found';end if;
  select * into e from cat_pay_live_private.evidence where order_id=p_id and classification='atm_issued' and expires_on>=(clock_timestamp() at time zone 'Asia/Taipei')::date order by id desc limit 1;
  if not found then raise exception 'not_found';end if;
  return jsonb_build_object('bankCode',e.bank_code,'expiresOn',e.expires_on,'envelope',e.account_envelope);

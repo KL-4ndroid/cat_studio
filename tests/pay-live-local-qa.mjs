@@ -50,13 +50,41 @@ export async function runLiveAuthorityQA({psql,url,serviceKey,anon,owner,member,
  const auth=await repo.record({p_id:a.id,p_receipt:rec,p_query:q.queryId});assert.equal(auth.authorized,a.total);assert.equal(auth.captured,0);assert.equal(auth.balance,0);
  assert.equal(await core.notice('return_url',notice),'1|OK');
  // Bypass waiting only by changing disposable fixture request time, not application rules.
- psql(['-c',"update cat_pay_live_private.query_requests set created_at=clock_timestamp()-interval '2 minutes' where order_id="+lit(a.id)]);
+ psql(['-c',"update cat_pay_live_private.query_requests set created_at=created_at-interval '2 minutes' where order_id="+lit(a.id)]);
  const cq=await repo.reserve_query({p_user:owner,p_session:ownerSession,p_id:a.id,p_event:randomUUID(),p_kind:'credit_detail'});
  const response={RtnMsg:'',RtnValue:{TradeID:'123456',amount:String(a.total),clsamt:String(a.total),status:'已關帳',close_data:[{sno:'1234',amount:String(a.total),status:'已關帳'}]}};
- const captured=await repo.record({p_id:a.id,p_receipt:liveCreditReceipt(cq,()=>master,JSON.stringify(response)),p_query:cq.queryId});assert.equal(captured.captured,a.total);assert.equal(captured.bankPayoutVerified,false);
+ const authorizedResponse={RtnMsg:'',RtnValue:{TradeID:'123456',amount:String(a.total),clsamt:'0',status:'已授權',close_data:[]}};
+ const before=await repo.record({p_id:a.id,p_receipt:liveCreditReceipt(cq,()=>master,JSON.stringify(authorizedResponse)),p_query:cq.queryId});
+ const beforeId=Number(psql(['-c',"select id from cat_pay_live_private.evidence where query_id="+lit(cq.queryId)]));
+ const actionEvent=randomUUID(),actionArgs={id:a.id,eventId:actionEvent,kind:'C',expected:before.revision,detailEvidence:beforeId};
+ // CI must not fail solely because it runs during the provider daily hold.
+ // Use an explicit fixture-only clock branch: if the real window applies,
+ // validate denial, then prove subsequent flow with externally observed capture.
+ const inWindow=psql(['-c',"select ((clock_timestamp() at time zone 'Asia/Taipei')::time between time '20:15' and time '20:30')::text"])==='true';
+ if(inWindow){await assert.rejects(core.reserveCreditAction(ownerActor,actionArgs),/action_unavailable/);}
+ else {
+  const command=await core.reserveCreditAction(ownerActor,actionArgs);assert.equal(command.fields.Action,'C');
+  await core.recordActionOutcome(actionEvent,'unknown_or_failed','synthetic connection timeout');
+  const current=await core.detail(actor,{id:a.id});
+  await assert.rejects(core.reserveCreditAction(ownerActor,{...actionArgs,eventId:randomUUID(),expected:current.revision}),/action_review_required/);
+  assert.equal(current.captured,0);
+ }
+ // Query reservation timestamps are normally immutable. For CI only, age
+ // the previous queries enough to pass cooldown while retaining their order.
+ psql(['-c',"update cat_pay_live_private.query_requests set created_at=created_at-interval '2 minutes' where order_id="+lit(a.id)]);
+ const captureQuery=await repo.reserve_query({p_user:owner,p_session:ownerSession,p_id:a.id,p_event:randomUUID(),p_kind:'credit_detail'});
+ const captured=await repo.record({p_id:a.id,p_receipt:liveCreditReceipt(captureQuery,()=>master,JSON.stringify(response)),p_query:captureQuery.queryId});assert.equal(captured.captured,a.total);assert.equal(captured.bankPayoutVerified,false);
  const requested=await core.refund(actor,{id:a.id,eventId:randomUUID()});assert.equal(requested.refundRequested,true);assert.equal(requested.refunded,0);
+ const captureId=Number(psql(['-c',"select id from cat_pay_live_private.evidence where query_id="+lit(captureQuery.queryId)]));
+ if(!inWindow){
+  const refundAction=randomUUID(),req={id:a.id,eventId:refundAction,kind:'R',expected:requested.revision,detailEvidence:captureId};
+  const command=await core.reserveCreditAction(ownerActor,req);assert.equal(command.fields.Action,'R');
+  await core.recordActionOutcome(refundAction,'accepted_unconfirmed','synthetic accepted response');
+  const held=await core.detail(actor,{id:a.id});assert.equal(held.refunded,0);assert.equal(held.balance,a.total);
+  await assert.rejects(core.reserveCreditAction(ownerActor,{...req,eventId:randomUUID(),expected:held.revision}),/action_review_required/);
+ }
  // Independent later provider evidence records the refund, not the request or DoAction ACK.
- psql(['-c',"update cat_pay_live_private.query_requests set created_at=clock_timestamp()-interval '2 minutes' where order_id="+lit(a.id)]);
+ psql(['-c',"update cat_pay_live_private.query_requests set created_at=created_at-interval '2 minutes' where order_id="+lit(a.id)]);
  const rq=await repo.reserve_query({p_user:owner,p_session:ownerSession,p_id:a.id,p_event:randomUUID(),p_kind:'credit_detail'});
  const rr={...response,RtnValue:{...response.RtnValue,close_data:[...response.RtnValue.close_data,{sno:'1235',amount:String(-a.total),status:'已關帳'}]}};
  const refundEvidence=liveCreditReceipt(rq,()=>master,JSON.stringify(rr));
@@ -69,5 +97,6 @@ export async function runLiveAuthorityQA({psql,url,serviceKey,anon,owner,member,
  assert.deepEqual(await core.detail(actor,{id:a.id}),done);
  for(const role of ['anon','authenticated','service_role'])assert.equal(psql(['-c',"select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='cat_pay_live_private' and c.relkind='r' and (not c.relrowsecurity or has_table_privilege("+lit(role)+",c.oid,'SELECT,INSERT,UPDATE,DELETE'))"]),'0');
  for(const role of ['anon','authenticated'])assert.equal(psql(['-c',"select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where (n.nspname='cat_pay_live_private' or (n.nspname='public' and p.proname like 'cat_pay_live_%')) and has_function_privilege("+lit(role)+",p.oid,'EXECUTE')"]),'0');
- console.log('CFG06-A real namespace isolated migration: closed by default, encrypted PII, immutable retry, one signed reservation, paused historical callback, dual-source authorization not capture, credit detail capture, refund request and RLS PASS');
+ console.log('CFG06-A real namespace isolated migration: closed by default, encrypted PII, immutable retry, one signed reservation, paused historical callback, dual-source authorization not capture, credit detail capture, refund evidence/retention and RLS PASS');
+ console.log('CFG06-A credit actions: '+(inWindow?'daily hold verified; actual reserve path deferred in this runner window':'C reserved, unknown result, same-action denial, fresh capture evidence, R reserved, acceptance not refund, same-action denial, later confirmed refund PASS'));
 }
