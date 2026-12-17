@@ -202,3 +202,8 @@ Owner「繼續」；延續無金鑰、集中驗收後置。runtime（含待驗�
 - cat-pay-ecpay-transport-candidate.mjs：離線注入 fixture transport，生成已簽章的 QueryTradeInfo request 並交叉核對通知與查詢；不使用預設 fetch、不得正式模式、結果永不入帳/放行。正式 provider transport、實際證據持久化與原子入帳、真實收件、正式製作釋放及退款仍未完成，不等於只差 key。
 - tests/pay-hosted-boundary.test.mjs 及 .github/workflows/pay-consolidated-candidate.yml 已撰寫未執行；僅 manual workflow_dispatch，分組 syntax/offline contracts 與 disposable PostgreSQL。GitHub 要求 workflow 在 default branch 才能 dispatch；現階段可由 Codex 在隔離 checkout 執行同等命令，或集中驗收時另核准 CI 路徑，不為觸發而合併 main。既有 stage/browser workflow、未驗收/失敗紀錄保持；仍須完整 local Auth/REST、兩引擎/真機、V01–V09 圖稿、既有功能回歸及安全驗收。未啟動任何測試或 CI。
 - 本批結束後凍結非必要無金鑰功能開發，集中驗收以實際缺口修正為主，勿無限增加候選層。正式政策、外部證據及正式寫入/授權需獨立實作與驗收；正式 key、正式交易/DB/migration/部署需 owner 核准。Supabase API grants/RLS 官方文件已查閱，changelog.md 無法讀取，後續補核對。main、正式 DB、費用、其他 HOLD、UI v1.1 不變。
+
+
+## PAY-UX-01～06｜訂製優先流程（Owner 核准，2026-12-17）
+Owner 實機回饋：完成繪圖後找不到下單付款，原 Clay 完成頁收藏/投稿優先、訂製藏於外觀摺疊並命名為下載作品。Owner 明確同意依建議修正 PAY-UX-01～06。基準 main b725f8c6dfbd62cb772a1ab0fc85b707d22f4aa6／PR33 9/9；R4 正式站 B06 核心缺陷 PASS、手機 JSON PASS，完整 hosted 身份/乾淨裝置、真機 C 仍未閉環；main 13/14，獨立 renderer_failed（HOLD），不重啟。PAY-QA04 結案暫停，先改善購買動線。
+01 首頁商品定位與三步訂製、02 繪製後確認設計、03 完成頁以可見訂製 CTA 優先（不藏在 details），收藏/分享/外觀其次、04 裝置及私人帳號收藏提供既有快照訂製入口，會員投稿由原管理詳情讀原設計；保留取代確認/身份複核、不自行收藏或上傳訂單、05 既有受控 hosted 測試按鈕移至訂製頁首屏、資格未確認/拒絕給出明確文案，普通入口只提供人工洽詢與下載，不導向真實付款、06 Chromium/WebKit fixture 檢查首屏 CTA、四尺寸、既有結帳與重送、無資格及普通入口 fail-closed、收藏到訂製零額外寫入。NT$800 僅預計參考價，正式售價/運費未批准，不當作正式報價；測試 server quote 權威不變。原付款/退款/製作放行硬關閉；仍須原 HTTPS/同源/allowlist/身份/色票/合成資料 gate；不改 API/SQL/金鑰/旗標/配件規格/既有作品/新費用/其他 HOLD。保留 legacy comparison 路徑與既有 UI/安全回歸，修改僅 Clay customer flow。候選 IMPLEMENTED_UNVERIFIED，待集中 CI、正式 alias 與唯讀安全核對後再局部 hosted/真機驗收，不建立額外正式測試訂單。
