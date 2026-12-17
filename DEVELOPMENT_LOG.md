@@ -637,3 +637,7 @@ PR35 candidate 691e047 9/9 PASS；main fec074fe846f420b665b4a7338650823a90d09e0�
 
 ## PAY-CFG 01–06｜Owner 核准金流後台與正式營運整備（2026-12-17）
 Owner 對後台輸入/儲存綠界金鑰、營運政策與六項規劃回覆「可以」。正式範圍及驗收順序見 docs/PAY_CONFIG_PLAN.md；真實收款/退款/製作放行、費用、其他 HOLD 仍需明確獨立批准。基準 main 546eef2：PR36 9/9，MVP-06 deployed smoke 50032281308 success，main 13/14，獨立 renderer_failed HOLD（50032281342/job154232862337）。唯讀確認 Vault 0.3.2、service_role 有 decrypted view SELECT，故採 Vercel server AES-256-GCM 主金鑰加密後再 Vault 保存，不修改既有 Vault grants；測試/正式分離、版本/AAD/CAS/近期 owner session、immutable policy drafts。新增純模組、未安裝 SQL 與單元/真實 disposable Vault/Auth/REST 斷言，接入集中 CI。候選 IMPLEMENTED_UNVERIFIED；CFG02 HTTP/Studio UI 尚未接合、CFG03 資料層候選、CFG04–06 待推進。一次性 master key 尚未建立，未讀/寫既有秘密、未變更正式資料庫、金流、環境變數、費用或其他 HOLD。現階段不需要 Owner 提供 ECPay key；先通過核心測試再接後台。
+
+
+### PAY-CFG｜第一輪 CI 與密文格式修正
+候選 aba362f run 50040052646：offline-contracts、candidate-postgres、customer-regression success；兩個 local-supabase-auth-rest 失敗，Chromium 154259575842/WebKit 154259576703，首次並發儲存期待單一成功但實際0，尚無 Vault 成功證據。原 SQL 使用 PostgreSQL ARE 不支援的 `{1,512}`（官方上限255），為確定的缺陷、推定此次原因（舊 log 無 SQLSTATE，尚未閉環）。修正為 length 1..512 與合法字元分開檢查；保留密文長度界限、CAS、owner/近期 session 與 hard-off。不合格密文0長/513長/非法字元須 cfg_invalid 且 version仍0，並發敗方須 cfg_conflict；錯誤診斷僅 HTTP status/SQLSTATE/allowlisted label，不輸出 body/secret。新候選待集中 CI。未接正式 API/Studio UI、未安裝正式 SQL/金鑰、無 DB/flags/金流/費用/HOLD 變更。核心 Vault 寫入未通過前不將設定暴露給正式後台；通過後接 CFG02/03。
