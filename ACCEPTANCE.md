@@ -355,3 +355,8 @@ Owner「繼續」：僅驗收原範圍。新增 tests/pay-tx-security-http.test.
 
 ## PAY-HANDOVER｜2026-12-16 最新交接入口
 請先讀 `docs/PAY_HANDOVER_2026-12-16.md`。已查證 runtime 39214685b1e6148b68ad054b700e052d68d41210：QA02 run 49716562536 全成功（25/25）；QA03 run 49717429755 四 jobs success、21/21 offline、3/3 PG、雙引擎各 1/1 Auth/REST/browser、68 張 PNG（artifacts 16963060760/16962561627）；舊回歸 49717429784 四 jobs success。未人工檢視 PNG/manifest、真機及全功能 QA04 待完成。下一步直接比對圖稿與截圖，補缺口、集中 QA04；不重跑無變更的已驗收批次、不合併或啟用正式交易。最新交接文件優先於歷史 pending 狀態。此批只寫文件，不修改 runtime。
+
+
+## PAY-UX-01～06｜訂製優先流程（Owner 核准，2026-12-17）
+Owner 實機回饋：完成繪圖後找不到下單付款，原 Clay 完成頁收藏/投稿優先、訂製藏於外觀摺疊並命名為下載作品。Owner 明確同意依建議修正 PAY-UX-01～06。基準 main b725f8c6dfbd62cb772a1ab0fc85b707d22f4aa6／PR33 9/9；R4 正式站 B06 核心缺陷 PASS、手機 JSON PASS，完整 hosted 身份/乾淨裝置、真機 C 仍未閉環；main 13/14，獨立 renderer_failed（HOLD），不重啟。PAY-QA04 結案暫停，先改善購買動線。
+01 首頁商品定位與三步訂製、02 繪製後確認設計、03 完成頁以可見訂製 CTA 優先（不藏在 details），收藏/分享/外觀其次、04 裝置及私人帳號收藏提供既有快照訂製入口，會員投稿由原管理詳情讀原設計；保留取代確認/身份複核、不自行收藏或上傳訂單、05 既有受控 hosted 測試按鈕移至訂製頁首屏、資格未確認/拒絕給出明確文案，普通入口只提供人工洽詢與下載，不導向真實付款、06 Chromium/WebKit fixture 檢查首屏 CTA、四尺寸、既有結帳與重送、無資格及普通入口 fail-closed、收藏到訂製零額外寫入。NT$800 僅預計參考價，正式售價/運費未批准，不當作正式報價；測試 server quote 權威不變。原付款/退款/製作放行硬關閉；仍須原 HTTPS/同源/allowlist/身份/色票/合成資料 gate；不改 API/SQL/金鑰/旗標/配件規格/既有作品/新費用/其他 HOLD。保留 legacy comparison 路徑與既有 UI/安全回歸，修改僅 Clay customer flow。候選 IMPLEMENTED_UNVERIFIED，待集中 CI、正式 alias 與唯讀安全核對後再局部 hosted/真機驗收，不建立額外正式測試訂單。

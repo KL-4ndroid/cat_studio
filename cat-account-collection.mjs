@@ -53,7 +53,8 @@ export async function mountAccountCollection(opts){
  const dl=button('下載設計檔',()=>withBusy(async()=>{await verifyCurrent();if(selected)opts.download(selected)}));
  const open=button('開啟本機副本',()=>withBusy(async()=>{const c=await verifyCurrent(),g=epoch;if(selected){const current=selected;await opts.openLocalCopy(current,()=>verifySame(c,g));}}));
  const edit=button('繼續編輯原收藏',()=>withBusy(async()=>{if(!selected||caps.write===false)return;const c=await verifyCurrent(),g=epoch,current=selected;if(await opts.openLocalCopy(current,()=>verifySame(c,g),true)){if(c===context){active={itemId:current.itemId,seq:current.seq};canvasAccount=c;}}}));edit.hidden=caps.write===false;
- detail.append(detailTitle,preview,dl,edit,open,button('關閉預覽',closeDetail));
+ const order=button('訂製這副耳環',()=>withBusy(async()=>{const c=await verifyCurrent(),g=epoch;if(selected){const current=selected;await opts.openLocalCopy(current,()=>verifySame(c,g),false,true);}}));order.classList.add('cat-order-saved');order.hidden=!opts.orderFirst;
+ detail.append(detailTitle,preview,order,dl,edit,open,button('關閉預覽',closeDetail));
  const management=node('section',null,'cat-account-detail');management.hidden=true;
  const empty=node('section',null,'cat-cloud-empty');empty.hidden=true;const emptyHint=node('p');empty.append(node('h4','下一隻小貓咪，等著你來上色'),emptyHint,button('查看裝置收藏',()=>{selectCollection('device',true);deviceTab.focus();}));
  const claimLink=link('透過管理碼加入以前的貓咪');claimLink.hidden=true;const accountTools=node('div',null,'cat-collection-tools');accountTools.append(access,claimLink,refresh);panel.append(title,notice,empty,list,more,detail,management,accountTools);const localTitle=node('h3','此裝置收藏（僅此瀏覽器）'),localPanel=node('section',null,'cat-device-collection');localPanel.id='catDeviceCollection';localPanel.setAttribute('aria-labelledby','catDeviceTitle');localTitle.id='catDeviceTitle';panel.id='catCloudCollection';
@@ -200,7 +201,7 @@ export async function mountAccountCollection(opts){
   for(const item of v.items){
    if(loaded>=60)break;
    const card=node('article',null,'cat-account-card'),name=node('b',item.name),meta=node('p',statusLabel(item)+' · '+new Date(item.updatedAt).toLocaleDateString('zh-TW'));
-   const art=node('div',null,'cat-account-thumb'),img=node('img');img.alt='';img.hidden=true;art.append(img);thumbs.set(art,item);const summary=node('div',null,'cat-account-card-summary');summary.append(name,meta);card.append(art,summary,button(item.publicId?'管理作品':'查看作品',()=>{detailTrigger=card.querySelector('button');return withBusy(()=>item.publicId?openMember(item.publicId):openDetail(item.itemId));}));list.append(card);loaded++;
+   const art=node('div',null,'cat-account-thumb'),img=node('img');img.alt='';img.hidden=true;art.append(img);thumbs.set(art,item);const summary=node('div',null,'cat-account-card-summary');summary.append(name,meta);card.append(art,summary,button(item.publicId?'管理作品':'查看作品',()=>{detailTrigger=card.querySelector('button');return withBusy(()=>item.publicId?openMember(item.publicId):openDetail(item.itemId));}));if(opts.orderFirst&&!item.publicId){const buy=button('訂製這副耳環',()=>withBusy(async()=>{const c=await verifyCurrent(),g=epoch;const d=await request('detail-private',{itemId:item.itemId},c);await verifySame(c,g);if(activeCollection!=='account'||opts.collection.hidden||d.itemId!==item.itemId)throw conflict();await opts.openLocalCopy(d,()=>verifySame(c,g),false,true);}));buy.classList.add('cat-order-saved');card.append(buy);}list.append(card);loaded++;
   }
   cursor=v.nextCursor;listReady=true;more.hidden=!cursor||loaded>=60;observeThumbs();
   empty.hidden=loaded>0;emptyHint.textContent=opts.localItems().length?'裝置中有 '+opts.localItems().length+' 隻貓咪，可以選擇加入帳號。':'完成創作後，將喜歡的貓咪收藏到這裡。';say(loaded?'已載入 '+loaded+' 份帳號作品':'已登入會員');
@@ -235,6 +236,7 @@ export async function mountAccountCollection(opts){
     if(g===epoch){await openMember(pid);say('設計圖已傳送，等待工作室審核。');}
    })));
   }
+  if(opts.orderFirst){const buy=button('訂製這副耳環',()=>withBusy(async()=>{await verifySame(c,g);const d=await request('snapshot-member',{publicId:pid,expected:v.seq},c);await verifySame(c,g);await opts.openLocalCopy({...d,name:v.title},()=>verifySame(c,g),false,true);}));buy.classList.add('cat-order-saved');management.append(buy);}
   management.append(button('下載原始設計檔',()=>withBusy(async()=>{
    await verifySame(c,g);const d=await request('snapshot-member',{publicId:pid,expected:v.seq},c);await verifySame(c,g);opts.download({...d,name:v.title});
   })));

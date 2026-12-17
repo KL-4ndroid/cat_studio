@@ -545,3 +545,22 @@ html.cat-clay #catB02Home .b02-links{flex-wrap:wrap}
 html.cat-clay #catB02Home .cat-home-draft-group{display:flex;flex:1 1 100%;flex-direction:column;align-items:center;gap:8px;min-width:0;padding:12px;border:1px solid var(--clay-border,#ded5c7);border-radius:12px}
 html.cat-clay #catB02Home #catResumeDraftLabel{margin:0;max-width:100%;overflow-wrap:anywhere;font-size:13px;line-height:1.5}
 html.cat-clay #v42Editor .cat-editor-canvas-name{font-size:13px;line-height:1.4;margin:0 0 8px;color:var(--clay-muted);overflow-wrap:anywhere}
+
+/* PAY-UX: purchase intent is primary, backup/social remain secondary. */
+html.cat-clay #catB02Home .cat-pay-ux-home-price {margin:2px 0;color:var(--clay-ink);font-size:14px;font-weight:650}
+html.cat-clay body.lab45 #v42Finish .cat-pay-ux-flow {margin:4px 0 0;font-size:13px;color:var(--clay-muted);text-align:center}
+html.cat-clay body.lab45 #v42Finish.c1-finish .cat-pay-ux-primary {display:grid;grid-template-columns:minmax(0,1fr);gap:5px;margin:6px 0 12px;padding:10px 12px;border:1px solid var(--clay-line);border-radius:14px;background:var(--clay-card);text-align:start}
+html.cat-clay body.lab45 #v42Finish .cat-pay-ux-lead {font-weight:700;color:var(--clay-ink);font-size:14px;margin:0}
+html.cat-clay.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Finish.c1-finish .cat-pay-ux-primary #v42Order {grid-column:1/-1;display:block;min-width:0;width:100%;min-height:48px;border:1px solid var(--clay-accent);border-radius:12px;background:var(--clay-accent);color:#fff;font-weight:750;white-space:normal}
+html.cat-clay body.lab45 #v42Finish .cat-pay-ux-primary #cozyOrderHint {margin:0;font-size:12px;line-height:1.35;color:var(--clay-muted)}
+html.cat-clay.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Finish.c1-finish .c1-finish-main-actions #v42SaveFinal[data-finish-saved=false] {background:transparent;border:1px solid var(--clay-line);color:var(--clay-ink)}
+html.cat-clay #v42Gallery .cat-order-saved {min-height:44px;border:1px solid var(--clay-line);border-radius:10px;color:var(--clay-ink);background:var(--clay-soft);font-size:13px;white-space:normal;overflow-wrap:anywhere}
+html.cat-clay #v42Gallery .cat-account-card>.cat-order-saved {grid-column:1/-1;width:100%}
+html.cat-clay #v42OrderPanel .cat-order-price {font-weight:700;font-size:15px;margin:4px 0;color:var(--clay-ink)}
+html.cat-clay #v42OrderPanel .cat-order-guide,html.cat-clay #v42OrderPanel #cloud50Status {font-size:13px;line-height:1.5;margin:8px 0;color:var(--clay-ink)}
+html.cat-clay #v42OrderPanel .cat-checkout-primary {width:100%;min-height:48px;margin:6px 0 10px;border-radius:12px;background:var(--clay-accent);color:white;font-weight:750}
+html.cat-clay #v42OrderPanel .cat-checkout-primary[hidden] {display:none!important}
+@media(max-width:760px) {
+ html.cat-clay body.lab45 #v42Finish.c1-finish .cat-pay-ux-primary {padding:8px 10px;margin:4px 0 8px}
+ html.cat-clay #v42Gallery .cat-order-saved {width:100%;padding-inline:4px}
+}
