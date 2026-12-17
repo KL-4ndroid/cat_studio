@@ -540,3 +540,8 @@ html.cat-clay [data-pearl-toggle][data-pearl-state="off"]{background:#f8f4ee!imp
 html.cat-clay [data-pearl-toggle][data-pearl-state="on"]{background:#dce7d4!important;color:#405c4c!important;border:1px solid #9aad91!important}
 html.cat-clay #catB02Home .b02-links button{min-height:44px;max-width:100%;white-space:normal}
 html.cat-clay #catB02Home .b02-links{flex-wrap:wrap}
+
+/* QA04 R3: keep draft identity and restore action together; do not change art. */
+html.cat-clay #catB02Home .cat-home-draft-group{display:flex;flex:1 1 100%;flex-direction:column;align-items:center;gap:8px;min-width:0;padding:12px;border:1px solid var(--clay-border,#ded5c7);border-radius:12px}
+html.cat-clay #catB02Home #catResumeDraftLabel{margin:0;max-width:100%;overflow-wrap:anywhere;font-size:13px;line-height:1.5}
+html.cat-clay #v42Editor .cat-editor-canvas-name{font-size:13px;line-height:1.4;margin:0 0 8px;color:var(--clay-muted);overflow-wrap:anywhere}
