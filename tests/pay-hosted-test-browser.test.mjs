@@ -138,6 +138,33 @@ test('hosted QA browser: actual editor, four steps, lost create response, same-o
   await cookie(f.actors.outsider);await p.goto(f.origin+'/?checkout-hosted-test=1');await p.locator('#catB02Start').click();await p.locator('#v42DoneTop').click();await p.locator('#v42Order').click();await p.getByText(/未取得測試資格/).waitFor();assert.equal(await p.locator('#catCheckoutDemo').isVisible(),false);await shot('PAY-UX-ineligible');
   // Complete the final document's in-flight public reads before checking errors.
   await p.waitForLoadState('networkidle');
+  // Owner settings module: same isolated HTTPS page, no provider or actual Vault access.
+  await p.goto(f.origin+'/_qa-owner.html');
+  const cfgStates=Object.fromEntries(['stage','production'].map(mode=>[mode,{mode,version:0,configured:false,policyVersion:0,policy:null,verification:'not_verified',productionAvailable:false,acceptNewPayments:false,manufacturingReleased:false,encryptionReady:true}]));
+  let cfgConflict=false,cfgWrites=0;
+  await p.route('**/api/pay-config?action=*',async route=>{
+   const req=route.request(),b=req.postDataJSON(),op=new URL(req.url()).searchParams.get('action'),v=cfgStates[b.mode];
+   assert.equal(req.method(),'POST');assert.equal(req.headers().authorization,'Bearer synthetic-config-owner');assert(v);
+   if(op==='save-credentials'){cfgWrites++;assert.deepEqual(b.credentials,{merchantId:'9000000001',hashKey:'SyntheticKey0001',hashIV:'SyntheticIV00001'});if(cfgConflict)return route.fulfill({status:409,json:{error:'cfg_conflict'}});assert.equal(b.expected,v.version);v.version++;v.configured=true;}
+   else if(op==='save-policy'){cfgWrites++;assert.equal(b.expected,v.policyVersion);v.policyVersion++;v.policy=b.policy;}
+   else assert.equal(op,'status');
+   await route.fulfill({status:200,json:v});
+  });
+  await p.evaluate(async()=>{const {mountPaymentConfig}=await import('/cat-pay-config-studio.mjs');window.cfgSession={token:'synthetic-config-owner',role:'owner',epoch:1,view:'payment'};window.cfgPanel=mountPaymentConfig({host:document.getElementById('owner'),getSession:()=>window.cfgSession});await window.cfgPanel.open();});
+  await p.getByText('已讀取設定；正式收款仍關閉。',{exact:true}).waitFor();
+  await p.getByLabel('MerchantID｜特店編號').fill('9000000001');await p.getByLabel('HashKey｜串接金鑰').fill('SyntheticKey0001');await p.getByLabel('HashIV｜串接金鑰').fill('SyntheticIV00001');
+  await p.getByRole('button',{name:'加密儲存金鑰'}).click();await p.getByText('已保存並核對新版；正式收款仍關閉。',{exact:true}).waitFor();
+  assert.equal(await p.getByLabel('HashKey｜串接金鑰').inputValue(),'');assert.equal(await p.getByLabel('HashIV｜串接金鑰').inputValue(),'');assert.equal(await p.getByLabel('MerchantID｜特店編號').inputValue(),'');
+  await p.getByRole('button',{name:'正式環境',exact:true}).click();await p.getByText('已讀取設定；正式收款仍關閉。',{exact:true}).waitFor();assert.equal(cfgStates.production.version,0);
+  for(const [label,value] of [['每副售價（NT$）','800'],['宅配運費（NT$）','80'],['單筆數量上限','5'],['製作最短天數','7'],['製作最長天數','14'],['ATM 付款期限（天）','3']])await p.getByLabel(label,{exact:true}).fill(value);
+  await p.getByLabel('信用卡',{exact:true}).check();await p.getByRole('button',{name:'儲存政策草稿'}).click();await p.getByText('已保存並核對新版；正式收款仍關閉。',{exact:true}).waitFor();assert.equal(cfgStates.production.policyVersion,1);
+  await p.getByRole('button',{name:'測試環境',exact:true}).click();await p.getByText('已讀取設定；正式收款仍關閉。',{exact:true}).waitFor();cfgConflict=true;
+  await p.getByLabel('MerchantID｜特店編號').fill('9000000001');await p.getByLabel('HashKey｜串接金鑰').fill('SyntheticKey0001');await p.getByLabel('HashIV｜串接金鑰').fill('SyntheticIV00001');await p.getByRole('button',{name:'加密儲存金鑰'}).click();await p.getByText(/設定版本已變更/).waitFor();assert.equal(await p.getByLabel('HashKey｜串接金鑰').count(),0);assert.equal(cfgWrites,3);
+  await p.getByRole('button',{name:'重新讀取'}).click();await p.getByText('已讀取設定；正式收款仍關閉。',{exact:true}).waitFor();
+  await p.getByLabel('HashKey｜串接金鑰').fill('SyntheticKey0001');await p.evaluate(()=>{window.cfgSession.epoch++;window.cfgPanel.reset();});assert.equal(await p.locator('#owner input').count(),0);
+  await p.evaluate(async()=>{window.cfgSession.role='staff';await window.cfgPanel.open();});assert.equal(await p.locator('#owner input').count(),0);
+  assert.equal(cfgStates.stage.version,1);assert.equal(cfgWrites,3);
+  console.log('PAY-CFG browser: mode isolation, write-only fields, version readback, conflict, reset and staff denial PASS');
   assert.equal(f.orders.size,1);assert.equal(f.createCount(),createAttempts);assert.deepEqual(errors,[]);assert(!blocked.some(x=>/ecpay|supabase/i.test(x)));
   console.log('Hosted UI loopback TLS '+engine+': real editor + 4 steps + ambiguous response recovery + cross-account + owner review PASS');
  }finally{await writeFile(dir+'/manifest.json',JSON.stringify({manifest,errors,blocked,requests},null,2));console.log('TLS fixture request diagnostics: '+JSON.stringify(requests));await browser.close();server.closeAllConnections();await new Promise(ok=>server.close(ok));await rm(tlsDir,{recursive:true,force:true});}
