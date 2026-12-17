@@ -2566,9 +2566,20 @@ function cloudCustomer50(){
    const price=document.createElement('p');price.className='cat-order-price';price.textContent='預計 NT$800／副（正式售價與運費待確認）';
    details.append(summary,downloads,identity,hint,msg[1]);
    panel.setAttribute('aria-labelledby',heading.id);panel.removeAttribute('aria-label');
-   panel.replaceChildren(back,heading,price,guide,status,figure,details,contact);
+   const step=document.createElement('p');step.className='cat-order-step';step.textContent='02 / 04 · 訂製確認';
+   const layout=document.createElement('div');layout.className='cat-order-layout';
+   const preview=document.createElement('section');preview.className='cat-order-preview';preview.setAttribute('aria-label','你的左右耳設計');
+   const info=document.createElement('section');info.className='cat-order-info';
+   const product=document.createElement('h3');product.textContent='專屬手工貓咪耳環';
+   const specification=document.createElement('p');specification.className='cat-order-spec';
+   const note=document.createElement('p');note.className='cat-order-note';note.textContent='依你的左右耳設計手工上色，實體色彩與花紋可能略有差異。';
+   const reference=document.createElement('details');reference.className='cat-order-reference';const referenceTitle=document.createElement('summary');referenceTitle.textContent='看看實品與手工製作';reference.append(referenceTitle,figure,note);
+   info.append(product,price,specification,guide,status,contact,details,reference);layout.append(preview,info);
+   status.textContent='';panel.replaceChildren(back,step,heading,layout);
    finish.append(panel);
-   order.addEventListener('click',()=>{finish.setAttribute('aria-labelledby',heading.id);document.title='訂製耳環｜CAT LAB';if(!panel.querySelector('#catCheckoutDemo:not([hidden])'))details.open=true;window.scrollTo(0,0);});
+   order.addEventListener('click',()=>{finish.setAttribute('aria-labelledby',heading.id);document.title='訂製耳環｜CAT LAB';details.open=false;reference.open=false;
+    preview.innerHTML='<div class="v55-finish-design"><div class="v55-finish-brand">MILU BANBAN</div><div class="v55-finish-pair">'+['L','R'].map(ear=>'<figure>'+svgCopy42(designArtwork(ear,true),'order42-'+ear)+'<figcaption>'+(ear==='L'?'左耳環':'右耳環')+'</figcaption></figure>').join('')+'</div></div>';
+    specification.textContent=($('v42Name').value.trim()||'我的專屬貓咪')+' · 一副雙耳 · '+(showPearls2D?'搭配珍珠':'不搭配珍珠');window.scrollTo(0,0);});
    back.addEventListener('click',()=>{
     panel.hidden=true;
     order.setAttribute('aria-expanded','false');finish.setAttribute('aria-labelledby','v42FinishTitle');document.title='完成作品｜CAT LAB 貓咪 DIY 實驗室';
@@ -2579,11 +2590,15 @@ function cloudCustomer50(){
   // PAY UI: authoritative candidate handoff only from the explicit loopback harness entry.
   const localTx=candidateParams.size===2&&candidateParams.get('checkout-preview')==='1'&&candidateParams.get('checkout-tx')==='1'&&location.protocol==='http:'&&location.hostname==='127.0.0.1'&&location.pathname==='/editor.html'&&window.parent===window&&customer2DOnly;
   const hostedTest=candidateParams.size===1&&candidateParams.get('checkout-hosted-test')==='1'&&location.protocol==='https:'&&['/','/index.html'].includes(location.pathname)&&window.parent===window&&customer2DOnly;
-  if((hostedTest||candidateParams.get('checkout-preview')==='1'&&!candidateParams.has('checkout-hosted-test')&&(!candidateParams.has('checkout-tx')||localTx))&&!adminMode&&!manualPreviewFrame){
+  // The ordinary Clay entry exposes only the existing client-side demonstration.
+  // Exact empty query, top-level customer page; never infer a hosted or stage mode.
+  const ordinarySimulation=clayCandidate&&candidateParams.size===0&&window.parent===window&&customer2DOnly;
+  if((ordinarySimulation||hostedTest||candidateParams.get('checkout-preview')==='1'&&!candidateParams.has('checkout-hosted-test')&&(!candidateParams.has('checkout-tx')||localTx))&&!adminMode&&!manualPreviewFrame){
    const checkout=document.createElement('button');
-   checkout.type='button';checkout.id='catCheckoutDemo';checkout.className='action primary';
-   checkout.textContent=hostedTest?'線上測試訂製（不收款）':localTx?'本機交易候選（合成測試）':'試用線上訂製（測試）';
+   checkout.type='button';checkout.id=ordinarySimulation?'catCheckoutSimulation':'catCheckoutDemo';checkout.className='action primary';
+   checkout.textContent=ordinarySimulation?'開始模擬結帳　→':hostedTest?'線上測試訂製（不收款）':localTx?'本機交易候選（合成測試）':'試用線上訂製（測試）';
    const guide=$('catOrderGuide');
+   if(ordinarySimulation&&guide)guide.textContent='線上正式付款尚未開放。可先完整體驗規格、配送與模擬付款；不會收款或建立訂單。';
    if(hostedTest){checkout.hidden=true;if(guide)guide.textContent='正在確認線上測試訂製資格；不會收款。';void import('./cat-pay-hosted-test-client.mjs').then(c=>c.memberSession()).then(()=>{if(checkout.isConnected){checkout.hidden=false;if(guide)guide.textContent='已取得測試資格。可確認規格與配送，僅建立合成測試訂單，不會收款。';}}).catch(()=>{if(guide)guide.textContent='尚未登入或未取得測試資格。線上正式付款尚未開放，可下載設計備份並洽詢工作室。';});}
    if(guide){guide.after(checkout);checkout.classList.add('cat-checkout-primary');}else panel.append(checkout);
    // The checkout reader limits each SVG to <1M characters. Keep small vectors;
@@ -2634,7 +2649,7 @@ function cloudCustomer50(){
      const data=JSON.stringify({design,images,pearls,render:{renderer:'catlab-2d-v1',pigment,pearls},...(localTx||hostedTest?{txContext}:{}),...(hostedTest?{hostedBinding}:{})});
      if(data.length>=4000000||images.some(s=>s.length>=1000000))throw Error('demo_snapshot_too_large');
      sessionStorage.setItem(hostedTest?'cat-pay-hosted-test-snapshot-v1':'cat-checkout-demo-v1',data);
-     location.assign(hostedTest?'./checkout-test.html':'./checkout-demo.html'+(localTx?'?tx=1':new URLSearchParams(location.search).get('checkout-stage')==='1'?'?stage=1':new URLSearchParams(location.search).get('checkout-mock')==='1'?'?mock=1':''));
+     location.assign(ordinarySimulation?'./checkout-demo.html':hostedTest?'./checkout-test.html':'./checkout-demo.html'+(localTx?'?tx=1':new URLSearchParams(location.search).get('checkout-stage')==='1'?'?stage=1':new URLSearchParams(location.search).get('checkout-mock')==='1'?'?mock=1':''));
     }catch(e){
      status.textContent=hostedTest?(e.message==='request_conflict'?'已有待確認的測試訂單。請先前往原結帳頁恢復，勿重複建立。':'測試身份或已發布色票尚未確認，請先保存設計檔。未建立訂單。'):localTx&&['tx_fixture_unavailable','tx_fixture_mismatch'].includes(e.message)?'本機合成色票未就緒或與作品不一致。請先備份設計檔，再使用本機測試色票；不會建立訂單。':'暫時無法開啟訂製測試。你的作品仍可下載，請先保存設計檔。';
      status.setAttribute('role','alert');
@@ -2979,9 +2994,9 @@ if(!manualPreviewFrame&&mvpRelease&&customer2DOnly&&!adminMode){
  $('v42DoneTop').textContent='確認設計';$('v42Done').textContent='確認設計';
  $('v42FinishTitle').textContent='把你的貓咪帶回家';
  $('v42Order').textContent='我要訂製這副耳環';
- const hint=$('cozyOrderHint');if(hint)hint.textContent='預計 NT$800／副 · 正式售價待確認；線上正式付款尚未開放。';
- const orderRow=$('v42Order').parentElement;const lead=document.createElement('p');lead.className='cat-pay-ux-lead';lead.textContent='專屬手工貓咪耳環 · 一副雙耳';orderRow.prepend(lead);
- const flow=document.createElement('p');flow.className='cat-pay-ux-flow';flow.textContent='設計完成 · 下一步：確認訂製';$('v42FinishTitle').after(flow);
+ const hint=$('cozyOrderHint');if(hint)hint.textContent='正式售價待確認 · 目前可體驗模擬結帳';
+ const orderRow=$('v42Order').parentElement;const lead=document.createElement('div');lead.className='cat-pay-ux-lead';const title=document.createElement('span');title.textContent='專屬手工貓咪耳環';const amount=document.createElement('span');amount.className='cat-pay-ux-amount';amount.textContent='NT$800';const unit=document.createElement('small');unit.textContent='預計／副';amount.append(unit);lead.append(title,amount);orderRow.prepend(lead);
+ const flow=document.createElement('p');flow.className='cat-pay-ux-flow';flow.textContent='01 / 04 · 設計完成';$('v42FinishTitle').before(flow);
 }
 // The chosen customer landing keeps the existing editor and saved designs.
 if(!manualPreviewFrame&&mvpRelease&&customer2DOnly&&!adminMode&&screen42==='editor'&&b02Startup.eligible&&!remixRouteRequested){
