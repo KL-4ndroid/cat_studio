@@ -7,7 +7,7 @@ const fail=code=>{throw Error(code)};
 const ROOT='https://payment-stage.ecpay.com.tw';
 const trade=/^CTS[0-9A-F]{16}$/;
 function context(a,c){
- if(c?.mode!=='stage'||c.liveEnabled===true||c.merchantId!=='2000132'||a?.mode!=='stage'||a.merchantId!==c.merchantId||!trade.test(a.tradeNo||'')||!Number.isSafeInteger(a.total)||a.total<1||a.total>4080||!['Credit','ATM'].includes(a.payment)||a.manufacturingReleased!==false||typeof c.hashKey!=='string'||c.hashKey.length!==16||typeof c.hashIV!=='string'||c.hashIV.length!==16)fail('stage_context_required');
+ if(c?.mode!=='stage'||c.liveEnabled===true||c.merchantId!=='3002607'||a?.mode!=='stage'||a.merchantId!==c.merchantId||!trade.test(a.tradeNo||'')||!Number.isSafeInteger(a.total)||a.total<1||a.total>4080||!['Credit','ATM'].includes(a.payment)||a.manufacturingReleased!==false||typeof c.hashKey!=='string'||c.hashKey.length!==16||typeof c.hashIV!=='string'||c.hashIV.length!==16)fail('stage_context_required');
 }
 function dateDay(s){
  if(typeof s!=='string'||!/^\d{4}\/\d{2}\/\d{2}$/.test(s))fail('invalid_stage_date');
@@ -35,11 +35,13 @@ function signedATM(raw,a,c,source){
  context(a,c);if(a.payment!=='ATM')fail('invalid_atm_method');
  const f=parseCallback(raw);
  if(!verifyMac(f,c)||f.MerchantID!==a.merchantId||f.MerchantTradeNo!==a.tradeNo||f.TradeAmt!==String(a.total)||!/^ATM_[A-Za-z0-9_]{1,16}$/.test(f.PaymentType||'')||!/^\d{1,20}$/.test(f.TradeNo||'')||!/^\d{1,12}$/.test(f.RtnCode||''))fail('evidence_mismatch');
- // Query and notice success codes are distinct. Query success is checked against
- // the documented response fixture before any live integration; no crediting here.
- const success=source==='atm_notice'?f.RtnCode==='2':f.RtnCode==='1';
- const result={mode:'stage',source,classification:success?'atm_issued_candidate':'atm_not_confirmed',merchantTradeNo:a.tradeNo,providerTradeNo:f.TradeNo,amount:a.total,canPersistPayment:false,manufacturingReleased:false};
- if(success){
+ // Official AIO documentation specifies notice success=2, but does not
+ // enumerate QueryPaymentInfo success codes. Keep query evidence unclassified
+ // until an actual stage response is captured and independently verified.
+ const success=source==='atm_notice'&&f.RtnCode==='2';
+ const query=source==='atm_query';
+ const result={mode:'stage',source,classification:query?'atm_query_unverified':success?'atm_issued_candidate':'atm_not_confirmed',responseCode:f.RtnCode,merchantTradeNo:a.tradeNo,providerTradeNo:f.TradeNo,amount:a.total,canPersistPayment:false,manufacturingReleased:false};
+ if(success||(query&&f.BankCode&&f.vAccount&&f.ExpireDate)){
   if(!/^\d{3}$/.test(f.BankCode||'')||!/^\d{1,16}$/.test(f.vAccount||'')||dateDay(f.ExpireDate)!==expiry(a))fail('evidence_mismatch');
   // Do not return the account number in an operational diagnostic projection.
   result.bankCode=f.BankCode;result.expireDate=f.ExpireDate;
