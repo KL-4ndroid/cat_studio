@@ -11,7 +11,7 @@ const fields={MerchantID:config.merchantId,MerchantTradeNo:trade,TradeAmt:'880',
 const raw=f=>new URLSearchParams({...f,CheckMacValue:checkMac(f,config)}).toString();
 function fixture(){
  const saved=structuredClone(attempt),records=[];let fail=false;
- const repo={create:async v=>{assert.equal(v.p_user,owner.userId);assert.equal(v.p_session,owner.sessionId);assert.equal(v.p_id,id);return saved;},read:async()=>saved,byTrade:async()=>saved,record:async v=>{if(fail)throw Error('db_unavailable');if(records.some(x=>x.p_digest===v.p_digest&&x.p_source===v.p_source))return 'already_recorded';records.push(v);saved.evidence.push({digest:v.p_digest,source:v.p_source});return 'recorded';}};
+ const repo={create:async v=>{assert.equal(v.p_user,owner.userId);assert.equal(v.p_session,owner.sessionId);assert.equal(v.p_id,id);return saved;},read:async()=>saved,reserveQuery:async()=>saved,byTrade:async()=>saved,record:async v=>{if(fail)throw Error('db_unavailable');if(records.some(x=>x.p_digest===v.p_digest&&x.p_source===v.p_source))return 'already_recorded';records.push(v);saved.evidence.push({digest:v.p_digest,source:v.p_source});return 'recorded';}};
  return {repo,saved,records,fail:()=>{fail=true}};
 }
 test('CFG04 diagnostic service validates before saving, ACK after persistence, replay safe',async()=>{
