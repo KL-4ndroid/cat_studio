@@ -61,11 +61,32 @@ export async function runProductionCandidateLocalQA({psql,url,serviceKey,anon,ow
  assert.equal((await customer.detail(guest,{id:gi.requestId,accessToken:gi.accessToken})).id,gi.requestId);
  await assert.rejects(customer.create(guest,{...mb}),/not_found/);
  assert.equal((await rpc('customer_detail',{p_role:'member',p_user:member,p_session:memberSession,p_guest:null,p_id:mi.requestId},anon)).ok,false);
+ // F2: readiness proof is synthetic and cannot enable real payments.
+ const {makeProductionCandidateRelease}=await import('../cat-pay-production-release.mjs');
+ const releaseCall=async(name,body)=>{const res=await rpc('release_'+name,body);if(!res.ok)throw Error(['readiness_required','revision_conflict','release_closed','form_already_reserved','request_conflict','not_found'].includes(res.body?.message)?res.body.message:'rpc_failed');return res.body};
+ const gate=makeProductionCandidateRelease({mode:'disposable',repo:{read:p=>releaseCall('read',p),apply:p=>releaseCall('apply',p),reserve:p=>releaseCall('reserve',p)}});
+ const proof=Object.fromEntries([['scope','disposable'],...['code','stage','backup','recovery','commercial','privacy','refund','runtime'].map(k=>[k,'b'.repeat(64)])]);
+ const ge=(expected,kind,reviewId=null,p=null)=>({eventId:randomUUID(),expected,kind,reviewId,proof:p});
+ assert.equal((await gate.read(lifeOwner)).state,'paused');
+ await assert.rejects(gate.reserve(lifeOwner,attempt.orderId,randomUUID(),0),/release_closed/);
+ await assert.rejects(gate.apply(lifeOwner,ge(0,'arm',review.reviewId,proof)),/readiness_required/);
+ const prepared=await gate.apply(lifeOwner,ge(0,'prepare',review.reviewId,proof));assert.equal(prepared.state,'prepared_fixture');assert.equal(prepared.acceptNewPayments,false);
+ await assert.rejects(gate.apply(lifeOwner,ge(1,'arm',review.reviewId,{...proof,stage:'c'.repeat(64)})),/readiness_required/);
+ const armed=await gate.apply(lifeOwner,ge(1,'arm',review.reviewId,proof));assert.equal(armed.fixtureDispatchAllowed,true);assert.equal(armed.acceptNewPayments,false);
+ const formRace=await Promise.allSettled([gate.reserve(lifeOwner,attempt.orderId,randomUUID(),2),gate.reserve(lifeOwner,attempt.orderId,randomUUID(),2)]);
+ assert.equal(formRace.filter(x=>x.status==='fulfilled').length,1);assert.equal(formRace.filter(x=>x.status==='rejected'&&x.reason.message==='form_already_reserved').length,1);
+ const form=formRace.find(x=>x.status==='fulfilled').value;assert.equal(form.externalPayments,false);assert(!Object.hasOwn(form,'fields'));
+ const pause=await gate.apply(lifeOwner,ge(2,'pause'));assert.equal(pause.state,'paused');assert.equal(pause.fixtureDispatchAllowed,false);
+ await assert.rejects(gate.reserve(lifeOwner,mi.requestId,randomUUID(),3),/release_closed/);
+ await gate.apply(lifeOwner,ge(3,'prepare',review.reviewId,proof));await gate.apply(lifeOwner,ge(4,'arm',review.reviewId,proof));
+ assert.equal((await rpc('release_read',{p_user:owner,p_session:ownerSession},anon)).ok,false);
  const current=await rpc('context',{p_trade:create.p_trade});assert(current.ok);assert.equal(current.body.credentialRow.version,1);
  assert.equal(pinnedProductionCredentials(attempt,current.body.credentialRow,k=>k===keyId?master:null).merchantId,credentials.merchantId);
  // Rotate the production credential to a distinct version; old attempts retain the exact original envelope.
  const replacement={...credentials,merchantId:'9000000002'};
  const rotation=await rpc('save_credentials',{p_user:owner,p_session:ownerSession,p_mode:'production',p_expected:1,p_envelope:sealPaymentCredentials({mode:'production',version:2,keyId,master,credentials:replacement})},serviceKey,'cat_pay_cfg_');assert(rotation.ok,'rotation failed');
+ assert.equal((await gate.read(lifeOwner)).state,'stale');
+ await assert.rejects(gate.reserve(lifeOwner,mi.requestId,randomUUID(),5),/release_closed/);
  assert.deepEqual((await rpc('create',create)).body,attempt);
  assert.deepEqual(await customer.create(memberActor,mb),concurrentCustomers[0]);
  assert.deepEqual(await customer.create(guest,gb),guestReceipt);
@@ -169,5 +190,6 @@ export async function runProductionCandidateLocalQA({psql,url,serviceKey,anon,ow
  const wrong=receipt('query_response',{...common,TradeNo:'456',TradeStatus:'1'});assert.equal((await record(wrong)).body.classification,'hold');
  assert.equal(psql(['-c',"select count(*) from cat_pay_prod_candidate_private.orders where received<>0 or manufacturing_released"]),'0');
  for(const role of ['anon','authenticated','service_role']) assert.equal(psql(['-c',"select has_table_privilege("+lit(role)+",'cat_pay_prod_candidate_private.orders','SELECT')::text"]),'false');
+ console.log('CFG05-F2 release rehearsal: proof pin, prepare/arm CAS, one reservation, pause, rotation staleness, historical notice/query and finance remain available PASS');
  console.log('CFG05 isolated production candidate: review ACL, immutable pricing, parallel retry, historical Vault pin, simulation exclusion, replay and conflicting evidence HOLD PASS');
 }

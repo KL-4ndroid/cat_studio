@@ -542,5 +542,125 @@ create function public.cat_pay_prod_candidate_finance_apply(p_role text,p_user u
 revoke all on function public.cat_pay_prod_candidate_finance_read(uuid,uuid,uuid),public.cat_pay_prod_candidate_finance_apply(text,uuid,uuid,text,uuid,uuid,integer,integer,text,text) from public,anon,authenticated,service_role;
 grant execute on function public.cat_pay_prod_candidate_finance_read(uuid,uuid,uuid),public.cat_pay_prod_candidate_finance_apply(text,uuid,uuid,text,uuid,uuid,integer,integer,text,text) to service_role;
 
+
+-- CFG05-F2: explicit disposable release rehearsal. Cannot activate real payments.
+-- The readiness bundle is synthetic proof only, never evidence of live acceptance.
+create table cat_pay_prod_candidate_private.release_events(
+ revision integer primary key check(revision between 1 and 1000),
+ event_id uuid not null unique,
+ actor_id uuid not null,
+ kind text not null check(kind in ('prepare','arm','pause')),
+ review_id uuid references cat_pay_prod_candidate_private.reviews(id),
+ proof jsonb,
+ proof_hash text,
+ expires_at timestamptz,
+ created_at timestamptz not null default now(),
+ check((kind='pause' and review_id is null and proof is null and proof_hash is null and expires_at is null) or
+ (kind in ('prepare','arm') and review_id is not null and proof is not null and proof_hash is not null and proof_hash ~ '^[a-f0-9]{64}$' and expires_at is not null))
+);
+create table cat_pay_prod_candidate_private.form_reservations(
+ order_id uuid primary key references cat_pay_prod_candidate_private.orders(id),
+ gate_revision integer not null references cat_pay_prod_candidate_private.release_events(revision),
+ event_id uuid not null unique,
+ actor_id uuid not null,
+ created_at timestamptz not null default now()
+);
+alter table cat_pay_prod_candidate_private.release_events enable row level security;
+alter table cat_pay_prod_candidate_private.form_reservations enable row level security;
+revoke all on cat_pay_prod_candidate_private.release_events,cat_pay_prod_candidate_private.form_reservations from public,anon,authenticated,service_role;
+create function cat_pay_prod_candidate_private.release_proof_valid(p jsonb) returns boolean
+language plpgsql immutable set search_path='' as $cfg$
+declare k text;
+begin
+ if jsonb_typeof(p) is distinct from 'object' or octet_length(p::text)>2048 or (select count(*) from jsonb_object_keys(p))<>9 or p->>'scope' is distinct from 'disposable' then return false;end if;
+ foreach k in array array['code','stage','backup','recovery','commercial','privacy','refund','runtime'] loop
+  if coalesce(p->>k,'') !~ '^[a-f0-9]{64}$' then return false;end if;
+ end loop;
+ return true;
+end $cfg$;
+create function cat_pay_prod_candidate_private.release_current(p_review uuid,p_owner uuid) returns boolean
+language sql stable security definer set search_path='' as $cfg$
+ select exists(select 1 from cat_pay_prod_candidate_private.reviews r
+ join cat_pay_cfg_private.profiles p on p.mode='production' and p.credential_version=r.credential_version and p.policy_version=r.policy_version
+ join public.studio_members m on m.user_id=r.owner_id and m.role='owner' and m.active
+ where r.id=p_review and r.owner_id=p_owner)
+$cfg$;
+create function cat_pay_prod_candidate_private.release_projection() returns jsonb
+language plpgsql security definer set search_path='' as $cfg$
+declare e cat_pay_prod_candidate_private.release_events%rowtype;state text;armed boolean;
+begin
+ select * into e from cat_pay_prod_candidate_private.release_events order by revision desc limit 1;
+ state:=case when not found or e.kind='pause' then 'paused'
+ when e.expires_at<=clock_timestamp() or not cat_pay_prod_candidate_private.release_current(e.review_id,e.actor_id) then 'stale'
+ when e.kind='arm' then 'armed_fixture' else 'prepared_fixture' end;
+ armed:=state='armed_fixture';
+ return jsonb_build_object('revision',coalesce(e.revision,0),'state',state,'reviewId',e.review_id,'proofHash',e.proof_hash,'expiresAt',e.expires_at,
+ 'fixtureDispatchAllowed',armed,'testOnly',true,'acceptNewPayments',false,'externalPayments',false,'manufacturingReleased',false);
+end $cfg$;
+create function cat_pay_prod_candidate_private.release_read(p_user uuid,p_session uuid) returns jsonb
+language plpgsql security definer set search_path='' as $cfg$
+begin
+ perform cat_pay_cfg_private.owner_check(p_user,p_session,false);
+ perform pg_catalog.pg_advisory_xact_lock(485019,51);
+ return cat_pay_prod_candidate_private.release_projection();
+end $cfg$;
+create function cat_pay_prod_candidate_private.release_apply(p_user uuid,p_session uuid,p_event uuid,p_expected integer,p_kind text,p_review uuid,p_proof jsonb,p_hash text) returns jsonb
+language plpgsql security definer set search_path='' as $cfg$
+declare cur cat_pay_prod_candidate_private.release_events%rowtype;old cat_pay_prod_candidate_private.release_events%rowtype;
+begin
+ if p_event is null or p_expected is null or p_expected<0 or p_kind is null or p_kind not in ('prepare','arm','pause') then raise exception 'invalid_fields';end if;
+ -- Stopping new dispatch needs a valid Owner session, not a new password login.
+ perform cat_pay_cfg_private.owner_check(p_user,p_session,p_kind<>'pause');
+ if p_kind='pause' then
+  if p_review is not null or p_proof is not null or p_hash is not null then raise exception 'invalid_fields';end if;
+ elsif p_review is null or not cat_pay_prod_candidate_private.release_proof_valid(p_proof) or p_hash is null or p_hash !~ '^[a-f0-9]{64}$' then raise exception 'readiness_required';end if;
+ perform pg_catalog.pg_advisory_xact_lock(485019,51);
+ select * into old from cat_pay_prod_candidate_private.release_events where event_id=p_event;
+ if found then
+  if old.actor_id<>p_user or old.revision<>p_expected+1 or old.kind<>p_kind or old.review_id is distinct from p_review or old.proof is distinct from p_proof or old.proof_hash is distinct from p_hash then raise exception 'request_conflict';end if;
+  return cat_pay_prod_candidate_private.release_projection();
+ end if;
+ select * into cur from cat_pay_prod_candidate_private.release_events order by revision desc limit 1;
+ if coalesce(cur.revision,0)<>p_expected then raise exception 'revision_conflict';end if;
+ if p_expected>=1000 then raise exception 'release_limit';end if;
+ if p_kind<>'pause' then
+  perform 1 from cat_pay_cfg_private.profiles where mode='production' for share;
+  if not cat_pay_prod_candidate_private.release_current(p_review,p_user) then raise exception 'readiness_required';end if;
+ end if;
+ if p_kind='arm' and (cur.kind is distinct from 'prepare' or cur.review_id is distinct from p_review or cur.proof is distinct from p_proof or cur.proof_hash is distinct from p_hash or cur.actor_id is distinct from p_user or cur.expires_at<=clock_timestamp()) then raise exception 'readiness_required';end if;
+ insert into cat_pay_prod_candidate_private.release_events(revision,event_id,actor_id,kind,review_id,proof,proof_hash,expires_at)
+ values(p_expected+1,p_event,p_user,p_kind,p_review,p_proof,p_hash,case when p_kind='prepare' then clock_timestamp()+interval '30 minutes' when p_kind='arm' then cur.expires_at else null end);
+ return cat_pay_prod_candidate_private.release_projection();
+end $cfg$;
+-- Reserve one non-dispatchable form rehearsal for an existing order. Never issue
+-- a second form for an ambiguous response; callback/query authority is independent.
+create function cat_pay_prod_candidate_private.release_reserve(p_user uuid,p_session uuid,p_id uuid,p_event uuid,p_expected integer) returns jsonb
+language plpgsql security definer set search_path='' as $cfg$
+declare o cat_pay_prod_candidate_private.orders%rowtype;g jsonb;prior cat_pay_prod_candidate_private.form_reservations%rowtype;r cat_pay_prod_candidate_private.reviews%rowtype;p jsonb;st jsonb;
+begin
+ perform cat_pay_cfg_private.owner_check(p_user,p_session,true);
+ if p_id is null or p_event is null or p_expected is null then raise exception 'invalid_fields';end if;
+ perform pg_catalog.pg_advisory_xact_lock(485019,51);
+ perform pg_catalog.pg_advisory_xact_lock(485019,53);
+ select * into o from cat_pay_prod_candidate_private.orders where id=p_id and owner_id=p_user for update;
+ if not found then raise exception 'not_found';end if;
+ select * into prior from cat_pay_prod_candidate_private.form_reservations where order_id=p_id;
+ if found then raise exception 'form_already_reserved';end if;
+ perform 1 from cat_pay_cfg_private.profiles where mode='production' for share;
+ g:=cat_pay_prod_candidate_private.release_projection();st:=cat_pay_prod_candidate_private.lifecycle(p_id);
+ if g->>'state'<>'armed_fixture' or (g->>'revision')::int<>p_expected or g->>'reviewId' is distinct from o.review_id::text or o.closure<>'open' or (st->>'evidenceCount')::int<>0 or st->>'paymentState'<>'pending' then raise exception 'release_closed';end if;
+ select * into strict r from cat_pay_prod_candidate_private.reviews where id=o.review_id;
+ select policy into p from cat_pay_cfg_private.policies where mode='production' and version=r.policy_version;
+ insert into cat_pay_prod_candidate_private.form_reservations values(p_id,p_expected,p_event,p_user,clock_timestamp());
+ return jsonb_build_object('attempt',cat_pay_prod_candidate_private.project(p_id),'gateRevision',p_expected,'eventId',p_event,'tradeDate',to_char(clock_timestamp() at time zone 'Asia/Taipei','YYYY/MM/DD HH24:MI:SS'),'atmExpiryDays',(p->>'atmExpiryDays')::int,'testOnly',true,'externalPayments',false,'acceptNewPayments',false);
+end $cfg$;
+revoke all on function cat_pay_prod_candidate_private.release_proof_valid(jsonb),cat_pay_prod_candidate_private.release_current(uuid,uuid),cat_pay_prod_candidate_private.release_projection(),cat_pay_prod_candidate_private.release_read(uuid,uuid),cat_pay_prod_candidate_private.release_apply(uuid,uuid,uuid,integer,text,uuid,jsonb,text),cat_pay_prod_candidate_private.release_reserve(uuid,uuid,uuid,uuid,integer) from public,anon,authenticated,service_role;
+grant execute on function cat_pay_prod_candidate_private.release_read(uuid,uuid),cat_pay_prod_candidate_private.release_apply(uuid,uuid,uuid,integer,text,uuid,jsonb,text),cat_pay_prod_candidate_private.release_reserve(uuid,uuid,uuid,uuid,integer) to service_role;
+create function public.cat_pay_prod_candidate_release_read(p_user uuid,p_session uuid) returns jsonb language sql security invoker set search_path='' as $cfg$ select cat_pay_prod_candidate_private.release_read(p_user,p_session) $cfg$;
+create function public.cat_pay_prod_candidate_release_apply(p_user uuid,p_session uuid,p_event uuid,p_expected integer,p_kind text,p_review uuid,p_proof jsonb,p_hash text) returns jsonb language sql security invoker set search_path='' as $cfg$ select cat_pay_prod_candidate_private.release_apply(p_user,p_session,p_event,p_expected,p_kind,p_review,p_proof,p_hash) $cfg$;
+create function public.cat_pay_prod_candidate_release_reserve(p_user uuid,p_session uuid,p_id uuid,p_event uuid,p_expected integer) returns jsonb language sql security invoker set search_path='' as $cfg$ select cat_pay_prod_candidate_private.release_reserve(p_user,p_session,p_id,p_event,p_expected) $cfg$;
+revoke all on function public.cat_pay_prod_candidate_release_read(uuid,uuid),public.cat_pay_prod_candidate_release_apply(uuid,uuid,uuid,integer,text,uuid,jsonb,text),public.cat_pay_prod_candidate_release_reserve(uuid,uuid,uuid,uuid,integer) from public,anon,authenticated,service_role;
+grant execute on function public.cat_pay_prod_candidate_release_read(uuid,uuid),public.cat_pay_prod_candidate_release_apply(uuid,uuid,uuid,integer,text,uuid,jsonb,text),public.cat_pay_prod_candidate_release_reserve(uuid,uuid,uuid,uuid,integer) to service_role;
+
 notify pgrst,'reload schema';
 commit;
