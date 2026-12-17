@@ -80,6 +80,35 @@ try{
  mode='guest';await p.getByRole('button',{name:'重新整理',exact:true}).click();await p.locator('.cat-account-collection [role=status]').filter({hasText:'登入即可'}).waitFor({state:'visible'});
  assert.equal(await p.locator('.cat-account-list article').count(),0);assert.equal(await p.locator('.cat-account-detail:visible').count(),0);
  await p.goto('http://127.0.0.1:8765/#my-cats');await p.locator('#v42Gallery').waitFor({state:'visible'});await p.locator('#catDeviceTab').waitFor({state:'visible'});await p.locator('#catDeviceTab').click();assert.equal(await p.locator('#catDeviceCollection').isVisible(),true);assert.equal(await p.locator('#catCloudCollection').isVisible(),false);await p.locator('#catCreateNav').click();assert.equal(await p.locator('#v42Editor').isVisible(),true);assert.deepEqual(errors,[]);console.log('PASS '+engine+' member save retry, original edit CAS, member consent/no guest code, management/story/withdrawal, responsive, session UI clear (fixture)');
+ // R3 production default Clay path: account-only -> original quick save ->
+ // first device copy renders in the real Clay DOM, not the legacy ?release=mvp card.
+ mode='member';managed=null;
+ await p.evaluate(()=>localStorage.removeItem('mb-cat-v4-saved'));
+ await p.goto('http://127.0.0.1:8765/#my-cats');
+ assert.equal(await p.locator('html').evaluate(e=>e.classList.contains('cat-clay')),true);
+ const cloudCard=p.locator('#catCloudCollection .cat-account-card');
+ await cloudCard.waitFor({state:'visible'});assert.equal(await cloudCard.count(),1);
+ assert.equal(await p.locator('#v42GalleryGrid .v42-gallery-card').count(),0);
+ const before=writes.length,previousSeq=privateItem.seq;
+ await cloudCard.getByRole('button',{name:'查看作品',exact:true}).click();
+ await p.getByRole('button',{name:'繼續編輯原收藏',exact:true}).click();
+ await p.getByRole('button',{name:'編輯原作品',exact:true}).click();
+ await p.locator('#v42Editor:not([hidden])').waitFor();
+ assert.match(await p.locator('#catEditorCanvasName').textContent(),/Member QA/);
+ await p.locator('#v42SaveQuick').click();
+ await p.locator('.cat-account-save-status').filter({hasText:'已保存到我的貓咪'}).last().waitFor({state:'attached'});
+ assert.equal(writes.length,before+1);assert.equal(writes.at(-1).itemId,itemId);assert.equal(writes.at(-1).expected,previousSeq);
+ await p.locator('#v42Back').click();await cloudCard.waitFor({state:'visible'});assert.equal(await cloudCard.count(),1);
+ await p.locator('#catDeviceTab').click();const localCard=p.locator('#v42GalleryGrid .v42-gallery-card');
+ await localCard.waitFor({state:'visible'});assert.equal(await localCard.count(),1);
+ assert.equal(await localCard.locator('.v42-quick').count(),0);assert.equal(await localCard.locator('.cat-device-actions').count(),1);
+ await p.locator('#catCloudTab').click();await cloudCard.waitFor({state:'visible'});
+ await p.getByRole('button',{name:'重新整理',exact:true}).click();await cloudCard.waitFor({state:'visible'});
+ await p.reload();await p.locator('#catDeviceTab').waitFor({state:'visible'});
+ await p.goto('http://127.0.0.1:8765/#my-cats');await cloudCard.waitFor({state:'visible'});assert.equal(await cloudCard.count(),1);
+ await p.screenshot({path:'gallery-ui-results/'+engine+'-r3-clay-original-save-readback.png',fullPage:true});
+ mode='guest';await p.getByRole('button',{name:'重新整理',exact:true}).click();await p.locator('.cat-account-collection [role=status]').filter({hasText:'登入即可'}).waitFor({state:'attached'});
+ assert.equal(await cloudCard.count(),0);assert.deepEqual(errors,[]);console.log('PASS '+engine+' R3 production Clay original quick-save, first device copy, refresh, reload and logout clearing');
  await ctx.close();
  // Standalone account screen uses synthetic responses only. Verify retry and
  // password visibility without creating accounts or sending mail.
