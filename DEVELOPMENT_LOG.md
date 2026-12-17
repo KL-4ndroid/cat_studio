@@ -625,3 +625,7 @@ Owner 實機回饋：完成繪圖後找不到下單付款，原 Clay 完成頁�
 
 ## PAY-UX｜Owner 實機視覺與模擬結帳修正（2026-12-17）
 PR34 candidate 8466dd0 9/9 PASS，main aff21e74f43cca041c0673d49e8ac1472dc54156 14/14 push success（獨立 renderer 仍 HOLD），正式 alias READY dpl_C3v4RVWRttV2QCmz4MRAvRRfDLDg。Owner 兩張截圖指出完成頁與訂製頁欠精緻、一般入口只到下載/私訊而沒有模擬結帳。沿用 PAY-UX-03/05/06，不另增功能範圍：完成頁取消厚重操作框、獨立估價及圓角主 CTA、次要功能低對比邊界；訂製頁保留顧客雙耳 SVG（獨立 ID prefix）、作品名/珍珠/預計價格，品牌參考實品與 PNG/JSON 收於預設關閉 disclosure；保留人工洽詢。普通 Clay top-level customer exact empty query 顯示「開始模擬結帳」，只沿用既有 checkout-demo.html 無 query 的本機 DEMO mode，以 sessionStorage 保存當次設計預覽；使用固定合成配送資料（readonly），不打任何 checkout/payment API、不建立 server/正式訂單、不收款、不連綠界。原 explicit hosted-test memberSession/allowlist、local tx/stage/mock gate 不變；非資格者仍不能進 hosted transaction；不改 API/DB/flags/金鑰/費用/正式付款/退款/製作與其他 HOLD。測試保留既有雙引擎 hosted 與收藏安全，新增普通訪客原設計雙耳、四尺寸、模擬 CTA 首屏、固定配送、完整 DEMO 成功及零 API/外部流量/額外訂單斷言；待 CI 實際結果，不宣稱 PASS。預計 NT$800 非正式報價。未建正式測試單，先凍結 PAY-QA04 結案至新版實機驗證。
+
+
+### PAY-UX PR35｜WebKit 橫向回歸修正（2026-12-17）
+候選 4527a283：ECPay 50018895234 4/4；PAY 50018895201 初次與重跑均 4/5，兩引擎 hosted HTTPS fixture（含普通訪客 DEMO、零付款/API 流量）通過，唯 WebKit account-browser 舊比較路徑 /?release=mvp 844×390 的 v55Finish3D 首屏斷言失敗（jobs 154186971729、154190522210）；非新結帳缺陷，確切失敗座標未被舊測試記錄。修正非 Clay 短橫向 previewRow 置於左側作品圖上方，與右欄命名/收藏/帳號訊息獨立；CSS 兩欄、44px 最低觸控、保留作品尺寸及全部既有操作。測試等待實際媒體條件與 DOM 就位、兩個 animation frame，保留五個控件首屏/44px 斷言並增加左右邊界與失敗座標。待新 exact head 集中 CI，不宣稱修復已通過。普通 DEMO、受控 hosted、API、DB、flags、金流、費用及 HOLD 不變；未合併、未部署。
