@@ -1691,6 +1691,7 @@ function renderEarThumbnails(drawingOnly=false){
  }
 }
 function refresh42(){
+ const canvasName=$('catEditorCanvasName');if(canvasName)canvasName.textContent='目前畫布｜'+($('v42Name').value.trim()||'未命名作品');
  syncNprSwitches();
  syncRemixAttribution();
  if(adminMode)return;
@@ -2150,7 +2151,7 @@ function lab45(){
    document.addEventListener('cat-theme-change',syncCozyLoad);syncCozyLoad();
   }
   reportDraftWrite(draftStorageBlocked?'blocked':draftWriteState);
-  const oldRenderGallery=renderGallery42;renderGallery42=function(){oldRenderGallery();count.textContent='此裝置收藏 '+savedDesigns.length+' / 30 份作品';draftInfo.hidden=!previousDraft43;draftInfo.textContent=previousDraft43?'上次未收藏的創作｜'+draftLabel43(previousDraft43)+'（與收藏作品分開保存）':'';};
+  const oldRenderGallery=renderGallery42;renderGallery42=function(){oldRenderGallery();count.textContent='此裝置收藏 '+savedDesigns.length+' / 30 份作品';draftInfo.hidden=!previousDraft43;draftInfo.textContent=previousDraft43?'裝置草稿備份｜'+draftLabel43(previousDraft43)+'（不是帳號收藏；即使同名也是獨立備份）':'';};
   shareDialog.classList.add('c1-share-dialog');
   const shareControls=section('c1-share-controls'),sharePreview=section('c1-share-preview'),shareLayout=section('c1-share-layout');
   const cardLabels=[...shareDialog.querySelectorAll(':scope > label')],cardActions=$('cardDownload').parentElement;
@@ -2859,6 +2860,8 @@ if(manualPreviewFrame){
 if(!manualPreviewFrame&&mvpRelease&&customer2DOnly&&!adminMode){
  const create=$('catCreateNav'),collection=$('catCollectionNav'),account=$('catAccountNav'),gallery=$('catGalleryNav');
  $('v42EditorTitle').textContent='創作貓咪';
+ const canvasName=document.createElement('p');canvasName.id='catEditorCanvasName';canvasName.className='cat-editor-canvas-name';canvasName.textContent='目前畫布｜'+($('v42Name').value.trim()||'未命名作品');$('v42EditorTitle').closest('.v42-editor-head').after(canvasName);
+ $('v42Name').addEventListener('input',()=>{canvasName.textContent='目前畫布｜'+($('v42Name').value.trim()||'未命名作品');});
  let placeClayMenu;
  if(clayCandidate){
   const header=create.parentElement,items=[create,collection,account,gallery,$('catPhotoLink')];
@@ -2976,10 +2979,10 @@ if(!manualPreviewFrame&&mvpRelease&&customer2DOnly&&!adminMode&&screen42==='edit
  const originalShow=show42;
  show42=function(which){home.hidden=true;document.body.classList.remove('cat-b02-landing');originalShow(which);};
  if(previousDraft43&&validDesign(previousDraft43)){
-  const resume=document.createElement('button');resume.id='catResumeDraftHome';resume.type='button';resume.className='quiet-btn';resume.textContent='繼續上次未收藏的創作';
-  const draftLabel=document.createElement('p');draftLabel.id='catResumeDraftLabel';draftLabel.textContent='未收藏草稿｜'+draftLabel43(previousDraft43)+'（與已收藏作品分開保存）';
+  const resume=document.createElement('button');resume.id='catResumeDraftHome';resume.type='button';resume.className='quiet-btn';resume.textContent='恢復裝置草稿';
+  const draftLabel=document.createElement('p');draftLabel.id='catResumeDraftLabel';draftLabel.textContent='裝置草稿備份｜'+draftLabel43(previousDraft43)+'（不是帳號收藏；即使同名也是獨立備份）';
   resume.setAttribute('aria-describedby',draftLabel.id);
-  home.querySelector('.b02-links').append(draftLabel,resume);
+  const draftGroup=document.createElement('div');draftGroup.className='cat-home-draft-group';draftGroup.append(draftLabel,resume);home.querySelector('.b02-links').append(draftGroup);
   resume.onclick=()=>{$('v43RestoreDraft').click();};
  }
  const importEntry=document.createElement('button');importEntry.id='catImportHome';importEntry.type='button';importEntry.className='quiet-btn';importEntry.textContent='匯入 JSON 設計檔';home.querySelector('.b02-links').append(importEntry);
