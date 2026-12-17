@@ -685,3 +685,7 @@ Owner 指示先不管 Vercel，先完成程式完整性。PR38 已合併 db47d47
 
 ### CFG05-E1｜管理驗收介面與隔離 HTTP（2026-12-17）
 修復 D 後候選繼續：新增 unmounted disposable HTTP adapter（exact HTTPS origin/host、identity injection、Owner/DB ACL、嚴格 action/body、query 由已授權訂單解析 trade、callback raw/ACK、固定錯誤投影）；現有 /api/checkout.js 不變且硬關閉。studio.html?pay-candidate=1 exact Owner opt-in 管理面板，訂單 ID 查詢、付款診斷、同 event ID 人工重試、版本審核、本地取消/到期、held work 摘要；證據衝突移除預覽，登出/離頁清除，無真實付款/退款/製作按鈕。候選 state 加入 server-owned trade/total/method。新增 unit、real disposable RPC→handler、雙引擎 intercepted UI tests；尚待 exact CI。E1 不是完整顧客正式結帳：E2 接 server-owned quote/create、會員/訪客權限與顧客 UI，後續正式持久化/啟用權威仍必須完成，既有 checkout-test 維持。無 Vercel/正式 DB/keys/費用/HOLD 變更。
+
+
+### CFG05-E2A｜隔離顧客報價／建單／讀取（2026-12-17）
+D fix 88a723d run 50080309862 5/5 PASS；E1 4b432df run 50080942699 4/5，WebKit 日誌 E1 browser PASS 但既有 calibrated-inspiration 頁面切換 access control error，補 networkidle 等候，不刪除錯誤檢查，根因待再驗證。新增 customer binding private/RLS 與 service-only RPC，member live session/ownership、guest per-order HMAC，拒絕跨身份讀取/重送；抽取不對外授權 create core，舊 Owner RPC 仍核對 Owner。server review/palette/version/價格/免運與 exact historical envelope，原 request id 重試跨輪替保持原單，active palette/active owner/current version 原子確認，fixture global 100/member 20 caps。服務及 unmounted HTTPS customer handler 只接受合成資料，member identity 失敗不 downgrade guest，回應不含金鑰/PII/guest token；新增 offline 與 real disposable Vault/Auth/REST tests。未開正式 checkout 或任何 provider transport；顧客 UI handoff、list/claim、真正正式入帳/退款/啟用權威未完成。新 CI 待驗，Vercel/正式 DB/flags/費用/HOLD 不變。

@@ -71,11 +71,10 @@ create function cat_pay_prod_candidate_private.project(p_id uuid) returns jsonb 
  'policyHash',o.policy_hash,'tradeNo',o.trade_no,'merchantId',o.merchant_id,'total',o.amount,'payment',o.method,'manufacturingReleased',false)
  from cat_pay_prod_candidate_private.orders o join cat_pay_prod_candidate_private.reviews r on r.id=o.review_id where o.id=p_id
 $cfg$;
-create function cat_pay_prod_candidate_private.create_order(p_user uuid,p_session uuid,p_id uuid,p_review uuid,p_policy_hash text,p_input text,p_snapshot jsonb,p_recipient jsonb,p_merchant text,p_trade text) returns jsonb
+create function cat_pay_prod_candidate_private.create_order_core(p_user uuid,p_id uuid,p_review uuid,p_policy_hash text,p_input text,p_snapshot jsonb,p_recipient jsonb,p_merchant text,p_trade text) returns jsonb
 language plpgsql security definer set search_path='' as $cfg$
 declare p cat_pay_cfg_private.profiles%rowtype;r cat_pay_prod_candidate_private.reviews%rowtype;o cat_pay_prod_candidate_private.orders%rowtype;d jsonb;q integer;subtotal integer;shipping integer;total integer;pv uuid;v record;actual jsonb;provided jsonb;
 begin
- perform cat_pay_cfg_private.owner_check(p_user,p_session,false);
  if p_id is null or p_review is null or p_policy_hash is null or p_policy_hash !~ '^[0-9a-f]{64}$' or p_input is null or p_input !~ '^[0-9a-f]{64}$' or p_merchant is null or p_merchant !~ '^[0-9]{1,10}$' or p_trade is null or p_trade !~ '^CP[A-Z0-9]{16}$' or jsonb_typeof(p_snapshot) is distinct from 'object' then raise exception 'invalid_fields'; end if;
  if p_recipient is distinct from '{"name":"測試顧客","phone":"0900000000","email":"customer@example.invalid","address":"測試市測試區測試路1號（非真實地址）"}'::jsonb then raise exception 'synthetic_recipient_required'; end if;
  -- Serialize config edits with creation. Replay old immutable order before checking current profile.
@@ -108,6 +107,14 @@ begin
  insert into cat_pay_prod_candidate_private.orders(id,review_id,owner_id,input_hash,policy_hash,snapshot,merchant_id,trade_no,amount,method) values(p_id,p_review,p_user,p_input,p_policy_hash,p_snapshot,p_merchant,p_trade,total,p_snapshot->>'payment');
  return cat_pay_prod_candidate_private.project(p_id);
 end $cfg$;
+-- Legacy isolated owner creation remains protected; core is never granted.
+create function cat_pay_prod_candidate_private.create_order(p_user uuid,p_session uuid,p_id uuid,p_review uuid,p_policy_hash text,p_input text,p_snapshot jsonb,p_recipient jsonb,p_merchant text,p_trade text) returns jsonb
+language plpgsql security definer set search_path='' as $cfg$
+begin
+ perform cat_pay_cfg_private.owner_check(p_user,p_session,false);
+ return cat_pay_prod_candidate_private.create_order_core(p_user,p_id,p_review,p_policy_hash,p_input,p_snapshot,p_recipient,p_merchant,p_trade);
+end $cfg$;
+
 -- Only exact historical version of an existing attempt. Never returns plaintext.
 create function cat_pay_prod_candidate_private.bound_context(p_trade text) returns jsonb
 language plpgsql security definer set search_path='' as $cfg$
@@ -285,6 +292,109 @@ create function public.cat_pay_prod_candidate_work(p_user uuid,p_session uuid,p_
 revoke all on function public.cat_pay_prod_candidate_state(uuid,uuid,uuid),public.cat_pay_prod_candidate_apply(uuid,uuid,uuid,uuid,integer,text,text,text),public.cat_pay_prod_candidate_work(uuid,uuid,uuid,integer) from public,anon,authenticated,service_role;
 grant execute on function public.cat_pay_prod_candidate_state(uuid,uuid,uuid),public.cat_pay_prod_candidate_apply(uuid,uuid,uuid,uuid,integer,text,text,text),public.cat_pay_prod_candidate_work(uuid,uuid,uuid,integer) to service_role;
 
+
+
+-- CFG05-E2: isolated member/guest checkout authority. No real recipient or payment.
+-- Guest capability is a server HMAC of random token + order ID; no raw token stored.
+create table cat_pay_prod_candidate_private.customer_bindings(
+ order_id uuid primary key references cat_pay_prod_candidate_private.orders(id),
+ member_id uuid,
+ guest_hash text,
+ check((member_id is not null and guest_hash is null) or (member_id is null and guest_hash is not null and guest_hash ~ '^[a-f0-9]{64}$'))
+);
+alter table cat_pay_prod_candidate_private.customer_bindings enable row level security;
+revoke all on cat_pay_prod_candidate_private.customer_bindings from public,anon,authenticated,service_role;
+create index prod_candidate_customer_member on cat_pay_prod_candidate_private.customer_bindings(member_id);
+create function cat_pay_prod_candidate_private.customer_actor(p_role text,p_user uuid,p_session uuid,p_guest text,p_id uuid) returns void
+language plpgsql security definer set search_path='' as $cfg$
+begin
+ if p_role is null or p_role not in ('member','guest') then raise exception 'forbidden'; end if;
+ perform cat_pay_tx_private.actor(p_role,p_user,p_session);
+ if p_role='member' and p_guest is not null then raise exception 'forbidden'; end if;
+ if p_role='guest' and ((p_id is not null and (p_guest is null or p_guest !~ '^[a-f0-9]{64}$')) or (p_id is null and p_guest is not null)) then raise exception 'forbidden'; end if;
+end $cfg$;
+create function cat_pay_prod_candidate_private.customer_access(p_id uuid,p_role text,p_user uuid,p_guest text) returns void
+language plpgsql security definer set search_path='' as $cfg$
+begin
+ perform 1 from cat_pay_prod_candidate_private.customer_bindings b where b.order_id=p_id and
+ ((p_role='member' and b.member_id=p_user) or (p_role='guest' and b.member_id is null and b.guest_hash=p_guest));
+ if not found then raise exception 'not_found'; end if;
+end $cfg$;
+-- Quote context never sent directly to browser. Existing order gets exact historical
+-- review and palette even after rotation; only new orders use current reviewed pin.
+create function cat_pay_prod_candidate_private.customer_context(p_role text,p_user uuid,p_session uuid,p_guest text,p_id uuid,p_palette uuid) returns jsonb
+language plpgsql security definer set search_path='' as $cfg$
+declare r cat_pay_prod_candidate_private.reviews%rowtype;o cat_pay_prod_candidate_private.orders%rowtype;p cat_pay_cfg_private.profiles%rowtype;v record;d jsonb;e jsonb;
+begin
+ perform cat_pay_prod_candidate_private.customer_actor(p_role,p_user,p_session,p_guest,p_id);
+ select * into o from cat_pay_prod_candidate_private.orders where id=p_id;
+ if found then
+  perform cat_pay_prod_candidate_private.customer_access(p_id,p_role,p_user,p_guest);
+  if p_palette is distinct from (o.snapshot->'materials'->>'paletteVersion')::uuid then raise exception 'request_conflict'; end if;
+  select * into strict r from cat_pay_prod_candidate_private.reviews where id=o.review_id;
+ else
+  select * into p from cat_pay_cfg_private.profiles where mode='production' for share;
+  select rr.* into r from cat_pay_prod_candidate_private.reviews rr join public.studio_members m on m.user_id=rr.owner_id and m.active and m.role='owner'
+  where rr.credential_version=p.credential_version and rr.policy_version=p.policy_version order by rr.created_at desc,rr.id desc limit 1;
+  if not found then raise exception 'production_review_required'; end if;
+  perform 1 from public.studio_config where singleton and active_version=p_palette for share;
+  if not found then raise exception 'palette_mismatch'; end if;
+ end if;
+ select id,palette,geometry into v from public.studio_palette_versions where id=p_palette;
+ if not found then raise exception 'palette_mismatch'; end if;
+ select policy into d from cat_pay_cfg_private.policies where mode='production' and version=r.policy_version;
+ select s.decrypted_secret::jsonb into e from cat_pay_cfg_private.credentials c join vault.decrypted_secrets s on s.id=c.vault_id where c.mode='production' and c.version=r.credential_version;
+ if e is null or not cat_pay_cfg_private.valid_policy(d) then raise exception 'policy_unavailable'; end if;
+ return jsonb_build_object('review',jsonb_build_object('reviewId',r.id,'mode','production','credentialVersion',r.credential_version,'policyVersion',r.policy_version,'policy',d,'reviewed',true),'trustedPalette',jsonb_build_object('id',v.id,'palette',v.palette,'geometry',v.geometry),'credentialRow',jsonb_build_object('mode','production','version',r.credential_version,'envelope',e));
+end $cfg$;
+create function cat_pay_prod_candidate_private.customer_projection(p_id uuid) returns jsonb
+language plpgsql security definer set search_path='' as $cfg$
+declare st jsonb;o cat_pay_prod_candidate_private.orders%rowtype;
+begin
+ select * into strict o from cat_pay_prod_candidate_private.orders where id=p_id;
+ st:=cat_pay_prod_candidate_private.lifecycle(p_id);
+ return jsonb_build_object('id',o.id,'mode','production-candidate','total',o.amount,'quantity',(o.snapshot->>'quantity')::int,'payment',o.method,'pricing',o.snapshot->'pricing','revision',o.revision,'paymentState',st->>'paymentState','testOnly',true,'externalPayments',false,'manufacturingReleased',false);
+end $cfg$;
+create function cat_pay_prod_candidate_private.customer_create(p_role text,p_user uuid,p_session uuid,p_guest text,p_id uuid,p_review uuid,p_policy_hash text,p_input text,p_snapshot jsonb,p_recipient jsonb,p_merchant text,p_trade text) returns jsonb
+language plpgsql security definer set search_path='' as $cfg$
+declare r cat_pay_prod_candidate_private.reviews%rowtype;existing boolean;
+begin
+ if p_id is null then raise exception 'invalid_fields'; end if;
+ perform cat_pay_prod_candidate_private.customer_actor(p_role,p_user,p_session,p_guest,p_id);
+ perform pg_catalog.pg_advisory_xact_lock(485019,51);
+ select * into r from cat_pay_prod_candidate_private.reviews where id=p_review;
+ if not found then raise exception 'production_review_required'; end if;
+ existing:=exists(select 1 from cat_pay_prod_candidate_private.orders where id=p_id);
+ if existing then
+  perform cat_pay_prod_candidate_private.customer_access(p_id,p_role,p_user,p_guest);
+ else
+  perform 1 from public.studio_members where user_id=r.owner_id and role='owner' and active for share;
+  if not found then raise exception 'production_review_required'; end if;
+  perform 1 from public.studio_config where singleton and active_version=(p_snapshot->'materials'->>'paletteVersion')::uuid for share;
+  if not found then raise exception 'palette_mismatch'; end if;
+  if (select count(*) from cat_pay_prod_candidate_private.customer_bindings)>=100 or (p_role='member' and (select count(*) from cat_pay_prod_candidate_private.customer_bindings where member_id=p_user)>=20) then raise exception 'order_limit'; end if;
+ end if;
+ perform cat_pay_prod_candidate_private.create_order_core(r.owner_id,p_id,p_review,p_policy_hash,p_input,p_snapshot,p_recipient,p_merchant,p_trade);
+ if not existing then insert into cat_pay_prod_candidate_private.customer_bindings values(p_id,case when p_role='member' then p_user else null end,case when p_role='guest' then p_guest else null end); end if;
+ return cat_pay_prod_candidate_private.customer_projection(p_id);
+end $cfg$;
+create function cat_pay_prod_candidate_private.customer_detail(p_role text,p_user uuid,p_session uuid,p_guest text,p_id uuid) returns jsonb
+language plpgsql security definer set search_path='' as $cfg$
+begin
+ if p_id is null then raise exception 'not_found'; end if;
+ perform cat_pay_prod_candidate_private.customer_actor(p_role,p_user,p_session,p_guest,p_id);
+ perform pg_catalog.pg_advisory_xact_lock(485019,53);
+ perform cat_pay_prod_candidate_private.customer_access(p_id,p_role,p_user,p_guest);
+ perform 1 from cat_pay_prod_candidate_private.orders where id=p_id for share;
+ return cat_pay_prod_candidate_private.customer_projection(p_id);
+end $cfg$;
+revoke all on function cat_pay_prod_candidate_private.customer_actor(text,uuid,uuid,text,uuid),cat_pay_prod_candidate_private.customer_access(uuid,text,uuid,text),cat_pay_prod_candidate_private.customer_context(text,uuid,uuid,text,uuid,uuid),cat_pay_prod_candidate_private.customer_projection(uuid),cat_pay_prod_candidate_private.customer_create(text,uuid,uuid,text,uuid,uuid,text,text,jsonb,jsonb,text,text),cat_pay_prod_candidate_private.customer_detail(text,uuid,uuid,text,uuid) from public,anon,authenticated,service_role;
+grant execute on function cat_pay_prod_candidate_private.customer_context(text,uuid,uuid,text,uuid,uuid),cat_pay_prod_candidate_private.customer_create(text,uuid,uuid,text,uuid,uuid,text,text,jsonb,jsonb,text,text),cat_pay_prod_candidate_private.customer_detail(text,uuid,uuid,text,uuid) to service_role;
+create function public.cat_pay_prod_candidate_customer_context(p_role text,p_user uuid,p_session uuid,p_guest text,p_id uuid,p_palette uuid) returns jsonb language sql security invoker set search_path='' as $cfg$ select cat_pay_prod_candidate_private.customer_context(p_role,p_user,p_session,p_guest,p_id,p_palette) $cfg$;
+create function public.cat_pay_prod_candidate_customer_create(p_role text,p_user uuid,p_session uuid,p_guest text,p_id uuid,p_review uuid,p_policy_hash text,p_input text,p_snapshot jsonb,p_recipient jsonb,p_merchant text,p_trade text) returns jsonb language sql security invoker set search_path='' as $cfg$ select cat_pay_prod_candidate_private.customer_create(p_role,p_user,p_session,p_guest,p_id,p_review,p_policy_hash,p_input,p_snapshot,p_recipient,p_merchant,p_trade) $cfg$;
+create function public.cat_pay_prod_candidate_customer_detail(p_role text,p_user uuid,p_session uuid,p_guest text,p_id uuid) returns jsonb language sql security invoker set search_path='' as $cfg$ select cat_pay_prod_candidate_private.customer_detail(p_role,p_user,p_session,p_guest,p_id) $cfg$;
+revoke all on function public.cat_pay_prod_candidate_customer_context(text,uuid,uuid,text,uuid,uuid),public.cat_pay_prod_candidate_customer_create(text,uuid,uuid,text,uuid,uuid,text,text,jsonb,jsonb,text,text),public.cat_pay_prod_candidate_customer_detail(text,uuid,uuid,text,uuid) from public,anon,authenticated,service_role;
+grant execute on function public.cat_pay_prod_candidate_customer_context(text,uuid,uuid,text,uuid,uuid),public.cat_pay_prod_candidate_customer_create(text,uuid,uuid,text,uuid,uuid,text,text,jsonb,jsonb,text,text),public.cat_pay_prod_candidate_customer_detail(text,uuid,uuid,text,uuid) to service_role;
 
 notify pgrst,'reload schema';
 commit;
