@@ -564,3 +564,49 @@ html.cat-clay #v42OrderPanel .cat-checkout-primary[hidden] {display:none!importa
  html.cat-clay body.lab45 #v42Finish.c1-finish .cat-pay-ux-primary {padding:8px 10px;margin:4px 0 8px}
  html.cat-clay #v42Gallery .cat-order-saved {width:100%;padding-inline:4px}
 }
+
+/* PAY-UX polish: quiet editorial product layout, one dominant action. */
+html.cat-clay.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Finish.c1-finish {background:transparent;border:0;box-shadow:none}
+html.cat-clay body.lab45 #v42Finish .cat-pay-ux-flow {font-size:11px;letter-spacing:.14em;margin:0 0 8px;color:var(--clay-muted)}
+html.cat-clay body.lab45 #v42Finish .c1-finish-heading h2 {margin:0 0 10px}
+html.cat-clay.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Finish.c1-finish .c1-finish-info .cat-pay-ux-primary {display:grid;gap:10px;padding:0 0 16px;margin:0 0 10px;border:0;border-radius:0;border-bottom:1px solid var(--clay-line);background:transparent}
+html.cat-clay body.lab45 #v42Finish .cat-pay-ux-lead {display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:16px;font-weight:650}
+html.cat-clay body.lab45 #v42Finish .cat-pay-ux-amount {flex:none;font-size:23px;font-family:var(--clay-display);font-weight:700;color:var(--clay-accent);line-height:1.1;text-align:end}
+html.cat-clay body.lab45 #v42Finish .cat-pay-ux-amount small {display:block;font:400 11px/1.4 sans-serif;color:var(--clay-muted)}
+html.cat-clay.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Finish.c1-finish .cat-pay-ux-primary #v42Order {border-radius:999px;min-height:52px}
+html.cat-clay.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Finish.c1-finish :is(.clay-naming,.clay-appearance) {background:transparent;border:0;margin:0}
+html.cat-clay.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Finish.c1-finish :is(.clay-naming,.clay-appearance)>summary {display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none;background:transparent;border:0;border-bottom:1px solid var(--clay-line);padding:8px 0;min-height:44px;text-align:start;font-size:14px}
+html.cat-clay #v42Finish :is(.clay-naming,.clay-appearance)>summary::-webkit-details-marker {display:none}
+html.cat-clay #v42Finish :is(.clay-naming,.clay-appearance)>summary::after {content:'+';font-size:18px;color:var(--clay-muted)}
+html.cat-clay #v42Finish :is(.clay-naming,.clay-appearance)[open]>summary::after {content:'−'}
+html.cat-clay.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45 #v42Finish.c1-finish .c1-finish-main-actions :is(#v42SaveFinal,#catGalleryDirect) {background:transparent;border:1px solid var(--clay-line);border-radius:999px;color:var(--clay-ink);min-height:44px}
+html.cat-clay body.lab45 #v42Finish #c1CollectionStatus {font-size:12px;color:var(--clay-muted)}
+html.cat-clay body.lab45 #v42Finish.c1-finish #v42OrderPanel {inline-size:min(100%,940px);padding:0 4px}
+html.cat-clay #v42OrderPanel .cat-order-step {font-size:11px;letter-spacing:.14em;text-align:center;color:var(--clay-muted);margin:4px 0 8px}
+html.cat-clay body.lab45 #v42OrderPanel #clayCraftTitle {font-size:clamp(24px,4.5vw,38px);margin:0 0 20px;line-height:1.25}
+html.cat-clay #v42OrderPanel .cat-order-layout {display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(16px,4vw,40px);align-items:start}
+html.cat-clay #v42OrderPanel .cat-order-preview {min-width:0}
+html.cat-clay #v42OrderPanel .cat-order-preview .v55-finish-design {border-radius:18px;background:#f3e4d8 url("./assets/cat-lab-clay-paper.webp") center/cover;padding:16px 12px}
+html.cat-clay #v42OrderPanel .cat-order-preview .v55-finish-pair {margin:12px auto 4px}
+html.cat-clay #v42OrderPanel .cat-order-info {min-width:0;display:grid;gap:8px;align-content:start}
+html.cat-clay #v42OrderPanel .cat-order-info h3 {font:650 20px/1.35 var(--clay-display);margin:0;color:var(--clay-ink)}
+html.cat-clay #v42OrderPanel .cat-order-price {font-size:18px;font-weight:700;margin:0;color:var(--clay-accent)}
+html.cat-clay #v42OrderPanel .cat-order-spec,html.cat-clay #v42OrderPanel .cat-order-note {font-size:13px;line-height:1.5;color:var(--clay-muted);margin:0;overflow-wrap:anywhere}
+html.cat-clay #v42OrderPanel .cat-order-guide {margin:4px 0 0}
+html.cat-clay #v42OrderPanel #cloud50Status:empty {display:none}
+html.cat-clay body.lab45 #v42OrderPanel .cat-checkout-primary {border-radius:999px;min-height:52px;margin:4px 0;font-size:15px}
+html.cat-clay #v42OrderPanel .cat-order-info>a {display:flex;align-items:center;justify-content:center;min-height:44px;padding:8px 12px;border:1px solid var(--clay-line);border-radius:999px;color:var(--clay-ink);background:transparent;text-decoration:none;font-weight:550}
+html.cat-clay #v42OrderPanel .cat-order-info details {margin:0;border-bottom:1px solid var(--clay-line);background:transparent}
+html.cat-clay #v42OrderPanel .cat-order-info summary {font-size:14px;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0}
+html.cat-clay #v42OrderPanel .cat-order-info summary::-webkit-details-marker {display:none}
+html.cat-clay #v42OrderPanel .cat-order-info summary::after {content:'+';font-size:18px}
+html.cat-clay #v42OrderPanel .cat-order-info details[open]>summary::after {content:'−'}
+html.cat-clay #v42OrderPanel .cat-order-reference .clay-craft-photo {background:transparent;padding:0;margin:0 0 8px}
+html.cat-clay #v42OrderPanel .cat-order-reference .clay-craft-photo img {width:min(100%,220px);height:auto;aspect-ratio:1}
+@media(max-width:760px){
+ html.cat-clay #v42OrderPanel .cat-order-layout {grid-template-columns:minmax(0,1fr);gap:16px}
+ html.cat-clay #v42OrderPanel .cat-order-preview .v55-finish-pair svg {max-height:140px}
+ html.cat-clay body.lab45 #v42OrderPanel #clayCraftTitle {margin-bottom:12px}
+ html.cat-clay body.lab45 #v42Finish .cat-pay-ux-lead {font-size:14px}
+ html.cat-clay body.lab45 #v42Finish .cat-pay-ux-amount {font-size:20px}
+}

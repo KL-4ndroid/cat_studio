@@ -601,3 +601,11 @@ R3 evidence ZIP SHA-256 bec0537cf6f99927befdb9e2e8ef096002f6a0057e631a1fb64e7d48
 ## PAY-UX-01～06｜訂製優先流程（Owner 核准，2026-12-17）
 Owner 實機回饋：完成繪圖後找不到下單付款，原 Clay 完成頁收藏/投稿優先、訂製藏於外觀摺疊並命名為下載作品。Owner 明確同意依建議修正 PAY-UX-01～06。基準 main b725f8c6dfbd62cb772a1ab0fc85b707d22f4aa6／PR33 9/9；R4 正式站 B06 核心缺陷 PASS、手機 JSON PASS，完整 hosted 身份/乾淨裝置、真機 C 仍未閉環；main 13/14，獨立 renderer_failed（HOLD），不重啟。PAY-QA04 結案暫停，先改善購買動線。
 01 首頁商品定位與三步訂製、02 繪製後確認設計、03 完成頁以可見訂製 CTA 優先（不藏在 details），收藏/分享/外觀其次、04 裝置及私人帳號收藏提供既有快照訂製入口，會員投稿由原管理詳情讀原設計；保留取代確認/身份複核、不自行收藏或上傳訂單、05 既有受控 hosted 測試按鈕移至訂製頁首屏、資格未確認/拒絕給出明確文案，普通入口只提供人工洽詢與下載，不導向真實付款、06 Chromium/WebKit fixture 檢查首屏 CTA、四尺寸、既有結帳與重送、無資格及普通入口 fail-closed、收藏到訂製零額外寫入。NT$800 僅預計參考價，正式售價/運費未批准，不當作正式報價；測試 server quote 權威不變。原付款/退款/製作放行硬關閉；仍須原 HTTPS/同源/allowlist/身份/色票/合成資料 gate；不改 API/SQL/金鑰/旗標/配件規格/既有作品/新費用/其他 HOLD。保留 legacy comparison 路徑與既有 UI/安全回歸，修改僅 Clay customer flow。候選 IMPLEMENTED_UNVERIFIED，待集中 CI、正式 alias 與唯讀安全核對後再局部 hosted/真機驗收，不建立額外正式測試訂單。
+
+
+## PAY-UX｜Owner 實機視覺與模擬結帳修正（2026-12-17）
+PR34 candidate 8466dd0 9/9 PASS，main aff21e74f43cca041c0673d49e8ac1472dc54156 14/14 push success（獨立 renderer 仍 HOLD），正式 alias READY dpl_C3v4RVWRttV2QCmz4MRAvRRfDLDg。Owner 兩張截圖指出完成頁與訂製頁欠精緻、一般入口只到下載/私訊而沒有模擬結帳。沿用 PAY-UX-03/05/06，不另增功能範圍：完成頁取消厚重操作框、獨立估價及圓角主 CTA、次要功能低對比邊界；訂製頁保留顧客雙耳 SVG（獨立 ID prefix）、作品名/珍珠/預計價格，品牌參考實品與 PNG/JSON 收於預設關閉 disclosure；保留人工洽詢。普通 Clay top-level customer exact empty query 顯示「開始模擬結帳」，只沿用既有 checkout-demo.html 無 query 的本機 DEMO mode，以 sessionStorage 保存當次設計預覽；使用固定合成配送資料（readonly），不打任何 checkout/payment API、不建立 server/正式訂單、不收款、不連綠界。原 explicit hosted-test memberSession/allowlist、local tx/stage/mock gate 不變；非資格者仍不能進 hosted transaction；不改 API/DB/flags/金鑰/費用/正式付款/退款/製作與其他 HOLD。測試保留既有雙引擎 hosted 與收藏安全，新增普通訪客原設計雙耳、四尺寸、模擬 CTA 首屏、固定配送、完整 DEMO 成功及零 API/外部流量/額外訂單斷言；待 CI 實際結果，不宣稱 PASS。預計 NT$800 非正式報價。未建正式測試單，先凍結 PAY-QA04 結案至新版實機驗證。
+
+
+### PAY-UX PR35｜WebKit 橫向回歸修正（2026-12-17）
+候選 4527a283：ECPay 50018895234 4/4；PAY 50018895201 初次與重跑均 4/5，兩引擎 hosted HTTPS fixture（含普通訪客 DEMO、零付款/API 流量）通過，唯 WebKit account-browser 舊比較路徑 /?release=mvp 844×390 的 v55Finish3D 首屏斷言失敗（jobs 154186971729、154190522210）；非新結帳缺陷，確切失敗座標未被舊測試記錄。修正非 Clay 短橫向 previewRow 置於左側作品圖上方，與右欄命名/收藏/帳號訊息獨立；CSS 兩欄、44px 最低觸控、保留作品尺寸及全部既有操作。測試等待實際媒體條件與 DOM 就位、兩個 animation frame，保留五個控件首屏/44px 斷言並增加左右邊界與失敗座標。待新 exact head 集中 CI，不宣稱修復已通過。普通 DEMO、受控 hosted、API、DB、flags、金流、費用及 HOLD 不變；未合併、未部署。
