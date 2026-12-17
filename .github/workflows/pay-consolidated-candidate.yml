@@ -23,6 +23,7 @@ on:
       - 'orders.html'
       - 'account.html'
       - 'checkout-test.html'
+      - 'checkout-stage.html'
       - 'vercel.json'
       - 'cat-pay-hosted.css'
       - 'docs/pay-hosted-test/hosted-test-order-candidate.sql'
