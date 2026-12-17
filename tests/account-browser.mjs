@@ -29,7 +29,7 @@ try{
   if(action==='save-private'||action==='update-private'){
    writes.push(b);
    if(!failedSave){failedSave=true;return deny(503,'account_unavailable');}
-   privateItem={itemId,name:b.name,design:b.design,render:b.render,seq:action==='update-private'?2:1,createdAt:stamp,updatedAt:stamp,status:'private'};
+   privateItem={itemId,name:b.name,design:b.design,render:b.render,seq:action==='update-private'?b.expected+1:1,createdAt:stamp,updatedAt:stamp,status:'private'};
    return ok({itemId,seq:privateItem.seq,status:'saved'});
   }
   if(action==='list-account'){if(privateItem&&!managed&&[1,3].includes(++listReads))return ok({items:[],nextCursor:null});return ok({items:managed?[{itemId,publicId:pid,name:managed.title,seq:managed.seq,status:managed.visibility==='withdrawn'?'withdrawn':'submitted',createdAt:stamp,updatedAt:stamp,published:null,latest:managed.latest}]:privateItem?[{itemId,publicId:null,name:privateItem.name,seq:privateItem.seq,status:'private',createdAt:stamp,updatedAt:stamp}]:[],nextCursor:null});}
