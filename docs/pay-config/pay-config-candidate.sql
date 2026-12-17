@@ -71,7 +71,8 @@ begin
  or jsonb_typeof(p_envelope->'keyId') is distinct from 'string' or (p_envelope->>'keyId') !~ '^[A-Za-z0-9_-]{1,32}$'
  or jsonb_typeof(p_envelope->'iv') is distinct from 'string' or (p_envelope->>'iv') !~ '^[A-Za-z0-9_-]{16}$'
  or jsonb_typeof(p_envelope->'tag') is distinct from 'string' or (p_envelope->>'tag') !~ '^[A-Za-z0-9_-]{22}$'
- or jsonb_typeof(p_envelope->'ciphertext') is distinct from 'string' or (p_envelope->>'ciphertext') !~ '^[A-Za-z0-9_-]{1,512}$'
+ -- PostgreSQL ARE repetition bounds are limited to 255; check length separately.
+ or jsonb_typeof(p_envelope->'ciphertext') is distinct from 'string' or length(p_envelope->>'ciphertext') not between 1 and 512 or (p_envelope->>'ciphertext') !~ '^[A-Za-z0-9_-]+$'
  then raise exception 'cfg_invalid'; end if;
  select * into r from cat_pay_cfg_private.profiles where mode=p_mode for update;
  if not found then raise exception 'cfg_invalid'; end if;
