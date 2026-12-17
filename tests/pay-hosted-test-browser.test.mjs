@@ -68,7 +68,22 @@ test('hosted QA browser: actual editor, four steps, lost create response, same-o
  const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));
  async function shot(id){const file=id+'.png';await p.screenshot({path:dir+'/'+file,fullPage:true,animations:'disabled'});manifest.push({id,file,engine,fixture:'loopback TLS / synthetic Auth/REST',viewport:p.viewportSize(),sha:process.env.GITHUB_SHA||'local'});}
  try{
-  await p.goto(f.origin+'/?checkout-hosted-test=1');await p.locator('#catB02Start').click();await p.locator('#v42Editor:not([inert])').waitFor();await p.locator('#drawSvg').scrollIntoViewIfNeeded();
+  await p.goto(f.origin+'/?checkout-hosted-test=1');await p.locator('#catImportHome').waitFor();
+  await p.locator('#importDesign').setInputFiles({name:'fixture-cat.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...f.snap.design,title:'匯入驗收'}))});
+  await p.locator('#v42Editor:not([hidden])').waitFor();assert.equal(await p.locator('#v42Name').inputValue(),'匯入驗收');await shot('FIX03-json-import');
+  await p.reload();await p.locator('#catResumeDraftHome').waitFor();await p.locator('#catResumeDraftHome').click();await p.locator('#v42Editor:not([hidden])').waitFor();assert.equal(await p.locator('#v42Name').inputValue(),'匯入驗收');await shot('FIX03-draft-recovery');await p.locator('#v42Editor:not([inert])').waitFor();await p.locator('#drawSvg').scrollIntoViewIfNeeded();
+  const sizes=[{width:320,height:568},{width:390,height:844},{width:844,height:390},{width:1280,height:800}];
+  async function viewportShots(label){for(const size of sizes){await p.setViewportSize(size);await p.evaluate(()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok))));await p.evaluate(()=>window.scrollTo(0,0));assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),label+' overflow '+size.width);await shot(label+'-'+size.width);}}
+  await viewportShots('FIX06-editor');
+  const svg=p.locator('#drawSvg'),originalView=await svg.getAttribute('viewBox');
+  const options=p.locator('#clayViewOptions');if(!await options.evaluate(e=>e.open))await options.locator('summary').click();
+  await p.locator('#lab53Zoom').click();assert.notEqual(await svg.getAttribute('viewBox'),originalView);
+  await p.locator('#lab53Pan').click();const zoomed=await svg.getAttribute('viewBox'),art=await svg.innerHTML();
+  await svg.scrollIntoViewIfNeeded();const rect=await svg.boundingBox();
+  await p.mouse.move(rect.x+rect.width/2,rect.y+rect.height/2);await p.mouse.down();await p.mouse.move(rect.x+rect.width/2+30,rect.y+rect.height/2+15,{steps:8});await p.mouse.up();
+  assert.notEqual(await svg.getAttribute('viewBox'),zoomed);assert.equal(await svg.innerHTML(),art,'pan must not draw');
+  await p.locator('#lab53Reset').click();assert.equal(await svg.getAttribute('viewBox'),originalView);assert.equal(await p.locator('#lab53Pan').getAttribute('aria-pressed'),'false');
+  await shot('FIX02-desktop-zoom-reset');await options.locator('summary').click();await p.setViewportSize({width:390,height:844});
   const draw=async(x,y)=>{const points=await p.locator('#drawSvg').evaluate((svg,[x,y])=>[[x,y],[x+6,y+3]].map(([a,b])=>{const q=new DOMPoint(a*1.38,55+b*1.38).matrixTransform(svg.getScreenCTM());return{x:q.x,y:q.y};}),[x,y]);await p.mouse.move(points[0].x,points[0].y);await p.mouse.down();await p.mouse.move(points[1].x,points[1].y,{steps:8});await p.mouse.up();};
   await draw(48,45);await p.locator('#v42Mode [data-focus=right]').click();await p.locator('#drawSvg').scrollIntoViewIfNeeded();await draw(92,45);
   await p.locator('#v42DoneTop').click();await p.locator('#v42Finish').waitFor();
@@ -76,14 +91,14 @@ test('hosted QA browser: actual editor, four steps, lost create response, same-o
   await p.locator('#v42Finish details.clay-appearance > summary').click();await p.locator('#v42Order').click();await p.locator('#catCheckoutDemo').click();await p.waitForURL('**/checkout-test.html');await p.locator('#checkout:not([hidden])').waitFor();
   const snap=await p.evaluate(()=>JSON.parse(sessionStorage.getItem('cat-pay-hosted-test-snapshot-v1')));
   assert.equal(snap.design.same,false);assert(snap.design.left.drawing.length&&snap.design.right.drawing.length);assert.notDeepEqual(snap.design.left.drawing,snap.design.right.drawing);assert.equal(snap.txContext.paletteVersion,f.paletteVersion);assert.equal(snap.txContext.policyVersion,'hosted-test-v1');
-  assert.equal(await p.locator('#art img').count(),2);assert.equal(await p.locator('#total').textContent(),'NT$ 880');await shot('A04-step1');
-  await p.locator('[data-next="1"]').click();await p.locator('#fill').click();assert(await p.locator('#name').getAttribute('readonly')!==null);await shot('A04-step2');
-  await p.locator('[data-next="2"]').click();await p.locator('#confirm').check();await shot('A04-step3');
+  assert.equal(await p.locator('#art img').count(),2);assert.equal(await p.locator('#total').textContent(),'NT$ 880');await viewportShots('FIX06-checkout-step1');await p.setViewportSize({width:390,height:844});await shot('A04-step1');
+  await p.locator('[data-next="1"]').click();await p.locator('#fill').click();assert(await p.locator('#name').getAttribute('readonly')!==null);await viewportShots('FIX06-checkout-step2');await p.setViewportSize({width:390,height:844});await shot('A04-step2');
+  await p.locator('[data-next="2"]').click();await p.locator('#confirm').check();await viewportShots('FIX06-checkout-step3');await p.setViewportSize({width:390,height:844});await shot('A04-step3');
   await p.locator('#pay').click();await p.locator('#resume').waitFor();assert.equal(f.orders.size,1);const createAttempts=f.createCount();assert(createAttempts>=1);assert.equal(requests.filter(x=>x.action==='create'&&x.responseLost).length,createAttempts);lose=false;
   const original=[...f.orders.values()][0];assert.equal(original.p_snapshot.pricing.total,880);assert.deepEqual(original.p_snapshot.render,snap.render);
   assert.deepEqual(original.p_snapshot.design,Object.fromEntries(['format','version','revision','same','left','right','geometry','palette'].map(k=>[k,snap.design[k]])));
   await p.reload();await p.locator('#resume').waitFor();await p.locator('#resume').click();await p.getByRole('heading',{name:'測試訂單已建立',exact:true}).waitFor();assert((await p.locator('#test-order').textContent()).includes(original.p_id));assert.equal(f.createCount(),createAttempts);await shot('A05-recovered');
-  await p.goto(f.origin+'/orders.html');await p.locator('.pay-hosted-order').first().click();await p.locator('#payDetail .pay-hosted-pair img').nth(1).waitFor();await shot('A05-member-detail');
+  await p.goto(f.origin+'/orders.html');await p.locator('.pay-hosted-order').first().click();await p.locator('#payDetail .pay-hosted-pair img').nth(1).waitFor();await viewportShots('FIX06-member-detail');await p.setViewportSize({width:390,height:844});await shot('A05-member-detail');
   await cookie(f.actors.other);await p.reload();await p.getByText('目前沒有測試訂單。',{exact:true}).waitFor();
   await p.goto(f.origin+'/checkout-test.html');await p.getByText(/原測試訂單屬於另一登入身份/).waitFor();assert.equal(await p.locator('#checkout').isVisible(),false);assert.equal(f.createCount(),createAttempts);
   // Verify the actual owner view module in a minimal controlled browser host; real Studio login is Muse scope.

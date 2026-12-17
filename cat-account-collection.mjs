@@ -13,6 +13,8 @@ async function request(action,body={},context=null){
  if(!r.ok)throw Object.assign(Error('request failed'),{code:v?.error||'account_unavailable'});
  return v;
 }
+// JSONB may reorder object keys; compare the actual stored design, not serialization order.
+const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
 const marker=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
 const conflict=()=>Object.assign(Error('request_conflict'),{code:'request_conflict'});
 const JOURNAL='cat-account-unconfirmed-v1';
@@ -41,7 +43,7 @@ export async function localImportRequestId(snapshot){
 }
 export async function mountAccountCollection(opts){
  const caps=await request('capabilities');if(caps?.private!==true||caps.enabled!==true)return null;
- let context=null,epoch=0,busy=false,selected=null,previewUrl=null,pending=null,active=null,cursor=null,loaded=0,authChecked=false,canvasRevision=0,canvasAccount=null;
+ let context=null,epoch=0,busy=false,saving=false,selected=null,previewUrl=null,pending=null,active=null,cursor=null,loaded=0,authChecked=false,canvasRevision=0,canvasAccount=null;
  const panel=node('section',null,'cat-account-collection');panel.setAttribute('aria-label','帳號收藏');
  const title=node('h3','帳號收藏（跨裝置）'),notice=node('p','正在確認登入狀態…');notice.setAttribute('role','status');
  const access=link('會員登入／帳號管理'),refresh=button('重新整理',()=>refreshAccount(true)),list=node('div',null,'cat-account-list');
@@ -133,6 +135,7 @@ export async function mountAccountCollection(opts){
   });
  }
  async function refreshAccount(showList=false){
+  if(saving)return;
   const g=++epoch;clearList();claimLink.hidden=true;authChecked=false;refreshDeviceCards();say('正在確認登入狀態…');
   let next;try{next=await probe()}catch(e){if(g===epoch){say(error(e));saveSay('無法確認登入，收藏仍可保存在此裝置。');}return;}
   if(g!==epoch||document.visibilityState==='hidden')return;
@@ -208,6 +211,13 @@ export async function mountAccountCollection(opts){
   try{
    const v=await request(action,{...snapshot,...slot,requestId:pending.requestId},c);
    if(g!==epoch||c!==context||document.visibilityState==='hidden')return null;
+   if(action==='save-private'||action==='update-private'){
+    // Preserve idempotency until the authoritative read succeeds.
+    await verifySame(c,g);
+    let d;try{d=await request('detail-private',{itemId:v.itemId},c)}catch(e){if(['unauthorized','request_conflict'].includes(e.code))throw e;throw Object.assign(Error('account_unavailable'),{code:'account_unavailable'});}
+    if(g!==epoch||c!==context||document.visibilityState==='hidden')return null;
+    if(d?.itemId!==v.itemId||d.seq!==v.seq||d.name!==snapshot.name.trim()||!d.design||canonical(d.design)!==canonical(snapshot.design)||JSON.stringify([d.render?.renderer,d.render?.pigment,d.render?.pearls])!==JSON.stringify([snapshot.render.renderer,snapshot.render.pigment,snapshot.render.pearls]))throw Object.assign(Error('account_unavailable'),{code:'account_unavailable'});
+   }
    await settleJournal(c,action,{...snapshot,...slot},pending.requestId);pending=null;return v;
   }catch(e){if(!['network_error','account_unavailable','rate_limited'].includes(e.code)){if(pending)await settleJournal(c,action,{...snapshot,...slot},pending.requestId);pending=null;}throw e;}
  }
@@ -224,27 +234,39 @@ export async function mountAccountCollection(opts){
   await loadPage(true);
  }
  async function save(e,id){
-  // The original listener runs when guest. Authenticated saves keep the local
-  // fallback independent of the cloud result.
   if(caps.write===false)return;
-  if(!context||!authChecked){if(!authChecked)saveSay('目前無法確認登入，這次收藏僅保存於此裝置。');return;}
+  // Explicit click: local backup, immutable snapshot, then fresh identity.
   e.preventDefault();e.stopImmediatePropagation();if(busy)return;
-  let local=false,snap;
-  try{local=opts.saveLocal();snap=opts.snapshot();}catch(err){saveSay((local?'本機已保存。':'')+error(err));return;}
-  if(id==='v42SaveFinal')$(id).dispatchEvent(new CustomEvent('cat-collection-result',{detail:local}));
-  const localText=local?'本機已保存，':'本機收藏未成功，請保留草稿或下載 JSON。';
-  saveSay(localText+'正在保存到帳號…');
-  const g=epoch,canvas=canvasRevision;
-  await withBusy(async()=>{
-   try{
-    if(canvasAccount&&canvasAccount!==context)throw conflict();
-    const slot=active?{itemId:active.itemId,expected:active.seq}:null;
-    const v=await write(slot?'update-private':'save-private',snap,slot);
-    if(g!==epoch||canvas!==canvasRevision)return;
-    if(!v){saveSay(localText+'尚未確認雲端成功。');return;}
-    active={itemId:v.itemId,seq:v.seq};canvasAccount=context;saveSay('已保存到我的貓咪（帳號收藏）。'+(local?' 此裝置副本也已保存。':' 本機收藏未成功。'));
-   }catch(err){if(err.code==='unauthorized'||err.code==='request_conflict')resetContext();saveSay(localText+'雲端尚未成功。'+error(err));}
-  });
+  busy=saving=true;
+  const oldContext=context,canvas=canvasRevision,g=++epoch;
+  let local=false,snap,localText='';
+  const current=()=>g===epoch&&canvas===canvasRevision&&document.visibilityState!=='hidden';
+  try{
+   local=opts.saveLocal();
+   if(id==='v42SaveFinal')$(id).dispatchEvent(new CustomEvent('cat-collection-result',{detail:local}));
+   localText=local?'本機已保存，':'本機收藏未成功，請保留草稿或下載 JSON。';
+   saveSay(localText+'正在確認登入…');
+   let snapshotError;try{snap=opts.snapshot()}catch(err){snapshotError=err;}
+   const next=await probe();
+   if(!current()||(oldContext&&oldContext!==next)||(canvasAccount&&canvasAccount!==next))throw conflict();
+   if(next!==context){active=null;pending=null;imports.clear();}
+   context=next;authChecked=true;claimLink.hidden=!next||caps.claim!==true;refreshDeviceCards();
+   if(!next){saveSay(local?'已保存於此裝置；登入後可加入帳號收藏。':localText);return;}
+   if(snapshotError)throw snapshotError;
+   saveSay(localText+'正在保存並確認帳號收藏…');
+   const slot=active?{itemId:active.itemId,expected:active.seq}:null;
+   const v=await write(slot?'update-private':'save-private',snap,slot);
+   if(!current())return;
+   if(!v){saveSay(localText+'尚未確認雲端成功。');return;}
+   active={itemId:v.itemId,seq:v.seq};canvasAccount=context;saveSay('已保存到我的貓咪（帳號收藏）。'+(local?' 此裝置副本也已保存。':' 本機收藏未成功。'));
+  }catch(err){
+   if(g!==epoch||canvas!==canvasRevision)return;
+   if(err.code==='unauthorized'||err.code==='request_conflict')resetContext();
+   saveSay(localText+'雲端尚未成功。'+error(err));
+  }finally{
+   busy=saving=false;
+   if(!opts.collection.hidden&&document.visibilityState!=='hidden')void refreshAccount(true);
+  }
  }
  for(const id of ['v42SaveFinal','v42SaveQuick'])$(id).addEventListener('click',e=>{void save(e,id)},true);
  document.addEventListener('cat-account-canvas-reset',()=>{canvasRevision++;active=null;canvasAccount=null;saveSay('');});
