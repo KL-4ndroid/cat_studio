@@ -16,6 +16,15 @@ function showError(msg){$('error').hidden=!msg;$('error').textContent=msg||'';}
 function review(){const info=[['配戴方式',form.elements.hardware.value==='clip'?'斑斑耳夾':'耳針'],['數量',price().qty+' 副'],['珍珠',snapshot?(snapshot.pearls?'保留珍珠':'無珍珠'):'示範作品'],['收件人',$('name').value],['聯絡手機',$('phone').value],['通知信箱',$('email').value],['配送',delivery()==='home'?'宅配・'+$('address').value:'工作室取件'],['合計',money(price().total)]];const dl=$('review');dl.replaceChildren();for(const [k,v] of info){const row=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=k;dd.textContent=v;row.append(dt,dd);dl.append(row);}}
 function go(n){if(n<0||n>3)return;current=n;parts.forEach((el,i)=>el.hidden=i!==n);steps.forEach((el,i)=>i===n?el.setAttribute('aria-current','step'):el.removeAttribute('aria-current'));$('heading').textContent=titles[n];$('subtitle').textContent=subtitles[n];if(n===2){review();$('confirm').checked=false;}if(n===3){$('sim').hidden=false;$('outcome').hidden=true;}showError('');$('heading').focus();window.scrollTo(0,0);}
 function validShipping(){for(const id of ['name','phone','email',...(delivery()==='home'?['address']:[])]){const el=$(id);if(!el.value.trim()||!el.checkValidity()){el.reportValidity();el.focus();showError('請填寫完整的測試配送資料。');return false;}}return true;}
+// Ordinary demonstration is intentionally local, with synthetic recipient fields only.
+// No payment, server order or real recipient input in this route.
+const clientOnlyDemo=location.search==='';
+if(clientOnlyDemo){
+ for(const id of ['name','phone','email','address'])$(id).readOnly=true;
+ $('notice').textContent='模擬結帳 · 不收款、不建立訂單。配送僅使用測試資料。';
+ $('fill').textContent='使用測試配送資料';
+ for(const a of document.querySelectorAll('a[href="./?checkout-preview=1"]'))a.href='./';
+}
 form.addEventListener('submit',e=>e.preventDefault());
 form.addEventListener('change',sync);
 form.querySelectorAll('[data-next]').forEach(btn=>btn.addEventListener('click',()=>{if(snapshotInvalid){showError(snapshotError);return;}const n=Number(btn.dataset.next);if(n===2&&!validShipping())return;go(n);}));
