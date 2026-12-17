@@ -2591,9 +2591,12 @@ function cloudCustomer50(){
   // PAY UI: authoritative candidate handoff only from the explicit loopback harness entry.
   const localTx=candidateParams.size===2&&candidateParams.get('checkout-preview')==='1'&&candidateParams.get('checkout-tx')==='1'&&location.protocol==='http:'&&location.hostname==='127.0.0.1'&&location.pathname==='/editor.html'&&window.parent===window&&customer2DOnly;
   const hostedTest=candidateParams.size===1&&candidateParams.get('checkout-hosted-test')==='1'&&location.protocol==='https:'&&['/','/index.html'].includes(location.pathname)&&window.parent===window&&customer2DOnly;
-  // The ordinary Clay entry exposes only the existing client-side demonstration.
-  // Exact empty query, top-level customer page; never infer a hosted or stage mode.
-  const ordinarySimulation=clayCandidate&&candidateParams.size===0&&window.parent===window&&customer2DOnly;
+  // Marketing attribution is not a checkout mode. Allow only known tracking
+  // keys (and the existing public pigment preference); never strip or reinterpret
+  // control parameters, and keep both authoritative mode gates above unchanged.
+  const trackingKeys=new Set(['utm_source','utm_medium','utm_campaign','utm_id','utm_term','utm_content','utm_source_platform','utm_creative_format','utm_marketing_tactic','fbclid','gclid','dclid','gbraid','wbraid','igsh','igshid','ttclid','msclkid']);
+  const publicQuery=[...candidateParams].every(([key,value])=>trackingKeys.has(key)||(key==='pigment'&&candidateParams.getAll(key).length===1&&['natural','flat'].includes(value)));
+  const ordinarySimulation=clayCandidate&&publicQuery&&window.parent===window&&customer2DOnly;
   if((ordinarySimulation||hostedTest||candidateParams.get('checkout-preview')==='1'&&!candidateParams.has('checkout-hosted-test')&&(!candidateParams.has('checkout-tx')||localTx))&&!adminMode&&!manualPreviewFrame){
    const checkout=document.createElement('button');
    checkout.type='button';checkout.id=ordinarySimulation?'catCheckoutSimulation':'catCheckoutDemo';checkout.className='action primary';
