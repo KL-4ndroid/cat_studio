@@ -43,7 +43,7 @@ export async function localImportRequestId(snapshot){
 }
 export async function mountAccountCollection(opts){
  const caps=await request('capabilities');if(caps?.private!==true||caps.enabled!==true)return null;
- let context=null,epoch=0,busy=false,saving=false,selected=null,previewUrl=null,pending=null,active=null,cursor=null,loaded=0,authChecked=false,canvasRevision=0,canvasAccount=null;
+ let context=null,epoch=0,busy=false,saving=false,selected=null,previewUrl=null,pending=null,active=null,cursor=null,loaded=0,authChecked=false,canvasRevision=0,canvasAccount=null,listReady=false,refreshRunning=false,refreshRequested=false,refreshListRequested=false;
  const panel=node('section',null,'cat-account-collection');panel.setAttribute('aria-label','帳號收藏');
  const title=node('h3','帳號收藏（跨裝置）'),notice=node('p','正在確認登入狀態…');notice.setAttribute('role','status');
  const access=link('會員登入／帳號管理'),refresh=button('重新整理',()=>refreshAccount(true)),list=node('div',null,'cat-account-list');
@@ -59,7 +59,7 @@ export async function mountAccountCollection(opts){
  const claimLink=link('透過管理碼加入以前的貓咪');claimLink.hidden=true;const accountTools=node('div',null,'cat-collection-tools');accountTools.append(access,claimLink,refresh);panel.append(title,notice,empty,list,more,detail,management,accountTools);const localTitle=node('h3','此裝置收藏（僅此瀏覽器）'),localPanel=node('section',null,'cat-device-collection');localPanel.id='catDeviceCollection';localPanel.setAttribute('aria-labelledby','catDeviceTitle');localTitle.id='catDeviceTitle';panel.id='catCloudCollection';
  const switcher=node('div',null,'cat-collection-switch');switcher.setAttribute('role','group');switcher.setAttribute('aria-label','收藏位置');
  let activeCollection='account',explicitCollection=false;
- const accountTab=button('帳號收藏',()=>selectCollection('account',true)),deviceTab=button('裝置收藏',()=>selectCollection('device',true));accountTab.id='catCloudTab';deviceTab.id='catDeviceTab';accountTab.setAttribute('aria-controls',panel.id);deviceTab.setAttribute('aria-controls',localPanel.id);switcher.append(accountTab,deviceTab);
+ const accountTab=button('帳號收藏',()=>{selectCollection('account',true);if(!authChecked||!listReady)void refreshAccount(true);}),deviceTab=button('裝置收藏',()=>selectCollection('device',true));accountTab.id='catCloudTab';deviceTab.id='catDeviceTab';accountTab.setAttribute('aria-controls',panel.id);deviceTab.setAttribute('aria-controls',localPanel.id);switcher.append(accountTab,deviceTab);
  const selectCollection=(which,explicit=false)=>{if(explicit)explicitCollection=true;activeCollection=which;accountTab.setAttribute('aria-pressed',String(which==='account'));deviceTab.setAttribute('aria-pressed',String(which==='device'));panel.hidden=which!=='account';localPanel.hidden=which!=='device';if(which==='device'){clearDetail();clearThumbs();}else observeThumbs();};
  opts.localGrid.before(switcher,panel,localPanel);localPanel.append(localTitle);
  const deviceCount=$('c1GalleryCount');if(deviceCount)localPanel.append(deviceCount);const localNotice=node('p','作品只留在此裝置，除非你選擇加入帳號。','cat-device-notice');localNotice.setAttribute('role','status');localPanel.append(localNotice,opts.localGrid);const localAccess=link('會員登入');localPanel.append(localAccess);const imports=new Map();
@@ -92,9 +92,9 @@ export async function mountAccountCollection(opts){
    }catch{ /* preview optional; full owner-verified detail remains available */ }
   }}finally{thumbRunning=false;}
  }
- function clearList(){clearDetail();clearThumbs();thumbs.clear();list.replaceChildren();cursor=null;loaded=0;more.hidden=true;empty.hidden=true;}
+ function clearList(){listReady=false;clearDetail();clearThumbs();thumbs.clear();list.replaceChildren();cursor=null;loaded=0;more.hidden=true;empty.hidden=true;}
  function resetContext(){claimLink.hidden=true;epoch++;context=null;pending=null;active=null;authChecked=false;clearList();imports.clear();refreshDeviceCards();saveSay('');}
- async function withBusy(fn){if(busy)return;busy=true;try{await fn()}catch(e){if(e?.code==='unauthorized'||e?.code==='request_conflict')resetContext();say(error(e));if(activeCollection==='device')localSay(error(e));}finally{busy=false;}}
+ async function withBusy(fn){if(busy)return;busy=true;const g=epoch;try{await fn()}catch(e){if(g===epoch){if(e?.code==='unauthorized'||e?.code==='request_conflict')resetContext();say(error(e));if(activeCollection==='device')localSay(error(e));}}finally{busy=false;if(refreshRequested)void refreshAccount();}}
  async function probe(){
   const v=await request('session-mode');
   if(v.mode==='guest')return null;
@@ -103,10 +103,11 @@ export async function mountAccountCollection(opts){
    // Refresh only while a browser lock can serialize cookie rotation. Never
    // reinterpret an expired member session as an anonymous submission.
    if(navigator.locks?.request){
-    const next=await navigator.locks.request('cat-account-session-v1',async()=>{
-     const again=await request('session-mode');if(again.mode!=='expired')return again;
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5000);
+    let next;try{next=await navigator.locks.request('cat-account-session-v1',{signal:controller.signal},async()=>{
+     clearTimeout(timer);const again=await request('session-mode');if(again.mode!=='expired')return again;
      await request('refresh');return request('session-mode');
-    });
+    });}finally{clearTimeout(timer);}
     if(next.mode==='member'&&marker(next.context))return next.context;
    }
    throw Object.assign(Error('unauthorized'),{code:'unauthorized'});
@@ -115,7 +116,9 @@ export async function mountAccountCollection(opts){
  }
  async function verifyCurrent(){
   const current=context,g=epoch;const next=await probe();
-  if(!current||next!==current||g!==epoch||document.visibilityState==='hidden'){resetContext();throw conflict();}
+  // An older read must never clear a newer, authenticated collection.
+  if(g!==epoch||document.visibilityState==='hidden')throw conflict();
+  if(!current||next!==current){resetContext();say(error(conflict()));throw conflict();}
   return current;
  }
  async function verifySame(c,g){if(c!==context||g!==epoch)throw conflict();await verifyCurrent();if(c!==context||g!==epoch)throw conflict();}
@@ -134,27 +137,55 @@ export async function mountAccountCollection(opts){
    const add=button(joined?'已加入帳號':'加入帳號收藏',()=>withBusy(()=>importOne(d)));add.classList.add('cat-device-join');add.disabled=joined;actions.append(add);
   });
  }
+ // Coalesce visibility/navigation/manual refreshes; never discard a requested
+ // list load just because another refresh or a write is in flight.
  async function refreshAccount(showList=false){
-  if(saving)return;
+  refreshRequested=true;refreshListRequested||=showList;
+  if(busy||refreshRunning||document.visibilityState==='hidden')return;
+  refreshRunning=true;
+  try{while(refreshRequested&&!busy&&document.visibilityState!=='hidden'){
+   const show=refreshListRequested;refreshRequested=refreshListRequested=false;
+   await refreshOnce(show);
+  }}finally{refreshRunning=false;}
+ }
+ async function refreshOnce(showList){
   const g=++epoch;clearList();claimLink.hidden=true;authChecked=false;refreshDeviceCards();say('正在確認登入狀態…');
   let next;try{next=await probe()}catch(e){if(g===epoch){say(error(e));saveSay('無法確認登入，收藏仍可保存在此裝置。');}return;}
   if(g!==epoch||document.visibilityState==='hidden')return;
   if(next!==context){pending=null;active=null;imports.clear();saveSay('');}context=next;authChecked=true;claimLink.hidden=!next||caps.claim!==true;refreshDeviceCards();
   if(!next){if(!explicitCollection)selectCollection('device');say('登入即可跨裝置保存。也可以繼續免登入創作。');return;}if(!explicitCollection)selectCollection('account');
   say('已登入｜只在明確保存或匯入時上傳。');
-  if(showList&&!opts.collection.hidden)await withBusy(()=>loadPage(true));
+  if(showList&&!opts.collection.hidden){
+   if(busy){refreshRequested=refreshListRequested=true;return;}
+   await withBusy(()=>loadPage(true,{context:next,epoch:g}));
+  }
  }
- async function loadPage(reset){
+ async function readList(c,g,pageCursor,required=null){
+  const current=()=>g===epoch&&c===context&&document.visibilityState!=='hidden';
+  for(let attempt=0;attempt<3;attempt++){
+   if(!current())throw conflict();
+   const v=await request(caps.member?'list-account':'list-private',{cursor:pageCursor},c);
+   if(!current())throw conflict();
+   if(!Array.isArray(v?.items))throw Object.assign(Error('account_unavailable'),{code:'account_unavailable'});
+   const found=required?v.items.some(item=>item.itemId===required.itemId&&item.seq===required.seq):v.items.length>0||pageCursor!==null;
+   if(found||(!required&&attempt===1))return v;
+   if(attempt<2)await new Promise(resolve=>setTimeout(resolve,250*(attempt+1)));
+  }
+  throw Object.assign(Error('account_unavailable'),{code:'account_unavailable'});
+ }
+ async function loadPage(reset,identity=null){
   if(reset)clearList();
   if(loaded>=60)return;
-  const c=await verifyCurrent(),g=epoch;const v=await request(caps.member?'list-account':'list-private',{cursor:reset?null:cursor},c);
+  say('正在讀取帳號收藏…');
+  const c=identity?identity.context:await verifyCurrent(),g=identity?identity.epoch:epoch;
+  const v=await readList(c,g,reset?null:cursor);
   if(g!==epoch||c!==context||document.visibilityState==='hidden')return;
   for(const item of v.items){
    if(loaded>=60)break;
    const card=node('article',null,'cat-account-card'),name=node('b',item.name),meta=node('p',statusLabel(item)+' · '+new Date(item.updatedAt).toLocaleDateString('zh-TW'));
    const art=node('div',null,'cat-account-thumb'),img=node('img');img.alt='';img.hidden=true;art.append(img);thumbs.set(art,item);const summary=node('div',null,'cat-account-card-summary');summary.append(name,meta);card.append(art,summary,button(item.publicId?'管理作品':'查看作品',()=>{detailTrigger=card.querySelector('button');return withBusy(()=>item.publicId?openMember(item.publicId):openDetail(item.itemId));}));list.append(card);loaded++;
   }
-  cursor=v.nextCursor;more.hidden=!cursor||loaded>=60;observeThumbs();
+  cursor=v.nextCursor;listReady=true;more.hidden=!cursor||loaded>=60;observeThumbs();
   empty.hidden=loaded>0;emptyHint.textContent=opts.localItems().length?'裝置中有 '+opts.localItems().length+' 隻貓咪，可以選擇加入帳號。':'完成創作後，將喜歡的貓咪收藏到這裡。';say(loaded?'已載入 '+loaded+' 份帳號作品':'已登入會員');
  }
  function statusLabel(v){
@@ -217,6 +248,10 @@ export async function mountAccountCollection(opts){
     let d;try{d=await request('detail-private',{itemId:v.itemId},c)}catch(e){if(['unauthorized','request_conflict'].includes(e.code))throw e;throw Object.assign(Error('account_unavailable'),{code:'account_unavailable'});}
     if(g!==epoch||c!==context||document.visibilityState==='hidden')return null;
     if(d?.itemId!==v.itemId||d.seq!==v.seq||d.name!==snapshot.name.trim()||!d.design||canonical(d.design)!==canonical(snapshot.design)||JSON.stringify([d.render?.renderer,d.render?.pigment,d.render?.pearls])!==JSON.stringify([snapshot.render.renderer,snapshot.render.pigment,snapshot.render.pearls]))throw Object.assign(Error('account_unavailable'),{code:'account_unavailable'});
+    // New items sort into the first page. Do not announce cloud success
+    // until the collection projection also confirms the exact saved item.
+    if(action==='save-private')await readList(c,g,null,v);
+    await verifySame(c,g);
    }
    await settleJournal(c,action,{...snapshot,...slot},pending.requestId);pending=null;return v;
   }catch(e){if(!['network_error','account_unavailable','rate_limited'].includes(e.code)){if(pending)await settleJournal(c,action,{...snapshot,...slot},pending.requestId);pending=null;}throw e;}
@@ -265,7 +300,7 @@ export async function mountAccountCollection(opts){
    saveSay(localText+'雲端尚未成功。'+error(err));
   }finally{
    busy=saving=false;
-   if(!opts.collection.hidden&&document.visibilityState!=='hidden')void refreshAccount(true);
+   if(document.visibilityState!=='hidden'&&(refreshRequested||!opts.collection.hidden))void refreshAccount(!opts.collection.hidden);
   }
  }
  for(const id of ['v42SaveFinal','v42SaveQuick'])$(id).addEventListener('click',e=>{void save(e,id)},true);
