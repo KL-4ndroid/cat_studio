@@ -50,6 +50,18 @@ export async function runProductionCandidateLocalQA({psql,url,serviceKey,anon,ow
  assert.equal((await record(n)).body.classification,'hold');
  assert.equal((await record(n)).body.evidenceCount,2);
  const match=await record(q);assert.equal(match.body.classification,'matched_evidence_candidate');assert.equal(match.body.received,0);assert.equal(match.body.canPersistPayment,false);
+ const {makeProductionCandidateEvidenceService,productionCandidateQueryTransport}=await import('../cat-pay-production-service.mjs');
+ const call=async(name,body)=>{const res=await rpc(name,body);if(!res.ok)throw Error(['query_limit','not_found','cfg_forbidden'].includes(res.body?.message)?res.body.message:'rpc_failed');return res.body};
+ let queryCalls=0;
+ const service=makeProductionCandidateEvidenceService({repo:{context:p=>call('context',p),record:p=>call('record',p),reserveQuery:p=>call('reserve_query',p)},masterForKey:k=>k===keyId?master:null,queryTransport:productionCandidateQueryTransport(async()=>{queryCalls++;return new Response(signed({...common,TradeStatus:'1'}))})});
+ assert.equal(await service.notice(signed({...common,RtnCode:'1',SimulatePaid:'0'})),'1|OK');
+ const ownerActor={role:'owner',userId:owner,sessionId:ownerSession};
+ assert.equal((await rpc('reserve_query',{p_user:owner,p_session:ownerSession,p_trade:create.p_trade},anon)).ok,false);
+ assert.equal((await rpc('reserve_query',{p_user:member,p_session:memberSession,p_trade:create.p_trade})).ok,false);
+ const concurrentQueries=await Promise.allSettled([service.query(ownerActor,create.p_trade),service.query(ownerActor,create.p_trade)]);
+ assert.equal(concurrentQueries.filter(x=>x.status==='fulfilled').length,1);
+ assert.equal(concurrentQueries.filter(x=>x.status==='rejected'&&x.reason.message==='query_limit').length,1);
+ assert.equal(queryCalls,1);assert.equal(psql(['-c','select count(*) from cat_pay_prod_candidate_private.query_attempts']),'1');
  const wrong=receipt('query_response',{...common,TradeNo:'456',TradeStatus:'1'});assert.equal((await record(wrong)).body.classification,'hold');
  assert.equal(psql(['-c',"select count(*) from cat_pay_prod_candidate_private.orders where received<>0 or manufacturing_released"]),'0');
  for(const role of ['anon','authenticated','service_role']) assert.equal(psql(['-c',"select has_table_privilege("+lit(role)+",'cat_pay_prod_candidate_private.orders','SELECT')::text"]),'false');

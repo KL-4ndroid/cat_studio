@@ -148,5 +148,34 @@ create function public.cat_pay_prod_candidate_context(p_trade text) returns json
 create function public.cat_pay_prod_candidate_record(p_receipt jsonb) returns jsonb language sql security invoker set search_path='' as $cfg$ select cat_pay_prod_candidate_private.record(p_receipt) $cfg$;
 revoke all on function public.cat_pay_prod_candidate_review(uuid,uuid,uuid,integer,integer),public.cat_pay_prod_candidate_create(uuid,uuid,uuid,uuid,text,text,jsonb,jsonb,text,text),public.cat_pay_prod_candidate_context(text),public.cat_pay_prod_candidate_record(jsonb) from public,anon,authenticated,service_role;
 grant execute on function public.cat_pay_prod_candidate_review(uuid,uuid,uuid,integer,integer),public.cat_pay_prod_candidate_create(uuid,uuid,uuid,uuid,text,text,jsonb,jsonb,text,text),public.cat_pay_prod_candidate_context(text),public.cat_pay_prod_candidate_record(jsonb) to service_role;
+
+-- CFG05-C: reserve every server query, including failed transport. No retry loop.
+create table cat_pay_prod_candidate_private.query_attempts(
+ id bigint generated always as identity primary key,
+ order_id uuid not null references cat_pay_prod_candidate_private.orders(id),
+ requested_at timestamptz not null default now()
+);
+alter table cat_pay_prod_candidate_private.query_attempts enable row level security;
+revoke all on cat_pay_prod_candidate_private.query_attempts from public,anon,authenticated,service_role;
+create function cat_pay_prod_candidate_private.reserve_query(p_user uuid,p_session uuid,p_trade text) returns jsonb
+language plpgsql security definer set search_path='' as $cfg$
+declare o cat_pay_prod_candidate_private.orders%rowtype;
+begin
+ perform cat_pay_cfg_private.owner_check(p_user,p_session,false);
+ select * into o from cat_pay_prod_candidate_private.orders where trade_no=p_trade and owner_id=p_user for update;
+ if not found then raise exception 'not_found'; end if;
+ perform pg_catalog.pg_advisory_xact_lock(485019,52);
+ if exists(select 1 from cat_pay_prod_candidate_private.query_attempts where order_id=o.id and requested_at>now()-interval '60 seconds')
+ or (select count(*) from cat_pay_prod_candidate_private.query_attempts where order_id=o.id)>=10
+ or (select count(*) from cat_pay_prod_candidate_private.query_attempts where requested_at>now()-interval '24 hours')>=100 then raise exception 'query_limit'; end if;
+ insert into cat_pay_prod_candidate_private.query_attempts(order_id) values(o.id);
+ return cat_pay_prod_candidate_private.bound_context(p_trade);
+end $cfg$;
+revoke all on function cat_pay_prod_candidate_private.reserve_query(uuid,uuid,text) from public,anon,authenticated,service_role;
+grant execute on function cat_pay_prod_candidate_private.reserve_query(uuid,uuid,text) to service_role;
+create function public.cat_pay_prod_candidate_reserve_query(p_user uuid,p_session uuid,p_trade text) returns jsonb language sql security invoker set search_path='' as $cfg$ select cat_pay_prod_candidate_private.reserve_query(p_user,p_session,p_trade) $cfg$;
+revoke all on function public.cat_pay_prod_candidate_reserve_query(uuid,uuid,text) from public,anon,authenticated,service_role;
+grant execute on function public.cat_pay_prod_candidate_reserve_query(uuid,uuid,text) to service_role;
+
 notify pgrst,'reload schema';
 commit;

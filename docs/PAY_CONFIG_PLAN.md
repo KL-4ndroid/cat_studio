@@ -46,3 +46,7 @@ Owner 指示先不管 Vercel，先完成程式完整性。PR38 已合併 db47d47
 
 ### CFG05-B｜隔離交易候選原子 ledger（2026-12-17）
 新增 production-ledger-candidate.sql，嚴格 disposable fixture guard（不是正式 migration）、獨立 private/RLS、無 table grants，Owner 近期 session 核對與不可變 review，精確 credential/policy FK，建立訂單時在同交易核對目前 review、server price、合成收件資料及可信 palette，重送先讀舊 pin 不因輪替重建；既有 attempt 精確歷史 Vault 封裝只由 service-role 讀取。付款通知及查詢的已驗章摘要按 order lock append-only、digest 去重、雙來源一致才 diagnostic matched，矛盾即 HOLD，received=0/manufacturing=false 永不入帳。新增 real disposable Vault/Auth/REST QA（併入原雙引擎），驗證權限、價格竄改、並發、金鑰輪替、舊單回讀、simulation/replay/mismatch，尚待 exact SHA CI；不裝正式 DB、不使用外部綠界、不掛正式 API、不接受真實收件資料。此為完整性開發候選，並非正式訂單 authority；下一批接可信 server transport、回呼與真正交易狀態機前仍需完成隔離測試、安全 review、既有 checkout/held work 整合。維持正式 checkout hard-off，Vercel/正式環境後置，其他 HOLD/費用不變。
+
+
+### CFG05-C｜回呼與查詢服務接合（2026-12-17）
+上一版 6a1b689 CI 50073564282 5/5 全綠，offline 39/39、兩個 real disposable Vault/Auth/REST 日誌確認 CFG05 ledger PASS。新增 cat-pay-production-service.mjs 未掛載的 server-only service：回呼 raw parse/歷史 credential pin/簽章與金額核對/原子 record 成功才 1|OK；查詢只由驗證 owner/server 呼叫、DB transaction recheck session/owner/order，先 reserve quota（每單60秒、總10、全球24h 100）才固定 ECPay query URL POST，明確注入 fetch、禁止 redirect、12秒/32KiB 限制、無自動重試；網路/寫入失敗不 ACK、不更新付款、不放行。新增離線與真實 disposable DB+intercepted query transport 回歸，保留既有所有測試。未掛正式 HTTP、未連綠界、未安裝正式 DB。新候選 IMPLEMENTED_UNVERIFIED，待 exact CI。下一批 CFG05-D 付款狀態/對帳/held handoff；真正正式交易權威、啟用閘門、正式結帳 UI 仍未完成。Vercel/正式部署與實測後置，費用與其他 HOLD 不變。
