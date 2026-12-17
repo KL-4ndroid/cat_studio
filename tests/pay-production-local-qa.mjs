@@ -118,9 +118,25 @@ export async function runProductionCandidateLocalQA({psql,url,serviceKey,anon,ow
  assert.equal(reviewRace.filter(x=>x.status==='rejected'&&x.reason.message==='revision_conflict').length,1);
  const reviewedWork=await life.state(lifeOwner,attempt.orderId);assert.equal(reviewedWork.workState,'reviewed_preview');
  const packet=await life.work(lifeOwner,attempt.orderId,reviewedWork.revision);assert.equal(packet.packet.manufacturingReleased,false);assert.equal(packet.packet.designHash,matched.designHash);assert(!JSON.stringify(packet).includes(input.recipient.email));
+ // F1: prove synthetic ledger from the already matched/owner-reviewed attempt.
+ const {makeProductionCandidateFinance}=await import('../cat-pay-production-finance.mjs');
+ const financeCall=async(name,body)=>{const res=await rpc('finance_'+name,body);if(!res.ok)throw Error(['not_found','finance_conflict','revision_conflict','request_conflict','forbidden','cfg_forbidden','cfg_reauthentication_required'].includes(res.body?.message)?res.body.message:'rpc_failed');return res.body};
+ const finance=makeProductionCandidateFinance({mode:'disposable',secret:randomBytes(32),repo:{read:p=>financeCall('read',p),apply:p=>financeCall('apply',p)}});
+ const beforeFinance=await finance.read(lifeOwner,attempt.orderId);assert.equal(beforeFinance.syntheticReceived,0);
+ const evt=(state,kind)=>({eventId:randomUUID(),expected:state.financeRevision,evidenceRevision:state.evidenceRevision,kind});
+ await assert.rejects(finance.apply(lifeOwner,attempt.orderId,evt(beforeFinance,'authorize_work')),/finance_conflict/);
+ const paymentEvent=evt(beforeFinance,'record_payment');
+ const [fp1,fp2]=await Promise.all([finance.apply(lifeOwner,attempt.orderId,paymentEvent),finance.apply(lifeOwner,attempt.orderId,paymentEvent)]);
+ assert.deepEqual(fp1,fp2);assert.equal(fp1.syntheticReceived,880);assert.equal(fp1.received,0);
+ await assert.rejects(finance.apply(lifeOwner,attempt.orderId,{...paymentEvent,eventId:randomUUID()}),/revision_conflict/);
+ const authorized=await finance.apply(lifeOwner,attempt.orderId,evt(fp1,'authorize_work'));assert.equal(authorized.workAuthorization,'authorized_fixture');assert.equal(authorized.manufacturingReleased,false);
+ // Refund request uses a customer-bound order, not the Owner-only diagnostic order.
+ // Invalidate the authorized preview by newer contradictory evidence below.
+ assert.equal((await rpc('finance_read',{p_user:owner,p_session:ownerSession,p_id:attempt.orderId},anon)).ok,false);
  const negative=receipt('query_response',{...common,TradeStatus:'0'});
  assert.equal((await record(negative)).body.classification,'hold');
  assert.equal((await life.state(lifeOwner,attempt.orderId)).paymentState,'exception');
+ const frozenFinance=await finance.read(lifeOwner,attempt.orderId);assert.equal(frozenFinance.workAuthorization,'held');assert.equal(frozenFinance.syntheticReceived,880);assert.equal(frozenFinance.received,0);
  assert.equal((await record(q)).body.classification,'hold'); // old digest replay cannot reverse newer evidence
  await assert.rejects(life.work(lifeOwner,attempt.orderId,reviewedWork.revision),/review_conflict/);
  const recovered=receipt('query_response',{...common,TradeStatus:'1',RtnMsg:'new query observation'});
@@ -131,6 +147,24 @@ export async function runProductionCandidateLocalQA({psql,url,serviceKey,anon,ow
  assert.equal((await record(late)).body.classification,'hold');
  const lateState=await life.state(lifeOwner,otherAttempt.orderId);assert.equal(lateState.paymentState,'late_evidence');assert.equal(lateState.reconcileState,'conflict');assert.equal(lateState.workState,'held');
  assert.equal((await life.state(lifeOwner,attempt.orderId)).paymentState,'exception');
+ // The member-bound order uses its own signed provider reference and full
+ // synthetic refund flow; customer cannot approve or confirm its own refund.
+ const memberTrade='CP'+(await import('node:crypto')).createHash('sha256').update('cat-pay-prod-candidate-v1:'+mi.requestId).digest('hex').slice(0,16).toUpperCase();
+ const mc=(await rpc('context',{p_trade:memberTrade})).body;
+ const mf={...common,MerchantTradeNo:memberTrade,TradeNo:'987654321'};
+ for(const [source,fields] of [['return_url',{...mf,RtnCode:'1',SimulatePaid:'0'}],['query_response',{...mf,TradeStatus:'1'}]])assert((await record(productionEvidenceReceipt({attempt:mc.attempt,credentialRow:mc.credentialRow,masterForKey:k=>k===keyId?master:null,source,raw:signed(fields)}))).ok);
+ const m0=await finance.read(lifeOwner,mi.requestId);
+ const mPaid=await finance.apply(lifeOwner,mi.requestId,evt(m0,'record_payment'));
+ await assert.rejects(finance.apply(otherMember,mi.requestId,evt(mPaid,'refund_request')),/not_found/);
+ const requested=await finance.apply(memberActor,mi.requestId,evt(mPaid,'refund_request'));assert.equal(requested.refundState,'requested');assert.equal(requested.syntheticBalance,880);
+ await assert.rejects(finance.apply(memberActor,mi.requestId,evt(requested,'refund_approve')),/forbidden/);
+ const approved=await finance.apply(lifeOwner,mi.requestId,evt(requested,'refund_approve'));assert.equal(approved.refundState,'approved_held');assert.equal(approved.refunded,0);
+ const confirmEvent=evt(approved,'refund_confirm');
+ const confirmed=await finance.confirmFixtureRefund(mi.requestId,confirmEvent,'SIM-REFUND-TEST-01');assert.equal(confirmed.syntheticRefunded,880);assert.equal(confirmed.syntheticBalance,0);assert.equal(confirmed.refunded,0);assert.equal(confirmed.workAuthorization,'held');
+ assert.deepEqual(await finance.confirmFixtureRefund(mi.requestId,confirmEvent,'SIM-REFUND-TEST-01'),confirmed);
+ await assert.rejects(finance.confirmFixtureRefund(mi.requestId,{...confirmEvent,eventId:randomUUID()},'SIM-REFUND-TEST-02'),/revision_conflict/);
+ assert.equal(psql(['-c',"select count(*) from cat_pay_prod_candidate_private.financial_events where kind='refund_confirm'"]),'1');
+ console.log('CFG05-F1 isolated finance: evidence-derived payment, CAS replay, work revoke, customer refund ACL, held approval, synthetic confirmation and conservation PASS');
  console.log('CFG05-D isolated lifecycle: CAS review, held packet, stale evidence, local closure, late evidence and cross-order provider conflict PASS');
  const wrong=receipt('query_response',{...common,TradeNo:'456',TradeStatus:'1'});assert.equal((await record(wrong)).body.classification,'hold');
  assert.equal(psql(['-c',"select count(*) from cat_pay_prod_candidate_private.orders where received<>0 or manufacturing_released"]),'0');

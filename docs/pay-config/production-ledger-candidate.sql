@@ -170,7 +170,7 @@ begin
  when positive>0 then 'awaiting_confirmation'
  else 'pending' end;
  work:='held';
- if payment='matched_evidence_candidate' and exists(select 1 from cat_pay_prod_candidate_private.lifecycle_events e where e.order_id=o.id and e.kind='review' and e.revision=o.revision) then work:='reviewed_preview'; end if;
+ if payment='matched_evidence_candidate' and exists(select 1 from cat_pay_prod_candidate_private.lifecycle_events e where e.order_id=o.id and e.kind='review' and e.revision=o.revision) and not exists(select 1 from cat_pay_prod_candidate_private.financial_events f where f.order_id=o.id and f.kind='refund_request') then work:='reviewed_preview'; end if;
  return jsonb_build_object('orderId',o.id,'tradeNo',o.trade_no,'total',o.amount,'payment',o.method,'revision',o.revision,'closure',o.closure,'paymentState',payment,'reconcileState',reconcile,'workState',work,'evidenceCount',n,'received',0,'canPersistPayment',false,'manufacturingReleased',false,'acceptNewPayments',false,'designHash',o.snapshot->>'designHash','manifestHash',o.snapshot->>'manifestHash');
 end $cfg$;
 
@@ -430,6 +430,117 @@ create function public.cat_pay_prod_candidate_customer_list(p_user uuid,p_sessio
 create function public.cat_pay_prod_candidate_customer_claim(p_user uuid,p_session uuid,p_id uuid,p_guest text) returns jsonb language sql security invoker set search_path='' as $cfg$ select cat_pay_prod_candidate_private.customer_claim(p_user,p_session,p_id,p_guest) $cfg$;
 revoke all on function public.cat_pay_prod_candidate_customer_list(uuid,uuid),public.cat_pay_prod_candidate_customer_claim(uuid,uuid,uuid,text) from public,anon,authenticated,service_role;
 grant execute on function public.cat_pay_prod_candidate_customer_list(uuid,uuid),public.cat_pay_prod_candidate_customer_claim(uuid,uuid,uuid,text) to service_role;
+
+
+-- CFG05-F1: isolated financial authority rehearsal. Never a live accounting ledger.
+-- Real received remains zero; amounts below are explicitly synthetic.
+create table cat_pay_prod_candidate_private.financial_events(
+ order_id uuid not null references cat_pay_prod_candidate_private.orders(id),
+ event_id uuid not null,
+ finance_revision integer not null check(finance_revision between 1 and 100),
+ evidence_revision integer not null check(evidence_revision between 0 and 1000),
+ actor_role text not null check(actor_role in ('owner','member','guest','fixture')),
+ actor_id uuid,
+ kind text not null check(kind in ('record_payment','authorize_work','refund_request','refund_approve','refund_confirm')),
+ synthetic_amount integer not null check(synthetic_amount between 0 and 1000000),
+ merchant_id text,
+ provider_trade text,
+ refund_ref text,
+ notice_digest text,
+ query_digest text,
+ created_at timestamptz not null default now(),
+ primary key(order_id,event_id),unique(order_id,finance_revision),
+ check((actor_role in ('owner','member') and actor_id is not null) or (actor_role in ('guest','fixture') and actor_id is null)),
+ check((kind='record_payment' and synthetic_amount>0 and merchant_id is not null and merchant_id ~ '^[0-9]{1,10}$' and provider_trade is not null and provider_trade ~ '^[0-9]{1,20}$' and notice_digest is not null and notice_digest ~ '^[a-f0-9]{64}$' and query_digest is not null and query_digest ~ '^[a-f0-9]{64}$') or (kind<>'record_payment' and merchant_id is null and provider_trade is null and notice_digest is null and query_digest is null)),
+ check((kind='refund_confirm' and refund_ref is not null and refund_ref ~ '^SIM-REFUND-[A-Z0-9-]{4,80}$') or (kind<>'refund_confirm' and refund_ref is null)),
+ check((kind='authorize_work' and synthetic_amount=0) or (kind<>'authorize_work' and synthetic_amount>0))
+);
+alter table cat_pay_prod_candidate_private.financial_events enable row level security;
+revoke all on cat_pay_prod_candidate_private.financial_events from public,anon,authenticated,service_role;
+create unique index prod_financial_payment_ref on cat_pay_prod_candidate_private.financial_events(merchant_id,provider_trade) where kind='record_payment';
+create unique index prod_financial_refund_ref on cat_pay_prod_candidate_private.financial_events(refund_ref) where kind='refund_confirm';
+create unique index prod_financial_one_event on cat_pay_prod_candidate_private.financial_events(order_id,kind) where kind<>'authorize_work';
+create function cat_pay_prod_candidate_private.finance_projection(p_id uuid) returns jsonb
+language plpgsql security definer set search_path='' as $cfg$
+declare o cat_pay_prod_candidate_private.orders%rowtype; st jsonb;rev integer;credited integer;refunded integer;refund_state text;work_state text;
+begin
+ select * into strict o from cat_pay_prod_candidate_private.orders where id=p_id;
+ st:=cat_pay_prod_candidate_private.lifecycle(p_id);
+ select coalesce(max(finance_revision),0),coalesce(sum(synthetic_amount) filter(where kind='record_payment'),0),coalesce(sum(synthetic_amount) filter(where kind='refund_confirm'),0)
+ into rev,credited,refunded from cat_pay_prod_candidate_private.financial_events where order_id=p_id;
+ if credited not in (0,o.amount) or refunded not in (0,credited) then raise exception 'finance_invariant'; end if;
+ refund_state:=case when exists(select 1 from cat_pay_prod_candidate_private.financial_events where order_id=p_id and kind='refund_confirm') then 'confirmed_fixture'
+ when exists(select 1 from cat_pay_prod_candidate_private.financial_events where order_id=p_id and kind='refund_approve') then 'approved_held'
+ when exists(select 1 from cat_pay_prod_candidate_private.financial_events where order_id=p_id and kind='refund_request') then 'requested' else 'none' end;
+ work_state:='held';
+ if credited=o.amount and refunded=0 and refund_state='none' and st->>'paymentState'='matched_evidence_candidate' and st->>'reconcileState'='matched_candidate' and st->>'workState'='reviewed_preview'
+ and exists(select 1 from cat_pay_prod_candidate_private.financial_events where order_id=p_id and kind='authorize_work' and finance_revision=rev and evidence_revision=o.revision) then work_state:='authorized_fixture';end if;
+ return jsonb_build_object('orderId',p_id,'evidenceRevision',o.revision,'financeRevision',rev,'total',o.amount,'syntheticReceived',credited,'syntheticRefunded',refunded,'syntheticBalance',credited-refunded,'refundState',refund_state,'workAuthorization',work_state,'reconcileState',st->>'reconcileState','paymentState',st->>'paymentState','testOnly',true,'received',0,'refunded',0,'externalPayments',false,'manufacturingReleased',false,'acceptNewPayments',false);
+end $cfg$;
+create function cat_pay_prod_candidate_private.finance_read(p_user uuid,p_session uuid,p_id uuid) returns jsonb
+language plpgsql security definer set search_path='' as $cfg$
+begin
+ perform cat_pay_cfg_private.owner_check(p_user,p_session,false);
+ perform pg_catalog.pg_advisory_xact_lock(485019,53);
+ perform 1 from cat_pay_prod_candidate_private.orders where id=p_id and owner_id=p_user for share;
+ if not found then raise exception 'not_found';end if;
+ return cat_pay_prod_candidate_private.finance_projection(p_id);
+end $cfg$;
+create function cat_pay_prod_candidate_private.finance_apply(p_role text,p_user uuid,p_session uuid,p_guest text,p_id uuid,p_event uuid,p_expected integer,p_evidence integer,p_kind text,p_ref text) returns jsonb
+language plpgsql security definer set search_path='' as $cfg$
+declare o cat_pay_prod_candidate_private.orders%rowtype;prior cat_pay_prod_candidate_private.financial_events%rowtype;st jsonb;f jsonb;amount integer;ref text;nd text;qd text;
+begin
+ if p_id is null or p_event is null or p_expected is null or p_expected<0 or p_evidence is null or p_evidence<0 or p_kind is null then raise exception 'invalid_fields';end if;
+ if p_role='owner' then
+  if p_guest is not null or p_kind not in ('record_payment','authorize_work','refund_approve') or p_ref is not null then raise exception 'forbidden';end if;
+  perform cat_pay_cfg_private.owner_check(p_user,p_session,true);
+ elsif p_role in ('member','guest') then
+  if p_kind<>'refund_request' or p_ref is not null then raise exception 'forbidden';end if;
+  perform cat_pay_prod_candidate_private.customer_actor(p_role,p_user,p_session,p_guest,p_id);
+ elsif p_role='fixture' then
+  -- Only the disposable SQL guard and trusted test adapter can reach this branch.
+  if p_user is not null or p_session is not null or p_guest is not null or p_kind<>'refund_confirm' or p_ref is null or p_ref !~ '^SIM-REFUND-[A-Z0-9-]{4,80}$' then raise exception 'forbidden';end if;
+ else raise exception 'forbidden';end if;
+ perform pg_catalog.pg_advisory_xact_lock(485019,53);
+ select * into o from cat_pay_prod_candidate_private.orders where id=p_id for update;
+ if not found or (p_role='owner' and o.owner_id<>p_user) then raise exception 'not_found';end if;
+ if p_role in ('member','guest') then perform cat_pay_prod_candidate_private.customer_access(p_id,p_role,p_user,p_guest);end if;
+ select * into prior from cat_pay_prod_candidate_private.financial_events where order_id=p_id and event_id=p_event;
+ if found then
+  if prior.actor_role<>p_role or prior.actor_id is distinct from p_user or prior.kind<>p_kind or prior.finance_revision<>p_expected+1 or prior.evidence_revision<>p_evidence or prior.refund_ref is distinct from p_ref then raise exception 'request_conflict';end if;
+  return cat_pay_prod_candidate_private.finance_projection(p_id);
+ end if;
+ f:=cat_pay_prod_candidate_private.finance_projection(p_id);st:=cat_pay_prod_candidate_private.lifecycle(p_id);
+ if (f->>'financeRevision')::int<>p_expected or o.revision<>p_evidence then raise exception 'revision_conflict';end if;
+ if p_expected>=100 then raise exception 'finance_limit';end if;
+ amount:=o.amount;
+ case p_kind
+ when 'record_payment' then
+  if (f->>'syntheticReceived')::int<>0 or st->>'reconcileState'<>'matched_candidate' or st->>'paymentState' not in ('matched_evidence_candidate','late_evidence') then raise exception 'finance_conflict';end if;
+  select n.provider_trade,n.digest,q.digest into ref,nd,qd
+  from cat_pay_prod_candidate_private.evidence n join cat_pay_prod_candidate_private.evidence q on q.order_id=n.order_id and q.provider_trade=n.provider_trade and q.payment_date=n.payment_date and q.payment_type=n.payment_type
+  where n.order_id=p_id and n.source='return_url' and q.source='query_response' and n.classification='payment_reported' and q.classification='payment_reported' order by q.ordinal desc,n.ordinal desc limit 1;
+  if ref is null then raise exception 'finance_conflict';end if;
+ when 'authorize_work' then
+  if (f->>'syntheticReceived')::int<>o.amount or f->>'refundState'<>'none' or f->>'workAuthorization'<>'held' or st->>'paymentState'<>'matched_evidence_candidate' or st->>'reconcileState'<>'matched_candidate' or st->>'workState'<>'reviewed_preview' then raise exception 'finance_conflict';end if;
+  amount:=0;
+ when 'refund_request' then
+  if (f->>'syntheticBalance')::int<>o.amount or f->>'refundState'<>'none' then raise exception 'finance_conflict';end if;
+ when 'refund_approve' then
+  if (f->>'syntheticBalance')::int<>o.amount or f->>'refundState'<>'requested' or st->>'reconcileState'<>'matched_candidate' then raise exception 'finance_conflict';end if;
+ when 'refund_confirm' then
+  if (f->>'syntheticBalance')::int<>o.amount or f->>'refundState'<>'approved_held' or st->>'reconcileState'<>'matched_candidate' then raise exception 'finance_conflict';end if;
+ else raise exception 'forbidden';end case;
+ insert into cat_pay_prod_candidate_private.financial_events(order_id,event_id,finance_revision,evidence_revision,actor_role,actor_id,kind,synthetic_amount,merchant_id,provider_trade,refund_ref,notice_digest,query_digest)
+ values(p_id,p_event,p_expected+1,p_evidence,p_role,p_user,p_kind,amount,case when p_kind='record_payment' then o.merchant_id else null end,ref,p_ref,nd,qd);
+ return cat_pay_prod_candidate_private.finance_projection(p_id);
+end $cfg$;
+revoke all on function cat_pay_prod_candidate_private.finance_projection(uuid),cat_pay_prod_candidate_private.finance_read(uuid,uuid,uuid),cat_pay_prod_candidate_private.finance_apply(text,uuid,uuid,text,uuid,uuid,integer,integer,text,text) from public,anon,authenticated,service_role;
+grant execute on function cat_pay_prod_candidate_private.finance_read(uuid,uuid,uuid),cat_pay_prod_candidate_private.finance_apply(text,uuid,uuid,text,uuid,uuid,integer,integer,text,text) to service_role;
+create function public.cat_pay_prod_candidate_finance_read(p_user uuid,p_session uuid,p_id uuid) returns jsonb language sql security invoker set search_path='' as $cfg$ select cat_pay_prod_candidate_private.finance_read(p_user,p_session,p_id) $cfg$;
+create function public.cat_pay_prod_candidate_finance_apply(p_role text,p_user uuid,p_session uuid,p_guest text,p_id uuid,p_event uuid,p_expected integer,p_evidence integer,p_kind text,p_ref text) returns jsonb language sql security invoker set search_path='' as $cfg$ select cat_pay_prod_candidate_private.finance_apply(p_role,p_user,p_session,p_guest,p_id,p_event,p_expected,p_evidence,p_kind,p_ref) $cfg$;
+revoke all on function public.cat_pay_prod_candidate_finance_read(uuid,uuid,uuid),public.cat_pay_prod_candidate_finance_apply(text,uuid,uuid,text,uuid,uuid,integer,integer,text,text) from public,anon,authenticated,service_role;
+grant execute on function public.cat_pay_prod_candidate_finance_read(uuid,uuid,uuid),public.cat_pay_prod_candidate_finance_apply(text,uuid,uuid,text,uuid,uuid,integer,integer,text,text) to service_role;
 
 notify pgrst,'reload schema';
 commit;
