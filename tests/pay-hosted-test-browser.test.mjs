@@ -95,6 +95,14 @@ test('hosted QA browser: actual editor, four steps, lost create response, same-o
    releaseIdentity();
    await identity.waitForFunction(()=>document.getElementById('catAccountEntry')?.textContent==='帳號管理');
    assert.equal(await identity.locator('#catAccountNav').textContent(),'已登入 · 帳號');
+   // Force a one-shot collection rendering exception after verified identity.
+   await identity.evaluate(()=>{const grid=document.getElementById('v42GalleryGrid'),original=grid.querySelectorAll;grid.querySelectorAll=function(...args){if(document.getElementById('catAccountNav').textContent==='已登入 · 帳號'){delete grid.querySelectorAll;throw Error('synthetic collection render failure');}return original.apply(this,args);};document.dispatchEvent(new Event('visibilitychange'));});
+   await identity.waitForFunction(()=>document.body.textContent.includes('收藏暫時無法載入。請按重新整理再試。'));
+   assert.equal(await identity.locator('#catAccountEntry').textContent(),'帳號');
+   assert.equal(await identity.locator('#catAccountNav').textContent(),'帳號');
+   await identity.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+   await identity.waitForFunction(()=>document.getElementById('catAccountEntry')?.textContent==='帳號管理');
+   assert.equal(await identity.locator('#catAccountNav').textContent(),'已登入 · 帳號');
   }finally{releaseStartup();releaseIdentity();await identity.waitForLoadState('networkidle').catch(()=>{});await identity.close();}
   await p.goto(f.origin+'/?checkout-hosted-test=1');await p.locator('#catImportHome').waitFor();assert.match(await p.locator('#catB02Title').textContent(),/專屬貓咪耳環/);assert.match(await p.locator('#catB02Start').textContent(),/設計我的耳環/);assert.match(await p.locator('.b02-steps').textContent(),/訂製耳環/);await shot('PAY-UX-home');
   await p.locator('#importDesign').setInputFiles({name:'fixture-cat.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...f.snap.design,title:'匯入驗收'}))});

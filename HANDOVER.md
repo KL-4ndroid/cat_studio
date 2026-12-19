@@ -803,3 +803,7 @@ Add isolated Chromium/WebKit delayed session-mode test: neutral header/footer be
 
 ### MUSE-FIX02 VERIFY3 — 2026-12-19
 6a98e03 CI 7/9; both browsers timed out waiting for a second pigment. Source tests/pay-stage-fixture.mjs confirms exactly one trusted pigment (cream). Preserve transaction fixture and use actual closed brush loop then open-region rejection and enclosed fill, exact success toast. No production code changes; coordinates and CI still unverified. All HOLD unchanged.
+
+
+### MUSE-FIX02 CLOSE — 2026-12-19
+7887b5a CI 9/9 PASS (50441282775, 50441282766), evidence PR #41 comment 7860654675. Targeted self-review found refresh exception can clear authChecked without repainting labels. Extract label-only render helper and call in existing exception handler; synthetic one-shot DOM render failure tests neutral labels and recovery on refresh. No authorization, DB, payment or deployment change. New exact-HEAD CI pending; production/mobile/owner and remaining UX limitations unchanged.

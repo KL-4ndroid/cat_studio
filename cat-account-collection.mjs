@@ -123,8 +123,11 @@ export async function mountAccountCollection(opts){
   return current;
  }
  async function verifySame(c,g){if(c!==context||g!==epoch)throw conflict();await verifyCurrent();if(c!==context||g!==epoch)throw conflict();}
+ function renderAuthLabels(){
+  const signed=authChecked&&!!context;access.textContent=localAccess.textContent=top.textContent=!authChecked?'帳號':signed?'帳號管理':'會員登入';if(nav)nav.textContent=signed?'已登入 · 帳號':'帳號';return signed;
+ }
  function refreshDeviceCards(){
-  const signed=authChecked&&!!context;access.textContent=localAccess.textContent=top.textContent=!authChecked?'帳號':signed?'帳號管理':'會員登入';if(nav)nav.textContent=signed?'已登入 · 帳號':'帳號';
+  const signed=renderAuthLabels();
   const cards=[...opts.localGrid.querySelectorAll('.v42-gallery-card')],items=opts.localItems();
   deviceTab.textContent='裝置收藏 '+items.length;
   cards.forEach((card,i)=>{
@@ -149,7 +152,7 @@ export async function mountAccountCollection(opts){
    try{await refreshOnce(show);}catch(e){
     // A UI exception must not leave a signed-in but empty collection or a
     // permanent loading label. Clear private DOM and offer the existing retry.
-    if(document.visibilityState!=='hidden'){clearList();authChecked=false;claimLink.hidden=true;say('收藏暫時無法載入。請按重新整理再試。');}
+    if(document.visibilityState!=='hidden'){clearList();authChecked=false;claimLink.hidden=true;renderAuthLabels();say('收藏暫時無法載入。請按重新整理再試。');}
    }
   }}finally{refreshRunning=false;}
  }
