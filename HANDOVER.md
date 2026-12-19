@@ -783,3 +783,27 @@ Exact e4f4049: 8/10 PASS; consolidated 50434682764 Chromium and WebKit fail at l
 
 ### MUSE-FIX01 production release checkpoint — 2026-12-19
 Owner approved PR #40 merge and production code deployment only. Tested HEAD 7bccdd0a486b671867ae791ce332c6696cd3e8bc CI 10/10 PASS (50435131829, 50435131852, 50435131851); evidence PR #40 comment 7859936445. Merge c3605b290741c047368d83d97a9eb79749c84e29; Vercel dpl_Ei4FKVMDiKCaH5xkEbxdhzpBRB3g READY production canonical alias catstudio-ivory.vercel.app exact SHA verified, no alias error. Previous READY dpl_vtBVu3ebuUzZv9WHPYYySfL4AHPc rollback reference. Checkout hard-disabled source verified; new production HTTP probe and runtime logs not verified, Muse supplemental acceptance pending. UX01 quantity, UX03 QA04 thumbnail root cause, UX08 navigation, UX09 footer, owner and actual mobile remain open. No production migration, flags, real payment/refund/manufacturing, G07 or new paid service. Documentation-only checkpoint, automatic Git deployment may follow; executable version unchanged.
+
+
+### MUSE-FIX02 candidate — 2026-12-19
+Muse UAT supplied by owner: M00 all false PASS; UX04/05/06/10 PASS, UX08/09 P2 reproduced, stale bucket toast P3. UX01/02/03 account, owner, mobile and console/network BLOCKED_ENV. Candidate reserves startup navigation row, uses neutral account labels before verified identity, replaces stale toast on successful fast bucket path. No auth authority, drawing geometry, DB or transaction changes. Actual first-frame layout and toast regression still require browser evidence; CI pending. All HOLD remain; no merge/deploy authorization for this branch.
+
+
+### MUSE-FIX02 QA checkpoint — 2026-12-19
+Add isolated Chromium/WebKit delayed session-mode test: neutral header/footer before verified member response, then verified labels. Existing full browser journey retained. First-frame geometry and bucket stale-toast dedicated regression still pending; no PASS claimed. Draft PR requested for consolidated CI; no merge/deploy or transaction authorization.
+
+
+### MUSE-FIX02 QA3 — 2026-12-19
+745a340 CI 8/9 PASS; WebKit job 155631000840 failed final pageerror assertion on calibrated-inspiration access control, not identity assertions. Cause not proven; retain strict error assertion. Candidate adds inert startup placeholder and matching mobile header grid, tests delayed startup and actual bucket rejection/recolor feedback, drains identity page requests before closing. New CI pending. No merge/deploy or HOLD change.
+
+
+### MUSE-FIX02 VERIFY correction — 2026-12-19
+ e27aa5d Chromium job 155633843828 failed because new test referenced closure-private state via page.evaluate. Startup/identity assertions reached subsequent drawing step. Replace private state access with actual palette/tool selection and SVG pointer clicks; preserve exact success toast assertion. Coordinates require CI verification. No production code change, no merge/deploy or HOLD change.
+
+
+### MUSE-FIX02 VERIFY3 — 2026-12-19
+6a98e03 CI 7/9; both browsers timed out waiting for a second pigment. Source tests/pay-stage-fixture.mjs confirms exactly one trusted pigment (cream). Preserve transaction fixture and use actual closed brush loop then open-region rejection and enclosed fill, exact success toast. No production code changes; coordinates and CI still unverified. All HOLD unchanged.
+
+
+### MUSE-FIX02 CLOSE — 2026-12-19
+7887b5a CI 9/9 PASS (50441282775, 50441282766), evidence PR #41 comment 7860654675. Targeted self-review found refresh exception can clear authChecked without repainting labels. Extract label-only render helper and call in existing exception handler; synthetic one-shot DOM render failure tests neutral labels and recovery on refresh. No authorization, DB, payment or deployment change. New exact-HEAD CI pending; production/mobile/owner and remaining UX limitations unchanged.

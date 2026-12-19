@@ -71,6 +71,39 @@ test('hosted QA browser: actual editor, four steps, lost create response, same-o
  const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));
  async function shot(id){const file=id+'.png';await p.screenshot({path:dir+'/'+file,fullPage:true,animations:'disabled'});manifest.push({id,file,engine,fixture:'loopback TLS / synthetic Auth/REST',viewport:p.viewportSize(),sha:process.env.GITHUB_SHA||'local'});}
  try{
+  // MUSE-FIX02: isolated delayed identity response; no private collection writes.
+  const identity=await ctx.newPage();
+  let releaseStartup;const startupGate=new Promise(ok=>{releaseStartup=ok;});
+  let releaseIdentity;const identityGate=new Promise(ok=>{releaseIdentity=ok;});
+  try{
+   await identity.route('**/api/account?action=*',async route=>{
+    const action=new URL(route.request().url()).searchParams.get('action');
+    if(action==='capabilities')return route.fulfill({json:{enabled:true,private:true,write:false}});
+    if(action==='session-mode'){await identityGate;return route.fulfill({json:{mode:'member',context:'a'.repeat(64)}});}
+    return route.fulfill({status:404,json:{error:'not_found'}});
+   });
+   await identity.route('**/cat-creative.js',async route=>{await startupGate;await route.continue();});
+   await identity.goto(f.origin+'/',{waitUntil:'commit'});
+   await identity.locator('#catNavStartup').waitFor({state:'visible'});
+   assert(await identity.locator('#catNavStartup').evaluate(e=>e.getBoundingClientRect().height>=44));
+   releaseStartup();
+   await identity.locator('#clayMobileMenu').waitFor({state:'visible'});
+   assert.equal(await identity.locator('#catNavStartup').count(),0);
+   await identity.locator('#catAccountEntry').waitFor({state:'attached'});
+   assert.equal(await identity.locator('#catAccountEntry').textContent(),'帳號');
+   assert.equal(await identity.locator('#catAccountNav').textContent(),'帳號');
+   releaseIdentity();
+   await identity.waitForFunction(()=>document.getElementById('catAccountEntry')?.textContent==='帳號管理');
+   assert.equal(await identity.locator('#catAccountNav').textContent(),'已登入 · 帳號');
+   // Force a one-shot collection rendering exception after verified identity.
+   await identity.evaluate(()=>{const grid=document.getElementById('v42GalleryGrid'),original=grid.querySelectorAll;grid.querySelectorAll=function(...args){if(document.getElementById('catAccountNav').textContent==='已登入 · 帳號'){delete grid.querySelectorAll;throw Error('synthetic collection render failure');}return original.apply(this,args);};document.dispatchEvent(new Event('visibilitychange'));});
+   await identity.waitForFunction(()=>document.body.textContent.includes('收藏暫時無法載入。請按重新整理再試。'));
+   assert.equal(await identity.locator('#catAccountEntry').textContent(),'帳號');
+   assert.equal(await identity.locator('#catAccountNav').textContent(),'帳號');
+   await identity.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+   await identity.waitForFunction(()=>document.getElementById('catAccountEntry')?.textContent==='帳號管理');
+   assert.equal(await identity.locator('#catAccountNav').textContent(),'已登入 · 帳號');
+  }finally{releaseStartup();releaseIdentity();await identity.waitForLoadState('networkidle').catch(()=>{});await identity.close();}
   await p.goto(f.origin+'/?checkout-hosted-test=1');await p.locator('#catImportHome').waitFor();assert.match(await p.locator('#catB02Title').textContent(),/專屬貓咪耳環/);assert.match(await p.locator('#catB02Start').textContent(),/設計我的耳環/);assert.match(await p.locator('.b02-steps').textContent(),/訂製耳環/);await shot('PAY-UX-home');
   await p.locator('#importDesign').setInputFiles({name:'fixture-cat.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...f.snap.design,title:'匯入驗收'}))});
   await p.locator('#v42Editor:not([hidden])').waitFor();assert.equal(await p.locator('#v42Name').inputValue(),'匯入驗收');await shot('FIX03-json-import');
@@ -92,7 +125,22 @@ test('hosted QA browser: actual editor, four steps, lost create response, same-o
   await p.locator('#lab53Reset').click();assert.equal(await svg.getAttribute('viewBox'),originalView);assert.equal(await p.locator('#lab53Pan').getAttribute('aria-pressed'),'false');
   await shot('FIX02-desktop-zoom-reset');await options.locator('summary').click();await p.setViewportSize({width:390,height:844});
   const draw=async(x,y)=>{const points=await p.locator('#drawSvg').evaluate((svg,[x,y])=>[[x,y],[x+6,y+3]].map(([a,b])=>{const q=new DOMPoint(a*1.38,55+b*1.38).matrixTransform(svg.getScreenCTM());return{x:q.x,y:q.y};}),[x,y]);await p.mouse.move(points[0].x,points[0].y);await p.mouse.down();await p.mouse.move(points[1].x,points[1].y,{steps:8});await p.mouse.up();};
-  await draw(48,45);await p.locator('#v42Mode [data-focus=right]').click();await p.locator('#drawSvg').scrollIntoViewIfNeeded();await draw(92,45);
+  await draw(48,45);
+  await p.locator('[data-tool=bucket][data-ready=true]').waitFor({state:'attached'});
+  // The transaction fixture deliberately has one pigment. Test enclosed fill
+  // with that pigment rather than inventing a second trusted checkout color.
+  await svg.scrollIntoViewIfNeeded();
+  const loop=await svg.evaluate(e=>[[35,35],[60,35],[60,60],[35,60],[35,35]].map(([x,y])=>{const q=new DOMPoint(x*1.38,55+y*1.38).matrixTransform(e.getScreenCTM());return{x:q.x,y:q.y};}));
+  await p.mouse.move(loop[0].x,loop[0].y);await p.mouse.down();for(const pt of loop.slice(1))await p.mouse.move(pt.x,pt.y,{steps:12});await p.mouse.up();
+  await p.locator('[data-tool=bucket][data-ready=true]').click();
+  await svg.scrollIntoViewIfNeeded();
+  const tapArt=async(x,y)=>{const pt=await svg.evaluate((e,[x,y])=>{const q=new DOMPoint(x*1.38,55+y*1.38).matrixTransform(e.getScreenCTM());return{x:q.x,y:q.y};},[x,y]);await p.mouse.click(pt.x,pt.y);};
+  await tapArt(70,85);
+  assert.match(await p.locator('#toast').textContent(),/還沒封閉|請點選/);
+  await tapArt(42,42);
+  assert.equal(await p.locator('#toast').textContent(),'已填滿花紋');
+  await p.locator('#drawTool [data-tool=brush]').click();
+  await p.locator('#v42Mode [data-focus=right]').click();await p.locator('#drawSvg').scrollIntoViewIfNeeded();await draw(92,45);
   await p.locator('#v42DoneTop').click();await p.locator('#v42Finish').waitFor();
   await p.locator('#v42Finish details.clay-naming > summary').click();await p.locator('#v42Name').fill('合成測試雙耳');
   // Order is the visible first action, not nested in the closed appearance disclosure.

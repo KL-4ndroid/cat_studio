@@ -617,3 +617,16 @@ html.cat-clay #v42OrderPanel .cat-order-reference .clay-craft-photo img {width:m
  html.cat-clay body.lab45.lab46-mobile #v42Editor #drawTool button{min-block-size:44px}
  html.cat-clay #clayMobileMenu :is(a,button,summary){min-block-size:44px}
 }
+
+/* MUSE-FIX02: reserve the initial navigation row without exposing inactive controls. */
+html.cat-clay body.cat-nav-starting .site-header .header-right{min-block-size:44px}
+html.cat-clay #catAccountNav{min-inline-size:6em;text-align:center}
+
+html.cat-clay #catNavStartup{display:grid;place-items:center;min-height:44px;min-width:44px;font-size:13px;color:var(--clay-ink)}
+@media(max-width:760px){
+ html.cat-clay body[data-cat-view=home].cat-nav-starting .site-header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;position:relative}
+ html.cat-clay body[data-cat-view=home].cat-nav-starting .site-header .brand{grid-column:2;display:flex;flex-direction:column-reverse;justify-content:center;gap:1px;font-size:9px;letter-spacing:.13em;line-height:1.1;color:var(--clay-ink)}
+ html.cat-clay body[data-cat-view=home].cat-nav-starting .site-header .brand .lab45-wordmark{margin:0;font-size:20px;letter-spacing:.045em}
+ html.cat-clay body[data-cat-view=home].cat-nav-starting .site-header .brand small{display:none}
+ html.cat-clay body[data-cat-view=home].cat-nav-starting .header-right{justify-self:end;min-width:0}
+}
