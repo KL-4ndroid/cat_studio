@@ -294,11 +294,11 @@ test('hosted QA browser: actual editor, four steps, lost create response, same-o
   assert.equal(await p.getByText('原始預覽不可用，請核對設計資料。',{exact:true}).count(),1);
   validPreview=true;
   await p.getByRole('button',{name:lv.id+' · NT$ 880',exact:true}).click();
-  const art=p.getByRole('img',{name:'原始設計雙耳預覽',exact:true});
-  await art.waitFor({timeout:20000});
-  await art.evaluate(img=>img.decode());
-  assert.equal(await art.evaluate(img=>img.naturalWidth),1024);
-  assert.equal(await art.evaluate(img=>img.naturalHeight),512);
+  const liveOrderArt=p.getByRole('img',{name:'原始設計雙耳預覽',exact:true});
+  await liveOrderArt.waitFor({timeout:20000});
+  await liveOrderArt.evaluate(img=>img.decode());
+  assert.equal(await liveOrderArt.evaluate(img=>img.naturalWidth),1024);
+  assert.equal(await liveOrderArt.evaluate(img=>img.naturalHeight),512);
   assert.equal(await p.locator('#owner iframe').count(),0);
   await p.getByRole('button',{name:'查看客服用收件資訊',exact:true}).click();
   for(let i=0;i<100&&!recipientRequested;i++)await new Promise(resolve=>setTimeout(resolve,50));
@@ -310,7 +310,7 @@ test('hosted QA browser: actual editor, four steps, lost create response, same-o
   assert.equal(await p.getByRole('button',{name:'查看客服用收件資訊',exact:true}).isDisabled(),false);
   assert.equal(await p.getByText('SYNTHETIC_PRIVATE_NAME',{exact:true}).count(),0);
   await p.evaluate(()=>delete document.visibilityState);
-  const previewUrl=await art.getAttribute('src');
+  const previewUrl=await liveOrderArt.getAttribute('src');
   await p.evaluate(()=>window.livePanel.reset());
   assert.equal(await p.locator('#owner img').count(),0);
   assert.equal(await p.evaluate(async url=>{try{await fetch(url);return false;}catch{return true;}},previewUrl),true);
