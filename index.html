@@ -412,6 +412,7 @@ if(catB02Startup.eligible){
  if(matchMedia('(max-width:760px)').matches)body.classList.add('lab46-mobile');
  body.dataset.catView='home';
  body.classList.add('cat-nav-starting');
+ if(catB02Startup.clay){const placeholder=document.createElement('span');placeholder.id='catNavStartup';placeholder.setAttribute('aria-hidden','true');placeholder.textContent=matchMedia('(max-width:760px)').matches?'選單':'導覽載入中';document.querySelector('.header-right').append(placeholder);}
  const tag=document.createElement('span');tag.className='lab45-tag';tag.textContent='MAKE IT YOURS';
  catB02Startup.tag=tag;document.querySelector('.header-right').prepend(tag);
 }
@@ -2936,7 +2937,7 @@ if(!manualPreviewFrame&&mvpRelease&&customer2DOnly&&!adminMode){
    if(event.relatedTarget&&!menu.contains(event.relatedTarget))menu.open=false;
   });
  }
- const syncNavigation=()=>{document.body.classList.remove('cat-nav-starting');const editing=screen42==='editor';create.hidden=editing;collection.hidden=editing;collection.setAttribute('aria-current',screen42==='gallery'?'page':'false');document.body.dataset.catView=screen42;placeClayMenu?.();};
+ const syncNavigation=()=>{document.body.classList.remove('cat-nav-starting');$('catNavStartup')?.remove();const editing=screen42==='editor';create.hidden=editing;collection.hidden=editing;collection.setAttribute('aria-current',screen42==='gallery'?'page':'false');document.body.dataset.catView=screen42;placeClayMenu?.();};
  const old=show42;show42=function(which){old(which);syncNavigation();};
  create.onclick=()=>show42('editor');collection.onclick=()=>{if(screen42!=='gallery')gallery42();};
  syncNavigation();
