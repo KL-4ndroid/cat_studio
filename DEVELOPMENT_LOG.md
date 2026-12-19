@@ -783,3 +783,7 @@ B2.1 exact 1aca4926937b1fcba9d53133503d20c835b90634：50140020555 offline 154609
 ### MUSE-FIX01 checkpoint — 2026-12-19
 - User-supplied Muse report: M00 live HTTP 200 all capabilities false PASS; M01/M03 desktop PASS with P3 notes; M02 list identification FAIL and grey thumbnail P2; M04 owner BLOCKED_ENV; mobile and console/network not verified. No P0/P1 reported. All transaction HOLD remain.
 - UX-01 partial: fixed product category and existing createdAt shown; hosted list SQL omits quantity, so explicit detail link wording rather than inventing quantity or changing production SQL. UX-02 shared test label clarified, pending validation unchanged. UX-10 Studio title matches 5.0.4. Remaining UX-03–09 and quantity strategy pending. CI not run; no main merge or production deployment authorized for this candidate.
+
+
+### MUSE-FIX01 creative copy checkpoint — 2026-12-19
+UX-04 bucket hint distinguishes closed-area fill and whole-stroke recolor; UX-05 existing device draft entry and restore confirmation disclose undo/redo reset; UX-06 customer finish CTA changed to preview ordering. No drawing engine, storage schema, price, checkout handler or flags changed. UX-01 quantity, UX-03 thumbnails, UX-07 mobile, UX-08 intermittent navigation, UX-09 identity display remain open. CI and real-device verification pending. No main merge or production changes; all HOLD remain.
