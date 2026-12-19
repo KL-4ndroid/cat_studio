@@ -831,3 +831,7 @@ Add isolated Chromium/WebKit delayed session-mode test: neutral header/footer be
 
 ### MUSE-FIX02 CLOSE — 2026-12-19
 7887b5a CI 9/9 PASS (50441282775, 50441282766), evidence PR #41 comment 7860654675. Targeted self-review found refresh exception can clear authChecked without repainting labels. Extract label-only render helper and call in existing exception handler; synthetic one-shot DOM render failure tests neutral labels and recovery on refresh. No authorization, DB, payment or deployment change. New exact-HEAD CI pending; production/mobile/owner and remaining UX limitations unchanged.
+
+
+### MUSE-FIX02 production release — 2026-12-19
+Owner authorized PR #41 merge and Vercel production deployment only. Exact candidate 94743cb9c176b808f8c01f489c9f833deb1aaf98 CI 9/9 PASS (50442265902, 50442265856), evidence PR #41 comment 7860777597. Merge fcf0ed5d47a11b9d9093ea5f8b32c0bb0478088d has zero file differences from tested candidate. Vercel dpl_6jzxw63n44tFkWhC39Jh7vUySWMJ READY production, canonical alias catstudio-ivory.vercel.app, exact merge SHA, aliasError null. Previous READY dpl_Gza5RjPGpV2kd3PoG6NrxptyF5cB rollback reference (no rollback authorized). Runtime HTTP/logs and Muse production UAT not yet verified. UX01 quantity, UX03 thumbnail root cause, controlled member/owner and physical mobile remain open. No production Supabase change, real payment/refund/manufacturing, G07, paid service or HOLD release. Documentation-only checkpoint may trigger automatic Git deployment; executable content unchanged.
