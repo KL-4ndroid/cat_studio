@@ -714,7 +714,7 @@ create function public.cat_pay_live_review_work(p_user uuid,p_session uuid,p_id 
 revoke all on function public.cat_pay_live_review_work(uuid,uuid,uuid,uuid,int,text,text,text) from public,anon,authenticated,service_role;
 grant execute on function public.cat_pay_live_review_work(uuid,uuid,uuid,uuid,int,text,text,text) to service_role;
 -- Runtime-only readiness proof. The signature is returned exclusively to the trusted server.
-create function public.cat_pay_live_runtime_context() returns jsonb language plpgsql security definer set search_path='' as $x$
+create function cat_pay_live_private.runtime_context() returns jsonb language plpgsql security definer set search_path='' as $x$
 declare g jsonb; e jsonb; p cat_pay_cfg_private.profiles%rowtype; d jsonb;
 begin
  perform pg_catalog.pg_advisory_xact_lock(485020,1);
@@ -724,6 +724,9 @@ begin
  select policy into d from cat_pay_cfg_private.policies where mode='production' and version=p.policy_version;
  return jsonb_build_object('gate',g,'attestation',e,'credentialVersion',p.credential_version,'policyVersion',p.policy_version,'policy',d);
 end $x$;
+revoke all on function cat_pay_live_private.runtime_context() from public,anon,authenticated,service_role;
+grant execute on function cat_pay_live_private.runtime_context() to service_role;
+create function public.cat_pay_live_runtime_context() returns jsonb language sql security invoker set search_path='' as $x$ select cat_pay_live_private.runtime_context() $x$;
 revoke all on function public.cat_pay_live_runtime_context() from public,anon,authenticated,service_role;
 grant execute on function public.cat_pay_live_runtime_context() to service_role;
 create function cat_pay_live_private.runtime_check(p_runtime_hash text,p_runtime_revision int) returns void language plpgsql security definer set search_path='' as $x$
@@ -732,28 +735,37 @@ begin
  if p_runtime_hash is null or p_runtime_revision is null or not exists(select 1 from cat_pay_live_private.release_gate g join cat_pay_live_private.release_events e on e.revision=g.revision where g.singleton and g.revision=p_runtime_revision and e.attestation_hash=p_runtime_hash and e.kind='arm' and cat_pay_live_private.active_approval()=g.approval_id) then raise exception 'checkout_disabled';end if;
 end $x$;
 revoke all on function cat_pay_live_private.runtime_check(text,int) from public,anon,authenticated,service_role;
-create function public.cat_pay_live_guarded_context(p_user uuid,p_session uuid,p_guest text,p_id uuid,p_palette uuid,p_runtime_hash text,p_runtime_revision int) returns jsonb language plpgsql security definer set search_path='' as $x$
+create function cat_pay_live_private.guarded_context(p_user uuid,p_session uuid,p_guest text,p_id uuid,p_palette uuid,p_runtime_hash text,p_runtime_revision int) returns jsonb language plpgsql security definer set search_path='' as $x$
 begin
  perform cat_pay_live_private.actor(p_user,p_session,p_guest,p_id is null);
  perform cat_pay_live_private.runtime_check(p_runtime_hash,p_runtime_revision);
  return cat_pay_live_private.context(p_user,p_session,p_guest,p_id,p_palette);
 end $x$;
+revoke all on function cat_pay_live_private.guarded_context(uuid,uuid,text,uuid,uuid,text,int) from public,anon,authenticated,service_role;
+grant execute on function cat_pay_live_private.guarded_context(uuid,uuid,text,uuid,uuid,text,int) to service_role;
+create function public.cat_pay_live_guarded_context(p_user uuid,p_session uuid,p_guest text,p_id uuid,p_palette uuid,p_runtime_hash text,p_runtime_revision int) returns jsonb language sql security invoker set search_path='' as $x$ select cat_pay_live_private.guarded_context(p_user,p_session,p_guest,p_id,p_palette,p_runtime_hash,p_runtime_revision) $x$;
 revoke all on function public.cat_pay_live_guarded_context(uuid,uuid,text,uuid,uuid,text,int) from public,anon,authenticated,service_role;
 grant execute on function public.cat_pay_live_guarded_context(uuid,uuid,text,uuid,uuid,text,int) to service_role;
-create function public.cat_pay_live_guarded_create_order(p_user uuid,p_session uuid,p_guest text,p_id uuid,p_approval uuid,p_policy_hash text,p_input_mac text,p_snapshot jsonb,p_envelope jsonb,p_palette uuid,p_merchant text,p_trade text,p_runtime_hash text,p_runtime_revision int) returns jsonb language plpgsql security definer set search_path='' as $x$
+create function cat_pay_live_private.guarded_create_order(p_user uuid,p_session uuid,p_guest text,p_id uuid,p_approval uuid,p_policy_hash text,p_input_mac text,p_snapshot jsonb,p_envelope jsonb,p_palette uuid,p_merchant text,p_trade text,p_runtime_hash text,p_runtime_revision int) returns jsonb language plpgsql security definer set search_path='' as $x$
 begin
  perform cat_pay_live_private.actor(p_user,p_session,p_guest,false);
  perform cat_pay_live_private.runtime_check(p_runtime_hash,p_runtime_revision);
  return cat_pay_live_private.create_order(p_user,p_session,p_guest,p_id,p_approval,p_policy_hash,p_input_mac,p_snapshot,p_envelope,p_palette,p_merchant,p_trade);
 end $x$;
+revoke all on function cat_pay_live_private.guarded_create_order(uuid,uuid,text,uuid,uuid,text,text,jsonb,jsonb,uuid,text,text,text,int) from public,anon,authenticated,service_role;
+grant execute on function cat_pay_live_private.guarded_create_order(uuid,uuid,text,uuid,uuid,text,text,jsonb,jsonb,uuid,text,text,text,int) to service_role;
+create function public.cat_pay_live_guarded_create_order(p_user uuid,p_session uuid,p_guest text,p_id uuid,p_approval uuid,p_policy_hash text,p_input_mac text,p_snapshot jsonb,p_envelope jsonb,p_palette uuid,p_merchant text,p_trade text,p_runtime_hash text,p_runtime_revision int) returns jsonb language sql security invoker set search_path='' as $x$ select cat_pay_live_private.guarded_create_order(p_user,p_session,p_guest,p_id,p_approval,p_policy_hash,p_input_mac,p_snapshot,p_envelope,p_palette,p_merchant,p_trade,p_runtime_hash,p_runtime_revision) $x$;
 revoke all on function public.cat_pay_live_guarded_create_order(uuid,uuid,text,uuid,uuid,text,text,jsonb,jsonb,uuid,text,text,text,int) from public,anon,authenticated,service_role;
 grant execute on function public.cat_pay_live_guarded_create_order(uuid,uuid,text,uuid,uuid,text,text,jsonb,jsonb,uuid,text,text,text,int) to service_role;
-create function public.cat_pay_live_guarded_reserve_form(p_user uuid,p_session uuid,p_guest text,p_id uuid,p_event uuid,p_runtime_hash text,p_runtime_revision int) returns jsonb language plpgsql security definer set search_path='' as $x$
+create function cat_pay_live_private.guarded_reserve_form(p_user uuid,p_session uuid,p_guest text,p_id uuid,p_event uuid,p_runtime_hash text,p_runtime_revision int) returns jsonb language plpgsql security definer set search_path='' as $x$
 begin
  perform cat_pay_live_private.actor(p_user,p_session,p_guest,false);
  perform cat_pay_live_private.runtime_check(p_runtime_hash,p_runtime_revision);
  return cat_pay_live_private.reserve_form(p_user,p_session,p_guest,p_id,p_event);
 end $x$;
+revoke all on function cat_pay_live_private.guarded_reserve_form(uuid,uuid,text,uuid,uuid,text,int) from public,anon,authenticated,service_role;
+grant execute on function cat_pay_live_private.guarded_reserve_form(uuid,uuid,text,uuid,uuid,text,int) to service_role;
+create function public.cat_pay_live_guarded_reserve_form(p_user uuid,p_session uuid,p_guest text,p_id uuid,p_event uuid,p_runtime_hash text,p_runtime_revision int) returns jsonb language sql security invoker set search_path='' as $x$ select cat_pay_live_private.guarded_reserve_form(p_user,p_session,p_guest,p_id,p_event,p_runtime_hash,p_runtime_revision) $x$;
 revoke all on function public.cat_pay_live_guarded_reserve_form(uuid,uuid,text,uuid,uuid,text,int) from public,anon,authenticated,service_role;
 grant execute on function public.cat_pay_live_guarded_reserve_form(uuid,uuid,text,uuid,uuid,text,int) to service_role;
 notify pgrst,'reload schema';
