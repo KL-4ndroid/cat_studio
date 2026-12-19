@@ -12,7 +12,7 @@ async function run(more=false){
   if(more&&(!session||s.context!==session.context||s.binding!==session.binding))throw Error('request_conflict');session=s;
   const v=await memberCall('member-list',{cursor:more?cursor:null},s);if(e!==epoch)return;if(!Array.isArray(v.items))throw Error('invalid_receipt');
   const host=$('payList');if(!more)host.replaceChildren(el('h2','我的測試訂單'));
-  for(const o of v.items){const b=el('button',orderLabel(o));b.type='button';b.className='pay-hosted-order';b.append(el('small',o.id));b.onclick=()=>details(o.id,e);host.append(b);}
+  for(const o of v.items){const b=el('button',orderLabel(o));b.type='button';b.className='pay-hosted-order';const date=typeof o.createdAt==='string'&&Number.isFinite(Date.parse(o.createdAt))?new Intl.DateTimeFormat('zh-TW',{dateStyle:'medium',timeZone:'Asia/Taipei'}).format(new Date(o.createdAt)):'日期未提供';b.prepend(el('strong','客製貓咪耳環 · '));b.append(el('small',date+' · '+(Number.isInteger(o.quantity)&&o.quantity>=1&&o.quantity<=5?o.quantity+' 副':'數量請查看明細')),el('small',o.id));b.onclick=()=>details(o.id,e);host.append(b);}
   if(!more&&!v.items.length)host.append(el('p','目前沒有測試訂單。'));
   cursor=v.nextCursor;host.hidden=false;$('payMore').hidden=!cursor;status('已確認測試會員。所有訂單均不收款、不放行製作。');
  }catch(err){if(e===epoch){clear();status(err.message==='unauthorized'?'請先登入指定測試會員。':'測試訂單服務尚未開放、資格不足或暫時無法確認。');}}finally{busy=false}

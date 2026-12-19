@@ -754,3 +754,8 @@ B2.1 exact 1aca4926937b1fcba9d53133503d20c835b90634：50140020555 offline 154609
 - Owner explicitly authorized only main merge and Vercel production code deployment. PR #39 merged at `26551ade1dea85b212ec670e310dee8dcf90f648`; candidate `f11b09f` CI 10/10 PASS (50428875681, 50428875684, 50428875744).
 - Vercel production `dpl_G8f6Ww33nPuLfFRhv7bkukhppTzt` READY, main SHA matches, canonical alias catstudio-ivory.vercel.app confirmed. Previous READY deployment `dpl_67nND18k25kbGSfECuNWzA8avqma` retained as rollback target. No rollback executed.
 - Deployed source api/checkout.js and cat-pay-hosted-boundary.mjs hard-disable payment; public HTTP capability probe inaccessible to available web tool, live HTTP check NOT_RUN, assigned to Muse. No production migration, flags, real payment/refund/manufacturing or G07 activation. Muse controlled regression pending. No added paid services. Documentation-only update should not be mistaken for executable changes.
+
+
+### MUSE-FIX01 checkpoint — 2026-12-19
+- User-supplied Muse report: M00 live HTTP 200 all capabilities false PASS; M01/M03 desktop PASS with P3 notes; M02 list identification FAIL and grey thumbnail P2; M04 owner BLOCKED_ENV; mobile and console/network not verified. No P0/P1 reported. All transaction HOLD remain.
+- UX-01 partial: fixed product category and existing createdAt shown; hosted list SQL omits quantity, so explicit detail link wording rather than inventing quantity or changing production SQL. UX-02 shared test label clarified, pending validation unchanged. UX-10 Studio title matches 5.0.4. Remaining UX-03–09 and quantity strategy pending. CI not run; no main merge or production deployment authorized for this candidate.
