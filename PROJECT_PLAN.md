@@ -619,3 +619,8 @@ B2.1 exact 1aca4926937b1fcba9d53133503d20c835b90634：50140020555 offline 154609
 
 ### CFG06-B6 targeted regression
 - Added synthetic storage quota failure before create dispatch (zero create calls, no recovery coordinates, fresh quote required), and delayed recipient response across hidden/visible transition (no private data rendered). CI pending. All HOLD unchanged.
+
+
+### CFG06 final acceptance checkpoint (not closed)
+- `109bc8657e1570f8b3d6d6a96cd9ad14e9fe9d61`: 8/10 jobs PASS; consolidated 50427057187 Chromium/WebKit failed at hosted browser test parse (duplicate `art` declaration). Both local Auth/REST and QA03 steps passed before parse failure; targeted browser assertions NOT_RUN.
+- `b43c9a4032bd51e2b11bfdc4c3a82a8b9fb2ca7e` renames duplicate locator without weakening assertions; rerun pending. Final self-review and acceptance not closed. G07 and production HOLD unchanged.
