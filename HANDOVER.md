@@ -754,3 +754,28 @@ B2.1 exact 1aca4926937b1fcba9d53133503d20c835b90634：50140020555 offline 154609
 - Owner explicitly authorized only main merge and Vercel production code deployment. PR #39 merged at `26551ade1dea85b212ec670e310dee8dcf90f648`; candidate `f11b09f` CI 10/10 PASS (50428875681, 50428875684, 50428875744).
 - Vercel production `dpl_G8f6Ww33nPuLfFRhv7bkukhppTzt` READY, main SHA matches, canonical alias catstudio-ivory.vercel.app confirmed. Previous READY deployment `dpl_67nND18k25kbGSfECuNWzA8avqma` retained as rollback target. No rollback executed.
 - Deployed source api/checkout.js and cat-pay-hosted-boundary.mjs hard-disable payment; public HTTP capability probe inaccessible to available web tool, live HTTP check NOT_RUN, assigned to Muse. No production migration, flags, real payment/refund/manufacturing or G07 activation. Muse controlled regression pending. No added paid services. Documentation-only update should not be mistaken for executable changes.
+
+
+### MUSE-FIX01 checkpoint — 2026-12-19
+- User-supplied Muse report: M00 live HTTP 200 all capabilities false PASS; M01/M03 desktop PASS with P3 notes; M02 list identification FAIL and grey thumbnail P2; M04 owner BLOCKED_ENV; mobile and console/network not verified. No P0/P1 reported. All transaction HOLD remain.
+- UX-01 partial: fixed product category and existing createdAt shown; hosted list SQL omits quantity, so explicit detail link wording rather than inventing quantity or changing production SQL. UX-02 shared test label clarified, pending validation unchanged. UX-10 Studio title matches 5.0.4. Remaining UX-03–09 and quantity strategy pending. CI not run; no main merge or production deployment authorized for this candidate.
+
+
+### MUSE-FIX01 creative copy checkpoint — 2026-12-19
+UX-04 bucket hint distinguishes closed-area fill and whole-stroke recolor; UX-05 existing device draft entry and restore confirmation disclose undo/redo reset; UX-06 customer finish CTA changed to preview ordering. No drawing engine, storage schema, price, checkout handler or flags changed. UX-01 quantity, UX-03 thumbnails, UX-07 mobile, UX-08 intermittent navigation, UX-09 identity display remain open. CI and real-device verification pending. No main merge or production changes; all HOLD remain.
+
+
+### MUSE-FIX01 thumbnail and identity checkpoint — 2026-12-19
+UX-03 partial: private thumbnail pipeline previously silently swallowed fetch/render failures and lacked image decode failure handling; add explicit waiting/failure states and guarded image callbacks with URL cleanup. Actual QA04 root cause not reproduced; no extra requests or persistence. UX-09 partial: existing verified session updates header account label; no identity exposed. CI pending; no main merge, production DB/flags or transaction changes. UX-01 quantity, UX-07 mobile, UX-08 navigation and actual QA04 reproduction remain open.
+
+
+### MUSE-FIX01 mobile candidate checkpoint — 2026-12-19
+UX-07 candidate mobile minimum 44px targets for palette/tools/menu; viewport layout and actual touch pending. UX-08 transient navigation not reproduced, no speculative changes. UX-01 quantity absent from existing list projection; no schema or N+1 requests added. UX-03 actual QA04 failure and UX-09 footer pending. Submit draft PR for consolidated existing CI, no merge/deploy authorization. All HOLD remain.
+
+
+### MUSE-FIX01 CI correction — 2026-12-19
+Exact e631bfd: display 50434262258 PASS, ECPay 50434262247 4/4 PASS; consolidated 50434262366 Chromium job 155614940597 failed at hosted browser line 99 expecting old CTA /我要訂製/ while actual approved text 預覽訂製流程. Local Auth/REST preceding step passed. WebKit pending at observation. Update exact CTA assertion (not loosen), add draft history disclosure assertion, retain all journey and safety checks. New CI pending. All HOLD remain.
+
+
+### MUSE-FIX01 QA2 correction — 2026-12-19
+Exact e4f4049: 8/10 PASS; consolidated 50434682764 Chromium and WebKit fail at line 77 draft disclosure. Prior replacement affected collection label only, not homepage label. Correct both labels, preserve independent backup identity wording and undo/redo disclosure; retain strict regression assertions. New CI pending; no merge/deployment or transaction activation.

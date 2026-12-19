@@ -2,7 +2,7 @@
 import {renderPayPreview} from './cat-pay-npr-preview.mjs';
 export const el=(tag,value)=>{const n=document.createElement(tag);if(value!==undefined)n.textContent=String(value);return n};
 export const money=n=>'NT$ '+n.toLocaleString('zh-TW');
-export function orderLabel(o){if(o?.testOnly!==true||o.state?.paymentState!=='pending'||o.state.manufacturingReleased!==false||!Number.isSafeInteger(o.total))throw Error('invalid_receipt');return '測試 · 待付款 · '+money(o.total)}
+export function orderLabel(o){if(o?.testOnly!==true||o.state?.paymentState!=='pending'||o.state.manufacturingReleased!==false||!Number.isSafeInteger(o.total))throw Error('invalid_receipt');return '測試訂單 · 不需實際付款 · '+money(o.total)}
 export async function showOrder(host,o,active,{owner=false}={}){
  const label=orderLabel(o),d=o.design,r=o.render;
  if(!d||d.format!=='MILUBANBAN-CAT-DESIGN-V4'||d.version!==4||!Array.isArray(d.palette)||!d.left||!d.right||!d.geometry||r?.renderer!=='catlab-2d-v1'||!['natural','flat'].includes(r.pigment)||typeof r.pearls!=='boolean')throw Error('invalid_receipt');

@@ -77,3 +77,5 @@ html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery .cat-account-list{grid-tem
 html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery :is(button,a):not([hidden]){min-height:44px;min-width:44px}
 html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery :is(button,a):focus-visible{outline:2px solid #386653;outline-offset:2px}
 @media(max-width:350px){html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery :is(.v42-gallery-grid,.cat-account-list){grid-template-columns:minmax(0,1fr)}html.cat-mvp.cat-cozy body.cat-b02-revise #v42Gallery .b02-book-head{flex-wrap:wrap}}
+
+.cat-account-thumb{position:relative}.cat-thumb-hint{position:absolute;inset:0;display:grid;place-items:center;padding:12px;text-align:center;font-size:13px;color:#625c50;pointer-events:none}.cat-thumb-hint[hidden]{display:none}
