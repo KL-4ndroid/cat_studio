@@ -71,6 +71,111 @@ test('hosted QA browser: actual editor, four steps, lost create response, same-o
  const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));
  async function shot(id){const file=id+'.png';await p.screenshot({path:dir+'/'+file,fullPage:true,animations:'disabled'});manifest.push({id,file,engine,fixture:'loopback TLS / synthetic Auth/REST',viewport:p.viewportSize(),sha:process.env.GITHUB_SHA||'local'});}
  try{
+  // MOB-FIX01 R2. A fresh touch context without cookies, live services or a shared draft.
+  const phone=await browser.newContext({viewport:{width:390,height:700},hasTouch:true,isMobile:true,deviceScaleFactor:2,ignoreHTTPSErrors:true});
+  try{
+   await phone.route('**/*',route=>{const u=new URL(route.request().url());if(u.origin===f.origin||['data:','blob:'].includes(u.protocol))return route.continue();blocked.push(u.origin);return route.abort();});
+   const q=await phone.newPage();q.on('pageerror',e=>errors.push(e.message));
+   await q.goto(f.origin+'/',{waitUntil:'networkidle'});await q.locator('#catB02Start').click();
+   const surface=q.locator('#drawSvg');await surface.waitFor({state:'visible'});await surface.scrollIntoViewIfNeeded();
+   const strokes=()=>q.evaluate(()=>JSON.parse(localStorage.getItem('mb-cat-v4-pair')).left.drawing);
+   const count=(await strokes()).length;
+   const at=await surface.evaluate(e=>{const r=e.getBoundingClientRect();return {x:r.left+r.width*.45,y:r.top+r.height*.44};});
+   await q.touchscreen.tap(at.x,at.y);assert.equal((await strokes()).length,count+1,'browser touch tap commits one dot');
+   if(engine==='chromium'){
+    // Use browser-routed touch input, including actual pointer capture and hit testing.
+    const session=await phone.newCDPSession(q);
+    const touch=(type,points)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:points});
+    const finger=(dx,dy,id=1)=>({x:at.x+dx,y:at.y+dy,id});
+    const previous=(await strokes()).length;
+    for(let line=0;line<4;line++){
+     await touch('touchStart',[finger(-36,line*6)]);
+     for(let i=1;i<=8;i++)await touch('touchMove',[finger(-36+i*9,line*6+Math.sin(i)*7)]);
+     await touch('touchEnd',[]);
+    }
+    const lines=(await strokes()).slice(previous);
+    assert.equal(lines.length,4,'four consecutive browser touch strokes survive');
+    assert(lines.every(op=>op.points.length>3&&op.points.at(-1)[0]-op.points[0][0]>15),'continuous touch paths reach their ends');
+    const view=await surface.getAttribute('viewBox');
+    await touch('touchStart',[finger(-20,0)]);await touch('touchStart',[finger(-20,0),finger(20,0,2)]);
+    for(let i=1;i<=5;i++)await touch('touchMove',[finger(-20-i*4,0),finger(20+i*4,0,2)]);
+    await touch('touchEnd',[]);
+    assert.notEqual(await surface.getAttribute('viewBox'),view,'browser two-finger pinch changes view');
+    assert.equal((await strokes()).length,previous+4,'no unwanted stroke on a pinch');
+    await q.locator('#lab53Reset').evaluate(e=>e.click());assert.equal(await surface.getAttribute('viewBox'),view);
+    // Vertical swipes over the palette must scroll the page. Its horizontal color strip remains scrollable.
+    await q.evaluate(()=>window.scrollTo(0,0));
+    await q.locator('#drawPalette').evaluate(e=>e.scrollIntoView({block:'center'}));
+    const bar=await q.locator('#drawPalette').boundingBox();
+    const scroll=await q.evaluate(()=>({top:scrollY,max:document.documentElement.scrollHeight-innerHeight}));
+    const sign=scroll.top>scroll.max/2?1:-1;
+    assert(scroll.max>0,'short phone has a real scroll range');
+    const overBar=dy=>({x:bar.x+bar.width*.35,y:bar.y+bar.height/2+sign*dy,id:3});
+    await touch('touchStart',[overBar(0)]);
+    for(let i=1;i<=6;i++)await touch('touchMove',[overBar(i*10)]);
+    await touch('touchEnd',[]);await q.waitForFunction(y=>Math.abs(scrollY-y)>3,scroll.top,{timeout:3500});
+    assert.equal((await strokes()).length,previous+4,'page scrolling cannot paint');await session.detach();
+    console.log('MOB-R2 Chromium browser-routed four strokes + pinch + palette scroll PASS');
+   }
+   await surface.evaluate(e=>e.scrollIntoView({block:'center'}));
+   await q.waitForTimeout(350);
+   // High-rate sequences use controlled PointerEvents in both engines. Only capture
+   // for synthetic IDs is simulated. A real browser tap above is tested separately.
+   for(const mode of ['natural','flat']){
+    if(mode==='flat')await q.locator('#nprEditorSwitch').evaluate(e=>e.click());
+    assert.equal(await q.locator('#nprEditorSwitch').getAttribute('aria-checked'),String(mode==='natural'));
+    const result=await surface.evaluate(async e=>{
+     const tick=()=>new Promise(ok=>requestAnimationFrame(ok));
+     const ops=()=>JSON.parse(localStorage.getItem('mb-cat-v4-pair')).left.drawing;
+     const original=e.setPointerCapture;e.setPointerCapture=function(id){if(id<8000)return original.call(this,id);};
+     const pos=(x,y)=>new DOMPoint(x*1.38,55+y*1.38).matrixTransform(e.getScreenCTM());
+     const fire=(type,id,x,y,target=e)=>{
+      const pt=pos(x,y);target.dispatchEvent(new PointerEvent(type,{pointerId:id,isPrimary:id!==8002,pointerType:'touch',button:0,buttons:type==='pointerup'?0:1,clientX:pt.x,clientY:pt.y,bubbles:true,cancelable:true}));
+     };
+     const down=()=>fire('pointerdown',8001,45,50),move=x=>fire('pointermove',8001,x,50),up=()=>fire('pointerup',8001,85,50);
+     const ink=()=>e.parentElement.querySelector('.touch-ink:not([hidden])');
+     const prior=ops().length,root=e.querySelector('#drawCatclip'),before=e.getAttribute('viewBox');
+     const oldThumb=document.querySelector('#v42Mode [data-ear-thumb] svg');
+     try{
+      down();move(55);await tick();const canvas=ink();
+      if(!canvas)throw Error('missing mobile ink preview');
+      const rect=canvas.getBoundingClientRect(),pt=pos(50,50);
+      const alpha=canvas.getContext('2d').getImageData((pt.x-rect.x)*canvas.width/rect.width,(pt.y-rect.y)*canvas.height/rect.height,1,1).data[3];
+      const pendingUncommitted=ops().length===prior;
+      fire('lostpointercapture',8001,55,50,e.querySelector('[data-cat-nose]'));
+      for(let x=56;x<=84;x++)move(x);
+      up();
+      for(let j=0;j<7;j++){down();for(let i=1;i<=20;i++)move(45+i*2);up();}
+      const batch=ops().slice(prior),thumbRetained=document.querySelector('#v42Mode [data-ear-thumb] svg')===oldThumb;
+      const afterBatch=ops().length;
+      down();move(54);fire('pointercancel',8001,54,50);
+      const cancelled=ops().length===afterBatch&&!ink();
+      down();move(60);await tick();fire('pointerdown',8002,80,50);
+      const zoom=new MutationObserver(()=>{});zoom.observe(e,{attributes:true,attributeFilter:['viewBox']});
+      for(let i=1;i<=18;i++)fire('pointermove',8002,80+i,50);
+      const synchronous=zoom.takeRecords().length;
+      fire('pointerup',8002,98,50);up();const flushed=zoom.takeRecords().length;zoom.disconnect();
+      const after=e.getAttribute('viewBox');
+      const pinchClean=ops().length===afterBatch&&!ink()&&e.querySelector('#drawCatclip')===root;
+      document.querySelector('#lab53Reset').click();await tick();await tick();
+      const reset=e.getAttribute('viewBox')===before;
+      down();move(68);up();
+      const resumed=ops().length===afterBatch+1&&!ink();
+      return {alpha,pendingUncommitted,thumbRetained,cancelled,synchronous,flushed,zoomed:before!==after,pinchClean,reset,resumed,lines:batch.map(o=>[o.points[0][0],o.points.at(-1)[0],o.points.length])};
+     }finally{delete e.setPointerCapture;}
+    });
+    assert(result.alpha>0&&result.pendingUncommitted,mode+' visible ink before release');
+    assert.equal(result.lines.length,8,mode+' eight strokes in a burst');
+    assert(result.lines.every(([a,b,n])=>Math.abs(a-45)<1&&Math.abs(b-85)<1&&n>=20),mode+' all lines continuous');
+    assert(result.thumbRetained&&result.cancelled&&result.resumed,mode+' deferred thumbnails, cancel and resume');
+    assert.deepEqual([result.synchronous,result.flushed,result.zoomed,result.pinchClean,result.reset],[0,1,true,true,true],mode+' coalesced pinch retains art, flushes and resets');
+    const pathBefore=await surface.evaluate(e=>[...e.querySelectorAll('g[clip-path="url(#drawCatclip)"] > path[stroke-linejoin="round"]')].at(-1)?.outerHTML);
+    assert(pathBefore?.includes('stroke-width='));await q.locator('#drawUndo').evaluate(e=>e.click());await q.locator('#drawRedo').evaluate(e=>e.click());
+    const replay=await surface.evaluate(e=>[...e.querySelectorAll('g[clip-path="url(#drawCatclip)"] > path[stroke-linejoin="round"]')].at(-1)?.outerHTML);
+    assert.equal(pathBefore,replay,mode+' committed touch ink is the canonical smoothed SVG');
+    console.log('MOB-R2 '+engine+' '+mode+' touch preview, 8 continuous lines, cancel, 18 moves to 1 pinch update, resume and undo/redo PASS');
+   }
+  }finally{await phone.close();}
   // MUSE-FIX03: desktop first-frame and capability-delay visual regression.
   const desktop=await ctx.newPage();await desktop.setViewportSize({width:1280,height:844});
   let releaseDesktop;const desktopGate=new Promise(ok=>{releaseDesktop=ok;});
