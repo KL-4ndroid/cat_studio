@@ -628,3 +628,9 @@ B2.1 exact 1aca4926937b1fcba9d53133503d20c835b90634：50140020555 offline 154609
 
 ### CFG06 browser regression checkpoint
 - b43c9a4 WebKit reached positive snapshot decode, dimensions, iframe removal and pre-dispatch recovery assertions; failed at line 305 waiting for recipient request. Test lacked explicit confirmation acceptance; Playwright defaults to dismissing dialogs. Explicitly accept only the synthetic recipient confirmation and establish visible initial state before exercising hidden/visible race. No product guard or assertion removed. Rerun required; all HOLD remain.
+
+
+### CFG06 B3–B6 isolated candidate closure — 2026-12-19
+- Exact tested HEAD `07c54471d7a656dd4fd69dab6c8e7f37ac26c414`: 10/10 PASS, consolidated 50428041289 (5/5), ECPay 50428041231 (4/4), display 50428041307 (1/1). Includes positive preview, pre-dispatch storage failure, delayed recipient visibility race and resource cleanup in both browser jobs.
+- Targeted self-review: api/checkout.js remains disabled; runtime explicit opt-in and signed revision guard; handler role/origin/session binding and fresh owner authentication; release verifies Ed25519, commit/origin/configuration/expiry; Studio owner/session epoch and visibility guard; opaque preview source/nonce and abort cleanup. Prior isolated ACL, financial conservation and replay tests passed. No independent reviewer or production environment verification claimed.
+- B3–B6 isolated candidate acceptance PASS; external G07, production deployment/migration, real payment/refund/manufacturing and merge remain HOLD/NO-GO. Draft PR #39 remains unmerged. This documentation-only checkpoint does not change tested executable code; any new CI is separate evidence. No new tasks authorized.
