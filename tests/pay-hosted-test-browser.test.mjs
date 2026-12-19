@@ -71,6 +71,24 @@ test('hosted QA browser: actual editor, four steps, lost create response, same-o
  const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));
  async function shot(id){const file=id+'.png';await p.screenshot({path:dir+'/'+file,fullPage:true,animations:'disabled'});manifest.push({id,file,engine,fixture:'loopback TLS / synthetic Auth/REST',viewport:p.viewportSize(),sha:process.env.GITHUB_SHA||'local'});}
  try{
+  // MUSE-FIX02: isolated delayed identity response; no private collection writes.
+  const identity=await ctx.newPage();
+  let releaseIdentity;const identityGate=new Promise(ok=>{releaseIdentity=ok;});
+  try{
+   await identity.route('**/api/account?action=*',async route=>{
+    const action=new URL(route.request().url()).searchParams.get('action');
+    if(action==='capabilities')return route.fulfill({json:{enabled:true,private:true,write:false}});
+    if(action==='session-mode'){await identityGate;return route.fulfill({json:{mode:'member',context:'a'.repeat(64)}});}
+    return route.fulfill({status:404,json:{error:'not_found'}});
+   });
+   await identity.goto(f.origin+'/',{waitUntil:'domcontentloaded'});
+   await identity.locator('#catAccountEntry').waitFor({state:'attached'});
+   assert.equal(await identity.locator('#catAccountEntry').textContent(),'帳號');
+   assert.equal(await identity.locator('#catAccountNav').textContent(),'帳號');
+   releaseIdentity();
+   await identity.waitForFunction(()=>document.getElementById('catAccountEntry')?.textContent==='帳號管理');
+   assert.equal(await identity.locator('#catAccountNav').textContent(),'已登入 · 帳號');
+  }finally{releaseIdentity();await identity.close();}
   await p.goto(f.origin+'/?checkout-hosted-test=1');await p.locator('#catImportHome').waitFor();assert.match(await p.locator('#catB02Title').textContent(),/專屬貓咪耳環/);assert.match(await p.locator('#catB02Start').textContent(),/設計我的耳環/);assert.match(await p.locator('.b02-steps').textContent(),/訂製耳環/);await shot('PAY-UX-home');
   await p.locator('#importDesign').setInputFiles({name:'fixture-cat.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...f.snap.design,title:'匯入驗收'}))});
   await p.locator('#v42Editor:not([hidden])').waitFor();assert.equal(await p.locator('#v42Name').inputValue(),'匯入驗收');await shot('FIX03-json-import');

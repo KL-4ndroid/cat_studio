@@ -673,3 +673,7 @@ Owner approved PR #40 merge and production code deployment only. Tested HEAD 7bc
 
 ### MUSE-FIX02 candidate — 2026-12-19
 Muse UAT supplied by owner: M00 all false PASS; UX04/05/06/10 PASS, UX08/09 P2 reproduced, stale bucket toast P3. UX01/02/03 account, owner, mobile and console/network BLOCKED_ENV. Candidate reserves startup navigation row, uses neutral account labels before verified identity, replaces stale toast on successful fast bucket path. No auth authority, drawing geometry, DB or transaction changes. Actual first-frame layout and toast regression still require browser evidence; CI pending. All HOLD remain; no merge/deploy authorization for this branch.
+
+
+### MUSE-FIX02 QA checkpoint — 2026-12-19
+Add isolated Chromium/WebKit delayed session-mode test: neutral header/footer before verified member response, then verified labels. Existing full browser journey retained. First-frame geometry and bucket stale-toast dedicated regression still pending; no PASS claimed. Draft PR requested for consolidated CI; no merge/deploy or transaction authorization.
