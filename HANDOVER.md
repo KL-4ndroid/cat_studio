@@ -729,3 +729,7 @@ B2.1 exact 1aca4926937b1fcba9d53133503d20c835b90634：50140020555 offline 154609
 ### CFG06-B6 regression checkpoint
 - Exact HEAD `97dea7dfeae0e52d4e42e5e13359f7e3a5a1c8be`: all 10 CI jobs PASS (50426156942, 50426156973, 50426156893). Includes missing-render fallback, not positive visual parity.
 - `c6c5bb3ea61b5c5e928b56545cda6073e209e150` adds positive snapshot decode, dimensions, iframe removal and blob revocation browser assertions. New CI pending; privacy race and pre-send recovery targeted regression still pending. No release approval; all HOLD remain.
+
+
+### CFG06-B6 targeted regression
+- Added synthetic storage quota failure before create dispatch (zero create calls, no recovery coordinates, fresh quote required), and delayed recipient response across hidden/visible transition (no private data rendered). CI pending. All HOLD unchanged.
