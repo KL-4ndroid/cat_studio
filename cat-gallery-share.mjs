@@ -11,7 +11,7 @@ export function mountGalleryShare({finish,collection,snapshot,renderSnapshot,pub
 
  const publicLinks=[document.getElementById('catGalleryPublicLink'),document.getElementById('catGalleryNav'),...(destinations.filter(Boolean).map(section=>{const link=document.createElement('a');link.className='cat-gallery-public-link';link.target='_blank';link.rel='noopener noreferrer';link.textContent='探索貓咪故事藝廊';link.hidden=true;section.append(link);return link;}))].filter(Boolean);
  publicLinks.forEach(link=>{link.href=publicGalleryHref;});
- void galleryRequest('capabilities').then(v=>{publicLinks.forEach(link=>{link.hidden=v?.publicRead!==true;});}).catch(()=>{});
+ void galleryRequest('capabilities').then(v=>{publicLinks.forEach(link=>{link.hidden=v?.publicRead!==true;});}).catch(()=>{}).finally(()=>document.getElementById('catGalleryPending')?.remove());
  const q=id=>host.querySelector('#'+id),form=q('catGalleryForm'),open=q('catGalleryOpen'),fields=q('catGalleryFields'),backup=q('catGalleryBackup'),status=q('catGalleryStatus'),progress=q('catGalleryProgress'),send=q('catGallerySend'),saved=q('catGallerySaved'),back=q('catGalleryBack');
  const direct=document.createElement('button');direct.type='button';direct.id='catGalleryDirect';direct.className='quiet-btn';direct.textContent='投稿至藝廊';direct.hidden=true;document.getElementById('v42Share')?.parentElement.append(direct);if(dialog){direct.setAttribute('aria-haspopup','dialog');direct.setAttribute('aria-controls',dialog.id);}direct.onclick=()=>{if(busy)return;if(dialog&&!dialog.open)document.getElementById('v42Share').click();formOpen(true);};
  let caps=null,pending=null,memberPending=null,busy=false,attempted=false,completed=false,checking=false;

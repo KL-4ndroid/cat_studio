@@ -71,6 +71,16 @@ test('hosted QA browser: actual editor, four steps, lost create response, same-o
  const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));
  async function shot(id){const file=id+'.png';await p.screenshot({path:dir+'/'+file,fullPage:true,animations:'disabled'});manifest.push({id,file,engine,fixture:'loopback TLS / synthetic Auth/REST',viewport:p.viewportSize(),sha:process.env.GITHUB_SHA||'local'});}
  try{
+  // MUSE-FIX03: desktop first-frame and capability-delay visual regression.
+  const desktop=await ctx.newPage();await desktop.setViewportSize({width:1280,height:844});
+  let releaseDesktop;const desktopGate=new Promise(ok=>{releaseDesktop=ok;});
+  let releaseCaps;const capsGate=new Promise(ok=>{releaseCaps=ok;});
+  try{
+   await desktop.route('**/cat-creative.js',async route=>{await desktopGate;await route.continue();});
+   await desktop.route('**/api/account?action=*',async route=>{const action=new URL(route.request().url()).searchParams.get('action');if(action==='capabilities'){await capsGate;return route.fulfill({json:{enabled:true,private:true,write:false}});}if(action==='session-mode')return route.fulfill({json:{mode:'member',context:'a'.repeat(64)}});return route.fulfill({status:404,json:{error:'not_found'}});});
+   const visible=async id=>{const el=desktop.locator('#'+id);await el.waitFor({state:'visible'});assert(await el.evaluate(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight&&e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))&&[e,...(function*(n){while(n.parentElement){n=n.parentElement;yield n;}})(e)].every(n=>{const s=getComputedStyle(n);return s.visibility==='visible'&&Number(s.opacity)>0;});}));};
+   await desktop.goto(f.origin+'/',{waitUntil:'commit'});await visible('catAccountPending');await visible('catGalleryPending');releaseDesktop();await desktop.locator('#catNavStartup').waitFor({state:'detached'});await visible('catAccountPending');releaseCaps();await visible('catAccountNav');await desktop.locator('#catAccountPending').waitFor({state:'detached'});
+  }finally{releaseDesktop();releaseCaps();await desktop.waitForLoadState('networkidle').catch(()=>{});await desktop.close();}
   // MUSE-FIX02: isolated delayed identity response; no private collection writes.
   const identity=await ctx.newPage();
   let releaseStartup;const startupGate=new Promise(ok=>{releaseStartup=ok;});
