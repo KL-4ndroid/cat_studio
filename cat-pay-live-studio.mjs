@@ -8,12 +8,13 @@ const amt=n=>'NT$ '+n.toLocaleString('zh-TW');
 const state={reserved:'等待證據',observed:'已取得證據',unknown_or_failed:'結果不明'};
 const errors={unauthorized:'登入已失效。',forbidden:'無權限。',cfg_reauthentication_required:'請以密碼重新登入後再操作。',checkout_disabled:'正式服務尚未開放。',not_found:'服務尚未開放或找不到此訂單。',query_unavailable:'查詢未確認，請重新讀取訂單與查詢紀錄，不要自動重送。',review_conflict:'證據或設計版本已變更，不可審核。',revision_conflict:'版本已變更，請重新讀取。'};
 export function mountLiveStudio({host,getSession}){
- let epoch=0,controller=null;
- function reset(){epoch++;controller?.abort();controller=null;host.replaceChildren();}
+ let epoch=0,controller=null,lifecycle=null;
+ function reset(){epoch++;lifecycle?.abort();lifecycle=null;controller?.abort();controller=null;host.replaceChildren();}
  async function open(){
   reset();const e=epoch,s=getSession(),active=()=>{const n=getSession();return e===epoch&&s.token&&n.token===s.token&&n.epoch===s.epoch&&n.role==='owner'&&n.view==='payment';};
   if(!active()||location.protocol!=='https:'||window.parent!==window)return;
-  let busy=false,cursor=null,current=null;
+  lifecycle=new AbortController();const lifecycleSignal=lifecycle.signal;
+  let busy=false,cursor=null,current=null,visibilityEpoch=0;
   const status=node('p','請讀取訂單。');status.setAttribute('role','status');
   const list=node('section'),detail=node('section'),privateBox=node('section');const input=node('input');input.maxLength=36;input.autocomplete='off';const label=node('label','訂單 ID');label.append(input);
   const reload=btn('讀取訂單列表',()=>run(()=>page(false))),more=btn('更多訂單',()=>run(()=>page(true)));more.hidden=true;
@@ -32,11 +33,11 @@ export function mountLiveStudio({host,getSession}){
    for(const kind of (o.payment==='Credit'?['payment','credit_detail']:['payment']))detail.append(btn(kind==='payment'?'查詢付款證據':'查詢信用卡明細',()=>run(async()=>{if(!confirm('確認發出一次查詢？'))return;await call('query',{id,eventId:crypto.randomUUID(),kind});await order(id);})));
    detail.append(node('p',v.review?.current?'設計已審核（未放行）':'待設計審核'));
    if(!o.conflict&&!o.refundRequested&&o.balance===o.total&&!v.review?.current)detail.append(btn('確認設計審核（非製作放行）',()=>run(async()=>{if(!confirm('核對雙耳設計及材料，確認僅審核設計？'))return;await call('review',{id,eventId:crypto.randomUUID(),expected:o.revision,packetHash:v.work.packetHash,confirmation:'REVIEW_DESIGN_ONLY'});await order(id);})));
-   if(v.recipientAvailable)detail.append(btn('查看客服用收件資訊',()=>run(async()=>{if(!confirm('確認因客服需求查看收件資訊？此操作會留下紀錄。'))return;const r=await call('recipient',{id,eventId:crypto.randomUUID(),purpose:'customer_support'});if(!active())return;privateBox.replaceChildren(node('h3','收件資料'),...['name','phone','email','address'].map(k=>node('p',String(r[k]||''))),btn('隱藏收件資料',wipe));})));
+   if(v.recipientAvailable)detail.append(btn('查看客服用收件資訊',()=>run(async()=>{if(!confirm('確認因客服需求查看收件資訊？此操作會留下紀錄。'))return;const visibleAt=visibilityEpoch;if(document.visibilityState!=='visible')return;const r=await call('recipient',{id,eventId:crypto.randomUUID(),purpose:'customer_support'});if(!active()||document.visibilityState!=='visible'||visibleAt!==visibilityEpoch)return;privateBox.replaceChildren(node('h3','收件資料'),...['name','phone','email','address'].map(k=>node('p',String(r[k]||''))),btn('隱藏收件資料',wipe));})));
    status.textContent='已讀取最新資料。';
   }
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&active())wipe();});
-  window.addEventListener('pagehide',()=>{if(active())reset();},{once:true});toggle();
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&active()){visibilityEpoch++;wipe();}},{signal:lifecycleSignal});
+  window.addEventListener('pagehide',()=>{if(active())reset();},{once:true,signal:lifecycleSignal});toggle();
  }
  return {open,reset};
 }
