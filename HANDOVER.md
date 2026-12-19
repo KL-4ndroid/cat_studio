@@ -738,3 +738,7 @@ B2.1 exact 1aca4926937b1fcba9d53133503d20c835b90634：50140020555 offline 154609
 ### CFG06 final acceptance checkpoint (not closed)
 - `109bc8657e1570f8b3d6d6a96cd9ad14e9fe9d61`: 8/10 jobs PASS; consolidated 50427057187 Chromium/WebKit failed at hosted browser test parse (duplicate `art` declaration). Both local Auth/REST and QA03 steps passed before parse failure; targeted browser assertions NOT_RUN.
 - `b43c9a4032bd51e2b11bfdc4c3a82a8b9fb2ca7e` renames duplicate locator without weakening assertions; rerun pending. Final self-review and acceptance not closed. G07 and production HOLD unchanged.
+
+
+### CFG06 browser regression checkpoint
+- b43c9a4 WebKit reached positive snapshot decode, dimensions, iframe removal and pre-dispatch recovery assertions; failed at line 305 waiting for recipient request. Test lacked explicit confirmation acceptance; Playwright defaults to dismissing dialogs. Explicitly accept only the synthetic recipient confirmation and establish visible initial state before exercising hidden/visible race. No product guard or assertion removed. Rerun required; all HOLD remain.

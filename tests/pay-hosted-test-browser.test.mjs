@@ -300,6 +300,8 @@ test('hosted QA browser: actual editor, four steps, lost create response, same-o
   assert.equal(await liveOrderArt.evaluate(img=>img.naturalWidth),1024);
   assert.equal(await liveOrderArt.evaluate(img=>img.naturalHeight),512);
   assert.equal(await p.locator('#owner iframe').count(),0);
+  await p.evaluate(()=>Object.defineProperty(document,'visibilityState',{configurable:true,value:'visible'}));
+  p.once('dialog',dialog=>dialog.accept());
   await p.getByRole('button',{name:'查看客服用收件資訊',exact:true}).click();
   for(let i=0;i<100&&!recipientRequested;i++)await new Promise(resolve=>setTimeout(resolve,50));
   assert.equal(recipientRequested,true);
