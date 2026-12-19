@@ -791,3 +791,7 @@ UX-04 bucket hint distinguishes closed-area fill and whole-stroke recolor; UX-05
 
 ### MUSE-FIX01 thumbnail and identity checkpoint — 2026-12-19
 UX-03 partial: private thumbnail pipeline previously silently swallowed fetch/render failures and lacked image decode failure handling; add explicit waiting/failure states and guarded image callbacks with URL cleanup. Actual QA04 root cause not reproduced; no extra requests or persistence. UX-09 partial: existing verified session updates header account label; no identity exposed. CI pending; no main merge, production DB/flags or transaction changes. UX-01 quantity, UX-07 mobile, UX-08 navigation and actual QA04 reproduction remain open.
+
+
+### MUSE-FIX01 mobile candidate checkpoint — 2026-12-19
+UX-07 candidate mobile minimum 44px targets for palette/tools/menu; viewport layout and actual touch pending. UX-08 transient navigation not reproduced, no speculative changes. UX-01 quantity absent from existing list projection; no schema or N+1 requests added. UX-03 actual QA04 failure and UX-09 footer pending. Submit draft PR for consolidated existing CI, no merge/deploy authorization. All HOLD remain.

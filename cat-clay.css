@@ -610,3 +610,10 @@ html.cat-clay #v42OrderPanel .cat-order-reference .clay-craft-photo img {width:m
  html.cat-clay body.lab45 #v42Finish .cat-pay-ux-lead {font-size:14px}
  html.cat-clay body.lab45 #v42Finish .cat-pay-ux-amount {font-size:20px}
 }
+
+/* MUSE-FIX01: mobile target sizes; preserve canvas and scrolling. */
+@media(max-width:760px){
+ html.cat-clay.cat-cozy.cat-mvp.cat-ui-concept1 body.lab45.lab46-mobile #v42Editor :is(#drawPalette,#lab46Fullpalette) button{min-inline-size:44px;min-block-size:44px;flex-shrink:0}
+ html.cat-clay body.lab45.lab46-mobile #v42Editor #drawTool button{min-block-size:44px}
+ html.cat-clay #clayMobileMenu :is(a,button,summary){min-block-size:44px}
+}
