@@ -771,3 +771,7 @@ UX-03 partial: private thumbnail pipeline previously silently swallowed fetch/re
 
 ### MUSE-FIX01 mobile candidate checkpoint — 2026-12-19
 UX-07 candidate mobile minimum 44px targets for palette/tools/menu; viewport layout and actual touch pending. UX-08 transient navigation not reproduced, no speculative changes. UX-01 quantity absent from existing list projection; no schema or N+1 requests added. UX-03 actual QA04 failure and UX-09 footer pending. Submit draft PR for consolidated existing CI, no merge/deploy authorization. All HOLD remain.
+
+
+### MUSE-FIX01 CI correction — 2026-12-19
+Exact e631bfd: display 50434262258 PASS, ECPay 50434262247 4/4 PASS; consolidated 50434262366 Chromium job 155614940597 failed at hosted browser line 99 expecting old CTA /我要訂製/ while actual approved text 預覽訂製流程. Local Auth/REST preceding step passed. WebKit pending at observation. Update exact CTA assertion (not loosen), add draft history disclosure assertion, retain all journey and safety checks. New CI pending. All HOLD remain.
