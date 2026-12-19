@@ -605,3 +605,8 @@ B2.1 exact 1aca4926937b1fcba9d53133503d20c835b90634：50140020555 offline 154609
 - Exact tested HEAD `0df05fdb28ddc874f29884631f4c319a4ba2e4aa`: consolidated 50424255726 (5/5), ECPay 50424255777 (4/4), display 50424255721 (1/1), all 10 jobs PASS.
 - `a5ffcd4` repaired duplicated migration SQL caused by replacement-string expansion; isolated migration passed, ACL assertion failed (four public SECURITY DEFINER functions). `0df05fd` moved privileged implementations to private schema with service-only grants and public SECURITY INVOKER wrappers; existing ACL test unchanged and passed.
 - This is isolated candidate CI evidence, not production release or complete UX acceptance. B6 remaining interaction review and external G07 evidence remain pending/HOLD. No production DB changes, real payment/refund/manufacturing, active deployment or added cost authorized. User confirmed branch automatic deployment disabled; not independently verified. Draft PR #39 remains unmerged; production NO-GO.
+
+
+### CFG06-B6 candidate checkpoint
+- B6-03: isolated opaque-origin original snapshot preview, ephemeral blob URL, source/nonce checks, abort cleanup, explicit unavailable fallback. Synthetic missing-render regression added; positive visual parity and CI pending.
+- B6-01/02/04/05/06 previously submitted; full regression pending. All HOLD remain; no production activation, deployment or DB changes.
