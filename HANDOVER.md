@@ -775,3 +775,7 @@ UX-07 candidate mobile minimum 44px targets for palette/tools/menu; viewport lay
 
 ### MUSE-FIX01 CI correction — 2026-12-19
 Exact e631bfd: display 50434262258 PASS, ECPay 50434262247 4/4 PASS; consolidated 50434262366 Chromium job 155614940597 failed at hosted browser line 99 expecting old CTA /我要訂製/ while actual approved text 預覽訂製流程. Local Auth/REST preceding step passed. WebKit pending at observation. Update exact CTA assertion (not loosen), add draft history disclosure assertion, retain all journey and safety checks. New CI pending. All HOLD remain.
+
+
+### MUSE-FIX01 QA2 correction — 2026-12-19
+Exact e4f4049: 8/10 PASS; consolidated 50434682764 Chromium and WebKit fail at line 77 draft disclosure. Prior replacement affected collection label only, not homepage label. Correct both labels, preserve independent backup identity wording and undo/redo disclosure; retain strict regression assertions. New CI pending; no merge/deployment or transaction activation.
