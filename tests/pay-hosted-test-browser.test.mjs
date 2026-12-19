@@ -119,8 +119,16 @@ test('hosted QA browser: actual editor, four steps, lost create response, same-o
   const draw=async(x,y)=>{const points=await p.locator('#drawSvg').evaluate((svg,[x,y])=>[[x,y],[x+6,y+3]].map(([a,b])=>{const q=new DOMPoint(a*1.38,55+b*1.38).matrixTransform(svg.getScreenCTM());return{x:q.x,y:q.y};}),[x,y]);await p.mouse.move(points[0].x,points[0].y);await p.mouse.down();await p.mouse.move(points[1].x,points[1].y,{steps:8});await p.mouse.up();};
   await draw(48,45);
   await p.locator('[data-tool=bucket][data-ready=true]').waitFor({state:'attached'});
-  await p.evaluate(()=>{const op=state.drawing.at(-1),color=availablePalette().find(p=>p.id!==op.color).id;applyCustomerBucket([-1,-1],color);if(!document.getElementById('toast').textContent.includes('請點選'))throw Error('expected bucket rejection');applyCustomerBucket(op.points[0],color);});
+  const nextColor=p.locator('#drawPalette [data-draw-color][aria-pressed="false"]').first();
+  await nextColor.evaluate(e=>e.click());
+  await p.locator('[data-tool=bucket][data-ready=true]').click();
+  await svg.scrollIntoViewIfNeeded();
+  const tapArt=async(x,y)=>{const pt=await svg.evaluate((e,[x,y])=>{const q=new DOMPoint(x*1.38,55+y*1.38).matrixTransform(e.getScreenCTM());return{x:q.x,y:q.y};},[x,y]);await p.mouse.click(pt.x,pt.y);};
+  await tapArt(70,85);
+  assert.match(await p.locator('#toast').textContent(),/還沒封閉|請點選/);
+  await tapArt(51,46.5);
   assert.equal(await p.locator('#toast').textContent(),'已替換花紋顏色');
+  await p.locator('#drawTool [data-tool=brush]').click();
   await p.locator('#v42Mode [data-focus=right]').click();await p.locator('#drawSvg').scrollIntoViewIfNeeded();await draw(92,45);
   await p.locator('#v42DoneTop').click();await p.locator('#v42Finish').waitFor();
   await p.locator('#v42Finish details.clay-naming > summary').click();await p.locator('#v42Name').fill('合成測試雙耳');

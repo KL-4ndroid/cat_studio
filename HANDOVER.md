@@ -795,3 +795,7 @@ Add isolated Chromium/WebKit delayed session-mode test: neutral header/footer be
 
 ### MUSE-FIX02 QA3 — 2026-12-19
 745a340 CI 8/9 PASS; WebKit job 155631000840 failed final pageerror assertion on calibrated-inspiration access control, not identity assertions. Cause not proven; retain strict error assertion. Candidate adds inert startup placeholder and matching mobile header grid, tests delayed startup and actual bucket rejection/recolor feedback, drains identity page requests before closing. New CI pending. No merge/deploy or HOLD change.
+
+
+### MUSE-FIX02 VERIFY correction — 2026-12-19
+ e27aa5d Chromium job 155633843828 failed because new test referenced closure-private state via page.evaluate. Startup/identity assertions reached subsequent drawing step. Replace private state access with actual palette/tool selection and SVG pointer clicks; preserve exact success toast assertion. Coordinates require CI verification. No production code change, no merge/deploy or HOLD change.
