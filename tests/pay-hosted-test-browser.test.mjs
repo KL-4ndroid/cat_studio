@@ -135,7 +135,7 @@ test('hosted QA browser: actual editor, four steps, lost create response, same-o
   assert.equal(await p.locator('#art .pair img').count(),2);assert.match(await p.locator('#design-code').textContent(),new RegExp(ordinaryCode));assert.equal(await p.locator('#total').textContent(),'NT$ 880');await shot('PAY-UX-demo-step1');
   await p.locator('[data-next="1"]').click();for(const id of ['name','phone','email','address'])assert.equal(await p.locator('#'+id).evaluate(e=>e.readOnly),true);await p.locator('#fill').click();await p.locator('[data-next="2"]').click();await p.locator('#confirm').check();await p.locator('#pay').click();
   await p.locator('[data-result="success"]').click();await p.getByRole('heading',{name:'模擬付款成功',exact:true}).waitFor();assert.match(await p.locator('#result-msg').textContent(),/不代表收款/);assert.match(await p.locator('#test-order').textContent(),/^DEMO-/);await shot('PAY-UX-demo-result');p.off('request',observeDemo);assert.deepEqual(demoNetwork,[],'no checkout API or payment gateway traffic');assert.equal(f.orders.size,1);assert.equal(f.createCount(),createAttempts);
-  await cookie(f.actors.outsider);await p.goto(f.origin+'/?checkout-hosted-test=1');await p.locator('#catB02Start').click();await p.locator('#v42DoneTop').click();await p.locator('#v42Order').click();await p.getByText(/未取得測試資格/).waitFor();assert.equal(await p.locator('#catCheckoutDemo').isVisible(),false);await shot('PAY-UX-ineligible');
+  await cookie(f.actors.outsider);await p.goto(f.origin+'/?checkout-hosted-test=1');await p.locator('#catB02Start').click();await p.locator('#v42DoneTop').click();await p.locator('#v42Order').click();await p.getByText(/未取得測試資格/).waitFor();assert.equal(await p.locator('#catCheckoutDemo').isVisible(),false);await shot('PAY-UX-ineligible');await p.waitForLoadState('networkidle');
   // Complete the final document's in-flight public reads before checking errors.
   await p.waitForLoadState('networkidle');
   // Owner settings module: same isolated HTTPS page, no provider or actual Vault access.
@@ -203,6 +203,121 @@ test('hosted QA browser: actual editor, four steps, lost create response, same-o
   await p.evaluate(async()=>{window.stageSession.role='staff';window.stageSession.epoch++;window.stagePanel.reset();await window.stagePanel.open();});assert.equal(await p.locator('#owner button').count(),0);
   await p.goto(f.origin+'/checkout-stage.html?return=1');assert.match(await p.locator('main').textContent(),/不代表付款成功/);assert.equal(await p.locator('script,form').count(),0);
   console.log('CFG04 browser: same-ID retry, explicit intercepted stage POST, inert return, query diagnostics, wrong endpoint and staff denial PASS');
+  // CFG05-E1 owner-only lifecycle panel; intercepted API, no provider or live route.
+  await p.goto(f.origin+'/_qa-owner.html');
+  const productionId='abca0000-0000-4000-8000-000000000001';
+  let prod={orderId:productionId,tradeNo:'CP0123456789ABCDEF',total:880,payment:'Credit',revision:2,closure:'open',paymentState:'matched_evidence_candidate',reconcileState:'matched_candidate',workState:'held',evidenceCount:2,received:0,canPersistPayment:false,manufacturingReleased:false,acceptNewPayments:false,designHash:'a'.repeat(64),manifestHash:'b'.repeat(64)},lostReview=true,reviewIds=[];
+  await p.route('**/api/checkout?action=candidate-*',async route=>{
+   const req=route.request(),op=new URL(req.url()).searchParams.get('action'),b=req.postDataJSON();
+   assert.equal(req.headers().authorization,'Bearer synthetic-production-owner');assert.equal(b.id,productionId);
+   if(op==='candidate-apply'){
+    reviewIds.push(b.event.eventId);assert.equal(b.event.expected,2);assert.equal(b.event.kind,'review');
+    prod={...prod,revision:3,workState:'reviewed_preview'};
+    if(lostReview){lostReview=false;return route.fulfill({status:503,json:{error:'ledger_unavailable'}});}
+   }
+   if(op==='candidate-work')return route.fulfill({status:200,json:{revision:3,workState:'reviewed_preview',manufacturingReleased:false,packetHash:'c'.repeat(64),packet:{kind:'CAT-PAY-WORK-PREVIEW',sourceOrderId:productionId,designHash:prod.designHash,manifestHash:prod.manifestHash,manufacturingReleased:false}}});
+   if(op==='candidate-query')prod={...prod,revision:4,paymentState:'exception',reconcileState:'conflict',workState:'held'};
+   return route.fulfill({status:200,json:prod});
+  });
+  await p.evaluate(async()=>{const {mountProductionCandidateStudio}=await import('/cat-pay-production-studio.mjs');window.prodSession={token:'synthetic-production-owner',role:'owner',epoch:1,view:'payment'};window.prodPanel=mountProductionCandidateStudio({host:document.getElementById('owner'),getSession:()=>window.prodSession});await window.prodPanel.open();});
+  await p.getByLabel('訂單 ID',{exact:true}).fill(productionId);
+  await p.getByRole('button',{name:'讀取訂單',exact:true}).click();
+  await p.getByText('雙來源證據一致（僅診斷）',{exact:true}).waitFor();
+  await viewportShots('CFG05-E1-owner');
+  await p.getByRole('button',{name:'確認設計與材料審核',exact:true}).click();await p.getByText(/保留原請求 ID/).waitFor();
+  await p.getByRole('button',{name:'以原審核請求重試',exact:true}).click();await p.getByRole('button',{name:'讀取製作預覽',exact:true}).waitFor();
+  assert.equal(reviewIds.length,2);assert.equal(reviewIds[0],reviewIds[1]);
+  await p.getByRole('button',{name:'讀取製作預覽',exact:true}).click();await p.getByText('製作資料預覽（未放行）',{exact:true}).waitFor();
+  await p.getByRole('button',{name:'查詢交易證據',exact:true}).click();await p.getByText('對帳異常，維持暫停',{exact:true}).waitFor();assert.equal(await p.getByText('製作資料預覽（未放行）',{exact:true}).count(),0);
+  await p.evaluate(async()=>{window.prodSession.role='staff';window.prodSession.epoch++;window.prodPanel.reset();await window.prodPanel.open();});assert.equal(await p.locator('#owner button').count(),0);
+  console.log('CFG05-E1 browser: same-event retry, revision preview, conflict removal, staff denial PASS');
+  // CFG05-E2B actual candidate checkout page; isolated intercepted customer API.
+  const candidateOrders=new Map(),candidateReview='abca0000-0000-4000-8000-000000000002',candidateBinding='d'.repeat(64);
+  let candidateCreates=0,lostCandidate=true,accountBinding=candidateBinding;
+  await p.route('**/api/checkout?action=candidate-*-*',async route=>{
+   const req=route.request(),parts=new URL(req.url()).searchParams.get('action').split('-'),role=parts[1],op=parts[2],b=req.postDataJSON();
+   const flags={testOnly:true,externalPayments:false,manufacturingReleased:false};
+   if(op==='session')return route.fulfill({json:{...flags,role:'member',binding:accountBinding}});
+   if(role==='member'&&req.headers()['x-cat-candidate-binding']!==accountBinding)return route.fulfill({status:409,json:{error:'request_conflict'}});
+   if(op==='quote')return route.fulfill({json:{...flags,reviewId:candidateReview,policyVersion:'cfg-production-1',paletteVersion:b.paletteVersion,quantity:b.quantity,payment:b.payment,unit:800,subtotal:800*b.quantity,shipping:b.quantity>=2?0:80,total:800*b.quantity+(b.quantity>=2?0:80),leadDaysMin:7,leadDaysMax:14,atmExpiryDays:3,paymentMethods:['Credit','ATM'],maxQuantity:5}});
+   if(op==='create'){
+    candidateCreates++;const i=b.input;assert.equal(b.reviewId,candidateReview);assert.equal(i.recipient.email,'customer@example.invalid');assert.equal(i.quantity,2);
+    const v={...flags,id:i.requestId,mode:'production-candidate',total:1600,quantity:2,payment:i.payment,revision:0,paymentState:'pending',pricing:{version:i.policyVersion,unit:800,subtotal:1600,shipping:0,total:1600,currency:'TWD'}};
+    candidateOrders.set(v.id,{role,token:i.accessToken,binding:accountBinding,v});
+    if(lostCandidate){lostCandidate=false;return route.fulfill({status:503,json:{error:'ledger_unavailable'}});}
+    return route.fulfill({json:v});
+   }
+   if(op==='list')return route.fulfill({json:{...flags,items:[...candidateOrders.values()].filter(x=>x.role==='member'&&x.binding===accountBinding).map(x=>x.v)}});
+   const x=candidateOrders.get(b.id);if(!x)return route.fulfill({status:404,json:{error:'not_found'}});
+   if(op==='claim'&&role==='member'&&x.role==='guest'&&x.token===b.accessToken){x.role='member';x.binding=accountBinding;x.token=null;return route.fulfill({json:x.v});}
+   if(op==='detail'&&x.role===role&&(role==='member'?x.binding===accountBinding:x.token===b.accessToken))return route.fulfill({json:x.v});
+   return route.fulfill({status:404,json:{error:'not_found'}});
+  });
+  await p.evaluate(s=>sessionStorage.setItem('cat-pay-production-snapshot-v1',JSON.stringify({...s,txContext:{paletteVersion:s.txContext.paletteVersion}})),snap);
+  await p.goto(f.origin+'/checkout-candidate.html');await p.getByRole('button',{name:'訪客訂製／查詢',exact:true}).click();
+  await p.locator('#checkout:not([hidden])').waitFor();await p.locator('#qty').selectOption('2');await p.getByRole('button',{name:'取得伺服器報價',exact:true}).click();await p.getByText('已取得伺服器報價，請核對。',{exact:true}).waitFor();assert.equal(await p.locator('#total').textContent(),'NT$ 1,600');await viewportShots('CFG05-E2B-customer');
+  await p.locator('#confirm').check();await p.getByRole('button',{name:'建立隔離測試訂單',exact:true}).click();await p.getByText(/操作尚未確認/).waitFor();assert.equal(candidateCreates,1);
+  await p.reload();await p.getByRole('button',{name:'恢復原訂單',exact:true}).click();await p.getByText('已讀取訂單診斷。',{exact:true}).waitFor();assert.equal(candidateCreates,1);
+  const pendingCandidate=await p.evaluate(()=>JSON.parse(sessionStorage.getItem('cat-pay-production-pending-v1')));assert.equal(pendingCandidate.status,'complete');assert.equal(await p.locator('#capability').inputValue(),pendingCandidate.token);assert(!Object.hasOwn(pendingCandidate,'body'));
+  await p.getByRole('button',{name:'已保存原訂單，清除本頁暫存',exact:true}).click();await p.getByRole('button',{name:'會員訂製／查詢',exact:true}).click();
+  await p.locator('#lookup-id').fill(pendingCandidate.id);await p.locator('#lookup-token').fill(pendingCandidate.token);await p.getByRole('button',{name:'將訪客訂單加入此會員',exact:true}).click();await p.getByText('已加入此會員；原訪客憑證失效。',{exact:true}).waitFor();
+  await p.getByRole('button',{name:'我的會員訂單',exact:true}).click();await p.getByText('已讀取會員訂單。',{exact:true}).waitFor();
+  console.log('CFG05-E2B browser: quote, lost response recovery, guest capability, member claim/list, no provider POST PASS');
+  // B4/B5 independent live UI candidate; all responses intercepted, provider traffic forbidden.
+  const liveOrders=new Map(),liveBinding='e'.repeat(64);let liveCreates=0;
+  await p.route('**/api/checkout?action=guest-*',async route=>{
+   const op=new URL(route.request().url()).searchParams.get('action'),b=route.request().postDataJSON();
+   if(op==='guest-quote')return route.fulfill({json:{approvalId:candidateReview,policyVersion:'cfg-production-1',paletteVersion:b.paletteVersion,quantity:b.quantity,payment:b.payment,unit:800,subtotal:800*b.quantity,shipping:80,total:800*b.quantity+80,leadDaysMin:7,leadDaysMax:14}});
+   if(op==='guest-create'){liveCreates++;const i=b.input;assert.equal(i.recipient.email,'live-test@example.invalid');const v={id:i.requestId,mode:'production',total:880,quantity:1,payment:i.payment,revision:0,pricing:{version:i.policyVersion,unit:800,subtotal:800,shipping:80,total:880,currency:'TWD'},authorized:0,captured:0,atmReceived:0,refunded:0,authorizationVoided:0,balance:0,conflict:false,refundRequested:false,bankPayoutVerified:false,manufacturingReleased:false};liveOrders.set(v.id,v);return route.fulfill({status:503,json:{error:'ledger_unavailable'}});}
+   if(op==='guest-detail'&&liveOrders.has(b.id))return route.fulfill({json:liveOrders.get(b.id)});
+   return route.fulfill({status:503,json:{error:'checkout_disabled'}});
+  });
+  await p.evaluate(s=>sessionStorage.setItem('cat-pay-live-snapshot-v1',JSON.stringify(s)),snap);
+  await p.goto(f.origin+'/checkout-live.html');await p.getByRole('button',{name:'訪客訂製／查詢',exact:true}).click();
+  await p.getByRole('button',{name:'取得伺服器報價',exact:true}).click();await p.locator('#recipient:not([hidden])').waitFor();
+  await p.locator('#recipient-name').fill('合成測試');await p.locator('#recipient-phone').fill('0900000000');await p.locator('#recipient-email').fill('live-test@example.invalid');await p.locator('#recipient-address').fill('合成地址');
+  await p.evaluate(()=>{const original=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==='cat-pay-live-recovery-v1')throw new DOMException('synthetic quota','QuotaExceededError');return original.call(this,k,v);};window.restoreStorage=()=>{Storage.prototype.setItem=original;};});
+  await p.locator('#confirm').check();await p.getByRole('button',{name:'建立訂單',exact:true}).click();
+  await p.getByText('尚未建立訂單，請重新取得報價。',{exact:true}).waitFor();
+  assert.equal(liveCreates,0);assert.equal(await p.evaluate(()=>sessionStorage.getItem('cat-pay-live-recovery-v1')),null);
+  await p.evaluate(()=>window.restoreStorage());
+  await p.getByRole('button',{name:'取得伺服器報價',exact:true}).click();await p.locator('#recipient:not([hidden])').waitFor();
+  await p.locator('#recipient-name').fill('合成測試');await p.locator('#recipient-phone').fill('0900000000');await p.locator('#recipient-email').fill('live-test@example.invalid');await p.locator('#recipient-address').fill('合成地址');
+  await p.locator('#confirm').check();await p.getByRole('button',{name:'建立訂單',exact:true}).click();await p.getByText(/操作尚未確認/).waitFor();
+  const lp=await p.evaluate(()=>sessionStorage.getItem('cat-pay-live-recovery-v1'));assert(!lp.includes('live-test@example.invalid')&&!lp.includes('合成地址'));assert.equal(liveCreates,1);
+  await p.reload();await p.getByRole('button',{name:'恢復原訂單',exact:true}).click();await p.getByText('已讀取訂單。',{exact:true}).waitFor();assert.equal(liveCreates,1);
+  const lv=[...liveOrders.values()][0];let validPreview=false,recipientRequested=false,releaseRecipient;
+  await p.goto(f.origin+'/_qa-owner.html');
+  await p.route('**/api/checkout?action=owner-*',async route=>{const op=new URL(route.request().url()).searchParams.get('action');assert.equal(route.request().headers().authorization,'Bearer synthetic-live-owner');if(op==='owner-recipient'){recipientRequested=true;await new Promise(resolve=>{releaseRecipient=resolve;});return route.fulfill({json:{name:'SYNTHETIC_PRIVATE_NAME',phone:'0900000000',email:'private@example.invalid',address:'synthetic'}});}if(op==='owner-list')return route.fulfill({json:{items:[lv],nextCursor:null}});if(op==='owner-order')return route.fulfill({json:{order:lv,tradeNo:'CL0123456789ABCDEF',work:{packetHash:'a'.repeat(64),packet:{kind:'CAT-PAY-WORK-PREVIEW',sourceOrderId:lv.id,hardware:'clip',quantity:1,design:validPreview?snap.design:{},render:validPreview?snap.render:undefined,materials:{left:[],right:[]},manufacturingReleased:false}},review:null,evidence:[],queries:[],recipientAvailable:true,manufacturingReleased:false}});return route.fulfill({status:403,json:{error:'forbidden'}});});
+  await p.evaluate(async()=>{const {mountLiveStudio}=await import('/cat-pay-live-studio.mjs');window.liveSession={token:'synthetic-live-owner',role:'owner',epoch:1,view:'payment'};window.livePanel=mountLiveStudio({host:document.getElementById('owner'),getSession:()=>window.liveSession});await window.livePanel.open();});
+  await p.getByRole('button',{name:'讀取訂單列表',exact:true}).click();await p.getByRole('button',{name:lv.id+' · NT$ 880',exact:true}).click();await p.getByText('顏料與設計資料',{exact:true}).waitFor();
+  assert.equal(await p.getByText('原始預覽不可用，請核對設計資料。',{exact:true}).count(),1);
+  validPreview=true;
+  await p.getByRole('button',{name:lv.id+' · NT$ 880',exact:true}).click();
+  const liveOrderArt=p.getByRole('img',{name:'原始設計雙耳預覽',exact:true});
+  await liveOrderArt.waitFor({timeout:20000});
+  await liveOrderArt.evaluate(img=>img.decode());
+  assert.equal(await liveOrderArt.evaluate(img=>img.naturalWidth),1024);
+  assert.equal(await liveOrderArt.evaluate(img=>img.naturalHeight),512);
+  assert.equal(await p.locator('#owner iframe').count(),0);
+  await p.evaluate(()=>Object.defineProperty(document,'visibilityState',{configurable:true,value:'visible'}));
+  p.once('dialog',dialog=>dialog.accept());
+  await p.getByRole('button',{name:'查看客服用收件資訊',exact:true}).click();
+  for(let i=0;i<100&&!recipientRequested;i++)await new Promise(resolve=>setTimeout(resolve,50));
+  assert.equal(recipientRequested,true);
+  await p.evaluate(()=>{Object.defineProperty(document,'visibilityState',{configurable:true,value:'hidden'});document.dispatchEvent(new Event('visibilitychange'));Object.defineProperty(document,'visibilityState',{configurable:true,value:'visible'});document.dispatchEvent(new Event('visibilitychange'));});
+  releaseRecipient();
+  await p.getByRole('button',{name:'查看客服用收件資訊',exact:true}).waitFor();
+  for(let i=0;i<100&&await p.getByRole('button',{name:'查看客服用收件資訊',exact:true}).isDisabled();i++)await new Promise(resolve=>setTimeout(resolve,50));
+  assert.equal(await p.getByRole('button',{name:'查看客服用收件資訊',exact:true}).isDisabled(),false);
+  assert.equal(await p.getByText('SYNTHETIC_PRIVATE_NAME',{exact:true}).count(),0);
+  await p.evaluate(()=>delete document.visibilityState);
+  const previewUrl=await liveOrderArt.getAttribute('src');
+  await p.evaluate(()=>window.livePanel.reset());
+  assert.equal(await p.locator('#owner img').count(),0);
+  assert.equal(await p.evaluate(async url=>{try{await fetch(url);return false;}catch{return true;}},previewUrl),true);
+  await p.evaluate(async()=>{window.liveSession.role='staff';window.liveSession.epoch++;window.livePanel.reset();await window.livePanel.open();});assert.equal(await p.locator('#owner button').count(),0);
+  console.log('CFG06-B4/B5 live candidate recovery without PII storage, no duplicate create, owner list/detail/staff denial PASS');
   assert.equal(f.orders.size,1);assert.equal(f.createCount(),createAttempts);assert.deepEqual(errors,[]);assert(!blocked.some(x=>/ecpay|supabase/i.test(x)));
   console.log('Hosted UI loopback TLS '+engine+': real editor + 4 steps + ambiguous response recovery + cross-account + owner review PASS');
  }finally{await writeFile(dir+'/manifest.json',JSON.stringify({manifest,errors,blocked,requests},null,2));console.log('TLS fixture request diagnostics: '+JSON.stringify(requests));await browser.close();server.closeAllConnections();await new Promise(ok=>server.close(ok));await rm(tlsDir,{recursive:true,force:true});}

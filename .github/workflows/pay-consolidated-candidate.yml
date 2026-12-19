@@ -23,16 +23,20 @@ on:
       - 'orders.html'
       - 'account.html'
       - 'checkout-test.html'
+      - 'checkout-candidate.html'
       - 'checkout-stage.html'
       - 'vercel.json'
       - 'cat-pay-hosted.css'
       - 'docs/pay-hosted-test/hosted-test-order-candidate.sql'
       - 'docs/pay-config/pay-config-candidate.sql'
+      - 'docs/pay-config/production-ledger-candidate.sql'
+      - 'docs/pay-config/production-authority-migration.sql'
       - 'docs/pay-config/official-stage-qa-candidate.sql'
       - '.github/workflows/uiux-06-release.yml'
       - 'supabase/pay_transaction_candidate.sql'
       - 'tests/pay-*.mjs'
       - 'tests/pay-transaction-fixture.sql'
+      - 'tests/pay-live-postgres-fixture.sql'
       - '.github/workflows/pay-consolidated-candidate.yml'
 permissions:
   contents: read
@@ -46,7 +50,7 @@ jobs:
           node-version: '22'
       - run: |
           for file in cat-pay-*.mjs cat-checkout-*.js cat-account-client.mjs api/checkout.js api/pay-test.js api/pay-config.js api/pay-stage.js; do node --check "$file"; done
-          node --test tests/ecpay-checkout-protocol.test.mjs tests/pay-stage-service.test.mjs tests/pay-stage-http.test.mjs tests/pay-mock.test.mjs tests/pay-authority-candidate.test.mjs tests/pay-ecpay-evidence.test.mjs tests/pay-hosted-boundary.test.mjs tests/pay-tx-security-http.test.mjs tests/pay-hosted-test-handler.test.mjs tests/pay-config-candidate.test.mjs tests/pay-config-handler.test.mjs tests/pay-official-stage-candidate.test.mjs tests/pay-official-stage-service.test.mjs tests/pay-official-stage-handler.test.mjs
+          node --test tests/ecpay-checkout-protocol.test.mjs tests/pay-stage-service.test.mjs tests/pay-stage-http.test.mjs tests/pay-mock.test.mjs tests/pay-authority-candidate.test.mjs tests/pay-ecpay-evidence.test.mjs tests/pay-hosted-boundary.test.mjs tests/pay-tx-security-http.test.mjs tests/pay-hosted-test-handler.test.mjs tests/pay-config-candidate.test.mjs tests/pay-config-handler.test.mjs tests/pay-official-stage-candidate.test.mjs tests/pay-official-stage-service.test.mjs tests/pay-official-stage-handler.test.mjs tests/pay-production-candidate.test.mjs tests/pay-production-service.test.mjs tests/pay-production-lifecycle.test.mjs tests/pay-production-handler.test.mjs tests/pay-production-customer.test.mjs tests/pay-production-finance.test.mjs tests/pay-production-release.test.mjs tests/pay-live-authority.test.mjs
   customer-regression:
     uses: ./.github/workflows/uiux-06-release.yml
   candidate-postgres:
@@ -85,6 +89,10 @@ jobs:
       - run: node --test tests/pay-hosted-test-postgres.test.mjs
       - run: psql -X -v ON_ERROR_STOP=1 -f docs/pay-config/official-stage-qa-candidate.sql
       - run: node --test tests/pay-official-stage-postgres.test.mjs
+      - run: psql -X -v ON_ERROR_STOP=1 -f tests/pay-live-postgres-fixture.sql
+      - run: psql -X -v ON_ERROR_STOP=1 -f docs/pay-config/pay-config-candidate.sql
+      - run: psql -X -v ON_ERROR_STOP=1 -f docs/pay-config/production-authority-migration.sql
+      - run: node --test tests/pay-live-postgres.test.mjs
 
   local-supabase-auth-rest:
     runs-on: ubuntu-24.04
