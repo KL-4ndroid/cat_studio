@@ -1,6 +1,6 @@
 import {session,loadSnapshot,readPending,quoteFor,create,resume,clearConfirmed,detail,list,claim,manage,reservePayment} from './cat-pay-live-client.mjs';
 const $=id=>document.getElementById(id),form=$('checkout'),status=$('status'),money=n=>'NT$ '+n.toLocaleString('zh-TW');
-const paymentState=v=>v.conflict?'金流證據異常，請聯絡工作室':v.refunded?'已確認退款':v.authorizationVoided?'信用卡授權已取消':v.refundRequested?'已提出退款申請，尚未確認退款':v.balance===v.total?'付款證據已確認（尚未製作）':v.authorized?'信用卡授權已確認，尚未確認請款':'等待付款確認';
+const paymentState=v=>v.conflict?'付款狀態需要人工確認，請聯絡工作室':v.refunded?'退款已確認':v.authorizationVoided?'信用卡授權已取消':v.refundRequested?'退款申請已收到，尚未完成退款':v.balance===v.total?'付款已確認，尚未開始製作':v.authorized?'信用卡授權成功，尚未確認請款':v.payment==='ATM'?'等待轉帳付款確認':'等待信用卡付款確認';
 const messages={not_found:'找不到訂單，或隔離入口尚未開放。',unauthorized:'請登入原會員再重新確認。',request_conflict:'原訂單身份或版本不一致，請使用原身份恢復。',checkout_disabled:'訂製收款尚未開放。',production_review_required:'營運設定已變更或尚未審核，請重新取得報價。',palette_mismatch:'色票已變更，請返回設計室。',invalid_quote:'此規格或付款方式尚不可用。',design_required:'尚無作品，可查詢原訂單或返回設計室。',invalid_storage:'原訂單暫存異常，請勿另建訂單。'};
 let s=null,d=null,q=null,busy=false,epoch=0,selected=null,current=null,lookupToken='',cursor=null;
 function invalidate(){q=null;$('recipient').hidden=true;$('confirm').checked=false;$('confirm').disabled=true;$('create').disabled=true;for(const id of ['subtotal','shipping','total'])$(id).textContent='—';$('lead').textContent='';}
