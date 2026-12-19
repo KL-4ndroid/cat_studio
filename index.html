@@ -412,7 +412,7 @@ if(catB02Startup.eligible){
  if(matchMedia('(max-width:760px)').matches)body.classList.add('lab46-mobile');
  body.dataset.catView='home';
  body.classList.add('cat-nav-starting');
- if(catB02Startup.clay){const placeholder=document.createElement('span');placeholder.id='catNavStartup';placeholder.setAttribute('aria-hidden','true');placeholder.textContent=matchMedia('(max-width:760px)').matches?'選單':'導覽載入中';document.querySelector('.header-right').append(placeholder);}
+ if(catB02Startup.clay){const placeholder=document.createElement('span');placeholder.id='catNavStartup';placeholder.setAttribute('aria-hidden','true');placeholder.textContent='選單';document.querySelector('.header-right').append(placeholder);for(const [id,label] of [['catAccountPending','帳號'],['catGalleryPending','故事藝廊']]){const pending=document.createElement('span');pending.id=id;pending.className='cat-nav-pending';pending.textContent=label;pending.setAttribute('aria-hidden','true');placeholder.before(pending);}}
  const tag=document.createElement('span');tag.className='lab45-tag';tag.textContent='MAKE IT YOURS';
  catB02Startup.tag=tag;document.querySelector('.header-right').prepend(tag);
 }
@@ -2784,7 +2784,7 @@ if(!manualPreviewFrame&&mvpRelease&&customer2DOnly){import('./cat-gallery-share.
  if(remixMeta)throw Object.assign(Error('remix_attribution_pending'),{code:'remix_attribution_pending'});
  const d=designPayload();d.left=clone(pair.active==='left'?state:pair.left);d.right=clone(pair.same?d.left:(pair.active==='right'?state:pair.right));
  return {design:d,render:{renderer:'catlab-2d-v1',pigment:nprMaterialMode(new URLSearchParams(location.search)),pearls:showPearls2D}};
-}})).catch(()=>{});}
+}})).catch(()=>{document.getElementById('catGalleryPending')?.remove();});}
 
 
 // ACC-04/05: progressively enhance the existing local collection. No private calls
@@ -2809,7 +2809,7 @@ if(!manualPreviewFrame&&mvpRelease&&customer2DOnly&&!adminMode){
   },
   download:(d)=>downloadBlob(new Blob([JSON.stringify({...d.design,title:d.name,render:d.render})],{type:'application/json'}),'CAT-LAB-cloud-copy.json'),
   confirm:(title,body,yes)=>catUX.ask(title,body,yes,true,'取消')
- })).catch(()=>({unavailable:true}));
+ })).catch(()=>({unavailable:true})).finally(()=>document.getElementById('catAccountPending')?.remove());
 }
 
 // GAL-05b-3c: explicit user confirmation, revision-bound GET, local backup before apply.

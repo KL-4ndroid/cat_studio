@@ -65,7 +65,7 @@ export async function mountAccountCollection(opts){
  opts.localGrid.before(switcher,panel,localPanel);localPanel.append(localTitle);
  const deviceCount=$('c1GalleryCount');if(deviceCount)localPanel.append(deviceCount);const localNotice=node('p','作品只留在此裝置，除非你選擇加入帳號。','cat-device-notice');localNotice.setAttribute('role','status');localPanel.append(localNotice,opts.localGrid);const localAccess=link('帳號');localPanel.append(localAccess);const imports=new Map();
  accountTab.setAttribute('aria-pressed','true');deviceTab.setAttribute('aria-pressed','false');localPanel.hidden=true;
- const top=link('帳號');top.id='catAccountEntry';$('catGalleryPublicLink')?.before(top);const nav=$('catAccountNav');if(nav)nav.hidden=false;
+ const top=link('帳號');top.id='catAccountEntry';$('catGalleryPublicLink')?.before(top);const nav=$('catAccountNav');if(nav)nav.hidden=false;$('catAccountPending')?.remove();
  const saveNotice=node('p','','cat-account-save-status');saveNotice.setAttribute('role','status');$('v42SaveFinal').parentElement.after(saveNotice);
  const quickNotice=node('p','','cat-account-save-status');quickNotice.setAttribute('role','status');$('v42SaveQuick').parentElement.after(quickNotice);
  const say=s=>{notice.textContent=s;};const localSay=s=>{localNotice.textContent=s;};
