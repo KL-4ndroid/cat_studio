@@ -411,6 +411,7 @@ if(catB02Startup.eligible){
  body.classList.add('lab45','cat-b02-revise','cat-b02-landing');
  if(matchMedia('(max-width:760px)').matches)body.classList.add('lab46-mobile');
  body.dataset.catView='home';
+ body.classList.add('cat-nav-starting');
  const tag=document.createElement('span');tag.className='lab45-tag';tag.textContent='MAKE IT YOURS';
  catB02Startup.tag=tag;document.querySelector('.header-right').prepend(tag);
 }
@@ -1461,7 +1462,7 @@ function applyCustomerBucket(pt,color){
   if(!validDrawing(next)){toast('填色超出可保存範圍');return}
   pushDrawUndo();state.drawing=next;state.name='我的自由手繪';
   const message=result.kind==='fill'?'已填滿花紋':'已替換花紋顏色';
-  if(useDrawingUpdate())renderDrawingChange(false,message);
+  if(useDrawingUpdate()){renderDrawingChange(false,message);toast(message);}
   else{renderAll(nprLiveEnabled());toast(message);}
  }catch(_){toast('目前無法填色，作品未變更。')}
 }
@@ -2935,7 +2936,7 @@ if(!manualPreviewFrame&&mvpRelease&&customer2DOnly&&!adminMode){
    if(event.relatedTarget&&!menu.contains(event.relatedTarget))menu.open=false;
   });
  }
- const syncNavigation=()=>{const editing=screen42==='editor';create.hidden=editing;collection.hidden=editing;collection.setAttribute('aria-current',screen42==='gallery'?'page':'false');document.body.dataset.catView=screen42;placeClayMenu?.();};
+ const syncNavigation=()=>{document.body.classList.remove('cat-nav-starting');const editing=screen42==='editor';create.hidden=editing;collection.hidden=editing;collection.setAttribute('aria-current',screen42==='gallery'?'page':'false');document.body.dataset.catView=screen42;placeClayMenu?.();};
  const old=show42;show42=function(which){old(which);syncNavigation();};
  create.onclick=()=>show42('editor');collection.onclick=()=>{if(screen42!=='gallery')gallery42();};
  syncNavigation();

@@ -617,3 +617,7 @@ html.cat-clay #v42OrderPanel .cat-order-reference .clay-craft-photo img {width:m
  html.cat-clay body.lab45.lab46-mobile #v42Editor #drawTool button{min-block-size:44px}
  html.cat-clay #clayMobileMenu :is(a,button,summary){min-block-size:44px}
 }
+
+/* MUSE-FIX02: reserve the initial navigation row without exposing inactive controls. */
+html.cat-clay body.cat-nav-starting .site-header .header-right{min-block-size:44px}
+html.cat-clay #catAccountNav{min-inline-size:6em;text-align:center}

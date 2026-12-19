@@ -46,7 +46,7 @@ export async function mountAccountCollection(opts){
  let context=null,epoch=0,busy=false,saving=false,selected=null,previewUrl=null,pending=null,active=null,cursor=null,loaded=0,authChecked=false,canvasRevision=0,canvasAccount=null,listReady=false,refreshRunning=false,refreshRequested=false,refreshListRequested=false;
  const panel=node('section',null,'cat-account-collection');panel.setAttribute('aria-label','帳號收藏');
  const title=node('h3','帳號收藏（跨裝置）'),notice=node('p','正在確認登入狀態…');notice.setAttribute('role','status');
- const access=link('會員登入／帳號管理'),refresh=button('重新整理',()=>refreshAccount(true)),list=node('div',null,'cat-account-list');
+ const access=link('帳號'),refresh=button('重新整理',()=>refreshAccount(true)),list=node('div',null,'cat-account-list');
  const more=button('載入更多',()=>withBusy(()=>loadPage(false)));more.hidden=true;
  const detail=node('section',null,'cat-account-detail');detail.hidden=true;
  const detailTitle=node('h4'),preview=node('img');preview.alt='私人作品雙耳預覽';preview.hidden=true;
@@ -63,9 +63,9 @@ export async function mountAccountCollection(opts){
  const accountTab=button('帳號收藏',()=>{selectCollection('account',true);if(!authChecked||!listReady)void refreshAccount(true);}),deviceTab=button('裝置收藏',()=>selectCollection('device',true));accountTab.id='catCloudTab';deviceTab.id='catDeviceTab';accountTab.setAttribute('aria-controls',panel.id);deviceTab.setAttribute('aria-controls',localPanel.id);switcher.append(accountTab,deviceTab);
  const selectCollection=(which,explicit=false)=>{if(explicit)explicitCollection=true;activeCollection=which;accountTab.setAttribute('aria-pressed',String(which==='account'));deviceTab.setAttribute('aria-pressed',String(which==='device'));panel.hidden=which!=='account';localPanel.hidden=which!=='device';if(which==='device'){clearDetail();clearThumbs();}else observeThumbs();};
  opts.localGrid.before(switcher,panel,localPanel);localPanel.append(localTitle);
- const deviceCount=$('c1GalleryCount');if(deviceCount)localPanel.append(deviceCount);const localNotice=node('p','作品只留在此裝置，除非你選擇加入帳號。','cat-device-notice');localNotice.setAttribute('role','status');localPanel.append(localNotice,opts.localGrid);const localAccess=link('會員登入');localPanel.append(localAccess);const imports=new Map();
+ const deviceCount=$('c1GalleryCount');if(deviceCount)localPanel.append(deviceCount);const localNotice=node('p','作品只留在此裝置，除非你選擇加入帳號。','cat-device-notice');localNotice.setAttribute('role','status');localPanel.append(localNotice,opts.localGrid);const localAccess=link('帳號');localPanel.append(localAccess);const imports=new Map();
  accountTab.setAttribute('aria-pressed','true');deviceTab.setAttribute('aria-pressed','false');localPanel.hidden=true;
- const top=link('會員登入／帳號管理');top.id='catAccountEntry';$('catGalleryPublicLink')?.before(top);const nav=$('catAccountNav');if(nav)nav.hidden=false;
+ const top=link('帳號');top.id='catAccountEntry';$('catGalleryPublicLink')?.before(top);const nav=$('catAccountNav');if(nav)nav.hidden=false;
  const saveNotice=node('p','','cat-account-save-status');saveNotice.setAttribute('role','status');$('v42SaveFinal').parentElement.after(saveNotice);
  const quickNotice=node('p','','cat-account-save-status');quickNotice.setAttribute('role','status');$('v42SaveQuick').parentElement.after(quickNotice);
  const say=s=>{notice.textContent=s;};const localSay=s=>{localNotice.textContent=s;};
@@ -124,7 +124,7 @@ export async function mountAccountCollection(opts){
  }
  async function verifySame(c,g){if(c!==context||g!==epoch)throw conflict();await verifyCurrent();if(c!==context||g!==epoch)throw conflict();}
  function refreshDeviceCards(){
-  const signed=authChecked&&!!context;access.textContent=localAccess.textContent=top.textContent=signed?'帳號管理':'會員登入';if(nav)nav.textContent=signed?'已登入 · 帳號':'帳號';
+  const signed=authChecked&&!!context;access.textContent=localAccess.textContent=top.textContent=!authChecked?'帳號':signed?'帳號管理':'會員登入';if(nav)nav.textContent=signed?'已登入 · 帳號':'帳號';
   const cards=[...opts.localGrid.querySelectorAll('.v42-gallery-card')],items=opts.localItems();
   deviceTab.textContent='裝置收藏 '+items.length;
   cards.forEach((card,i)=>{
