@@ -134,6 +134,66 @@ test('hosted QA browser: actual editor, four steps, lost create response, same-o
   assert.notEqual(await svg.getAttribute('viewBox'),zoomed);assert.equal(await svg.innerHTML(),art,'pan must not draw');
   await p.locator('#lab53Reset').click();assert.equal(await svg.getAttribute('viewBox'),originalView);assert.equal(await p.locator('#lab53Pan').getAttribute('aria-pressed'),'false');
   await shot('FIX02-desktop-zoom-reset');await options.locator('summary').click();await p.setViewportSize({width:390,height:844});
+  // MOB-01: height-only viewport transitions model a toolbar geometry change,
+  // not physical iOS Safari. Assert actual SVG scale, size and viewBox through scroll.
+  const frames=()=>p.evaluate(()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok))));
+  const stageMetrics=()=>svg.evaluate(e=>{const r=e.getBoundingClientRect(),m=e.getScreenCTM();return {w:r.width,h:r.height,a:m.a,d:m.d,view:e.getAttribute('viewBox')};});
+  await frames();const stable=await stageMetrics();
+  for(const height of [720,668,844]){
+   await p.setViewportSize({width:390,height});await frames();
+   for(const bottom of [false,true]){
+    await p.evaluate(bottom=>window.scrollTo(0,bottom?document.documentElement.scrollHeight:0),bottom);await frames();
+    const actual=await stageMetrics();assert.equal(actual.view,stable.view,'MOB-01 viewBox stable');
+    for(const k of ['w','h','a','d'])assert(Math.abs(actual[k]-stable[k])<.1,'MOB-01 '+k+' stable at '+height);
+   }
+  }
+  await p.evaluate(()=>window.scrollTo(0,0));await shot('MOB01-mobile-stable-stage');
+  // MOB-02: preserve the completed SVG from stroke start through multiple frames.
+  // Exercise natural and flat display, coalesced samples, cancel, canonical history replay.
+  const strokeStatus=()=>p.locator('#drawStatus').textContent();
+  const lastBrush=()=>svg.evaluate(e=>{const g=e.querySelector('g[clip-path="url(#drawCatclip)"]'),h=[...g.children].find(n=>n.getAttribute('d')==='M35 48 Q43 31 54 33');let n=h.previousElementSibling;if(n?.hasAttribute('data-pigment-coat'))n=n.previousElementSibling;return n?.outerHTML;});
+  const switchTexture=async()=>{await p.locator('#lab46More').click();await p.locator('#nprEditorSwitch').click();await p.locator('#lab46Close').click();};
+  assert.equal(await p.locator('#nprEditorSwitch').getAttribute('aria-checked'),'true');
+  for(const mode of ['natural','flat']){
+   if(mode==='flat')await switchTexture();
+   await svg.scrollIntoViewIfNeeded();await frames();
+   const before=await strokeStatus();
+   const points=await svg.evaluate(e=>[[44,42],[49,43],[54,45],[59,47],[64,48]].map(([x,y])=>{const q=new DOMPoint(x*1.38,55+y*1.38).matrixTransform(e.getScreenCTM());return{x:q.x,y:q.y};}));
+   await svg.evaluate(e=>{e.__mobRoot=e.querySelector('#drawCatclip');e.addEventListener('pointerdown',ev=>{e.__mobPointer=ev.pointerId;},{once:true});});
+   await p.mouse.move(points[0].x,points[0].y);await p.mouse.down();await frames();
+   assert(await svg.evaluate(e=>e.__mobRoot===e.querySelector('#drawCatclip')),mode+' retained SVG on start');
+   const start=await lastBrush();assert.match(start,/stroke-linecap="round"/);
+   const reads=await svg.evaluate((e,pts)=>{
+    let reads=0;const original=e.getScreenCTM;e.getScreenCTM=function(){reads++;return original.call(this);};
+    try{const ev=new PointerEvent('pointermove',{pointerId:e.__mobPointer,pointerType:'mouse',bubbles:true,cancelable:true,clientX:pts.at(-1).x,clientY:pts.at(-1).y});
+     Object.defineProperty(ev,'getCoalescedEvents',{value:()=>pts.map(q=>({clientX:q.x,clientY:q.y}))});e.dispatchEvent(ev);return reads;
+    }finally{delete e.getScreenCTM;}
+   },points.slice(1,4));
+   assert.equal(reads,1,mode+' one coordinate transform per coalesced event');await frames();
+   assert(await svg.evaluate(e=>e.__mobRoot===e.querySelector('#drawCatclip')),mode+' retained SVG during movement');assert.notEqual(await lastBrush(),start);
+   await p.mouse.move(points[4].x,points[4].y);await p.mouse.up();await frames();
+   assert.notEqual(await strokeStatus(),before);const committed=await lastBrush();
+   await p.locator('#drawUndo').evaluate(e=>e.click());await frames();assert.equal(await strokeStatus(),before);
+   await p.locator('#drawRedo').evaluate(e=>e.click());await frames();assert.equal(await lastBrush(),committed,mode+' replay matches committed path');
+   await p.locator('#drawUndo').evaluate(e=>e.click());await frames();assert.equal(await strokeStatus(),before);
+   await svg.scrollIntoViewIfNeeded();await p.mouse.move(points[0].x,points[0].y);await svg.evaluate(e=>e.addEventListener('pointerdown',ev=>{e.__mobPointer=ev.pointerId;},{once:true}));await p.mouse.down();await frames();
+   await svg.evaluate(e=>e.dispatchEvent(new PointerEvent('pointercancel',{pointerId:e.__mobPointer,pointerType:'mouse',bubbles:true})));await p.mouse.up();await frames();assert.equal(await strokeStatus(),before,mode+' cancelled stroke not committed');
+  }
+  await switchTexture();assert.equal(await p.locator('#nprEditorSwitch').getAttribute('aria-checked'),'true');
+  // Synthetic touch sequence: a second finger cancels the first pending brush;
+  // the pinch changes only viewBox. Browser device hardware is not claimed.
+  const priorPinch=await strokeStatus();await svg.scrollIntoViewIfNeeded();
+  const pinch=await svg.evaluate(e=>{
+   const r=e.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2,before=e.getAttribute('viewBox');
+   const original=e.setPointerCapture;e.setPointerCapture=function(id){if(id<9000)return original.call(this,id);};
+   const fire=(type,id,dx)=>e.dispatchEvent(new PointerEvent(type,{pointerId:id,pointerType:'touch',button:0,buttons:type==='pointerup'?0:1,clientX:x+dx,clientY:y,bubbles:true,cancelable:true}));
+   try{fire('pointerdown',9001,-20);fire('pointerdown',9002,20);fire('pointermove',9002,60);fire('pointerup',9002,60);fire('pointerup',9001,-20);return {before,after:e.getAttribute('viewBox')};}
+   finally{delete e.setPointerCapture;}
+  });
+  assert.notEqual(pinch.after,pinch.before,'pinch still zooms');assert.equal(await strokeStatus(),priorPinch,'pinch does not draw');
+  if(!await options.evaluate(e=>e.open))await options.locator('summary').click();
+  await p.locator('#lab53Reset').click();assert.equal(await svg.getAttribute('viewBox'),pinch.before);await options.locator('summary').click();
+  await shot('MOB02-mobile-brush-regression');
   const draw=async(x,y)=>{const points=await p.locator('#drawSvg').evaluate((svg,[x,y])=>[[x,y],[x+6,y+3]].map(([a,b])=>{const q=new DOMPoint(a*1.38,55+b*1.38).matrixTransform(svg.getScreenCTM());return{x:q.x,y:q.y};}),[x,y]);await p.mouse.move(points[0].x,points[0].y);await p.mouse.down();await p.mouse.move(points[1].x,points[1].y,{steps:8});await p.mouse.up();};
   await draw(48,45);
   await p.locator('[data-tool=bucket][data-ready=true]').waitFor({state:'attached'});
