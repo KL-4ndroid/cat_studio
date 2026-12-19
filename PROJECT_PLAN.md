@@ -649,3 +649,7 @@ B2.1 exact 1aca4926937b1fcba9d53133503d20c835b90634：50140020555 offline 154609
 
 ### MUSE-FIX01 creative copy checkpoint — 2026-12-19
 UX-04 bucket hint distinguishes closed-area fill and whole-stroke recolor; UX-05 existing device draft entry and restore confirmation disclose undo/redo reset; UX-06 customer finish CTA changed to preview ordering. No drawing engine, storage schema, price, checkout handler or flags changed. UX-01 quantity, UX-03 thumbnails, UX-07 mobile, UX-08 intermittent navigation, UX-09 identity display remain open. CI and real-device verification pending. No main merge or production changes; all HOLD remain.
+
+
+### MUSE-FIX01 thumbnail and identity checkpoint — 2026-12-19
+UX-03 partial: private thumbnail pipeline previously silently swallowed fetch/render failures and lacked image decode failure handling; add explicit waiting/failure states and guarded image callbacks with URL cleanup. Actual QA04 root cause not reproduced; no extra requests or persistence. UX-09 partial: existing verified session updates header account label; no identity exposed. CI pending; no main merge, production DB/flags or transaction changes. UX-01 quantity, UX-07 mobile, UX-08 navigation and actual QA04 reproduction remain open.
