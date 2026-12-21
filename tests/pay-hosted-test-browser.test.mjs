@@ -71,6 +71,7 @@ test('hosted QA browser: actual editor, four steps, lost create response, same-o
  const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));
  async function shot(id){const file=id+'.png';await p.screenshot({path:dir+'/'+file,fullPage:true,animations:'disabled'});manifest.push({id,file,engine,fixture:'loopback TLS / synthetic Auth/REST',viewport:p.viewportSize(),sha:process.env.GITHUB_SHA||'local'});}
  try{
+  await checkStageNavigation(browser,f.origin);
   // MOB-FIX01 R2. A fresh touch context without cookies, live services or a shared draft.
   const phone=await browser.newContext({viewport:{width:390,height:700},hasTouch:true,isMobile:true,deviceScaleFactor:2,ignoreHTTPSErrors:true});
   try{
@@ -545,3 +546,103 @@ test('hosted QA browser: actual editor, four steps, lost create response, same-o
   console.log('Hosted UI loopback TLS '+engine+': real editor + 4 steps + ambiguous response recovery + cross-account + owner review PASS');
  }finally{await writeFile(dir+'/manifest.json',JSON.stringify({manifest,errors,blocked,requests},null,2));console.log('TLS fixture request diagnostics: '+JSON.stringify(requests));await browser.close();server.closeAllConnections();await new Promise(ok=>server.close(ok));await rm(tlsDir,{recursive:true,force:true});}
 });
+
+// PAY-STAGE-NAV-01: use the actual HTTPS Studio shell, not the isolated panel fixture.
+async function checkStageNavigation(browser,origin){
+ const context=await browser.newContext({viewport:{width:390,height:844},ignoreHTTPSErrors:true});
+ const page=await context.newPage(),errors=[],unexpected=[],production=[];
+ page.on('pageerror',err=>errors.push(err.message));
+ page.setDefaultTimeout(10000);
+ let role='owner',imports=0,release;
+ const firstImport=new Promise(resolve=>{release=resolve});
+ await context.route('**/*',async route=>{
+  const u=new URL(route.request().url());
+  if(['data:','blob:'].includes(u.protocol))return route.continue();
+  if(u.origin!==origin){unexpected.push('external');return route.abort()}
+  if(u.pathname==='/cat-pay-official-stage-studio.mjs'){
+   imports++;
+   if(imports===1)await firstImport;
+   if(imports===2)return route.fulfill({status:503,contentType:'text/javascript',body:''});
+  }
+  if(u.pathname==='/api/studio'){
+   const action=u.searchParams.get('action');
+   if(action==='login')return route.fulfill({json:{role,accessToken:'synthetic-nav-'+role}});
+   if(action==='logout')return route.fulfill({json:{}});
+   production.push(action);
+   if(action==='orders')return route.fulfill({json:{orders:[],next:null}});
+   if(['work','rules-history','presets-admin'].includes(action))return route.fulfill({status:503,json:{error:'fixture_unavailable'}});
+  }
+  if(u.pathname.startsWith('/api/')){unexpected.push(u.pathname);return route.abort()}
+  return route.continue();
+ });
+ const host=page.locator('#studioPayCenter'),nav=page.locator('#studioNav');
+ const payment=nav.locator('button[data-studio-view="payment"]');
+ const login=async()=>{
+  await page.fill('#email','nav@example.invalid');
+  await page.fill('#password','synthetic-nav');
+  await page.click('#loginForm button[type=submit]');
+ };
+ const visit=async query=>{await page.goto(origin+'/studio.html'+query);await login()};
+ const idle=()=>page.locator('#studioNav[aria-busy="false"]:visible').waitFor();
+ const ready=async()=>{
+  await host.getByText('建立信用卡測試單',{exact:true}).waitFor();
+  await idle();
+  assert.equal(await payment.getAttribute('aria-pressed'),'true');
+  assert.equal(await host.locator('h2').count(),1);
+  assert.match(await host.innerText(),/NT\$880/);
+  assert.match(await host.innerText(),/測試請求 ID/);
+  assert.ok(await host.getByText('讀取測試單',{exact:true}).isVisible());
+ };
+ try{
+  // NAV-01..04: no orders dependency, no work/rules/presets dependency, rapid taps while loading.
+  await visit('?pay-stage=1');
+  await host.getByRole('status').waitFor();
+  assert.match(await host.innerText(),/正在載入/);
+  assert.ok(await payment.isDisabled());
+  await payment.evaluate(button=>{button.click();button.click()});
+  release();
+  await ready();
+  assert.equal(imports,1);
+  assert.deepEqual(production,[]);
+  // NAV-05..06: a failed import must be recoverable, including engines caching failures.
+  await visit('?pay-stage=1');
+  const retry=host.getByRole('button',{name:'重新載入測試中心'});
+  await retry.waitFor();
+  assert.match(await host.innerText(),/測試中心載入失敗/);
+  await retry.click();
+  await ready();
+  assert.equal(imports,3);
+  assert.deepEqual(production,[]);
+  // The legacy view can still be opened explicitly. A work/config outage must not trap the Owner there.
+  await nav.locator('button[data-studio-view="production"]').click();
+  await idle();
+  assert.deepEqual(production,['orders','work','rules-history','presets-admin']);
+  await payment.click();
+  await ready();
+  // NAV-10: a logged-out Owner must leave no controls for the next session.
+  await page.click('#logout');
+  await page.locator('#login:visible').waitFor();
+  assert.equal(await host.locator('button').count(),0);
+  role='staff';
+  await login();
+  await idle();
+  assert.ok(await payment.isHidden());
+  assert.ok(await host.isHidden());
+  assert.equal(await host.locator('button').count(),0);
+  // NAV-07..09: default Owner route and non-exact Stage URLs stay on production.
+  role='owner';
+  for(const query of ['', '?pay-stage=1&extra=1','?pay-stage=0']){
+   await visit(query);
+   await idle();
+   assert.equal(await page.locator('body').getAttribute('data-studio-view'),'production');
+   assert.ok(await payment.isHidden());
+   assert.ok(await host.isHidden());
+  }
+  // NAV-11..12: no Stage API, checkout, outbound requests or uncaught page errors.
+  assert.ok(production.includes('orders'));
+  assert.equal(imports,3);
+  assert.deepEqual(unexpected,[]);
+  assert.deepEqual(errors,[]);
+  console.log('PAY-STAGE-NAV-01 NAV-01..12',engine,'PASS');
+ }finally{release();await context.close()}
+}
