@@ -60,9 +60,24 @@ export function mountOfficialStageStudio({host,getSession}){
    form.onsubmit=ev=>{
     if(!active()||busy||prepared!==fields||form.action!==ROOT){ev.preventDefault();return;}
     // Explicit user gesture, one native POST with the exact validated fields.
-    ev.preventDefault();prepared=null;submit.disabled=true;
-    try{HTMLFormElement.prototype.submit.call(form);status.textContent='已送出開啟測試付款頁請求；不代表付款成功。';}
-    catch{status.textContent='無法開啟測試付款頁，請保留請求 ID 並讀取診斷紀錄。';}
+    ev.preventDefault();
+    // Reserve a browsing context synchronously, before consuming the one-shot form.
+    let popup;
+    try{popup=window.open('about:blank','_blank');}catch{}
+    if(!popup){status.textContent='瀏覽器未開啟新分頁；尚未送出付款表單。請允許彈出視窗後使用原測試單，不要重新建單。';return;}
+    prepared=null;submit.disabled=true;
+    try{
+     popup.opener=null;
+     if(popup.opener!==null)throw Error('stage_unavailable');
+     const doc=popup.document;
+     const meta=doc.createElement('meta');meta.name='referrer';meta.content='no-referrer';doc.head.append(meta);
+     const post=doc.createElement('form');post.method='POST';post.action=ROOT;post.target='_self';post.rel='noreferrer';post.autocomplete='off';
+     for(const [name,value] of Object.entries(fields)){const i=doc.createElement('input');i.type='hidden';i.name=name;i.value=value;post.append(i);}
+     doc.body.append(post);
+     // Do not mutate or detach the submitted form; navigation owns its lifetime.
+     popup.HTMLFormElement.prototype.submit.call(post);
+     status.textContent='已送出開啟測試付款頁請求；若未顯示付款頁，請停止並保留請求 ID，不要重送。不代表付款成功。';
+    }catch{try{popup.close();}catch{}status.textContent='無法確認付款頁交接；請停止並保留請求 ID，不要重新建單或重送。';}
     for(const i of form.querySelectorAll('input'))i.value='';external.replaceChildren();
    };
    external.append(form);
