@@ -119,6 +119,40 @@ const paletteAdjust=window.CatStudioPaletteAdjustV1.mount({api,ask,getRole:()=>r
 const displayPhoto=window.CatStudioDisplayPhotoV1.mount({api,ask,getRole:()=>role});
 const physicalPanel=window.CatStudioPhysicalV1.mount({getToken:()=>token,getRole:()=>role,onUnauthorized:()=>{endSession();msg('登入已失效，請重新登入',true)}});
 async function loadStudioOnce(){if(studioLoaded||!token)return;const e=sessionEpoch;await list();if(e!==sessionEpoch||!token)return;await loadWork();if(e!==sessionEpoch||!token)return;if(role==='owner'){await loadRulesCenter();if(e!==sessionEpoch||!token)return;$('presetCenter').hidden=false;await loadPresets()}if(e===sessionEpoch&&token)studioLoaded=true}
+// Only the exact Owner Stage route bypasses the initial production data load.
+let stageImportAttempt=0;
+async function openStageCenter(e){
+ const host=$('studioPayCenter');
+ const current=()=>e===sessionEpoch&&!!token&&role==='owner'&&stagePreview&&studioView==='payment';
+ if(!current())return;
+ host.hidden=false;
+ const status=el('p','正在載入綠界官方測試中心…');
+ status.setAttribute('role','status');
+ host.replaceChildren(status);
+ let timer;
+ try{
+  if(!paymentPanel){
+   // A browser can cache a rejected dynamic import. Only a manual retry loads a fresh URL.
+   const attempt=stageImportAttempt++;
+   const moduleLoad=attempt?import('./cat-pay-official-stage-studio.mjs?retry='+attempt):import('./cat-pay-official-stage-studio.mjs');
+   const {mountOfficialStageStudio}=await Promise.race([
+    moduleLoad,
+    new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('stage_timeout')),15000)})
+   ]);
+   if(!current())return;
+   paymentPanel=mountOfficialStageStudio({host,getSession:()=>({token,role,epoch:sessionEpoch,view:studioView})});
+  }
+  await paymentPanel.open();
+ }catch{
+  if(!current())return;
+  paymentPanel?.reset();
+  const retry=el('button','重新載入測試中心');
+  retry.type='button';
+  retry.onclick=()=>{if(current()&&host.contains(retry))void run(()=>openStageCenter(e))};
+  status.textContent='測試中心載入失敗，請重新載入介面。';
+  host.replaceChildren(status,retry);
+ }finally{clearTimeout(timer)}
+}
 async function switchStudioView(next,{initial=false}={}){
  if(!token||candidate||!['production','palette','calibration','gallery','payment'].includes(next)||next==='payment'&&!paymentPreview||next!=='production'&&role!=='owner')return;
  if(!initial&&next===studioView)return;
@@ -131,7 +165,8 @@ async function switchStudioView(next,{initial=false}={}){
  if(next==='calibration'){physicalPanel.start({open:true});displayPhoto.start();}
  else if(next==='palette'){await paletteAdjust.resume();}
  else if(next==='gallery'){const {mountStudioGallery}=await import('./cat-gallery-studio.mjs');if(e!==sessionEpoch||!token||role!=='owner')return;galleryPanel??=mountStudioGallery({getSession:()=>({token,role,epoch:sessionEpoch,view:studioView}),run,ask});await galleryPanel.open();}
- else if(next==='payment'){const {mountPaymentPreview}=livePreview?{mountPaymentPreview:(await import('./cat-pay-live-studio.mjs')).mountLiveStudio}:productionPreview?{mountPaymentPreview:(await import('./cat-pay-production-studio.mjs')).mountProductionCandidateStudio}:stagePreview?{mountPaymentPreview:(await import('./cat-pay-official-stage-studio.mjs')).mountOfficialStageStudio}:configPreview?{mountPaymentPreview:(await import('./cat-pay-config-studio.mjs')).mountPaymentConfig}:hostedPayTest?{mountPaymentPreview:(await import('./cat-pay-hosted-test-studio.mjs')).mountHostedTestStudio}:await import('./cat-pay-studio-preview.mjs');if(e!==sessionEpoch||!token||role!=='owner'||!paymentPreview||studioView!=='payment')return;const host=$('studioPayCenter');host.hidden=false;paymentPanel??=mountPaymentPreview({host,api,getSession:()=>({token,role,epoch:sessionEpoch,view:studioView})});await paymentPanel.open();}
+ else if(next==='payment'&&stagePreview)await openStageCenter(e);
+ else if(next==='payment'){const {mountPaymentPreview}=livePreview?{mountPaymentPreview:(await import('./cat-pay-live-studio.mjs')).mountLiveStudio}:productionPreview?{mountPaymentPreview:(await import('./cat-pay-production-studio.mjs')).mountProductionCandidateStudio}:configPreview?{mountPaymentPreview:(await import('./cat-pay-config-studio.mjs')).mountPaymentConfig}:hostedPayTest?{mountPaymentPreview:(await import('./cat-pay-hosted-test-studio.mjs')).mountHostedTestStudio}:await import('./cat-pay-studio-preview.mjs');if(e!==sessionEpoch||!token||role!=='owner'||!paymentPreview||studioView!=='payment')return;const host=$('studioPayCenter');host.hidden=false;paymentPanel??=mountPaymentPreview({host,api,getSession:()=>({token,role,epoch:sessionEpoch,view:studioView})});await paymentPanel.open();}
  else await loadStudioOnce();
  if(e===sessionEpoch&&token&&!initial){$('studioNav').scrollIntoView({block:'start',behavior:'auto'});const selectedNav=$('studioNav').querySelector('[aria-pressed="true"]');if(selectedNav){requestAnimationFrame(()=>{if(e===sessionEpoch&&token&&studioView===next&&!selectedNav.disabled&&(document.activeElement===document.body||document.activeElement?.closest('#studioNav')))selectedNav.focus({preventScroll:true});});}}
 }
@@ -140,7 +175,7 @@ $('studioRelatedCalibration').onclick=()=>void run(()=>switchStudioView('calibra
 async function canLeave(){return !dirty||await ask('離開未儲存的製作單？','尚未儲存的進度與備註會被放棄。','放棄變更')}
 function lockStudioNavigation(locked){const nav=$('studioNav');nav.setAttribute('aria-busy',String(locked));for(const b of nav.querySelectorAll('[data-studio-view]'))b.disabled=locked;}
 async function run(fn){if(busy)return;busy=true;lockStudioNavigation(true);const e=sessionEpoch;try{await fn()}catch(err){if(e===sessionEpoch)msg(err.message,true)}finally{busy=false;lockStudioNavigation(false)}}
-$('loginForm').addEventListener('submit',e=>{e.preventDefault();run(async()=>{const d=await api('login',{email:$('email').value.trim(),password:$('password').value});token=d.accessToken;role=d.role;$('password').value='';$('login').hidden=true;$('app').hidden=false;$('session').hidden=false;$('role').textContent=role==='owner'?'管理者':'員工';$('publish').hidden=role!=='owner';paletteAdjust.start();$('rulesCenter').hidden=role!=='owner';offset=0;msg('已登入雲端工作室');if(candidate){physicalPanel.start();await loadStudioOnce();return;}$('studioNav').hidden=false;await switchStudioView(physicalRoute==='mvp'&&role==='owner'?'calibration':'production',{initial:true})})});
+$('loginForm').addEventListener('submit',e=>{e.preventDefault();run(async()=>{const d=await api('login',{email:$('email').value.trim(),password:$('password').value});token=d.accessToken;role=d.role;$('password').value='';$('login').hidden=true;$('app').hidden=false;$('session').hidden=false;$('role').textContent=role==='owner'?'管理者':'員工';$('publish').hidden=role!=='owner';paletteAdjust.start();$('rulesCenter').hidden=role!=='owner';offset=0;msg('已登入雲端工作室');if(candidate){physicalPanel.start();await loadStudioOnce();return;}$('studioNav').hidden=false;const initialView=role==='owner'&&stagePreview?'payment':physicalRoute==='mvp'&&role==='owner'?'calibration':'production';await switchStudioView(initialView,{initial:true})})});
 async function list(){const d=await api('orders',undefined,'&offset='+offset);nextOffset=d.next;$('orders').replaceChildren();$('pageInfo').textContent='第 '+(Math.floor(offset/50)+1)+' 頁 · '+d.orders.length+' 張製作單';$('prev').disabled=offset===0;$('next').disabled=nextOffset===null;for(const o of d.orders){const b=el('button',undefined,'order');b.append(el('b',o.ref||o.receipt),el('span',o.status+' · '+(o.assignee||'未分派')+' · '+new Date(o.created_at).toLocaleDateString('zh-TW')));b.onclick=()=>run(async()=>{if((selected?.id===o.id||physicalPanel.canEnterProduction())&&await canLeave()&&token&&(selected?.id===o.id||physicalPanel.canEnterProduction()))await open(o.id)});$('orders').append(b)}if(!d.orders.length)$('orders').append(el('p','目前沒有製作單'))}
 function colors(d,ear){const s=ear==='right'&&!d.same?d.right:d.left,unpaintedBase=s.unpaintedBase===true&&s.mode===1&&!s.muzzle&&!s.stripe,ids=new Set(unpaintedBase?[]:[s.cols[0]]),rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));for(const [k,v] of Object.entries(unpaintedBase?{}:s.zones||{})){if(k==='centerForehead'&&s.join!=='bridge'||k==='muzzle'&&!s.muzzle||k.endsWith('Cheek')&&s.finish==='soft')continue;ids.add(s.cols[Math.min(v,s.mode-1)])}for(const x of s.drawing||[])if(x.tool!=='erase')ids.add(x.color);if(s.stripe){const id=s.cols[Math.min(s.zones[s.join==='bridge'?'centerForehead':'leftForehead'],s.mode-1)],main=d.palette.find(p=>p.id===id);if(main){const target=rgb(main.hex).map((v,i)=>Math.round(v*.35+rgb('#2b211c')[i]*.65));const nearest=d.palette.filter(p=>p.enabled!==false).slice().sort((a,b)=>{const dist=p=>rgb(p.hex).reduce((t,v,i)=>t+(v-target[i])**2,0);return dist(a)-dist(b)})[0];if(nearest)ids.add(nearest.id)}}return d.palette.filter(p=>ids.has(p.id))}
 function releaseWake(){if(wake){const old=wake;wake=null;old.release().catch(()=>{})}$('wakeProduction').textContent='保持螢幕亮起'}
