@@ -39,7 +39,7 @@ export function mountOfficialStageStudio({host,getSession}){
    const r=await fetch('/api/pay-stage?action='+op,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+s.token},body:JSON.stringify(data),credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(45000)])});
    const v=await r.json();if(!r.ok)throw Error(Object.hasOwn(messages,v?.error)?v.error:'stage_unavailable');return v;
   }
-  function clearForm(){prepared=null;external.replaceChildren();}
+  function clearForm(){prepared=null;external.replaceChildren();host.querySelector('[aria-label="付款頁交接診斷"]')?.remove();}
   function render(){
    result.replaceChildren();result.hidden=!current;
    if(!current)return;
@@ -57,30 +57,41 @@ export function mountOfficialStageStudio({host,getSession}){
    for(const [name,value] of Object.entries(fields)){const i=el('input');i.type='hidden';i.name=name;i.value=value;form.append(i);}
    const submit=btn('前往綠界官方測試付款頁（新分頁）');submit.type='submit';
    form.append(el('p','請使用官方測試資料。開啟後保留本頁，以便查閱診斷紀錄。'),submit);
+   const diag=el('ol');diag.setAttribute('aria-label','付款頁交接診斷');diag.setAttribute('aria-live','polite');
+   const stages=['Click','Submit','Session','Form guard','User activation','Popup','Opener','POST form','Native submit','Outcome'];
+   const rows=stages.map((name,i)=>{const row=el('li');row.textContent='D'+String(i+1).padStart(2,'0')+' '+name+': WAIT';diag.append(row);return row;});
+   const mark=(i,value)=>{rows[i-1].textContent='D'+String(i).padStart(2,'0')+' '+stages[i-1]+': '+value;};
+   // Only fixed classifications and booleans; never capture credentials or form fields.
+   submit.addEventListener('click',ev=>mark(1,ev.isTrusted?'TRUSTED':'UNTRUSTED'));
    form.onsubmit=ev=>{
-    if(!active()||busy||prepared!==fields||form.action!==ROOT){ev.preventDefault();return;}
+    mark(2,'ENTERED');
+    if(!active()){mark(3,'DENIED');mark(10,'SESSION_GUARD');ev.preventDefault();return;}
+    mark(3,'PASS');
+    if(busy||prepared!==fields||form.action!==ROOT){mark(4,busy?'BUSY':prepared!==fields?'NOT_PREPARED':'ACTION_MISMATCH');mark(10,'FORM_GUARD');ev.preventDefault();return;}
+    mark(4,'PASS');mark(5,navigator.userActivation?.isActive===true?'ACTIVE':navigator.userActivation?.isActive===false?'INACTIVE':'UNAVAILABLE');
     // Explicit user gesture, one native POST with the exact validated fields.
     ev.preventDefault();
     // Reserve a browsing context synchronously, before consuming the one-shot form.
     let popup;
-    try{popup=window.open('about:blank','_blank');}catch{}
-    if(!popup){status.textContent='瀏覽器未開啟新分頁；尚未送出付款表單。請允許彈出視窗後使用原測試單，不要重新建單。';return;}
+    mark(6,'CALLING');
+    try{popup=window.open('about:blank','_blank');mark(6,popup?'OPENED':'BLOCKED');}catch{mark(6,'EXCEPTION');}
+    if(!popup){mark(10,'NO_POPUP_NO_POST');status.textContent='瀏覽器未開啟新分頁；尚未送出付款表單。請允許彈出視窗後使用原測試單，不要重新建單。';return;}
     prepared=null;submit.disabled=true;
     try{
-     popup.opener=null;
+     mark(7,'ENTERED');popup.opener=null;
      if(popup.opener!==null)throw Error('stage_unavailable');
-     const doc=popup.document;
+     mark(7,'PASS');mark(8,'ENTERED');const doc=popup.document;
      const meta=doc.createElement('meta');meta.name='referrer';meta.content='no-referrer';doc.head.append(meta);
      const post=doc.createElement('form');post.method='POST';post.action=ROOT;post.target='_self';post.rel='noreferrer';post.autocomplete='off';
      for(const [name,value] of Object.entries(fields)){const i=doc.createElement('input');i.type='hidden';i.name=name;i.value=value;post.append(i);}
      doc.body.append(post);
      // Do not mutate or detach the submitted form; navigation owns its lifetime.
-     popup.HTMLFormElement.prototype.submit.call(post);
+     mark(8,'PASS');mark(9,'CALLING');popup.HTMLFormElement.prototype.submit.call(post);mark(9,'RETURNED');mark(10,'SUBMIT_CALLED_NOT_CONFIRMED');
      status.textContent='已送出開啟測試付款頁請求；若未顯示付款頁，請停止並保留請求 ID，不要重送。不代表付款成功。';
-    }catch{try{popup.close();}catch{}status.textContent='無法確認付款頁交接；請停止並保留請求 ID，不要重新建單或重送。';}
+    }catch{mark(10,'HANDOFF_EXCEPTION');try{popup.close();}catch{}status.textContent='無法確認付款頁交接；請停止並保留請求 ID，不要重新建單或重送。';}
     for(const i of form.querySelectorAll('input'))i.value='';external.replaceChildren();
    };
-   external.append(form);
+   external.append(form);result.after(diag);
   }
   async function create(payment){
    if(busy||!active())return;

@@ -420,13 +420,28 @@ test('hosted QA browser: actual editor, four steps, lost create response, same-o
   await p.getByRole('button',{name:'以原請求重試',exact:true}).click();await p.getByText('測試單已建立；尚未確認任何付款。',{exact:true}).waitFor();assert.equal(createIds.length,2);assert.equal(createIds[0],createIds[1]);assert.equal(providerPosts,0);
   await viewportShots('CFG04-owner-stage');
   await p.setViewportSize({width:390,height:844});
+  const diag=p.getByRole('list',{name:'付款頁交接診斷'});
+  await diag.getByText('D02 Submit: WAIT',{exact:true}).waitFor();
+  await p.evaluate(()=>{window.stageSession={...window.stageSession,epoch:window.stageSession.epoch+1};});
+  await p.getByRole('button',{name:'前往綠界官方測試付款頁（新分頁）',exact:true}).click();
+  await diag.getByText('D10 Outcome: SESSION_GUARD',{exact:true}).waitFor();
+  assert.equal(providerPosts,0);assert.equal(createIds.length,2);
+  await p.evaluate(()=>{window.stageSession={...window.stageSession,epoch:window.stageSession.epoch-1};document.querySelector('#owner form').action='https://example.invalid/';});
+  await p.getByRole('button',{name:'前往綠界官方測試付款頁（新分頁）',exact:true}).click();
+  await diag.getByText('D04 Form guard: ACTION_MISMATCH',{exact:true}).waitFor();
+  assert.equal(providerPosts,0);
+  await p.evaluate(url=>{document.querySelector('#owner form').action=url;},stageURL);
   // Handoff: blocked popup must not consume the prepared form or create another attempt.
   await p.evaluate(()=>{window.originalStageOpen=window.open;window.open=()=>null;});
   await p.getByRole('button',{name:'前往綠界官方測試付款頁（新分頁）',exact:true}).click();
   await p.getByText(/瀏覽器未開啟新分頁；尚未送出付款表單/).waitFor();
+  await diag.getByText('D06 Popup: BLOCKED',{exact:true}).waitFor();
+  await diag.getByText('D10 Outcome: NO_POPUP_NO_POST',{exact:true}).waitFor();
   assert.equal(providerPosts,0);assert.equal(createIds.length,2);assert.equal(await p.locator('#owner form').count(),1);
   await p.evaluate(()=>{window.open=window.originalStageOpen;delete window.originalStageOpen;});
   const popup=ctx.waitForEvent('page');await p.getByRole('button',{name:'前往綠界官方測試付款頁（新分頁）',exact:true}).click();const stagePage=await popup;await stagePage.getByRole('heading',{name:'Isolated stage form fixture'}).waitFor();assert.equal(providerPosts,1);assert.equal(createIds.length,2);assert.equal(await stagePage.evaluate(()=>window.opener===null),true);await stagePage.close();
+  await diag.getByText('D09 Native submit: RETURNED',{exact:true}).waitFor();
+  await diag.getByText('D10 Outcome: SUBMIT_CALLED_NOT_CONFIRMED',{exact:true}).waitFor();
   assert.equal(await p.locator('#owner form').count(),0);
   await p.getByRole('button',{name:'查詢 ATM 取號資料',exact:true}).click();await p.getByText('ATM 查詢回應待核實；不代表正式付款。',{exact:true}).waitFor();
   await p.getByRole('button',{name:'更新診斷紀錄',exact:true}).click();await p.getByText('已讀取診斷資料；不代表正式付款。',{exact:true}).waitFor();
