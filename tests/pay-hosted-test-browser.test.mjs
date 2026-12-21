@@ -422,11 +422,11 @@ test('hosted QA browser: actual editor, four steps, lost create response, same-o
   await p.setViewportSize({width:390,height:844});
   const diag=p.getByRole('list',{name:'付款頁交接診斷'});
   await diag.getByText('D02 Submit: WAIT',{exact:true}).waitFor();
-  await p.evaluate(()=>{window.stageSession.epoch++;});
+  await p.evaluate(()=>{window.stageSession={...window.stageSession,epoch:window.stageSession.epoch+1};});
   await p.getByRole('button',{name:'前往綠界官方測試付款頁（新分頁）',exact:true}).click();
   await diag.getByText('D10 Outcome: SESSION_GUARD',{exact:true}).waitFor();
   assert.equal(providerPosts,0);assert.equal(createIds.length,2);
-  await p.evaluate(()=>{window.stageSession.epoch--;document.querySelector('#owner form').action='https://example.invalid/';});
+  await p.evaluate(()=>{window.stageSession={...window.stageSession,epoch:window.stageSession.epoch-1};document.querySelector('#owner form').action='https://example.invalid/';});
   await p.getByRole('button',{name:'前往綠界官方測試付款頁（新分頁）',exact:true}).click();
   await diag.getByText('D04 Form guard: ACTION_MISMATCH',{exact:true}).waitFor();
   assert.equal(providerPosts,0);
