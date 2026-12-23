@@ -998,22 +998,29 @@ html.cat-clay #catB02Home .ch2-video.is-playing{opacity:1}
  html.cat-clay #catB02Home .ch2-copy h1{font-size:clamp(26px,min(9vw,5svh),32px)}
 }
 
-/* HERO FULL-BLEED VIDEO + OVERLAY COPY (Owner 2026-12-24, art direction):
-   The scene video becomes the full-bleed background; copy is typeset over
-   the quiet areas of the frame (mobile: top-centre over the window light;
-   desktop: left over the cream negative space), never over the cat's face
-   or the closing earring close-up. Legibility comes from a local cream
+/* HERO FULL-BLEED VIDEO + OVERLAY COPY — MOBILE ONLY (Owner 2026-12-24,
+   art direction; desktop restored to the previous version per Owner:
+   copy overlaid left, CTA in its original position, no timed fade).
+   On phones the scene video becomes the full-bleed background; copy is
+   typeset top-centre over the window light, never over the cat's face or
+   the closing earring close-up. Legibility comes from a local cream
    gradient + soft halo only — no full-frame darkening, no card frame.
-   CTA keeps its blue-grey capsule and is pinned to the very bottom. */
-html.cat-clay #catB02Home .cat-home-hero2{position:relative;display:block;overflow:hidden;background:#f3e9dc}
-html.cat-clay #catB02Home .ch2-media{position:absolute;inset:0;margin:0;padding:0;overflow:hidden}
-html.cat-clay #catB02Home .ch2-media picture{position:absolute;inset:0;width:100%;height:100%}
-html.cat-clay #catB02Home .ch2-media img{width:100%;height:100%;aspect-ratio:auto;object-fit:cover;padding:0;border-radius:0;display:block;transform:none}
-html.cat-clay #catB02Home .ch2-media figcaption{display:none}
-html.cat-clay #catB02Home .ch2-earrings{display:none!important}
-html.cat-clay #catB02Home .ch2-copy{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;pointer-events:none}
-html.cat-clay #catB02Home .ch2-copy #catB02Start{pointer-events:auto}
-html.cat-clay #catB02Home .ch2-copy :is(.ch2-en,h1,.ch2-sub,.ch2-meta){text-shadow:0 1px 14px rgba(251,247,241,.95),0 0 34px rgba(251,247,241,.75)}
+   CTA keeps its blue-grey capsule, pinned to the very bottom, visible
+   and tappable from the start. Copy fades in when the video reaches
+   10s (JS toggles .copy-waiting/.copy-in on .cat-home-hero2, synced to
+   video currentTime; loop resets it). No-JS / reduced-motion / save-data
+   / video-error all leave the copy simply visible. */
+@media(max-width:899px){
+ html.cat-clay #catB02Home .cat-home-hero2{position:relative;display:block;overflow:hidden;background:#f3e9dc}
+ html.cat-clay #catB02Home .ch2-media{position:absolute;inset:0;margin:0;padding:0;overflow:hidden}
+ html.cat-clay #catB02Home .ch2-media picture{position:absolute;inset:0;width:100%;height:100%}
+ html.cat-clay #catB02Home .ch2-media img{width:100%;height:100%;aspect-ratio:auto;object-fit:cover;padding:0;border-radius:0;display:block;transform:none}
+ html.cat-clay #catB02Home .ch2-media figcaption{display:none}
+ html.cat-clay #catB02Home .ch2-earrings{display:none!important}
+ html.cat-clay #catB02Home .ch2-copy{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;pointer-events:none}
+ html.cat-clay #catB02Home .ch2-copy #catB02Start{pointer-events:auto}
+ html.cat-clay #catB02Home .ch2-copy :is(.ch2-en,h1,.ch2-sub,.ch2-meta){text-shadow:0 1px 14px rgba(251,247,241,.95),0 0 34px rgba(251,247,241,.75)}
+}
 @media(max-width:899px){
  /* Header keeps its cream bar: brand/nav stay legible and tappable,
     the video fills everything below it edge-to-edge in one screen. */
@@ -1035,21 +1042,21 @@ html.cat-clay #catB02Home .ch2-copy :is(.ch2-en,h1,.ch2-sub,.ch2-meta){text-shad
  html.cat-clay #catB02Home .ch2-copy h1{font-size:clamp(28px,min(9.5vw,5.6svh),34px)}
  html.cat-clay #catB02Home .ch2-sub{margin-top:8px}
 }
-@media(min-width:900px){
- html.cat-clay #catB02Home .cat-home-hero2{width:100vw;height:calc(100svh - 65px);min-height:560px;border-radius:0}
- html.cat-clay #catB02Home .ch2-media{grid-column:auto;grid-row:auto}
- html.cat-clay #catB02Home .ch2-media img{object-position:72% 42%}
- html.cat-clay #catB02Home .ch2-video{object-position:72% 42%}
- /* Cream gradient from the left only; the owner/cat on the right and
-    the earring stay in full colour. */
- html.cat-clay #catB02Home .ch2-media::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(90deg,rgba(251,247,241,.95) 0%,rgba(251,247,241,.86) 30%,rgba(251,247,241,.38) 50%,rgba(251,247,241,0) 68%)}
- html.cat-clay #catB02Home .ch2-copy{align-items:flex-start;text-align:left;padding:0 24px 40px 6vw;gap:0}
- html.cat-clay #catB02Home .ch2-en{margin:clamp(72px,16svh,150px) 0 18px;font-size:19px;line-height:1.5}
- html.cat-clay #catB02Home .ch2-copy h1{font-size:clamp(44px,4.4vw,66px);line-height:1.42;margin:0}
- html.cat-clay #catB02Home .ch2-sub{font-size:18px;line-height:1.7;letter-spacing:.16em;margin:22px 0 0}
- html.cat-clay #catB02Home .ch2-meta{justify-content:flex-start;gap:4px 20px;font-size:15px;line-height:1.7;margin:12px 0 0}
- /* CTA pinned bottom-left, aligned with the copy column — same design
-    language as mobile's bottom-pinned capsule, without spanning the
-    subject on the right. */
- html.cat-clay #catB02Home .ch2-copy #catB02Start{margin-top:auto;width:min(100%,340px);min-height:58px;box-shadow:0 10px 28px rgba(63,35,48,.20)}
+
+/* Timed copy fade-in (mobile only): hidden while .copy-waiting, then a
+   calm 1.4s ease with a 0.15s-per-line stagger; gradient fades with it.
+   Fade-out on loop reset is quicker (0.6s) and unstaggered. */
+@media(max-width:899px){
+ html.cat-clay #catB02Home .ch2-media::after{transition:opacity 1.4s ease}
+ html.cat-clay #catB02Home .cat-home-hero2.copy-waiting .ch2-media::after{opacity:0;transition-duration:.6s}
+ html.cat-clay #catB02Home .ch2-copy :is(.ch2-en,h1,.ch2-sub,.ch2-meta){opacity:1;transform:none;transition:opacity 1.4s ease,transform 1.4s ease}
+ html.cat-clay #catB02Home .cat-home-hero2.copy-waiting .ch2-copy :is(.ch2-en,h1,.ch2-sub,.ch2-meta){opacity:0;transform:translateY(10px);transition-duration:.6s;transition-delay:0s}
+ html.cat-clay #catB02Home .cat-home-hero2.copy-in .ch2-en{transition-delay:0s}
+ html.cat-clay #catB02Home .cat-home-hero2.copy-in .ch2-copy h1{transition-delay:.15s}
+ html.cat-clay #catB02Home .cat-home-hero2.copy-in .ch2-sub{transition-delay:.3s}
+ html.cat-clay #catB02Home .cat-home-hero2.copy-in .ch2-meta{transition-delay:.45s}
+}
+@media(prefers-reduced-motion:reduce){
+ html.cat-clay #catB02Home .ch2-copy :is(.ch2-en,h1,.ch2-sub,.ch2-meta){opacity:1!important;transform:none!important;transition:none!important}
+ html.cat-clay #catB02Home .ch2-media::after{opacity:1!important;transition:none!important}
 }
