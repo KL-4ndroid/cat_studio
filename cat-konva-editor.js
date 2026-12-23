@@ -1,0 +1,63 @@
+// Konva interaction layer for CAT-STUDIO designer.
+// Keeps the existing vector design model (state.drawing ops) and SVG art/export;
+// Konva only owns pointer capture, live ink, and pinch zoom/pan (MOB-01/02 fix).
+(function(){
+ if(!window.Konva)return;
+ const svg=document.getElementById('drawSvg');if(!svg)return;
+ const stageBox=svg.parentElement;stageBox.style.position='relative';
+ const mount=document.createElement('div');
+ mount.id='konvaMount';
+ mount.style.cssText='position:absolute;inset:0;touch-action:none;z-index:4;cursor:crosshair';
+ stageBox.appendChild(mount);
+ let stage,layer,line=null,view={s:1,x:0,y:0},pointers=new Map(),pinch=null,drawing=false;
+ function size(){const r=stageBox.getBoundingClientRect();return{w:Math.max(50,r.width),h:Math.max(50,r.height)};}
+ function build(){const{w,h}=size();stage=new Konva.Stage({container:mount,width:w,height:h});layer=new Konva.Layer();stage.add(layer);bind();}
+ function applyView(){svg.style.transform=`translate(${view.x}px,${view.y}px) scale(${view.s})`;svg.style.transformOrigin='center center';}
+ function resetView(){view={s:1,x:0,y:0};applyView();}
+ const resetBtn=document.createElement('button');
+ resetBtn.type='button';resetBtn.textContent='重置視角';resetBtn.className='quiet-btn';
+ resetBtn.style.cssText='position:absolute;right:8px;bottom:8px;z-index:5;min-height:34px;padding:5px 10px;font-size:11px';
+ resetBtn.addEventListener('click',resetView);stageBox.appendChild(resetBtn);
+ function pos(e){const r=mount.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};}
+ function bind(){
+  const el=stage.content;el.style.touchAction='none';
+  el.addEventListener('pointerdown',e=>{
+   el.setPointerCapture(e.pointerId);pointers.set(e.pointerId,pos(e));
+   if(pointers.size===2){const[a,b]=[...pointers.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),s:view.s,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,vx:view.x,vy:view.y};if(drawing){finishDraw(e,false);drawing=false;if(line){line.destroy();line=null;layer.draw();}}return;}
+   if(e.button!==0&&e.pointerType==='mouse')return;
+   // delegate state creation to existing model
+   if(drawTool==='bucket'){svg.dispatchEvent(new PointerEvent('pointerdown',{pointerId:e.pointerId,clientX:e.clientX,clientY:e.clientY,button:0,bubbles:true}));drawing=true;return;}
+   if((state.drawing||[]).length+(document.getElementById('v42Sym').checked?2:1)>MAX_OPS){toast('手繪筆數已達上限');return;}
+   drawPointer=e.pointerId;
+   drawPending={tool:drawTool,color:drawColor,width:Number(document.getElementById('drawSize').value),points:[drawPoint(e)]};
+   drawing=true;
+   const p=pos(e);
+   line=new Konva.Line({points:[p.x,p.y],stroke:drawTool==='erase'?'rgba(255,255,255,.85)':colorData(drawColor).hex,strokeWidth:Math.max(2,drawPending.width*1.4),lineCap:'round',lineJoin:'round',tension:.35});
+   layer.add(line);layer.draw();
+   e.preventDefault();
+  },{passive:false});
+  el.addEventListener('pointermove',e=>{
+   if(pointers.has(e.pointerId))pointers.set(e.pointerId,pos(e));
+   if(pinch&&pointers.size===2){const[a,b]=[...pointers.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);view.s=Math.min(4,Math.max(.6,pinch.s*d/pinch.d));view.x=pinch.vx+((a.x+b.x)/2-pinch.cx);view.y=pinch.vy+((a.y+b.y)/2-pinch.cy);applyView();e.preventDefault();return;}
+   if(!drawing||e.pointerId!==drawPointer||!drawPending)return;
+   e.preventDefault();
+   if(drawPending.tool==='bucket'){if(Math.hypot(e.clientX-drawPending.client[0],e.clientY-drawPending.client[1])>8)drawPending.moved=true;return;}
+   const samples=e.getCoalescedEvents?.()||[],inverse=svg.getScreenCTM().inverse();
+   for(const s of samples.length?samples:[e]){if(!appendDrawPoint(s,false,inverse))return;}
+   if(line){const p=pos(e);line.points(line.points().concat([p.x,p.y]));layer.batchDraw();}
+  },{passive:false});
+  const up=e=>{
+   pointers.delete(e.pointerId);if(pointers.size<2)pinch=null;
+   if(!drawing||e.pointerId!==drawPointer)return;
+   drawing=false;
+   if(line){line.destroy();line=null;}
+   if(drawPending?.tool!=='bucket')appendDrawPoint(e,true);
+   finishDraw(e,e.type==='pointerup');
+   layer.draw();
+  };
+  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+ }
+ build();
+ new ResizeObserver(()=>{const{w,h}=size();stage.width(w);stage.height(h);}).observe(stageBox);
+ window.__konvaEditor={resetView,get view(){return{...view}}};
+})();
