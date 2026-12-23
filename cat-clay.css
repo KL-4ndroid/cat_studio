@@ -1105,3 +1105,65 @@ html.cat-clay #catB02Home .ch2-video.is-playing{opacity:1}
 @media(max-width:899px) and (max-height:620px){
  html.cat-clay #catB02Home .ch2-copy #catB02Start{margin-top:calc(10px + 10svh)}
 }
+
+/* HERO MOBILE PREMIUM (Owner 2026-12-24 03:18): editorial left-aligned
+   copy over the full-bleed video, early independent-clock entrance
+   (eyebrow ~0.7s, title lines ~1.0s/1.15s, sub+price ~1.45s).
+   Replaces the 10s video-synced fade. Mobile only (<900px);
+   desktop keeps the previous version untouched. */
+/* Keep desktop price weight identical despite the new <strong> hook. */
+html.cat-clay #catB02Home .ch2-price-pair strong{font-weight:inherit}
+@media(max-width:899px){
+ /* Header: deep warm ink on a faint cream top wash, readable over video. */
+ html.cat-clay body[data-cat-view=home] .site-header{background:linear-gradient(180deg,#fbf7f1 0%,rgba(251,247,241,.94) 78%,rgba(251,247,241,.82) 100%);color:#3b2a2e;border-block-end:1px solid rgba(59,42,46,.10)}
+ html.cat-clay body[data-cat-view=home] .site-header .brand,
+ html.cat-clay body[data-cat-view=home] .site-header .lab45-wordmark{color:#3b2a2e}
+ html.cat-clay body[data-cat-view=home] .site-header #clayMobileMenu>summary::before{color:#3b2a2e}
+ html.cat-clay body[data-cat-view=home] .ch2-bag{color:#3b2a2e}
+ /* Keep the earring in the right third; title owns the left. */
+ html.cat-clay #catB02Home .ch2-media img,
+ html.cat-clay #catB02Home .ch2-video{object-position:48% 38%}
+ /* Local washes only: top cream .55 fading by 38%, deeper bottom wash
+    for price/CTA. Middle of the frame stays clean, no fog. */
+ html.cat-clay #catB02Home .ch2-media::after{background:linear-gradient(180deg,rgba(250,244,238,.55) 0%,rgba(250,244,238,.30) 20%,rgba(250,244,238,0) 38%),linear-gradient(0deg,rgba(250,244,238,.78) 0%,rgba(250,244,238,.42) 17%,rgba(250,244,238,0) 36%)}
+ /* Editorial left column: 24px margin, title group in upper fifth. */
+ html.cat-clay #catB02Home .ch2-copy{align-items:flex-start;text-align:left;padding:clamp(52px,13svh,104px) 24px calc(16px + env(safe-area-inset-bottom))}
+ html.cat-clay #catB02Home .ch2-copy :is(.ch2-en,h1,.ch2-sub,.ch2-meta){text-shadow:0 1px 10px rgba(250,244,238,.65)}
+ html.cat-clay #catB02Home .ch2-en{display:flex;align-items:center;gap:12px;font-size:11px;font-style:normal;font-weight:600;line-height:1.5;letter-spacing:.28em;text-transform:uppercase;color:#6b4a52;margin:0 0 16px}
+ html.cat-clay #catB02Home .ch2-en::before{content:"";width:26px;height:1px;background:rgba(107,74,82,.55)}
+ html.cat-clay #catB02Home .ch2-copy h1{width:min(78%,330px);font-size:clamp(34px,9.2vw,38px);font-weight:500;line-height:1.35;letter-spacing:.10em;color:#3b2a2e;margin:0;text-align:left}
+ html.cat-clay #catB02Home .ch2-copy h1 br{display:none}
+ html.cat-clay #catB02Home .ch2-line{display:block}
+ html.cat-clay #catB02Home .ch2-punct{display:inline-block;width:.5em;margin-left:-.38em;margin-right:0;letter-spacing:0;text-align:left}
+ /* Bottom group: description one line, price its own layered line,
+    lifted above the CTA (keeps the earlier +10svh breathing room). */
+ html.cat-clay #catB02Home .ch2-sub{margin-top:auto;font-size:14px;font-weight:500;letter-spacing:.16em;line-height:1.6;color:#3b2a2e}
+ html.cat-clay #catB02Home .ch2-meta{display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:3px 10px;max-width:100%;margin:7px 0 0;font-size:13.5px;font-weight:500;line-height:1.6;letter-spacing:.05em;color:#5a4149;font-variant-numeric:tabular-nums}
+ html.cat-clay #catB02Home .ch2-meta-type{flex-basis:100%;font-size:12.5px;letter-spacing:.14em;color:#7a5c64}
+ html.cat-clay #catB02Home .ch2-price-pair::before{content:"·";margin-right:10px;color:rgba(90,65,73,.55)}
+ html.cat-clay #catB02Home .ch2-price-pair strong{font-weight:700;color:#3b2a2e}
+ html.cat-clay #catB02Home .ch2-meta .ch2-paren{display:none}
+ html.cat-clay #catB02Home .ch2-free{display:inline-block;margin-left:7px;padding:1px 7px;border:1px solid rgba(107,74,82,.45);border-radius:999px;font-size:11px;font-weight:600;letter-spacing:.14em;line-height:1.5;color:#6b4a52;vertical-align:1px}
+ /* CTA: deep plum-brown to sit with the warm video, pinned bottom. */
+ html.cat-clay #catB02Home .ch2-copy #catB02Start{margin-top:calc(16px + 10svh);width:100%;min-height:56px;background:#5c3540!important;border-color:#5c3540!important;color:#fdf8f2!important;font-size:15px;font-weight:600;letter-spacing:.18em;border-radius:999px!important;box-shadow:0 12px 30px rgba(59,42,46,.28)}
+ html.cat-clay #catB02Home .ch2-cta-arrow{margin-left:10px;letter-spacing:0}
+ /* Entrance: blur-to-sharp rise, one calm curve, staggered lines. */
+ html.cat-clay #catB02Home .ch2-media::after{transition:opacity 1.2s cubic-bezier(.22,1,.36,1)}
+ html.cat-clay #catB02Home .cat-home-hero2.premium-waiting .ch2-media::after{opacity:0}
+ html.cat-clay #catB02Home .ch2-copy h1{opacity:1;transform:none;filter:none;transition:none}
+ html.cat-clay #catB02Home .ch2-copy :is(.ch2-en,.ch2-line,.ch2-sub,.ch2-meta){opacity:1;transform:none;filter:blur(0);transition:opacity 1.05s cubic-bezier(.22,1,.36,1),transform 1.05s cubic-bezier(.22,1,.36,1),filter 1.05s cubic-bezier(.22,1,.36,1)}
+ html.cat-clay #catB02Home .cat-home-hero2.premium-waiting .ch2-copy :is(.ch2-en,.ch2-line,.ch2-sub,.ch2-meta){opacity:0;transform:translateY(10px);filter:blur(6px);transition-delay:0s}
+ html.cat-clay #catB02Home .cat-home-hero2.premium-in .ch2-en{transition-delay:0s}
+ html.cat-clay #catB02Home .cat-home-hero2.premium-in .ch2-line-1{transition-delay:.30s}
+ html.cat-clay #catB02Home .cat-home-hero2.premium-in .ch2-line-2{transition-delay:.45s}
+ html.cat-clay #catB02Home .cat-home-hero2.premium-in .ch2-sub{transition-delay:.75s}
+ html.cat-clay #catB02Home .cat-home-hero2.premium-in .ch2-meta{transition-delay:.75s}
+}
+@media(max-width:899px) and (max-height:620px){
+ html.cat-clay #catB02Home .ch2-copy{padding-top:clamp(34px,9svh,56px)}
+ html.cat-clay #catB02Home .ch2-copy h1{font-size:clamp(31px,8.8vw,34px)}
+ html.cat-clay #catB02Home .ch2-copy #catB02Start{margin-top:calc(12px + 10svh);min-height:54px}
+}
+@media(prefers-reduced-motion:reduce){
+ html.cat-clay #catB02Home .ch2-copy :is(.ch2-en,.ch2-line,.ch2-sub,.ch2-meta){opacity:1!important;transform:none!important;filter:none!important;transition:none!important}
+}

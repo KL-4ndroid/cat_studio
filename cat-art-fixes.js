@@ -111,9 +111,9 @@
   wrap.innerHTML =
     '<figure class="ch2-media"><picture><source media="(min-width:900px)" srcset="./assets/hero-scene-desktop.svg"><img src="./assets/hero-scene-mobile.svg" alt="女子抱著三花貓，耳垂戴黑黃三花貓咪耳環" data-hero-slot="person-cat-scene"></picture><figcaption>黑黃三花 · 手工上色實品</figcaption></figure>' +
     '<div class="ch2-copy"><p class="ch2-en">My cat, my muse.</p>' +
-    '<h1 id="catB02Title">把牠的花色<span class="ch2-punct">，</span><br>畫進日常<span class="ch2-punct">。</span></h1>' +
+    '<h1 id="catB02Title"><span class="ch2-line ch2-line-1">把牠的花色<span class="ch2-punct">，</span></span><br><span class="ch2-line ch2-line-2">畫進日常<span class="ch2-punct">。</span></span></h1>' +
     '<p class="ch2-sub">親手畫一副貓咪耳環</p>' +
-    '<p class="ch2-meta"><span>耳針／耳夾可選</span><span>單支 NT$450</span><span>一副 NT$880<span class="ch2-paren">（</span>免運）</span></p><div class="ch2-earrings" aria-hidden="true"><img src="./assets/cat-finished-calico.webp" alt=""><img src="./assets/cat-finished-calico.webp" alt=""></div></div>' +
+    '<p class="ch2-meta"><span class="ch2-meta-type">耳針／耳夾可選</span><span class="ch2-price ch2-price-single">單支 <span class="ch2-num">NT$450</span></span><span class="ch2-price ch2-price-pair">一副 <strong class="ch2-num">NT$880</strong><span class="ch2-paren">（</span><span class="ch2-free">免運</span><span class="ch2-paren ch2-paren-close">）</span></span></p><div class="ch2-earrings" aria-hidden="true"><img src="./assets/cat-finished-calico.webp" alt=""><img src="./assets/cat-finished-calico.webp" alt=""></div></div>' +
     '<div class="ch2-palette"><span class="ch2-cat"><img src="./assets/cat-finished-calico.webp" alt="" aria-hidden="true">小福 / 三花</span><span class="ch2-palette-mid"><span class="ch2-try">試試配色</span>' +
     ['#e8a06a','#f3e2cf','#7d97a8','#b7c2b2','#c3b8c9'].map((c,i)=>'<button type="button" class="ch2-dot" style="--dot:'+c+'" aria-label="配色 '+(i+1)+'" aria-pressed="'+(i===0)+'"></button>').join('') +
     '</span><span class="ch2-arrow" aria-hidden="true"><i></i>→</span></div>';
@@ -134,6 +134,46 @@
     d.setAttribute('aria-pressed','true');
     wrap.style.setProperty('--ch2-accent', d.style.getPropertyValue('--dot'));
   }));
+})();
+
+// HERO MOBILE PREMIUM ENTRANCE (Owner 2026-12-24): copy appears early on
+// its own clock — never gated on video progress, so a stalled or blocked
+// video cannot leave the first screen wordless. Mobile only; desktop copy
+// is always visible exactly as before. Reduced motion / no-JS: visible.
+(() => {
+  const hero2 = document.querySelector('#catB02Home .cat-home-hero2');
+  if (!hero2) return;
+  const mq = matchMedia('(min-width:900px)');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const start = document.getElementById('catB02Start');
+  // Arrow as its own span on mobile so its gap can be set precisely;
+  // desktop keeps the original full-width-space label untouched.
+  const syncCta = () => {
+    if (!start) return;
+    if (!mq.matches && !start.querySelector('.ch2-cta-arrow')) {
+      start.innerHTML = '<span class="ch2-cta-label">開始畫貓咪</span><span class="ch2-cta-arrow" aria-hidden="true">→</span>';
+    } else if (mq.matches && start.querySelector('.ch2-cta-arrow')) {
+      start.textContent = '開始畫貓咪　→';
+    }
+  };
+  syncCta();
+  if (reduced) return;
+  let timer = 0;
+  const arm = () => {
+    syncCta();
+    if (mq.matches) { hero2.classList.remove('premium-waiting', 'premium-in'); return; }
+    if (hero2.classList.contains('premium-in')) return;
+    hero2.classList.add('premium-waiting');
+    clearTimeout(timer);
+    // 0.7s eyebrow; CSS stagger lands title lines ~1.0s/1.15s and the
+    // sub + price group ~1.45s. Independent of the video entirely.
+    timer = setTimeout(() => {
+      hero2.classList.remove('premium-waiting');
+      hero2.classList.add('premium-in');
+    }, 700);
+  };
+  arm();
+  mq.addEventListener('change', arm);
 })();
 
 // HERO VIDEO (Owner 2026-12-24): crossfade-loop scene video over the hero
@@ -172,33 +212,10 @@
     : './assets/hero-loop-mobile-540x720.mp4';
   video.src = pick();
 
-  // Timed copy fade-in (Owner 2026-12-24, mobile only; desktop keeps the
-  // previous always-visible copy): copy + local gradient stay hidden until
-  // the video itself reaches 10s, then fade in (CSS stagger). Synced to
-  // video currentTime, not page load; each loop resets and re-fades.
-  // CTA is never gated. Any failure path simply shows the copy.
-  const hero2 = media.closest('.cat-home-hero2');
-  const COPY_AT = 10;
-  const showCopy = () => { if (hero2) { hero2.classList.remove('copy-waiting'); hero2.classList.add('copy-in'); } };
-  const hideCopy = () => { if (hero2) { hero2.classList.remove('copy-in'); hero2.classList.add('copy-waiting'); } };
-  const clearCopyGate = () => { if (hero2) hero2.classList.remove('copy-waiting', 'copy-in'); };
-  const syncCopy = () => {
-    if (!hero2) return;
-    if (mq.matches) { clearCopyGate(); return; }
-    if (video.currentTime >= COPY_AT) showCopy();
-    else if (video.currentTime < COPY_AT - 1) hideCopy();
-  };
-  if (!mq.matches) hideCopy();
-  video.addEventListener('timeupdate', syncCopy);
-  video.addEventListener('playing', syncCopy);
-  // Video cannot play (autoplay blocked / stalled at 0): do not make the
-  // visitor wait for copy that is timed to a clock that never starts.
-  setTimeout(() => { const h=document.getElementById('catB02Home'); if (!mq.matches && !document.hidden && h && !h.hidden && video.currentTime < 0.5) clearCopyGate(); }, 6000);
-
   // Fade in over the still picture only once frames can actually play;
   // on any error the picture simply stays.
   video.addEventListener('canplay', () => video.classList.add('is-playing'), { once: true });
-  video.addEventListener('error', () => { clearCopyGate(); video.remove(); }, true);
+  video.addEventListener('error', () => { video.remove(); }, true);
 
   // Pause when the hero leaves the viewport or the designer opens
   // (home section hidden / view switch), resume when it returns.
@@ -208,7 +225,7 @@
     const view = document.body.dataset.catView;
     const homeVisible = !!home && !home.hidden && (!view || view === 'home');
     if (inView && homeVisible && !document.hidden) {
-      video.play().catch(() => { if (!mq.matches && video.currentTime < 0.5) clearCopyGate(); });
+      video.play().catch(() => {});
     } else {
       video.pause();
     }
@@ -228,7 +245,6 @@
       video.classList.remove('is-playing');
       video.src = next;
       video.load();
-      syncCopy();
       sync();
     }
   });
