@@ -818,3 +818,30 @@ html.cat-clay #catB02Home .ch2-punct{display:inline-block;margin-right:-.42em}
  html.cat-clay #catB02Home .ch2-meta{justify-content:flex-start;max-width:34ch;line-height:1.7}
  html.cat-clay #catB02Home .ch2-palette{padding:10px 40px 12px;align-self:start}
 }
+
+/* HERO ALIGN2 desktop (2026-12-24): true full-bleed right media, palette spread */
+html.cat-clay #catB02Home .ch2-cat{display:inline-flex;align-items:center;gap:12px}
+html.cat-clay #catB02Home .ch2-cat img{width:44px;height:44px;border-radius:50%;object-fit:cover}
+html.cat-clay #catB02Home .ch2-palette-mid{display:inline-flex;align-items:center;gap:14px}
+html.cat-clay #catB02Home .ch2-arrow{display:inline-flex;align-items:center;gap:0}
+html.cat-clay #catB02Home .ch2-arrow i{display:block;height:1px;background:currentColor;opacity:.55}
+@media(min-width:900px){
+ html.cat-clay body[data-cat-view=home] .shell{padding-top:0}
+ html.cat-clay #catB02Home .clay-hero:has(.cat-home-hero2){width:100vw;margin-left:calc(50% - 50vw);margin-top:0}
+ html.cat-clay #catB02Home .cat-home-hero2{width:100vw;height:calc(100svh - 65px)}
+ html.cat-clay #catB02Home .ch2-media{grid-row:1;align-self:stretch;justify-self:stretch;margin:0}
+ html.cat-clay #catB02Home .ch2-media img{width:100%;height:100%;object-fit:cover;object-position:50% 46%;transform:scale(1.38)}
+ html.cat-clay #catB02Home .ch2-copy h1{letter-spacing:.06em}
+ html.cat-clay #catB02Home .ch2-punct{margin-left:-.06em;margin-right:-.58em}
+ html.cat-clay #catB02Home .ch2-meta{flex-wrap:nowrap;gap:0 20px;max-width:none;font-size:15px;letter-spacing:.04em}
+ html.cat-clay #catB02Home .ch2-palette{display:flex;justify-content:space-between;gap:32px;padding:12px 40px}
+ html.cat-clay #catB02Home .ch2-cat{flex:none}
+ html.cat-clay #catB02Home .ch2-palette-mid{flex:none;gap:18px}
+ html.cat-clay #catB02Home .ch2-arrow{flex:1;justify-content:flex-end;gap:14px}
+ html.cat-clay #catB02Home .ch2-arrow i{flex:1;max-width:340px}
+}
+@media(max-width:899px){
+ html.cat-clay #catB02Home .ch2-cat img{width:36px;height:36px}
+ html.cat-clay #catB02Home .ch2-arrow i{display:none}
+ html.cat-clay #catB02Home .ch2-palette{gap:10px}
+}
