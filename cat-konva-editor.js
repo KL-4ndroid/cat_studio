@@ -15,11 +15,32 @@
  function defaultView(){const{h}=size();return{s:.74,x:0,y:-h*.09};}
  function applyView(){svg.style.transform=`translate(${view.x}px,${view.y}px) scale(${view.s})`;svg.style.transformOrigin='center center';}
  function resetView(){view=defaultView();applyView();}
- function resetAll(){resetView();if(E.resetDesign)E.resetDesign();}
+ // Reset now runs the former [重新開始] logic (confirm + blank42) and restores view.
+ function resetAll(){resetView();const b=document.getElementById('v42Blank');if(b)b.click();else if(E.resetDesign)E.resetDesign();}
+ // Fully hide [給我靈感] and the relocated [重新開始] (function kept, CSS only).
+ const hideSt=document.createElement('style');
+ hideSt.textContent='#v42Random,#v42Blank{display:none!important}@media(max-width:760px){#canvasZoom{display:none!important}}';
+ document.head.appendChild(hideSt);
+ const leftBar=document.createElement('div');
+ leftBar.style.cssText='position:absolute;left:8px;bottom:8px;z-index:6;display:flex;gap:6px;align-items:center';
+ const pill='min-height:44px;padding:8px 12px;font-size:14px;border-radius:999px;background:rgba(255,255,255,.94);color:#4f4038;box-shadow:0 1px 6px rgba(0,0,0,.18);border:0;cursor:pointer';
  const resetBtn=document.createElement('button');
  resetBtn.type='button';resetBtn.textContent='重置';resetBtn.className='quiet-btn';
- resetBtn.style.cssText='position:absolute;left:8px;bottom:8px;z-index:6;min-height:44px;min-width:64px;padding:8px 12px;font-size:14px;border-radius:999px;background:rgba(255,255,255,.94);color:#4f4038;box-shadow:0 1px 6px rgba(0,0,0,.18);border:0';
- resetBtn.addEventListener('click',resetAll);stageBox.appendChild(resetBtn);
+ resetBtn.style.cssText=pill+';min-width:64px';
+ resetBtn.addEventListener('click',resetAll);leftBar.appendChild(resetBtn);
+ // Web-only zoom +/- beside reset (hidden on mobile via media query above).
+ const zoom=document.createElement('div');zoom.id='canvasZoom';
+ zoom.style.cssText='display:flex;gap:6px';
+ for(const[label,f]of[['放大畫面',1.25],['縮小畫面',0.8]]){
+  const zb=document.createElement('button');zb.type='button';
+  zb.textContent=f>1?'+':'−';zb.setAttribute('aria-label',label);zb.title=label;
+  zb.style.cssText=pill+';min-width:44px;font-size:18px;line-height:1';
+  zb.addEventListener('click',()=>{view.s=Math.min(4,Math.max(.3,view.s*f));applyView();});
+  zoom.appendChild(zb);
+ }
+ leftBar.appendChild(zoom);
+ leftBar.addEventListener('pointerdown',e=>e.stopPropagation());
+ stageBox.appendChild(leftBar);
  // Undo/redo arrows pinned to canvas top-right. Above Konva mount (z4).
  const hist=document.createElement('div');
  hist.id='canvasHistory';
