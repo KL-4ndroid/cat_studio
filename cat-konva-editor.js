@@ -38,7 +38,7 @@
  if(bar){
   bar.style.cssText='position:absolute;right:8px;bottom:8px;z-index:6;display:flex;gap:6px';
   const st=document.createElement('style');
-  st.textContent='#v42AppearanceBar :is(#nprEditorSwitch,#b02EditorPearl){min-height:44px;min-width:64px;padding:8px 12px;font-size:14px;border-radius:999px;background:rgba(255,255,255,.94);box-shadow:0 1px 6px rgba(0,0,0,.18);display:inline-flex;align-items:center;justify-content:center;gap:0}#v42AppearanceBar .npr-switch-track{display:none}#v42AppearanceBar [aria-checked="true"]{background:#4f4038;color:#fff}';
+  st.textContent='#v42AppearanceBar :is(#nprEditorSwitch,#b02EditorPearl){min-height:44px;min-width:64px;padding:8px 12px;font-size:14px;border-radius:999px;background:rgba(255,255,255,.94);color:#4f4038;box-shadow:0 1px 6px rgba(0,0,0,.18);display:inline-flex;align-items:center;justify-content:center;gap:0}#v42AppearanceBar .npr-switch-track{display:none}#v42AppearanceBar :is(#nprEditorSwitch,#b02EditorPearl)[aria-checked="true"]{background:#4f4038;color:#fff}#v42AppearanceBar :is(#nprEditorSwitch,#b02EditorPearl)[aria-checked="false"]{background:rgba(255,255,255,.94);color:#4f4038}';
   document.head.appendChild(st);
   const fix=()=>{
    const t=document.getElementById('nprEditorSwitch'),pl=document.getElementById('b02EditorPearl');
