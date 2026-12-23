@@ -1469,3 +1469,15 @@ html.cat-clay body.cat-atelier #v42Editor .v42-canvas #v42AppearanceBar :is([ari
 }
 html.cat-clay body.cat-atelier #v42Editor:focus:not(:focus-visible),
 html.cat-clay body.cat-atelier #v42EditorTitle:focus:not(:focus-visible){outline:none}
+
+/* ATELIER OWNER HIDE (2026-12-24): 給我靈感/重新開始/找找花色靈感
+   fully hidden desktop+mobile (function kept). Frees rail height so
+   CTA+收藏 fit 842 one screen without squeezing 21 colours. */
+html.cat-clay body.cat-atelier #v42Editor :is(#v42Random,#v42Blank,#catCandidateInspiration){display:none!important}
+html.cat-clay body.cat-atelier #v42Editor .v42-quick{display:none!important}
+@media(min-width:900px){
+ /* nav: main links unified 28px gap, right-aligned; secondary smaller */
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header .header-right{display:flex;align-items:center;justify-content:flex-end;gap:28px}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header .header-right :is(a,button){padding:6px 0;margin:0;font-size:14px;letter-spacing:.08em}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header .header-right :is(a,button):nth-last-child(-n+2){font-size:12.5px;opacity:.72}
+}
