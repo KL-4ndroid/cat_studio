@@ -1443,3 +1443,29 @@ html.cat-clay body.cat-atelier[data-cat-view=editor] #cat-color-photos{flex:none
  html.cat-clay body.cat-atelier #v42Editor #v42SizeMount{padding:6px 0;margin-top:6px}
  html.cat-clay body.cat-atelier #v42Editor .v42-sym{padding:6px 0}
 }
+
+/* ATELIER OWNER FIX (2026-12-24): texture/pearl back to canvas
+   bottom-right floating (desktop), out of the right rail. Mobile keeps
+   them in the 更多 sheet so they never cover the cat or toolbar. */
+@media(min-width:900px){
+ html.cat-clay body.cat-atelier #v42Editor .v42-controls #v42AppearanceBar{display:none!important}
+ html.cat-clay body.cat-atelier #v42Editor .v42-canvas #v42AppearanceBar{position:absolute;right:30px;bottom:104px;z-index:6;display:flex;gap:8px;padding:0;border:0;margin:0}
+ html.cat-clay body.cat-atelier #v42Editor .v42-canvas #v42AppearanceBar :is(button,[role=switch]){min-height:40px;padding:8px 16px;border-radius:999px;background:rgba(255,250,245,.94)!important;color:var(--atelier-ink)!important;border:1px solid var(--atelier-line)!important;box-shadow:0 2px 10px rgba(92,53,64,.16)!important;font-size:13px;font-weight:600}
+ html.cat-clay body.cat-atelier #v42Editor .v42-canvas #v42AppearanceBar :is([aria-checked=true],[aria-pressed=true],[data-pearl-state=on]){background:#5c3540!important;border-color:#5c3540!important;color:#fff!important}
+}
+
+/* ATELIER ART RE-REVIEW FIX (74/100): switch state legibility, cat
+   centred (x offset removed in Konva default view), hint centred,
+   header nav spacing grouped, title focus ring keyboard-only. Rail
+   freed by moving texture/pearl to canvas: CTA+收藏 fit one screen. */
+html.cat-clay body.cat-atelier #v42Editor .v42-canvas #v42AppearanceBar :is(button,[role=switch])::after{content:"";width:9px;height:9px;border-radius:50%;flex:none;margin-left:8px;border:1.5px solid currentColor;background:transparent}
+html.cat-clay body.cat-atelier #v42Editor .v42-canvas #v42AppearanceBar :is([aria-checked=true],[aria-pressed=true],[data-pearl-state=on])::after{background:#fff;border-color:#fff}
+html.cat-clay body.cat-atelier #v42Editor .v42-canvas #v42AppearanceBar :is([aria-checked=false],[data-pearl-state=off]){opacity:.82}
+@media(min-width:900px){
+ html.cat-clay body.cat-atelier #v42Editor .v42-display-row{display:flex;justify-content:center}
+ html.cat-clay body.cat-atelier #v42Editor .v42-canvas-note{text-align:center;margin:0}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header .header-right{display:flex;align-items:center;gap:24px}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header .header-right :is(a,button){padding:6px 2px;margin:0}
+}
+html.cat-clay body.cat-atelier #v42Editor:focus:not(:focus-visible),
+html.cat-clay body.cat-atelier #v42EditorTitle:focus:not(:focus-visible){outline:none}

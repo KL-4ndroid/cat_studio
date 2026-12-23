@@ -240,11 +240,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const recent = $('c1PaletteAssist');
     if (mq.matches) {
       // Desktop: tools become the canvas bottom toolbar; texture/pearl
-      // join the right rail above the CTA; recent colours under palette.
+      // float at the canvas bottom-right (owner direction 2026-12-24),
+      // not in the right rail; recent colours under palette.
       if (toolsMount && toolsMount.parentElement !== canvasCol) canvasCol.append(toolsMount);
-      if (appearanceBar && appearanceBar.parentElement !== controls) {
+      if (appearanceBar && appearanceBar.parentElement !== canvasCol) {
         appearanceBar.removeAttribute('style');
-        if (dock) controls.insertBefore(appearanceBar, dock); else controls.append(appearanceBar);
+        canvasCol.append(appearanceBar);
       }
       if (recent && recent.parentElement !== toolGroup) toolGroup.append(recent);
       if (sizeMount && sizeMount.parentElement !== toolGroup) toolGroup.append(sizeMount);
