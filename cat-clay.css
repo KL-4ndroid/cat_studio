@@ -997,3 +997,59 @@ html.cat-clay #catB02Home .ch2-video.is-playing{opacity:1}
  html.cat-clay #catB02Home .ch2-earrings{display:none}
  html.cat-clay #catB02Home .ch2-copy h1{font-size:clamp(26px,min(9vw,5svh),32px)}
 }
+
+/* HERO FULL-BLEED VIDEO + OVERLAY COPY (Owner 2026-12-24, art direction):
+   The scene video becomes the full-bleed background; copy is typeset over
+   the quiet areas of the frame (mobile: top-centre over the window light;
+   desktop: left over the cream negative space), never over the cat's face
+   or the closing earring close-up. Legibility comes from a local cream
+   gradient + soft halo only — no full-frame darkening, no card frame.
+   CTA keeps its blue-grey capsule and is pinned to the very bottom. */
+html.cat-clay #catB02Home .cat-home-hero2{position:relative;display:block;overflow:hidden;background:#f3e9dc}
+html.cat-clay #catB02Home .ch2-media{position:absolute;inset:0;margin:0;padding:0;overflow:hidden}
+html.cat-clay #catB02Home .ch2-media picture{position:absolute;inset:0;width:100%;height:100%}
+html.cat-clay #catB02Home .ch2-media img{width:100%;height:100%;aspect-ratio:auto;object-fit:cover;padding:0;border-radius:0;display:block;transform:none}
+html.cat-clay #catB02Home .ch2-media figcaption{display:none}
+html.cat-clay #catB02Home .ch2-earrings{display:none!important}
+html.cat-clay #catB02Home .ch2-copy{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;pointer-events:none}
+html.cat-clay #catB02Home .ch2-copy #catB02Start{pointer-events:auto}
+html.cat-clay #catB02Home .ch2-copy :is(.ch2-en,h1,.ch2-sub,.ch2-meta){text-shadow:0 1px 14px rgba(251,247,241,.95),0 0 34px rgba(251,247,241,.75)}
+@media(max-width:899px){
+ /* Header keeps its cream bar: brand/nav stay legible and tappable,
+    the video fills everything below it edge-to-edge in one screen. */
+ html.cat-clay #catB02Home .cat-home-hero2{width:100vw;height:calc(100vh - 64px);height:calc(100dvh - 64px);height:calc(100svh - 64px);min-height:0;border-radius:0}
+ html.cat-clay #catB02Home .ch2-media img{object-position:50% 38%}
+ html.cat-clay #catB02Home .ch2-video{object-position:50% 38%}
+ /* Local cream wash from the top only, fading out before mid-frame so
+    the cat, the owner and the closing earring close-up stay untouched. */
+ html.cat-clay #catB02Home .ch2-media::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(180deg,rgba(251,247,241,.88) 0%,rgba(251,247,241,.62) 24%,rgba(251,247,241,.18) 40%,rgba(251,247,241,0) 52%)}
+ html.cat-clay #catB02Home .ch2-copy{align-items:center;text-align:center;padding:clamp(20px,4.5svh,40px) 24px calc(16px + env(safe-area-inset-bottom));gap:0}
+ html.cat-clay #catB02Home .ch2-en{font-size:clamp(15px,2.2svh,18px);line-height:1.4;margin:0 0 clamp(8px,1.6svh,14px)}
+ html.cat-clay #catB02Home .ch2-copy h1{font-size:clamp(32px,min(10.5vw,6svh),44px);line-height:1.42;letter-spacing:.05em;margin:0}
+ html.cat-clay #catB02Home .ch2-sub{font-size:clamp(15px,2.2svh,17px);line-height:1.55;letter-spacing:.18em;margin:clamp(12px,2.4svh,20px) 0 0}
+ html.cat-clay #catB02Home .ch2-meta{max-width:min(320px,86vw);justify-content:center;gap:3px 12px;font-size:clamp(13.5px,3.8vw,15px);line-height:1.65;margin:6px 0 0}
+ html.cat-clay #catB02Home .ch2-copy #catB02Start{margin-top:auto;width:100%;min-height:clamp(52px,7.4svh,58px);box-shadow:0 10px 28px rgba(63,35,48,.22)}
+}
+@media(max-width:899px) and (max-height:620px){
+ html.cat-clay #catB02Home .ch2-copy{padding-top:14px}
+ html.cat-clay #catB02Home .ch2-copy h1{font-size:clamp(28px,min(9.5vw,5.6svh),34px)}
+ html.cat-clay #catB02Home .ch2-sub{margin-top:8px}
+}
+@media(min-width:900px){
+ html.cat-clay #catB02Home .cat-home-hero2{width:100vw;height:calc(100svh - 65px);min-height:560px;border-radius:0}
+ html.cat-clay #catB02Home .ch2-media{grid-column:auto;grid-row:auto}
+ html.cat-clay #catB02Home .ch2-media img{object-position:72% 42%}
+ html.cat-clay #catB02Home .ch2-video{object-position:72% 42%}
+ /* Cream gradient from the left only; the owner/cat on the right and
+    the earring stay in full colour. */
+ html.cat-clay #catB02Home .ch2-media::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(90deg,rgba(251,247,241,.95) 0%,rgba(251,247,241,.86) 30%,rgba(251,247,241,.38) 50%,rgba(251,247,241,0) 68%)}
+ html.cat-clay #catB02Home .ch2-copy{align-items:flex-start;text-align:left;padding:0 24px 40px 6vw;gap:0}
+ html.cat-clay #catB02Home .ch2-en{margin:clamp(72px,16svh,150px) 0 18px;font-size:19px;line-height:1.5}
+ html.cat-clay #catB02Home .ch2-copy h1{font-size:clamp(44px,4.4vw,66px);line-height:1.42;margin:0}
+ html.cat-clay #catB02Home .ch2-sub{font-size:18px;line-height:1.7;letter-spacing:.16em;margin:22px 0 0}
+ html.cat-clay #catB02Home .ch2-meta{justify-content:flex-start;gap:4px 20px;font-size:15px;line-height:1.7;margin:12px 0 0}
+ /* CTA pinned bottom-left, aligned with the copy column — same design
+    language as mobile's bottom-pinned capsule, without spanning the
+    subject on the right. */
+ html.cat-clay #catB02Home .ch2-copy #catB02Start{margin-top:auto;width:min(100%,340px);min-height:58px;box-shadow:0 10px 28px rgba(63,35,48,.20)}
+}
