@@ -956,3 +956,17 @@ html.cat-clay #catB02Home .ch2-palette{display:none!important}
  html.cat-clay #catB02Home .ch2-earrings img{width:76px;height:76px}
  html.cat-clay #catB02Home .ch2-copy #catB02Start{margin-top:22px;min-height:56px}
 }
+
+/* HERO VIDEO (Owner 2026-12-24): crossfade-loop video over hero picture.
+   Append to cat-clay.css. Still picture stays underneath as fallback;
+   the cream gradient (::after) stays above the video for copy legibility. */
+html.cat-clay #catB02Home .ch2-media{position:relative}
+html.cat-clay #catB02Home .ch2-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 42%;opacity:0;transition:opacity .9s ease;pointer-events:none;z-index:1}
+html.cat-clay #catB02Home .ch2-video.is-playing{opacity:1}
+@media(min-width:900px){
+ html.cat-clay #catB02Home .ch2-video{object-position:72% 42%}
+ html.cat-clay #catB02Home .ch2-media::after{z-index:2}
+}
+@media(prefers-reduced-motion:reduce){
+ html.cat-clay #catB02Home .ch2-video{display:none}
+}

@@ -135,3 +135,80 @@
     wrap.style.setProperty('--ch2-accent', d.style.getPropertyValue('--dot'));
   }));
 })();
+
+// HERO VIDEO (Owner 2026-12-24): crossfade-loop scene video over the hero
+// picture. Native HTML5 video only. Presentation only; no order/storage logic.
+// Append to cat-art-fixes.js. Assets expected in ./assets/:
+//   hero-loop-desktop-1280.mp4, hero-loop-mobile-540x720.mp4, hero-loop-poster.jpg
+(() => {
+  const media = document.querySelector('#catB02Home .ch2-media');
+  if (!media || media.querySelector('.ch2-video')) return;
+
+  // Reduced motion or data saver: keep the still hero picture, load nothing.
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const saveData = !!(navigator.connection && navigator.connection.saveData);
+  if (reduced || saveData) return;
+
+  const video = document.createElement('video');
+  video.className = 'ch2-video';
+  video.muted = true;
+  video.loop = true;
+  video.autoplay = true;
+  video.playsInline = true;
+  video.setAttribute('muted', '');
+  video.setAttribute('playsinline', '');
+  video.setAttribute('aria-hidden', 'true');
+  video.tabIndex = -1;
+  // preload="auto": this is the hero itself and the file is already
+  // size-optimised; metadata-only would delay the fade-in for no saving.
+  video.preload = 'auto';
+  video.poster = './assets/hero-loop-poster.jpg';
+
+  // Pick exactly one source by the existing 900px breakpoint so the other
+  // file is never downloaded. Re-pick only if the breakpoint is crossed.
+  const mq = matchMedia('(min-width:900px)');
+  const pick = () => mq.matches
+    ? './assets/hero-loop-desktop-1280.mp4'
+    : './assets/hero-loop-mobile-540x720.mp4';
+  video.src = pick();
+
+  // Fade in over the still picture only once frames can actually play;
+  // on any error the picture simply stays.
+  video.addEventListener('canplay', () => video.classList.add('is-playing'), { once: true });
+  video.addEventListener('error', () => video.remove(), true);
+
+  // Pause when the hero leaves the viewport or the designer opens
+  // (home section hidden / view switch), resume when it returns.
+  let inView = true;
+  const sync = () => {
+    const home = document.getElementById('catB02Home');
+    const view = document.body.dataset.catView;
+    const homeVisible = !!home && !home.hidden && (!view || view === 'home');
+    if (inView && homeVisible && !document.hidden) {
+      video.play().catch(() => {});
+    } else {
+      video.pause();
+    }
+  };
+  new IntersectionObserver((entries) => {
+    inView = entries[0].isIntersecting;
+    sync();
+  }, { threshold: 0.05 }).observe(media);
+  const home = document.getElementById('catB02Home');
+  if (home) new MutationObserver(sync).observe(home, { attributes: true, attributeFilter: ['hidden'] });
+  new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['data-cat-view'] });
+  document.addEventListener('visibilitychange', sync);
+
+  mq.addEventListener('change', () => {
+    const next = pick();
+    if (!video.src.endsWith(next.replace('./', '/'))) {
+      video.classList.remove('is-playing');
+      video.src = next;
+      video.load();
+      sync();
+    }
+  });
+
+  media.append(video);
+  sync();
+})();
