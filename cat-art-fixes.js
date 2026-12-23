@@ -70,4 +70,31 @@
     new ResizeObserver(syncEnd).observe(palette);
     requestAnimationFrame(syncEnd);
   }
+  // Round2-4 — mobile fixed confirm bar (儲存 / 確認設計), editor view only.
+  // Buttons proxy the existing actions; no order/storage logic is duplicated.
+  const editor = document.getElementById('v42Editor');
+  if (editor && !document.querySelector('.cat-confirm-bar')) {
+    const bar = document.createElement('div');
+    bar.className = 'cat-confirm-bar';
+    bar.dataset.show = 'false';
+    bar.innerHTML =
+      '<span class="ccb-hint">確認後可再修改左右耳</span>' +
+      '<button type="button" class="ccb-save">儲存</button>' +
+      '<button type="button" class="ccb-confirm">確認設計 →</button>';
+    document.body.append(bar);
+    bar.querySelector('.ccb-save').addEventListener('click', () => {
+      const save = document.getElementById('v42SaveQuick');
+      if (save) save.click();
+    });
+    bar.querySelector('.ccb-confirm').addEventListener('click', () => {
+      const done = document.getElementById('v42DoneTop') || document.getElementById('v42Done');
+      if (done) done.click();
+    });
+    const sync = () => {
+      bar.dataset.show = String(!editor.hidden && document.body.dataset.catView !== 'home');
+    };
+    new MutationObserver(sync).observe(editor, { attributes: true, attributeFilter: ['hidden'] });
+    new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['data-cat-view'] });
+    sync();
+  }
 })();
