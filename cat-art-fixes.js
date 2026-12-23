@@ -98,3 +98,31 @@
     sync();
   }
 })();
+
+// HOME REDESIGN (Owner reference 2026-12-23): editorial hero, presentation only.
+(() => {
+  const home = document.getElementById('catB02Home');
+  const hero = home && home.querySelector('.clay-hero');
+  if (!hero || hero.querySelector('.cat-home-hero2')) return;
+  const start = document.getElementById('catB02Start');
+  const links = hero.querySelector('.b02-links');
+  const wrap = document.createElement('div');
+  wrap.className = 'cat-home-hero2';
+  wrap.innerHTML =
+    '<figure class="ch2-media"><img src="./assets/cat-finished-calico.webp" alt="黑黃三花貓咪耳環手工上色實品" data-hero-slot="person-cat-scene"><figcaption>黑黃三花 · 手工上色實品</figcaption></figure>' +
+    '<div class="ch2-copy"><p class="ch2-en">My cat, my muse.</p>' +
+    '<h1 id="catB02Title">把牠的花色，<br>畫進日常。</h1>' +
+    '<p class="ch2-sub">親手畫一副貓咪耳環</p>' +
+    '<p class="ch2-meta">耳針／耳夾可選　單支 NT$450 · 一副 NT$880（免運）</p></div>' +
+    '<div class="ch2-palette"><span class="ch2-cat">小福 / 三花</span><span class="ch2-try">試試配色</span>' +
+    ['#e8a06a','#f3e2cf','#7d97a8','#b7c2b2','#c3b8c9'].map((c,i)=>'<button type="button" class="ch2-dot" style="--dot:'+c+'" aria-label="配色 '+(i+1)+'" aria-pressed="'+(i===0)+'"></button>').join('') +
+    '<span class="ch2-arrow" aria-hidden="true">→</span></div>';
+  hero.replaceChildren(wrap);
+  if (start) { start.textContent = '開始畫貓咪　→'; wrap.querySelector('.ch2-copy').append(start); }
+  if (links) wrap.after(links);
+  wrap.querySelectorAll('.ch2-dot').forEach(d => d.addEventListener('click', () => {
+    wrap.querySelectorAll('.ch2-dot').forEach(x => x.setAttribute('aria-pressed','false'));
+    d.setAttribute('aria-pressed','true');
+    wrap.style.setProperty('--ch2-accent', d.style.getPropertyValue('--dot'));
+  }));
+})();
