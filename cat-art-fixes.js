@@ -70,4 +70,68 @@
     new ResizeObserver(syncEnd).observe(palette);
     requestAnimationFrame(syncEnd);
   }
+  // Round2-4 — mobile fixed confirm bar (儲存 / 確認設計), editor view only.
+  // Buttons proxy the existing actions; no order/storage logic is duplicated.
+  const editor = document.getElementById('v42Editor');
+  if (editor && !document.querySelector('.cat-confirm-bar')) {
+    const bar = document.createElement('div');
+    bar.className = 'cat-confirm-bar';
+    bar.dataset.show = 'false';
+    bar.innerHTML =
+      '<span class="ccb-hint">確認後可再修改左右耳</span>' +
+      '<button type="button" class="ccb-save">儲存</button>' +
+      '<button type="button" class="ccb-confirm">確認設計 →</button>';
+    document.body.append(bar);
+    bar.querySelector('.ccb-save').addEventListener('click', () => {
+      const save = document.getElementById('v42SaveQuick');
+      if (save) save.click();
+    });
+    bar.querySelector('.ccb-confirm').addEventListener('click', () => {
+      const done = document.getElementById('v42DoneTop') || document.getElementById('v42Done');
+      if (done) done.click();
+    });
+    const sync = () => {
+      bar.dataset.show = String(!editor.hidden && document.body.dataset.catView !== 'home');
+    };
+    new MutationObserver(sync).observe(editor, { attributes: true, attributeFilter: ['hidden'] });
+    new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['data-cat-view'] });
+    sync();
+  }
+})();
+
+// HOME REDESIGN (Owner reference 2026-12-23): editorial hero, presentation only.
+(() => {
+  const home = document.getElementById('catB02Home');
+  const hero = home && home.querySelector('.clay-hero');
+  if (!hero || hero.querySelector('.cat-home-hero2')) return;
+  const start = document.getElementById('catB02Start');
+  const links = hero.querySelector('.b02-links');
+  const wrap = document.createElement('div');
+  wrap.className = 'cat-home-hero2';
+  wrap.innerHTML =
+    '<figure class="ch2-media"><picture><source media="(min-width:900px)" srcset="./assets/hero-scene-desktop.svg"><img src="./assets/hero-scene-mobile.svg" alt="女子抱著三花貓，耳垂戴黑黃三花貓咪耳環" data-hero-slot="person-cat-scene"></picture><figcaption>黑黃三花 · 手工上色實品</figcaption></figure>' +
+    '<div class="ch2-copy"><p class="ch2-en">My cat, my muse.</p>' +
+    '<h1 id="catB02Title">把牠的花色<span class="ch2-punct">，</span><br>畫進日常<span class="ch2-punct">。</span></h1>' +
+    '<p class="ch2-sub">親手畫一副貓咪耳環</p>' +
+    '<p class="ch2-meta"><span>耳針／耳夾可選</span><span>單支 NT$450</span><span>一副 NT$880<span class="ch2-paren">（</span>免運）</span></p><div class="ch2-earrings" aria-hidden="true"><img src="./assets/cat-finished-calico.webp" alt=""><img src="./assets/cat-finished-calico.webp" alt=""></div></div>' +
+    '<div class="ch2-palette"><span class="ch2-cat"><img src="./assets/cat-finished-calico.webp" alt="" aria-hidden="true">小福 / 三花</span><span class="ch2-palette-mid"><span class="ch2-try">試試配色</span>' +
+    ['#e8a06a','#f3e2cf','#7d97a8','#b7c2b2','#c3b8c9'].map((c,i)=>'<button type="button" class="ch2-dot" style="--dot:'+c+'" aria-label="配色 '+(i+1)+'" aria-pressed="'+(i===0)+'"></button>').join('') +
+    '</span><span class="ch2-arrow" aria-hidden="true"><i></i>→</span></div>';
+  hero.replaceChildren(wrap);
+  const header=document.querySelector('.site-header');
+  if(header && !header.querySelector('.ch2-nav')){
+    const nav=document.createElement('nav');nav.className='ch2-nav';nav.setAttribute('aria-label','主要導覽');
+    nav.innerHTML='<a href="#catB02Home">首頁</a><a href="#" data-ch2-studio>畫室</a><a href="./gallery.html">貓咪畫廊</a>';
+    const icons=document.createElement('div');icons.className='ch2-icons';
+    icons.innerHTML='<a href="./gallery.html" aria-label="收藏"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5C7 16.5 3.5 13.3 3.5 9.6 3.5 7 5.4 5 7.8 5c1.7 0 3.3 1 4.2 2.4C12.9 6 14.5 5 16.2 5c2.4 0 4.3 2 4.3 4.6 0 3.7-3.5 6.9-8.5 10.9z"/></svg></a><a href="./account.html" aria-label="帳號"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.2-3.4 3.8-5 7-5s5.8 1.6 7 5"/></svg></a>';
+    const bag=document.createElement('a');bag.className='ch2-bag';bag.href='./account.html';bag.setAttribute('aria-label','購物袋');bag.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>';header.append(nav,icons,bag);
+    nav.querySelector('[data-ch2-studio]').addEventListener('click',e=>{e.preventDefault();const st=document.getElementById('catB02Start');if(st)st.click();});
+  }
+  if (start) { start.textContent = '開始畫貓咪　→'; wrap.querySelector('.ch2-copy').append(start); }
+  if (links) wrap.after(links);
+  wrap.querySelectorAll('.ch2-dot').forEach(d => d.addEventListener('click', () => {
+    wrap.querySelectorAll('.ch2-dot').forEach(x => x.setAttribute('aria-pressed','false'));
+    d.setAttribute('aria-pressed','true');
+    wrap.style.setProperty('--ch2-accent', d.style.getPropertyValue('--dot'));
+  }));
 })();
