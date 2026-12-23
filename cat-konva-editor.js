@@ -32,9 +32,10 @@
    E.drawPending={tool:E.drawTool,color:E.drawColor,width:Number(document.getElementById('drawSize').value),points:[E.drawPoint(e)]};
    drawing=true;
    const p=pos(e);
-   // Match committed SVG: op.width is in viewBox units (165x170), rendered
-   // stroke-width=o.width; screen px = width * CTM scale (incl. pinch view).
-   const ctm=svg.getScreenCTM(),unitPx=ctm?Math.hypot(ctm.a,ctm.b):1.4;
+   // Match committed SVG: drawingMarkup sits inside paintCatDisplay's
+   // translate(0 55) scale(1.38) group, so committed screen px =
+   // width * 1.38 * CTM scale (CTM incl. pinch view transform).
+   const ctm=svg.getScreenCTM(),unitPx=(ctm?Math.hypot(ctm.a,ctm.b):1.4)*1.38;
    line=new Konva.Line({points:[p.x,p.y],stroke:E.drawTool==='erase'?'rgba(255,255,255,.85)':E.colorData(E.drawColor).hex,strokeWidth:E.drawPending.width*unitPx,lineCap:'round',lineJoin:'round'});
    layer.add(line);layer.draw();
    e.preventDefault();
