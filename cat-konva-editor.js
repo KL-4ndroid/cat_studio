@@ -32,7 +32,10 @@
    E.drawPending={tool:E.drawTool,color:E.drawColor,width:Number(document.getElementById('drawSize').value),points:[E.drawPoint(e)]};
    drawing=true;
    const p=pos(e);
-   line=new Konva.Line({points:[p.x,p.y],stroke:E.drawTool==='erase'?'rgba(255,255,255,.85)':E.colorData(E.drawColor).hex,strokeWidth:Math.max(2,E.drawPending.width*1.4),lineCap:'round',lineJoin:'round',tension:.35});
+   // Match committed SVG: op.width is in viewBox units (165x170), rendered
+   // stroke-width=o.width; screen px = width * CTM scale (incl. pinch view).
+   const ctm=svg.getScreenCTM(),unitPx=ctm?Math.hypot(ctm.a,ctm.b):1.4;
+   line=new Konva.Line({points:[p.x,p.y],stroke:E.drawTool==='erase'?'rgba(255,255,255,.85)':E.colorData(E.drawColor).hex,strokeWidth:E.drawPending.width*unitPx,lineCap:'round',lineJoin:'round'});
    layer.add(line);layer.draw();
    e.preventDefault();
   },{passive:false});
