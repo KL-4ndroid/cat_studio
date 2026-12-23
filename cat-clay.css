@@ -876,3 +876,34 @@ html.cat-clay #catB02Home .ch2-punct{letter-spacing:0;margin-left:-.1em}
  html.cat-clay #catB02Home .ch2-media{margin:0;padding:0;align-self:stretch;justify-self:stretch}
  html.cat-clay #catB02Home .ch2-media img{margin:0;padding:0;width:100%;height:100%;display:block;object-fit:cover}
 }
+
+/* HERO MOBILE reference (2026-12-24): hamburger/brand/bag, full-bleed scene, centered copy */
+.ch2-bag{display:none}
+html.cat-clay #catB02Home .ch2-earrings{display:none}
+@media(max-width:899px){
+ html.cat-clay body[data-cat-view=home] .site-header{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding:10px 16px;background:#fbf7f1;max-width:none}
+ html.cat-clay body[data-cat-view=home] .site-header #clayMobileMenu{grid-column:1;justify-self:start}
+ html.cat-clay body[data-cat-view=home] .site-header #clayMobileMenu>summary{font-size:0;min-width:44px;min-height:44px}
+ html.cat-clay body[data-cat-view=home] .site-header #clayMobileMenu>summary::before{content:"\2630";font-size:24px;line-height:1;color:var(--clay-ink)}
+ html.cat-clay body[data-cat-view=home] .site-header .brand{grid-column:2;justify-self:center;text-align:center}
+ html.cat-clay body[data-cat-view=home] .site-header .header-right{display:none}
+ .ch2-bag{grid-column:3;justify-self:end;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;color:var(--clay-ink)}
+ .ch2-bag svg{width:24px;height:24px;display:block}
+ html.cat-clay body[data-cat-view=home] .shell{padding-top:0}
+ html.cat-clay #catB02Home .clay-hero:has(.cat-home-hero2){width:100vw;margin-left:calc(50% - 50vw);margin-top:0;padding:0}
+ html.cat-clay #catB02Home .cat-home-hero2{border-radius:0;width:100vw}
+ html.cat-clay #catB02Home .ch2-media{margin:0;padding:0}
+ html.cat-clay #catB02Home .ch2-media img{width:100%;height:min(92vw,430px);aspect-ratio:auto;object-fit:cover;object-position:50% 42%;padding:0;border-radius:0;display:block}
+ html.cat-clay #catB02Home .ch2-media figcaption{display:none}
+ html.cat-clay #catB02Home .ch2-copy{padding:28px 24px 30px;gap:10px;justify-items:center;text-align:center}
+ html.cat-clay #catB02Home .ch2-en{font-size:17px}
+ html.cat-clay #catB02Home .ch2-copy h1{font-size:clamp(36px,10.5vw,44px);line-height:1.5;letter-spacing:.06em;text-align:center}
+ html.cat-clay #catB02Home .ch2-sub{font-size:16px;letter-spacing:.18em}
+ html.cat-clay #catB02Home .ch2-meta{justify-content:center;font-size:15px;gap:4px 12px;line-height:1.8}
+ html.cat-clay #catB02Home .ch2-earrings{display:flex;justify-content:center;gap:22px;margin:14px 0 4px}
+ html.cat-clay #catB02Home .ch2-earrings img{width:96px;height:96px;object-fit:cover;border-radius:50%;display:block}
+ html.cat-clay #catB02Home .ch2-copy #catB02Start{width:100%;min-height:58px;margin-top:16px;border-radius:10px!important}
+ html.cat-clay #catB02Home .ch2-palette{margin:0;padding:14px 20px;justify-content:space-between;flex-wrap:nowrap;gap:10px;background:#fffdfa}
+ html.cat-clay #catB02Home .ch2-try{display:none}
+ html.cat-clay #catB02Home .ch2-dot{width:26px;height:26px}
+}
