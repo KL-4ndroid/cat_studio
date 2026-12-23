@@ -910,3 +910,14 @@ html.cat-clay #catB02Home .ch2-earrings{display:none}
 
 /* HERO SCENE picture */
 html.cat-clay #catB02Home .ch2-media picture{display:block;width:100%;height:100%}
+
+/* HERO FULLBLEED desktop reference: scene image full background, copy overlaid left, palette bottom */
+@media(min-width:900px){
+ html.cat-clay #catB02Home .cat-home-hero2{position:relative;display:grid;grid-template-columns:1fr;grid-template-rows:minmax(520px,calc(100svh - 133px)) auto;width:100vw;height:auto;overflow:hidden;background:#f7efe4}
+ html.cat-clay #catB02Home .ch2-media{position:absolute;inset:0 0 auto 0;height:minmax(520px,calc(100svh - 133px));height:calc(100% - 68px);grid-column:1;grid-row:1;margin:0;padding:0;z-index:0}
+ html.cat-clay #catB02Home .ch2-media picture,html.cat-clay #catB02Home .ch2-media img{width:100%;height:100%;display:block;object-fit:cover;object-position:72% 42%;border-radius:0!important;transform:none}
+ html.cat-clay #catB02Home .ch2-media::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(251,247,241,.94) 0%,rgba(251,247,241,.82) 30%,rgba(251,247,241,.28) 52%,rgba(251,247,241,0) 68%);pointer-events:none}
+ html.cat-clay #catB02Home .ch2-copy{position:relative;z-index:2;grid-column:1;grid-row:1;width:min(46%,640px);justify-items:start;align-content:center;padding:48px 24px 48px 6vw;gap:16px;text-align:left}
+ html.cat-clay #catB02Home .ch2-copy #catB02Start{width:min(100%,340px);position:relative;z-index:3}
+ html.cat-clay #catB02Home .ch2-palette{position:relative;z-index:2;grid-column:1;grid-row:2;width:100%;box-sizing:border-box;background:#fffdfa}
+}
