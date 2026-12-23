@@ -9,7 +9,7 @@
  mount.id='konvaMount';
  mount.style.cssText='position:absolute;inset:0;touch-action:none;z-index:4;cursor:crosshair';
  stageBox.appendChild(mount);
- let stage,layer,line=null,view=null,pointers=new Map(),pinch=null,drawing=false;
+ let stage,layer,line=null,view=null,pointers=new Map(),pinch=null,drawing=false,pan=null,spaceDown=false;
  function size(){const r=stageBox.getBoundingClientRect();return{w:Math.max(50,r.width),h:Math.max(50,r.height)};}
  function build(){const{w,h}=size();stage=new Konva.Stage({container:mount,width:w,height:h});layer=new Konva.Layer();stage.add(layer);bind();}
  function defaultView(){const{h}=size();return{s:.74,x:0,y:-h*.09};}
@@ -73,9 +73,35 @@
  function pos(e){const r=mount.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};}
  function bind(){
   const el=stage.content;el.style.touchAction='none';
+  el.title='空白鍵＋拖曳或滑鼠中鍵拖曳移動畫布；滾輪縮放';
+  // Web pan/zoom: Space+drag or middle-button drag pans; wheel zooms at cursor.
+  const editable=t=>t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName||''));
+  const editorVisible=()=>{const r=stageBox.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight;};
+  addEventListener('keydown',e=>{
+   if(e.code!=='Space'||editable(e.target)||!editorVisible())return;
+   e.preventDefault();spaceDown=true;if(!pan)mount.style.cursor='grab';
+  },{passive:false});
+  addEventListener('keyup',e=>{
+   if(e.code!=='Space')return;spaceDown=false;if(!pan)mount.style.cursor='crosshair';
+  });
+  addEventListener('blur',()=>{spaceDown=false;pan=null;mount.style.cursor='crosshair';});
+  el.addEventListener('wheel',e=>{
+   e.preventDefault();
+   const p=pos(e),{w,h}=size(),cx=w/2,cy=h/2;
+   const ns=Math.min(4,Math.max(.3,view.s*Math.exp(-e.deltaY*.0015)));
+   if(ns===view.s)return;
+   view.x=(p.x-cx)-ns*((p.x-cx)-view.x)/view.s;
+   view.y=(p.y-cy)-ns*((p.y-cy)-view.y)/view.s;
+   view.s=ns;applyView();
+  },{passive:false});
+  el.addEventListener('auxclick',e=>{if(e.button===1)e.preventDefault();});
   el.addEventListener('pointerdown',e=>{
    el.setPointerCapture(e.pointerId);pointers.set(e.pointerId,pos(e));
    if(pointers.size===2){const[a,b]=[...pointers.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),s:view.s,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,vx:view.x,vy:view.y};if(drawing){E.finishDraw(e,false);drawing=false;if(line){line.destroy();line=null;layer.draw();}}return;}
+   if(e.pointerType==='mouse'&&(e.button===1||(e.button===0&&spaceDown))){
+    const p=pos(e);pan={id:e.pointerId,sx:p.x,sy:p.y,vx:view.x,vy:view.y};
+    mount.style.cursor='grabbing';e.preventDefault();return;
+   }
    if(e.button!==0&&e.pointerType==='mouse')return;
    // delegate state creation to existing model
    if(E.drawTool==='bucket'){svg.dispatchEvent(new PointerEvent('pointerdown',{pointerId:e.pointerId,clientX:e.clientX,clientY:e.clientY,button:0,bubbles:true}));drawing=true;return;}
@@ -95,6 +121,7 @@
   el.addEventListener('pointermove',e=>{
    if(pointers.has(e.pointerId))pointers.set(e.pointerId,pos(e));
    if(pinch&&pointers.size===2){const[a,b]=[...pointers.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);view.s=Math.min(4,Math.max(.6,pinch.s*d/pinch.d));view.x=pinch.vx+((a.x+b.x)/2-pinch.cx);view.y=pinch.vy+((a.y+b.y)/2-pinch.cy);applyView();e.preventDefault();return;}
+   if(pan&&e.pointerId===pan.id){const p=pos(e);view.x=pan.vx+(p.x-pan.sx);view.y=pan.vy+(p.y-pan.sy);applyView();e.preventDefault();return;}
    if(!drawing||e.pointerId!==E.drawPointer||!E.drawPending)return;
    e.preventDefault();
    if(E.drawPending.tool==='bucket'){if(Math.hypot(e.clientX-E.drawPending.client[0],e.clientY-E.drawPending.client[1])>8)E.drawPending.moved=true;return;}
@@ -104,6 +131,7 @@
   },{passive:false});
   const up=e=>{
    pointers.delete(e.pointerId);if(pointers.size<2)pinch=null;
+   if(pan&&e.pointerId===pan.id){pan=null;mount.style.cursor=spaceDown?'grab':'crosshair';return;}
    if(!drawing||e.pointerId!==E.drawPointer)return;
    drawing=false;
    if(line){line.destroy();line=null;}
