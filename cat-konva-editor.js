@@ -20,18 +20,35 @@
  resetBtn.type='button';resetBtn.textContent='重置';resetBtn.className='quiet-btn';
  resetBtn.style.cssText='position:absolute;left:8px;bottom:8px;z-index:6;min-height:38px;padding:6px 10px;font-size:12px';
  resetBtn.addEventListener('click',resetAll);stageBox.appendChild(resetBtn);
- // Undo/redo cluster pinned to canvas bottom-right for thumb reach,
- // moved out of the 工具與外觀 sheet. Above Konva mount (z4).
+ // Undo/redo arrows pinned to canvas top-right. Above Konva mount (z4).
  const hist=document.createElement('div');
  hist.id='canvasHistory';
- hist.style.cssText='position:absolute;right:8px;bottom:8px;z-index:6;display:flex;gap:6px';
- for(const id of['drawUndo','drawRedo']){
+ hist.style.cssText='position:absolute;right:8px;top:8px;z-index:6;display:flex;gap:6px';
+ const arrow=d=>'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"/></svg>';
+ for(const[id,label,d]of[['drawUndo','復原','M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3'],['drawRedo','重做','m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3']]){
   const b=document.getElementById(id);if(!b)continue;
-  b.style.cssText='min-height:44px;min-width:64px;padding:8px 12px;font-size:14px;border-radius:10px;background:rgba(255,255,255,.94);box-shadow:0 1px 6px rgba(0,0,0,.18)';
+  b.innerHTML=arrow(d);b.setAttribute('aria-label',label);b.title=label;
+  b.style.cssText='min-height:44px;min-width:44px;padding:8px;font-size:14px;border-radius:10px;background:rgba(255,255,255,.94);box-shadow:0 1px 6px rgba(0,0,0,.18);display:inline-flex;align-items:center;justify-content:center';
   b.addEventListener('pointerdown',e=>e.stopPropagation());
   hist.appendChild(b);
  }
  stageBox.appendChild(hist);
+ // Texture/pearl switches pinned to canvas bottom-right, two-char labels, unified style.
+ const bar=document.getElementById('v42AppearanceBar');
+ if(bar){
+  bar.style.cssText='position:absolute;right:8px;bottom:8px;z-index:6;display:flex;gap:6px';
+  const st=document.createElement('style');
+  st.textContent='#v42AppearanceBar :is(#nprEditorSwitch,#b02EditorPearl){min-height:44px;min-width:64px;padding:8px 12px;font-size:14px;border-radius:999px;background:rgba(255,255,255,.94);box-shadow:0 1px 6px rgba(0,0,0,.18);display:inline-flex;align-items:center;justify-content:center;gap:0}#v42AppearanceBar .npr-switch-track{display:none}#v42AppearanceBar [aria-checked="true"]{background:#4f4038;color:#fff}';
+  document.head.appendChild(st);
+  const fix=()=>{
+   const t=document.getElementById('nprEditorSwitch'),pl=document.getElementById('b02EditorPearl');
+   if(t){const l=t.querySelector('.npr-switch-label');if(l&&l.textContent!=='紋理')l.textContent='紋理';}
+   if(pl&&pl.textContent!=='珍珠')pl.textContent='珍珠';
+  };
+  fix();new MutationObserver(fix).observe(bar,{childList:true,subtree:true,characterData:true});
+  bar.addEventListener('pointerdown',e=>e.stopPropagation());
+  stageBox.appendChild(bar);
+ }
  function pos(e){const r=mount.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};}
  function bind(){
   const el=stage.content;el.style.touchAction='none';
