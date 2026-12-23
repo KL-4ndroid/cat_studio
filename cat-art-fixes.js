@@ -113,7 +113,7 @@
     '<div class="ch2-copy"><p class="ch2-en">My cat, my muse.</p>' +
     '<h1 id="catB02Title">把牠的花色<span class="ch2-punct">，</span><br>畫進日常<span class="ch2-punct">。</span></h1>' +
     '<p class="ch2-sub">親手畫一副貓咪耳環</p>' +
-    '<p class="ch2-meta"><span>耳針／耳夾可選</span><span>單支 NT$450</span><span>一副 NT$880（免運）</span></p></div>' +
+    '<p class="ch2-meta"><span>耳針／耳夾可選</span><span>單支 NT$450</span><span>一副 NT$880<span class="ch2-paren">（</span>免運）</span></p></div>' +
     '<div class="ch2-palette"><span class="ch2-cat"><img src="./assets/cat-finished-calico.webp" alt="" aria-hidden="true">小福 / 三花</span><span class="ch2-palette-mid"><span class="ch2-try">試試配色</span>' +
     ['#e8a06a','#f3e2cf','#7d97a8','#b7c2b2','#c3b8c9'].map((c,i)=>'<button type="button" class="ch2-dot" style="--dot:'+c+'" aria-label="配色 '+(i+1)+'" aria-pressed="'+(i===0)+'"></button>').join('') +
     '</span><span class="ch2-arrow" aria-hidden="true"><i></i>→</span></div>';
