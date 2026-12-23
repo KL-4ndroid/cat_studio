@@ -1636,8 +1636,9 @@ function finishDraw(e,commit){
  else renderAll(nprLiveEnabled());
 }
 drawSvg.addEventListener('pointerup',e=>{if(e.pointerId!==drawPointer)return;if(drawPending?.tool!=='bucket')appendDrawPoint(e,true);finishDraw(e,true);});drawSvg.addEventListener('pointercancel',e=>finishDraw(e,false));drawSvg.addEventListener('lostpointercapture',e=>{if(!lostDrawCapture(e))finishDraw(e,false);});
-$('drawUndo').addEventListener('click',()=>{if(drawUndo.length){const previous=state;drawRedo.push(clone(previous));state=drawUndo.pop();renderHistoryChange(previous);}});
-$('drawRedo').addEventListener('click',()=>{if(drawRedo.length){const previous=state;drawUndo.push(clone(previous));state=drawRedo.pop();renderHistoryChange(previous);}});
+function applyHistory(stack,other){if(!stack.length||drawPointer!==null)return;other.push(clone(state));state=stack.pop();clearTouchInk();nprLiveFrame=null;drawArtState=null;drawArtPending=null;syncPair();renderAll();renderDrawHistory();}
+$('drawUndo').addEventListener('click',()=>applyHistory(drawUndo,drawRedo));
+$('drawRedo').addEventListener('click',()=>applyHistory(drawRedo,drawUndo));
 $('drawClear').addEventListener('click',async()=>{if(state.drawing?.length&&await catUX.ask('清除手繪花紋？','只會清除目前耳環的手繪層，底色及原有花色會保留。','清除',true,'繼續畫')){pushDrawUndo();state.drawing=[];renderAll();}});
 $('drawBlank').addEventListener('click',async()=>{if(state.drawing?.length&&!await catUX.ask('從純色重新開始？','目前這隻貓咪的手繪花紋將被清除。','重新開始',true,'繼續畫'))return;if(baseLocked()){blank42();return;}pushDrawUndo();state={...clone(state),name:'我的自由手繪',mode:1,cols:[state.cols[0],state.cols[0],state.cols[0]],zones:Object.fromEntries(zoneKeys.map(k=>[k,0])),join:'meet',finish:'solid',muzzle:0,stripe:0,drawing:[]};renderAll();});
 
@@ -2388,9 +2389,8 @@ function mobileCanvas46(){
   if(clayCandidate&&yes){
    if(done.parentElement!==head)head.append(done);
    if(previewBtn.parentElement!==appearance){
-    appearance.append(previewBtn,focusBtn,symBtn,texture,redo,$('v42SizeMount'));
-    const pearl=$('b02EditorPearl');if(pearl)appearance.insertBefore(pearl,redo);
-    $('drawTool').append(undo);
+    appearance.append(previewBtn,focusBtn,symBtn,texture,$('v42SizeMount'));
+    const pearl=$('b02EditorPearl');if(pearl)appearance.append(pearl);
     $('v42ToolGroup').prepend($('v42PaletteMount'));
     $('v42ToolGroup').append(palettebar);
    }
@@ -2399,7 +2399,7 @@ function mobileCanvas46(){
   }
   if(clayCandidate&&texture.parentElement!==textureRow){
    textureRow.append(texture);
-   history.append(undo,redo,symBtn);
+   history.append(symBtn);
    const pearl=$('b02EditorPearl');if(pearl)$('drawTool').insertBefore(pearl,sizeBtn);
    $('v42ToolsMount').after($('v42SizeMount'));
    $('v42ToolGroup').append($('v42PaletteMount'));
@@ -2483,7 +2483,7 @@ function mobileCanvas46(){
  const desktopView=mvpRelease&&customer2DOnly&&!manualPreviewFrame;
  const viewAllowed=()=>!adminMode&&screen42==='editor'&&(mobile||desktopView);
  const viewTools=el('div','lab53ViewTools',desktopView?'lab53-viewtools':'lab46-only lab53-viewtools');
- viewTools.setAttribute('role','group');viewTools.setAttribute('aria-label','畫布移動與縮放');
+ viewTools.hidden=true;viewTools.style.display='none';
  const panBtn=button('lab53Pan','移動畫布','移動'),resetViewBtn=button('lab53Reset','畫布回正','回正'),zoomBtn=button('lab53Zoom','放大畫布','＋'),zoomOutBtn=button('lab53ZoomOut','縮小畫布','－');
  const zoomText=el('span','lab53ZoomText','lab53-zoomtext','100%');
  if(desktopView)for(const b of [panBtn,zoomOutBtn,resetViewBtn,zoomBtn])b.classList.remove('lab46-only');
@@ -2491,7 +2491,7 @@ function mobileCanvas46(){
  viewTools.append(panBtn,zoomOutBtn,zoomText,zoomBtn,resetViewBtn);
  if(clayCandidate){
   const viewOptions=el('details','clayViewOptions',desktopView?'clay-view-options':'lab46-only clay-view-options');
-  const summary=el('summary',null,'','畫布移動與縮放');
+  const summary=el('summary',null,'','');viewOptions.hidden=true;viewOptions.style.display='none';
   viewOptions.append(summary,viewTools);
   primaryDock.after(viewOptions);
  }else if(concept1&&!desktopView)primaryDock.after(viewTools);
@@ -2601,7 +2601,7 @@ function mobileCanvas46(){
  }
  const oldDraw=renderDraw;renderDraw=function(refreshArt=true){const row=$('drawPalette');if(mobile)scrollLeft=row.scrollLeft;oldDraw(refreshArt);if(mobile){row.scrollLeft=scrollLeft;refreshPalette()}};
  const oldShow=show42;show42=function(which){const previous=screen42;if(which!=='editor'){cancelInteraction();resetGesture();closeSize();closeSheet(false)}oldShow(which);setMobile();if(desktopView&&!mobile&&previous!==which&&which==='editor')applyView();if(mvpRelease&&!adminMode&&previous!==which){const id={editor:'v42Editor',finish:'v42Finish',gallery:'v42Gallery'}[which];const view=$(id);if(view&&!view.hidden&&!view.inert){view.focus({preventScroll:true});document.title=({editor:'創作貓咪',finish:'完成作品',gallery:'我的貓咪'}[which])+'｜CAT LAB 貓咪 DIY 實驗室';}}};
- const oldEnter=enterAdmin;enterAdmin=function(yes){cancelInteraction();resetGesture();oldEnter(yes);setMobile();viewTools.hidden=yes;const options=$('clayViewOptions');if(options)options.hidden=yes;};
+ const oldEnter=enterAdmin;enterAdmin=function(yes){cancelInteraction();resetGesture();oldEnter(yes);setMobile();viewTools.hidden=true;viewTools.style.display='none';const options=$('clayViewOptions');if(options){options.hidden=true;options.style.display='none';}};
  // Guard layout and tool changes from a second touch while a stroke is active.
  editor.addEventListener('click',e=>{if(mobile&&(drawPointer!==null||touches.size>0)&&!svg.contains(e.target)){e.preventDefault();e.stopImmediatePropagation()}},true);
  focusBtn.addEventListener('click',()=>{
@@ -3174,7 +3174,7 @@ if(!manualPreviewFrame&&mvpRelease&&customer2DOnly&&!adminMode){
  pearl.type='button';pearl.id='b02EditorPearl';configurePearlSwitch2D(pearl);
  pearl.addEventListener('click',e=>{e.stopPropagation();togglePearls2D();});
  const size=$('lab46Size'),appearance=$('clayEditorOptions');
- if(appearance?.contains($('drawRedo')))appearance.insertBefore(pearl,$('drawRedo'));
+ if(appearance)appearance.append(pearl);
  else if(size&&size.parentElement===tools)tools.insertBefore(pearl,size);
  else tools.append(pearl);
  $('v42DoneTop').textContent='確認設計';$('v42Done').textContent='確認設計';
@@ -3211,7 +3211,8 @@ if(!manualPreviewFrame&&mvpRelease&&customer2DOnly&&!adminMode&&screen42==='edit
 }
 };
 cloudCustomer50();
+window.__catEditor={get state(){return state},get drawTool(){return drawTool},get drawColor(){return drawColor},get drawPending(){return drawPending},set drawPending(v){drawPending=v},get drawPointer(){return drawPointer},set drawPointer(v){drawPointer=v},MAX_OPS,drawPoint,appendDrawPoint,finishDraw,colorData,toast,resetDesign:()=>new42()};
 })();
 </script>
-</body>
+<script src="https://unpkg.com/konva@9.3.16/konva.min.js"></script><script src="cat-konva-editor.js"></script></body>
 </html>
