@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <meta name="theme-color" content="#f7f6f1" />
 <title>CAT LAB 貓咪 DIY 實驗室｜麋鹿斑斑 V5.0.2</title>
 <style>
@@ -375,6 +375,13 @@ body.cat-b02-landing :is(#v42Editor,#cat-color-photos,#catPhotoLink,.cloud50-bar
 #bucketKeyHelp{display:none;position:absolute;z-index:2;inset:6px 6px auto;margin:0 auto;width:fit-content;max-width:calc(100% - 12px);padding:4px 8px;border-radius:8px;background:#fffdf8;color:#294a39;font-size:12px;line-height:1.5;pointer-events:none}
 #drawSvg[role=button]:is(:focus-visible,[data-bucket-keyboard]:focus) ~ #bucketKeyHelp{display:block}
 .bucket-key-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* tools-cleanup: hide low-use features (function retained) */
+[data-lab46-tab="preview"],#lab46Previewmount,#lab46Preview,#v2PreviewDesktop,#v42Patterns{display:none!important}
+.c1-palette-assist .c1-palette-label,#c1PaletteSearch{display:none!important}
+#v42Patterns+details{display:none!important}
+#lab46Colors,#lab46More,#lab46Palettebar,[data-lab46-tab="colors"],[data-lab46-tab="more"],#lab46Fullpalette,#lab46Palettehint{display:none!important}
+.v42-appearance-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.v42-appearance-bar :is(#nprEditorSwitch,#b02EditorPearl){min-height:44px;padding:8px 14px;border-radius:999px}
 </style>
 <script>{const p=new URLSearchParams(location.search);if(window.parent!==window&&p.get('galleryManualPreview')==='1'){const m=document.createElement('meta');m.httpEquiv='Content-Security-Policy';m.content="default-src 'none'; script-src 'unsafe-inline' "+location.origin+"; style-src 'unsafe-inline' "+location.origin+"; img-src "+location.origin+" data: blob:; font-src "+location.origin+"; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";document.head.append(m);}}</script>
 <script>{const p=new URLSearchParams(location.search);if(p.get('release')==='mvp'||!['release','ui','preview','candidate','paint','inspiration'].some(k=>p.has(k))){document.documentElement.classList.add('cat-mvp','cat-ui-concept1')}else if(p.get('ui')==='concept1')document.documentElement.classList.add('cat-ui-concept1');}</script>
@@ -2389,8 +2396,8 @@ function mobileCanvas46(){
   if(clayCandidate&&yes){
    if(done.parentElement!==head)head.append(done);
    if(previewBtn.parentElement!==appearance){
-    appearance.append(previewBtn,focusBtn,symBtn,texture,$('v42SizeMount'));
-    const pearl=$('b02EditorPearl');if(pearl)appearance.append(pearl);
+    appearance.append(previewBtn,focusBtn,symBtn,$('v42SizeMount'));
+    const pearl=$('b02EditorPearl');if(pearl)ensureAppearanceBar().append(pearl);
     $('v42ToolGroup').prepend($('v42PaletteMount'));
     $('v42ToolGroup').append(palettebar);
    }
@@ -2429,6 +2436,8 @@ function mobileCanvas46(){
  controls.prepend(handle,sheetbar,tabs,palettehint,fullpalette,previewmount);
  const appearance=clayCandidate?el('div','clayEditorOptions','clay-editor-options'):null;
  const texture=$('nprEditorSwitch'),textureRow=texture.parentElement;
+ function ensureAppearanceBar(){let bar=$('v42AppearanceBar');if(!bar){bar=el('div','v42AppearanceBar','v42-appearance-bar');bar.setAttribute('role','group');bar.setAttribute('aria-label','外觀');textureRow.after(bar)}if(texture.parentElement!==bar)bar.append(texture);return bar}
+ ensureAppearanceBar();
  if(appearance){
   appearance.setAttribute('role','group');appearance.setAttribute('aria-label','進階創作設定');
   tabs.after(appearance);
@@ -3174,7 +3183,7 @@ if(!manualPreviewFrame&&mvpRelease&&customer2DOnly&&!adminMode){
  pearl.type='button';pearl.id='b02EditorPearl';configurePearlSwitch2D(pearl);
  pearl.addEventListener('click',e=>{e.stopPropagation();togglePearls2D();});
  const size=$('lab46Size'),appearance=$('clayEditorOptions');
- if(appearance)appearance.append(pearl);
+ if(document.getElementById('v42AppearanceBar'))document.getElementById('v42AppearanceBar').append(pearl);else if(appearance)appearance.append(pearl);
  else if(size&&size.parentElement===tools)tools.insertBefore(pearl,size);
  else tools.append(pearl);
  $('v42DoneTop').textContent='確認設計';$('v42Done').textContent='確認設計';
