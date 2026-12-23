@@ -172,10 +172,33 @@
     : './assets/hero-loop-mobile-540x720.mp4';
   video.src = pick();
 
+  // Timed copy fade-in (Owner 2026-12-24, mobile only; desktop keeps the
+  // previous always-visible copy): copy + local gradient stay hidden until
+  // the video itself reaches 10s, then fade in (CSS stagger). Synced to
+  // video currentTime, not page load; each loop resets and re-fades.
+  // CTA is never gated. Any failure path simply shows the copy.
+  const hero2 = media.closest('.cat-home-hero2');
+  const COPY_AT = 10;
+  const showCopy = () => { if (hero2) { hero2.classList.remove('copy-waiting'); hero2.classList.add('copy-in'); } };
+  const hideCopy = () => { if (hero2) { hero2.classList.remove('copy-in'); hero2.classList.add('copy-waiting'); } };
+  const clearCopyGate = () => { if (hero2) hero2.classList.remove('copy-waiting', 'copy-in'); };
+  const syncCopy = () => {
+    if (!hero2) return;
+    if (mq.matches) { clearCopyGate(); return; }
+    if (video.currentTime >= COPY_AT) showCopy();
+    else if (video.currentTime < COPY_AT - 1) hideCopy();
+  };
+  if (!mq.matches) hideCopy();
+  video.addEventListener('timeupdate', syncCopy);
+  video.addEventListener('playing', syncCopy);
+  // Video cannot play (autoplay blocked / stalled at 0): do not make the
+  // visitor wait for copy that is timed to a clock that never starts.
+  setTimeout(() => { const h=document.getElementById('catB02Home'); if (!mq.matches && !document.hidden && h && !h.hidden && video.currentTime < 0.5) clearCopyGate(); }, 6000);
+
   // Fade in over the still picture only once frames can actually play;
   // on any error the picture simply stays.
   video.addEventListener('canplay', () => video.classList.add('is-playing'), { once: true });
-  video.addEventListener('error', () => video.remove(), true);
+  video.addEventListener('error', () => { clearCopyGate(); video.remove(); }, true);
 
   // Pause when the hero leaves the viewport or the designer opens
   // (home section hidden / view switch), resume when it returns.
@@ -185,7 +208,7 @@
     const view = document.body.dataset.catView;
     const homeVisible = !!home && !home.hidden && (!view || view === 'home');
     if (inView && homeVisible && !document.hidden) {
-      video.play().catch(() => {});
+      video.play().catch(() => { if (!mq.matches && video.currentTime < 0.5) clearCopyGate(); });
     } else {
       video.pause();
     }
@@ -205,6 +228,7 @@
       video.classList.remove('is-playing');
       video.src = next;
       video.load();
+      syncCopy();
       sync();
     }
   });
