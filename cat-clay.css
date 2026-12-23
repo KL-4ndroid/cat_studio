@@ -1323,3 +1323,46 @@ html.cat-clay body.cat-atelier #v42Editor .atelier-more{display:none}
  html.cat-clay body.cat-atelier #v42Editor .v42-mobile-dock{display:none}
  html.cat-clay body.cat-atelier[data-cat-view=editor] .footer{display:none}
 }
+
+/* ATELIER ART-DIRECTOR FIX (2026-12-24, desktop 64/100): compress header,
+   one-screen 842-912px, single title system, smaller palette, plum CTA,
+   light texture/pearl toggles, desktop 更多 hidden (all functions in rail). */
+html.cat-clay body.cat-atelier #v42Editor #drawTool .atelier-more{display:none!important}
+html.cat-clay body.cat-atelier #v42Editor #drawSvg{filter:contrast(1.06) saturate(1.04) drop-shadow(0 18px 22px rgba(92,53,64,.28))}
+html.cat-clay body.cat-atelier #v42Editor #drawSvg [data-cat-nose]{transform-box:fill-box;transform-origin:center;transform:scale(.8)}
+html.cat-clay body.cat-atelier #v42Editor .draw-stage{background:radial-gradient(115% 90% at 50% 34%,#fdf8ef 0%,#f3e5d2 52%,#dfc7ab 100%)}
+html.cat-clay body.cat-atelier #v42Editor #v42AppearanceBar :is(button,[role=switch]){background:#fffaf5!important;color:var(--atelier-ink)!important;border:1px solid var(--atelier-line)!important;box-shadow:none!important;font-weight:550}
+html.cat-clay body.cat-atelier #v42Editor #v42AppearanceBar :is([aria-checked=true],[aria-pressed=true]){background:#efe0cd!important;border-color:#cdb49a!important;color:var(--atelier-ink)!important}
+html.cat-clay body.cat-atelier #v42Editor #drawPalette button{border:1px solid rgba(59,42,46,.22);box-shadow:inset 0 0 0 2px rgba(255,250,245,.55)}
+@media(min-width:900px){
+ html.cat-clay body.cat-atelier[data-cat-view=editor]{height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header{flex:none;padding:8px 28px 6px;min-height:0}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header .lab45-wordmark{font-size:23px;margin:0}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header .brand small{display:none}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .shell{flex:1;min-height:0;display:flex;flex-direction:column;padding-top:0;padding-bottom:10px;width:100%}
+ html.cat-clay body.cat-atelier #v42Editor{flex:1;min-height:0;display:flex;flex-direction:column}
+ html.cat-clay body.cat-atelier #v42Editor .v42-editor-head{flex:none;align-items:center;gap:14px;margin:2px 0 6px;min-height:36px}
+ html.cat-clay body.cat-atelier #v42Editor #v42EditorTitle{font-family:var(--clay-display);font-size:22px;font-weight:550;letter-spacing:.1em;color:var(--atelier-ink)}
+ html.cat-clay body.cat-atelier #v42Editor .cat-editor-canvas-name{margin:0 0 0 auto;font-size:12px;letter-spacing:.08em;color:var(--clay-muted);white-space:nowrap}
+ html.cat-clay body.cat-atelier #v42Editor .v42-workspace{flex:1;min-height:0;height:auto}
+ html.cat-clay body.cat-atelier #v42Editor .v42-canvas{padding:10px 16px 10px;gap:4px}
+ html.cat-clay body.cat-atelier #v42Editor #drawTool button{min-height:44px}
+ html.cat-clay body.cat-atelier #v42Editor .v42-controls{overflow-y:auto;overscroll-behavior:contain;padding:16px 26px 14px;scrollbar-width:thin}
+ html.cat-clay body.cat-atelier #v42Editor .atelier-head{padding-bottom:8px}
+ html.cat-clay body.cat-atelier #v42Editor .atelier-title{font-size:19px;letter-spacing:.14em;color:var(--clay-muted)}
+ html.cat-clay body.cat-atelier #v42Editor #v42PaletteMount{padding-top:10px}
+ html.cat-clay body.cat-atelier #v42Editor #drawPalette{grid-template-columns:repeat(5,minmax(0,36px));gap:9px 10px;margin:9px 0 2px;background:rgba(255,250,245,.65);border:1px solid var(--atelier-line);border-radius:12px;padding:10px 12px}
+ html.cat-clay body.cat-atelier #v42Editor #drawPalette button{max-width:36px}
+ html.cat-clay body.cat-atelier #v42Editor #v42SizeMount{padding:10px 0;margin-top:10px}
+ html.cat-clay body.cat-atelier #v42Editor .v42-sym{padding:9px 0}
+ html.cat-clay body.cat-atelier #v42Editor .v42-quick{padding:9px 0}
+ html.cat-clay body.cat-atelier #v42Editor .v42-quick button{min-height:40px}
+ html.cat-clay body.cat-atelier #v42Editor #v42AppearanceBar{padding:9px 0}
+ html.cat-clay body.cat-atelier #v42Editor .v42-mobile-dock{position:sticky;bottom:0;background:#fbf6ee;padding:12px 0 2px;margin-top:auto}
+ html.cat-clay body.cat-atelier #v42Editor #v42Done{background:#5c3540!important;border-color:#5c3540!important;min-height:52px}
+ html.cat-clay body.cat-atelier #v42Editor #v42SaveQuick{min-height:44px}
+}
+@media(max-width:899px){
+ html.cat-clay body.cat-atelier #v42Editor #drawTool .atelier-more{display:block!important}
+ html.cat-clay body.cat-atelier #v42Editor #v42EditorTitle{font-family:var(--clay-display);letter-spacing:.08em}
+}

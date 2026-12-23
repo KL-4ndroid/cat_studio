@@ -191,7 +191,9 @@ document.addEventListener('DOMContentLoaded', () => {
   if (!controls.querySelector('.atelier-head')) {
     const head = document.createElement('div');
     head.className = 'atelier-head';
-    head.innerHTML = '<p class="atelier-eyebrow">Atelier</p><h3 class="atelier-title">畫一隻你的貓</h3>';
+    head.innerHTML = '<p class="atelier-eyebrow">Atelier</p><h3 class="atelier-title">調色與筆觸</h3>';
+    const mainTitle = $('v42EditorTitle'); if (mainTitle) mainTitle.textContent = '畫一隻你的貓';
+    const canvasName = $('catEditorCanvasName'); const editorHead = editor.querySelector('.v42-editor-head'); if (canvasName && editorHead && canvasName.parentElement !== editorHead) editorHead.append(canvasName);
     controls.prepend(head);
   }
   // Palette heading follows the reference wording.
