@@ -2,12 +2,6 @@
 (() => {
   if (!document.documentElement.classList.contains('cat-clay')) return;
 
-  // 1 — manual headline break (two balanced lines on phones, same words).
-  const title = document.getElementById('catB02Title');
-  if (title && title.textContent.trim() === '設計你的專屬貓咪耳環。') {
-    title.innerHTML = '設計你的專屬<br>貓咪耳環。';
-  }
-
   // 3 — footer: brand / positioning / CTA / IG contact / making, shipping, returns / copyright.
   const footer = document.querySelector('footer.footer');
   if (footer && !footer.querySelector('.cat-art-footer')) {
@@ -99,82 +93,9 @@
   }
 })();
 
-// HOME REDESIGN (Owner reference 2026-12-23): editorial hero, presentation only.
-(() => {
-  const home = document.getElementById('catB02Home');
-  const hero = home && home.querySelector('.clay-hero');
-  if (!hero || hero.querySelector('.cat-home-hero2')) return;
-  const start = document.getElementById('catB02Start');
-  const links = hero.querySelector('.b02-links');
-  const wrap = document.createElement('div');
-  wrap.className = 'cat-home-hero2';
-  wrap.innerHTML =
-    '<figure class="ch2-media"><picture><source media="(min-width:900px)" srcset="./assets/hero-scene-desktop.svg"><img src="./assets/hero-scene-mobile.svg" alt="女子抱著三花貓，耳垂戴黑黃三花貓咪耳環" data-hero-slot="person-cat-scene"></picture><figcaption>黑黃三花 · 手工上色實品</figcaption></figure>' +
-    '<div class="ch2-copy"><p class="ch2-en">My cat, my muse.</p>' +
-    '<h1 id="catB02Title"><span class="ch2-line ch2-line-1">把牠的花色<span class="ch2-punct">，</span></span><br><span class="ch2-line ch2-line-2">畫進日常<span class="ch2-punct">。</span></span></h1>' +
-    '<p class="ch2-sub">親手畫一副貓咪耳環</p>' +
-    '<p class="ch2-meta"><span class="ch2-meta-type">耳針／耳夾可選</span><span class="ch2-price ch2-price-single">單支 <span class="ch2-num">NT$450</span></span><span class="ch2-price ch2-price-pair">一副 <strong class="ch2-num">NT$880</strong><span class="ch2-paren">（</span><span class="ch2-free">免運</span><span class="ch2-paren ch2-paren-close">）</span></span></p><div class="ch2-earrings" aria-hidden="true"><img src="./assets/cat-finished-calico.webp" alt=""><img src="./assets/cat-finished-calico.webp" alt=""></div></div>' +
-    '<div class="ch2-palette"><span class="ch2-cat"><img src="./assets/cat-finished-calico.webp" alt="" aria-hidden="true">小福 / 三花</span><span class="ch2-palette-mid"><span class="ch2-try">試試配色</span>' +
-    ['#e8a06a','#f3e2cf','#7d97a8','#b7c2b2','#c3b8c9'].map((c,i)=>'<button type="button" class="ch2-dot" style="--dot:'+c+'" aria-label="配色 '+(i+1)+'" aria-pressed="'+(i===0)+'"></button>').join('') +
-    '</span><span class="ch2-arrow" aria-hidden="true"><i></i>→</span></div>';
-  hero.replaceChildren(wrap);
-  const header=document.querySelector('.site-header');
-  if(header && !header.querySelector('.ch2-nav')){
-    const nav=document.createElement('nav');nav.className='ch2-nav';nav.setAttribute('aria-label','主要導覽');
-    nav.innerHTML='<a href="#catB02Home">首頁</a><a href="#" data-ch2-studio>畫室</a><a href="./gallery.html">貓咪畫廊</a>';
-    const icons=document.createElement('div');icons.className='ch2-icons';
-    icons.innerHTML='<a href="./gallery.html" aria-label="收藏"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5C7 16.5 3.5 13.3 3.5 9.6 3.5 7 5.4 5 7.8 5c1.7 0 3.3 1 4.2 2.4C12.9 6 14.5 5 16.2 5c2.4 0 4.3 2 4.3 4.6 0 3.7-3.5 6.9-8.5 10.9z"/></svg></a><a href="./account.html" aria-label="帳號"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.2-3.4 3.8-5 7-5s5.8 1.6 7 5"/></svg></a>';
-    const bag=document.createElement('a');bag.className='ch2-bag';bag.href='./account.html';bag.setAttribute('aria-label','購物袋');bag.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>';header.append(nav,icons,bag);
-    nav.querySelector('[data-ch2-studio]').addEventListener('click',e=>{e.preventDefault();const st=document.getElementById('catB02Start');if(st)st.click();});
-  }
-  if (start) { start.textContent = '開始畫貓咪　→'; wrap.querySelector('.ch2-copy').append(start); }
-  if (links) wrap.after(links);
-  wrap.querySelectorAll('.ch2-dot').forEach(d => d.addEventListener('click', () => {
-    wrap.querySelectorAll('.ch2-dot').forEach(x => x.setAttribute('aria-pressed','false'));
-    d.setAttribute('aria-pressed','true');
-    wrap.style.setProperty('--ch2-accent', d.style.getPropertyValue('--dot'));
-  }));
-})();
-
-// HERO MOBILE PREMIUM ENTRANCE (Owner 2026-12-24): copy appears early on
-// its own clock — never gated on video progress, so a stalled or blocked
-// video cannot leave the first screen wordless. Mobile only; desktop copy
-// is always visible exactly as before. Reduced motion / no-JS: visible.
-(() => {
-  const hero2 = document.querySelector('#catB02Home .cat-home-hero2');
-  if (!hero2) return;
-  const mq = matchMedia('(min-width:900px)');
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const start = document.getElementById('catB02Start');
-  // Arrow as its own span on mobile so its gap can be set precisely;
-  // desktop keeps the original full-width-space label untouched.
-  const syncCta = () => {
-    if (!start) return;
-    if (!mq.matches && !start.querySelector('.ch2-cta-arrow')) {
-      start.innerHTML = '<span class="ch2-cta-label">開始畫貓咪</span><span class="ch2-cta-arrow" aria-hidden="true">→</span>';
-    } else if (mq.matches && start.querySelector('.ch2-cta-arrow')) {
-      start.textContent = '開始畫貓咪　→';
-    }
-  };
-  syncCta();
-  if (reduced) return;
-  let timer = 0;
-  const arm = () => {
-    syncCta();
-    if (mq.matches) { hero2.classList.remove('premium-waiting', 'premium-in'); return; }
-    if (hero2.classList.contains('premium-in')) return;
-    hero2.classList.add('premium-waiting');
-    clearTimeout(timer);
-    // 0.7s eyebrow; CSS stagger lands title lines ~1.0s/1.15s and the
-    // sub + price group ~1.45s. Independent of the video entirely.
-    timer = setTimeout(() => {
-      hero2.classList.remove('premium-waiting');
-      hero2.classList.add('premium-in');
-    }, 700);
-  };
-  arm();
-  mq.addEventListener('change', arm);
-})();
+// HOME hero markup, nav and premium entrance now render in index.html's
+// initial script (first paint = current hero, Owner 2026-12-24); this
+// file only adds the hero video over the poster base.
 
 // HERO VIDEO (Owner 2026-12-24): crossfade-loop scene video over the hero
 // picture. Native HTML5 video only. Presentation only; no order/storage logic.
