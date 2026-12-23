@@ -1481,3 +1481,21 @@ html.cat-clay body.cat-atelier #v42Editor .v42-quick{display:none!important}
  html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header .header-right :is(a,button){padding:6px 0;margin:0;font-size:14px;letter-spacing:.08em}
  html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header .header-right :is(a,button):nth-last-child(-n+2){font-size:12.5px;opacity:.72}
 }
+
+/* ATELIER NAV FINAL (2026-12-24, art-director 82/100 pass, nav must-fix):
+   five top links (首頁/畫室/貓咪畫廊 + 故事藝廊/成品靈感) one font size,
+   30px equal gaps, main group left / secondary group right separated by
+   a hairline, no boxes — underline only on hover/focus, 畫室 active in
+   editor view. Desktop editor only; home hero header untouched. */
+@media(min-width:900px){
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header{display:flex;align-items:center;gap:30px}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header .brand{order:1;margin-right:auto}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header .ch2-nav{order:2;display:flex;align-items:center;gap:30px;justify-self:auto}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header .header-right{order:3;display:flex;align-items:center;justify-content:flex-end;gap:30px;border-left:1px solid var(--atelier-line);padding-left:30px}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header .ch2-icons{order:4}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header :is(.ch2-nav a,.header-right a,.header-right button){position:relative;display:inline-flex;align-items:center;min-height:44px;padding:6px 0;margin:0;border:0;background:transparent;box-shadow:none;border-radius:0;color:var(--atelier-ink);font-size:14px;font-weight:550;letter-spacing:.12em;line-height:1;text-decoration:none;opacity:1;white-space:nowrap}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header :is(.ch2-nav a,.header-right a,.header-right button)::after{content:"";position:absolute;left:0;right:.12em;bottom:4px;height:2px;background:#5c3540;transform:scaleX(0);transform-origin:left;transition:transform .18s ease}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header :is(.ch2-nav a,.header-right a,.header-right button):is(:hover,:focus-visible)::after{transform:scaleX(1)}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header .ch2-nav [data-ch2-studio]{color:#5c3540;font-weight:700}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header .ch2-nav [data-ch2-studio]::after{transform:scaleX(1)}
+}
