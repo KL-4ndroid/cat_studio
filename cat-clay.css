@@ -930,3 +930,29 @@ html.cat-clay #catB02Home .b02-craft,
 html.cat-clay #catB02Home .b02-story{display:none!important}
 html.cat-clay body[data-cat-view=home] footer.footer{display:none!important}
 html.cat-clay body[data-cat-view=home] .shell{padding-bottom:0}
+
+/* HERO NO-PALETTE + RHYTHM (Owner 2026-12-24): remove 小福/三花 palette row, rebalance hero */
+html.cat-clay #catB02Home .ch2-palette{display:none!important}
+@media(min-width:900px){
+ html.cat-clay body[data-cat-view=home] .site-header{background:#fbf7f1;border-block-end:1px solid rgba(203,176,164,.45)}
+ html.cat-clay #catB02Home .cat-home-hero2{grid-template-rows:minmax(560px,calc(100svh - 65px));height:calc(100svh - 65px);min-height:560px}
+ html.cat-clay #catB02Home .ch2-media{inset:0;height:100%}
+ html.cat-clay #catB02Home .ch2-media::after{background:linear-gradient(90deg,rgba(251,247,241,.96) 0%,rgba(251,247,241,.88) 28%,rgba(251,247,241,.42) 48%,rgba(251,247,241,0) 66%)}
+ html.cat-clay #catB02Home .ch2-copy{align-content:center;gap:0;padding:56px 24px 64px 6vw}
+ html.cat-clay #catB02Home .ch2-en{font-size:19px;line-height:1.5;margin:0 0 18px}
+ html.cat-clay #catB02Home .ch2-copy h1{font-size:clamp(44px,4.4vw,66px);line-height:1.42;margin:0}
+ html.cat-clay #catB02Home .ch2-sub{font-size:18px;line-height:1.7;letter-spacing:.16em;margin:22px 0 0}
+ html.cat-clay #catB02Home .ch2-meta{font-size:15px;line-height:1.7;margin:12px 0 0}
+ html.cat-clay #catB02Home .ch2-copy #catB02Start{margin-top:34px;min-height:58px}
+}
+@media(max-width:899px){
+ html.cat-clay #catB02Home .ch2-media img{height:min(74vw,350px);object-position:50% 40%}
+ html.cat-clay #catB02Home .ch2-copy{padding:26px 24px calc(34px + env(safe-area-inset-bottom));gap:0}
+ html.cat-clay #catB02Home .ch2-en{font-size:17px;line-height:1.5;margin:0 0 12px}
+ html.cat-clay #catB02Home .ch2-copy h1{font-size:clamp(34px,10vw,42px);line-height:1.45;margin:0}
+ html.cat-clay #catB02Home .ch2-sub{font-size:16px;line-height:1.7;margin:16px 0 0}
+ html.cat-clay #catB02Home .ch2-meta{font-size:14.5px;line-height:1.75;margin:8px 0 0}
+ html.cat-clay #catB02Home .ch2-earrings{gap:18px;margin:18px 0 2px}
+ html.cat-clay #catB02Home .ch2-earrings img{width:76px;height:76px}
+ html.cat-clay #catB02Home .ch2-copy #catB02Start{margin-top:22px;min-height:56px}
+}
