@@ -9,15 +9,17 @@
  mount.id='konvaMount';
  mount.style.cssText='position:absolute;inset:0;touch-action:none;z-index:4;cursor:crosshair';
  stageBox.appendChild(mount);
- let stage,layer,line=null,view={s:1,x:0,y:0},pointers=new Map(),pinch=null,drawing=false;
+ let stage,layer,line=null,view=null,pointers=new Map(),pinch=null,drawing=false;
  function size(){const r=stageBox.getBoundingClientRect();return{w:Math.max(50,r.width),h:Math.max(50,r.height)};}
  function build(){const{w,h}=size();stage=new Konva.Stage({container:mount,width:w,height:h});layer=new Konva.Layer();stage.add(layer);bind();}
+ function defaultView(){const{h}=size();return{s:.8,x:0,y:-h*.04};}
  function applyView(){svg.style.transform=`translate(${view.x}px,${view.y}px) scale(${view.s})`;svg.style.transformOrigin='center center';}
- function resetView(){view={s:1,x:0,y:0};applyView();}
+ function resetView(){view=defaultView();applyView();}
+ function resetAll(){resetView();if(E.resetDesign)E.resetDesign();}
  const resetBtn=document.createElement('button');
- resetBtn.type='button';resetBtn.textContent='重置視角';resetBtn.className='quiet-btn';
+ resetBtn.type='button';resetBtn.textContent='重置';resetBtn.className='quiet-btn';
  resetBtn.style.cssText='position:absolute;left:8px;bottom:8px;z-index:6;min-height:38px;padding:6px 10px;font-size:12px';
- resetBtn.addEventListener('click',resetView);stageBox.appendChild(resetBtn);
+ resetBtn.addEventListener('click',resetAll);stageBox.appendChild(resetBtn);
  // Undo/redo cluster pinned to canvas bottom-right for thumb reach,
  // moved out of the 工具與外觀 sheet. Above Konva mount (z4).
  const hist=document.createElement('div');
@@ -73,7 +75,7 @@
   };
   el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
  }
- build();
+ view=defaultView();applyView();build();
  new ResizeObserver(()=>{const{w,h}=size();stage.width(w);stage.height(h);}).observe(stageBox);
  window.__konvaEditor={resetView,get view(){return{...view}}};
 })();
