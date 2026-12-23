@@ -94,5 +94,11 @@
  }
  view=defaultView();applyView();build();
  new ResizeObserver(()=>{const{w,h}=size();stage.width(w);stage.height(h);}).observe(stageBox);
+  // Disable double-tap zoom on the drawing page (rapid undo taps); pinch canvas zoom stays.
+ const editor=document.getElementById('v42Editor')||document.body;
+ editor.style.touchAction='manipulation';
+ editor.querySelectorAll('button').forEach(b=>b.style.touchAction='manipulation');
+ editor.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
+ document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
  window.__konvaEditor={resetView,get view(){return{...view}}};
 })();
