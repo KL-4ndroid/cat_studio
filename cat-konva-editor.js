@@ -1,8 +1,8 @@
 // Konva interaction layer for CAT-STUDIO designer.
-// Keeps the existing vector design model (state.drawing ops) and SVG art/export;
+// Keeps the existing vector design model (E.state.drawing ops) and SVG art/export;
 // Konva only owns pointer capture, live ink, and pinch zoom/pan (MOB-01/02 fix).
 (function(){
- if(!window.Konva)return;
+ if(!window.Konva||!window.__catEditor)return;const E=window.__catEditor;
  const svg=document.getElementById('drawSvg');if(!svg)return;
  const stageBox=svg.parentElement;stageBox.style.position='relative';
  const mount=document.createElement('div');
@@ -23,36 +23,36 @@
   const el=stage.content;el.style.touchAction='none';
   el.addEventListener('pointerdown',e=>{
    el.setPointerCapture(e.pointerId);pointers.set(e.pointerId,pos(e));
-   if(pointers.size===2){const[a,b]=[...pointers.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),s:view.s,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,vx:view.x,vy:view.y};if(drawing){finishDraw(e,false);drawing=false;if(line){line.destroy();line=null;layer.draw();}}return;}
+   if(pointers.size===2){const[a,b]=[...pointers.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),s:view.s,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,vx:view.x,vy:view.y};if(drawing){E.finishDraw(e,false);drawing=false;if(line){line.destroy();line=null;layer.draw();}}return;}
    if(e.button!==0&&e.pointerType==='mouse')return;
    // delegate state creation to existing model
-   if(drawTool==='bucket'){svg.dispatchEvent(new PointerEvent('pointerdown',{pointerId:e.pointerId,clientX:e.clientX,clientY:e.clientY,button:0,bubbles:true}));drawing=true;return;}
-   if((state.drawing||[]).length+(document.getElementById('v42Sym').checked?2:1)>MAX_OPS){toast('手繪筆數已達上限');return;}
-   drawPointer=e.pointerId;
-   drawPending={tool:drawTool,color:drawColor,width:Number(document.getElementById('drawSize').value),points:[drawPoint(e)]};
+   if(E.drawTool==='bucket'){svg.dispatchEvent(new PointerEvent('pointerdown',{pointerId:e.pointerId,clientX:e.clientX,clientY:e.clientY,button:0,bubbles:true}));drawing=true;return;}
+   if((E.state.drawing||[]).length+(document.getElementById('v42Sym').checked?2:1)>E.MAX_OPS){E.toast('手繪筆數已達上限');return;}
+   E.drawPointer=e.pointerId;
+   E.drawPending={tool:E.drawTool,color:E.drawColor,width:Number(document.getElementById('drawSize').value),points:[E.drawPoint(e)]};
    drawing=true;
    const p=pos(e);
-   line=new Konva.Line({points:[p.x,p.y],stroke:drawTool==='erase'?'rgba(255,255,255,.85)':colorData(drawColor).hex,strokeWidth:Math.max(2,drawPending.width*1.4),lineCap:'round',lineJoin:'round',tension:.35});
+   line=new Konva.Line({points:[p.x,p.y],stroke:E.drawTool==='erase'?'rgba(255,255,255,.85)':E.colorData(E.drawColor).hex,strokeWidth:Math.max(2,E.drawPending.width*1.4),lineCap:'round',lineJoin:'round',tension:.35});
    layer.add(line);layer.draw();
    e.preventDefault();
   },{passive:false});
   el.addEventListener('pointermove',e=>{
    if(pointers.has(e.pointerId))pointers.set(e.pointerId,pos(e));
    if(pinch&&pointers.size===2){const[a,b]=[...pointers.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);view.s=Math.min(4,Math.max(.6,pinch.s*d/pinch.d));view.x=pinch.vx+((a.x+b.x)/2-pinch.cx);view.y=pinch.vy+((a.y+b.y)/2-pinch.cy);applyView();e.preventDefault();return;}
-   if(!drawing||e.pointerId!==drawPointer||!drawPending)return;
+   if(!drawing||e.pointerId!==E.drawPointer||!E.drawPending)return;
    e.preventDefault();
-   if(drawPending.tool==='bucket'){if(Math.hypot(e.clientX-drawPending.client[0],e.clientY-drawPending.client[1])>8)drawPending.moved=true;return;}
+   if(E.drawPending.tool==='bucket'){if(Math.hypot(e.clientX-E.drawPending.client[0],e.clientY-E.drawPending.client[1])>8)E.drawPending.moved=true;return;}
    const samples=e.getCoalescedEvents?.()||[],inverse=svg.getScreenCTM().inverse();
-   for(const s of samples.length?samples:[e]){if(!appendDrawPoint(s,false,inverse))return;}
+   for(const s of samples.length?samples:[e]){if(!E.appendDrawPoint(s,false,inverse))return;}
    if(line){const p=pos(e);line.points(line.points().concat([p.x,p.y]));layer.batchDraw();}
   },{passive:false});
   const up=e=>{
    pointers.delete(e.pointerId);if(pointers.size<2)pinch=null;
-   if(!drawing||e.pointerId!==drawPointer)return;
+   if(!drawing||e.pointerId!==E.drawPointer)return;
    drawing=false;
    if(line){line.destroy();line=null;}
-   if(drawPending?.tool!=='bucket')appendDrawPoint(e,true);
-   finishDraw(e,e.type==='pointerup');
+   if(E.drawPending?.tool!=='bucket')E.appendDrawPoint(e,true);
+   E.finishDraw(e,e.type==='pointerup');
    layer.draw();
   };
   el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
