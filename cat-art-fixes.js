@@ -118,6 +118,15 @@
     ['#e8a06a','#f3e2cf','#7d97a8','#b7c2b2','#c3b8c9'].map((c,i)=>'<button type="button" class="ch2-dot" style="--dot:'+c+'" aria-label="配色 '+(i+1)+'" aria-pressed="'+(i===0)+'"></button>').join('') +
     '<span class="ch2-arrow" aria-hidden="true">→</span></div>';
   hero.replaceChildren(wrap);
+  const header=document.querySelector('.site-header');
+  if(header && !header.querySelector('.ch2-nav')){
+    const nav=document.createElement('nav');nav.className='ch2-nav';nav.setAttribute('aria-label','主要導覽');
+    nav.innerHTML='<a href="#catB02Home">首頁</a><a href="#" data-ch2-studio>畫室</a><a href="./gallery.html">貓咪畫廊</a>';
+    const icons=document.createElement('div');icons.className='ch2-icons';
+    icons.innerHTML='<a href="./gallery.html" aria-label="收藏">♡</a><a href="./account.html" aria-label="帳號">👜</a>';
+    header.append(nav,icons);
+    nav.querySelector('[data-ch2-studio]').addEventListener('click',e=>{e.preventDefault();const st=document.getElementById('catB02Start');if(st)st.click();});
+  }
   if (start) { start.textContent = '開始畫貓咪　→'; wrap.querySelector('.ch2-copy').append(start); }
   if (links) wrap.after(links);
   wrap.querySelectorAll('.ch2-dot').forEach(d => d.addEventListener('click', () => {
