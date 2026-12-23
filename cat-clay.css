@@ -1383,3 +1383,30 @@ html.cat-clay body.cat-atelier[data-cat-view=editor] #cat-color-photos{flex:none
  html.cat-clay body.cat-atelier[data-cat-view=editor] .shell{padding-bottom:0}
  html.cat-clay body.cat-atelier[data-cat-view=editor] #v42Editor{padding-bottom:10px;box-sizing:border-box}
 }
+
+/* ATELIER P1 FIX (2026-12-24, art-director re-review 74/100): at
+   1438x842 the rail scroll hid texture/pearl, the 21st swatch and half
+   of symmetry/brush. Rail is now a fixed one-screen column: palette
+   7x3 (all 21 colours), compressed sections, hidden-five details stay
+   hidden, texture/pearl pinned above the CTA, no half-cut rows. */
+@media(min-width:900px){
+ html.cat-clay body.cat-atelier #v42Editor .v42-controls{overflow:hidden;padding:12px 22px 10px}
+ html.cat-clay body.cat-atelier #v42Editor .v42-controls>details{display:none!important}
+ html.cat-clay body.cat-atelier #v42Editor .atelier-head{display:flex;align-items:baseline;gap:10px;padding-bottom:6px}
+ html.cat-clay body.cat-atelier #v42Editor .atelier-title{margin:0;font-size:18px}
+ html.cat-clay body.cat-atelier #v42Editor #v42PaletteMount{padding-top:7px}
+ html.cat-clay body.cat-atelier #v42Editor #drawPalette{grid-template-columns:repeat(7,32px);gap:7px;justify-content:space-between;margin:7px 0 2px;padding:8px 10px}
+ html.cat-clay body.cat-atelier #v42Editor #drawPalette button{max-width:32px}
+ html.cat-clay body.cat-atelier #v42Editor #c1PaletteAssist{margin-top:4px}
+ html.cat-clay body.cat-atelier #v42Editor #c1RecentColors{display:flex;gap:6px}
+ html.cat-clay body.cat-atelier #v42Editor .c1-recent-swatch{width:24px;height:24px;border-radius:50%}
+ html.cat-clay body.cat-atelier #v42Editor #v42SizeMount{padding:7px 0;margin-top:7px}
+ html.cat-clay body.cat-atelier #v42Editor .v42-sym{padding:7px 0}
+ html.cat-clay body.cat-atelier #v42Editor .v42-quick{padding:7px 0}
+ html.cat-clay body.cat-atelier #v42Editor .v42-quick button{min-height:38px}
+ html.cat-clay body.cat-atelier #v42Editor #v42AppearanceBar{flex:none;padding:7px 0}
+ html.cat-clay body.cat-atelier #v42Editor #v42AppearanceBar :is(button,[role=switch]){min-height:40px}
+ html.cat-clay body.cat-atelier #v42Editor .v42-mobile-dock{margin-top:auto;padding-top:8px}
+ html.cat-clay body.cat-atelier #v42Editor #v42Done{min-height:50px}
+ html.cat-clay body.cat-atelier #v42Editor #v42SaveQuick{min-height:42px}
+}
