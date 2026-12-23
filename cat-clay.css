@@ -796,3 +796,25 @@ html.cat-clay #catB02Home .ch2-media img{object-fit:contain}
  html.cat-clay #catB02Home .ch2-palette{gap:10px;padding:14px 16px;margin-top:18px}
  html.cat-clay #catB02Home .ch2-dot{width:26px;height:26px;flex:none}
 }
+
+/* HERO REFINE desktop (2026-12-24): full-bleed media, baseline, icons, palette, punctuation, price */
+html.cat-clay #catB02Home .ch2-meta{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center}
+html.cat-clay #catB02Home .ch2-meta span{white-space:nowrap}
+html.cat-clay #catB02Home .ch2-copy h1{hanging-punctuation:allow-end}
+html.cat-clay #catB02Home .ch2-punct{display:inline-block;margin-right:-.42em}
+@media(min-width:900px){
+ html.cat-clay body[data-cat-view=home] .site-header .brand{display:flex;align-items:baseline;gap:10px;line-height:1}
+ html.cat-clay body[data-cat-view=home] .site-header .lab45-wordmark{margin:0;line-height:1}
+ html.cat-clay body[data-cat-view=home] .site-header .lab45-spark{display:none}
+ .ch2-icons{gap:8px;align-items:center}
+ .ch2-icons a{width:44px;height:44px;min-width:44px}
+ .ch2-icons svg{width:22px;height:22px;display:block}
+ html.cat-clay #catB02Home .clay-hero:has(.cat-home-hero2){border:0;box-shadow:none;background:transparent}
+ html.cat-clay #catB02Home .cat-home-hero2{border:0;box-shadow:none}
+ html.cat-clay #catB02Home .ch2-media{overflow:hidden;background:#f3e9dc}
+ html.cat-clay #catB02Home .ch2-media img{object-fit:cover;object-position:50% 42%;padding:0;transform:scale(1.12)}
+ html.cat-clay #catB02Home .ch2-media figcaption{display:none}
+ html.cat-clay #catB02Home .ch2-copy{padding-bottom:8px}
+ html.cat-clay #catB02Home .ch2-meta{justify-content:flex-start;max-width:34ch;line-height:1.7}
+ html.cat-clay #catB02Home .ch2-palette{padding:10px 40px 12px;align-self:start}
+}

@@ -111,9 +111,9 @@
   wrap.innerHTML =
     '<figure class="ch2-media"><img src="./assets/cat-finished-calico.webp" alt="黑黃三花貓咪耳環手工上色實品" data-hero-slot="person-cat-scene"><figcaption>黑黃三花 · 手工上色實品</figcaption></figure>' +
     '<div class="ch2-copy"><p class="ch2-en">My cat, my muse.</p>' +
-    '<h1 id="catB02Title">把牠的花色，<br>畫進日常。</h1>' +
+    '<h1 id="catB02Title">把牠的花色<span class="ch2-punct">，</span><br>畫進日常<span class="ch2-punct">。</span></h1>' +
     '<p class="ch2-sub">親手畫一副貓咪耳環</p>' +
-    '<p class="ch2-meta">耳針／耳夾可選　單支 NT$450 · 一副 NT$880（免運）</p></div>' +
+    '<p class="ch2-meta"><span>耳針／耳夾可選</span><span>單支 NT$450</span><span>一副 NT$880（免運）</span></p></div>' +
     '<div class="ch2-palette"><span class="ch2-cat">小福 / 三花</span><span class="ch2-try">試試配色</span>' +
     ['#e8a06a','#f3e2cf','#7d97a8','#b7c2b2','#c3b8c9'].map((c,i)=>'<button type="button" class="ch2-dot" style="--dot:'+c+'" aria-label="配色 '+(i+1)+'" aria-pressed="'+(i===0)+'"></button>').join('') +
     '<span class="ch2-arrow" aria-hidden="true">→</span></div>';
@@ -123,7 +123,7 @@
     const nav=document.createElement('nav');nav.className='ch2-nav';nav.setAttribute('aria-label','主要導覽');
     nav.innerHTML='<a href="#catB02Home">首頁</a><a href="#" data-ch2-studio>畫室</a><a href="./gallery.html">貓咪畫廊</a>';
     const icons=document.createElement('div');icons.className='ch2-icons';
-    icons.innerHTML='<a href="./gallery.html" aria-label="收藏">♡</a><a href="./account.html" aria-label="帳號">👜</a>';
+    icons.innerHTML='<a href="./gallery.html" aria-label="收藏"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5C7 16.5 3.5 13.3 3.5 9.6 3.5 7 5.4 5 7.8 5c1.7 0 3.3 1 4.2 2.4C12.9 6 14.5 5 16.2 5c2.4 0 4.3 2 4.3 4.6 0 3.7-3.5 6.9-8.5 10.9z"/></svg></a><a href="./account.html" aria-label="帳號"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2L5 8z"/><path d="M8.5 10V6.5a3.5 3.5 0 0 1 7 0V10"/></svg></a>';
     header.append(nav,icons);
     nav.querySelector('[data-ch2-studio]').addEventListener('click',e=>{e.preventDefault();const st=document.getElementById('catB02Start');if(st)st.click();});
   }
