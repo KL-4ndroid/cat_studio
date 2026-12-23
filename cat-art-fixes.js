@@ -1,0 +1,73 @@
+// ART-DIRECTOR FIXES 1/3/5/7: presentation only. No artwork, order or storage logic.
+(() => {
+  if (!document.documentElement.classList.contains('cat-clay')) return;
+
+  // 1 — manual headline break (two balanced lines on phones, same words).
+  const title = document.getElementById('catB02Title');
+  if (title && title.textContent.trim() === '設計你的專屬貓咪耳環。') {
+    title.innerHTML = '設計你的專屬<br>貓咪耳環。';
+  }
+
+  // 3 — footer: brand / positioning / CTA / IG contact / making, shipping, returns / copyright.
+  const footer = document.querySelector('footer.footer');
+  if (footer && !footer.querySelector('.cat-art-footer')) {
+    const box = document.createElement('div');
+    box.className = 'cat-art-footer';
+    box.innerHTML =
+      '<div class="caf-brand">麋鹿斑斑 · CAT LAB</div>' +
+      '<p class="caf-pos">無耳洞也能戴的手作耳夾。<br>畫出心裡的那隻貓，由工作室手工上色，變成耳邊的小小陪伴。</p>' +
+      '<a class="caf-cta" href="#catB02Home" data-caf-start>開始設計我的耳環　→</a>' +
+      '<nav class="caf-links" aria-label="聯絡與更多">' +
+      '<a href="https://www.instagram.com/milubanban/" target="_blank" rel="noopener noreferrer">Instagram @milubanban</a>' +
+      '<a href="./gallery.html">貓咪故事藝廊</a>' +
+      '<a href="https://milubanban.com" target="_blank" rel="noopener noreferrer">麋鹿斑斑官網</a></nav>' +
+      '<p class="caf-note">製作與出貨：單支 NT$450 · 一副 NT$880（免運）。確認設計並付款後，由工作室手工上色製作，3–7 天出貨（視訂單量），僅限 7-ELEVEN 取貨。訂製商品無七天鑑賞期；線上正式付款尚未開放，可先透過 Instagram 洽詢工作室訂製。</p>' +
+      '<p class="caf-copy">© 2026 麋鹿斑斑 MILU BANBAN</p>';
+    footer.replaceChildren(box);
+    box.querySelector('[data-caf-start]').addEventListener('click', (e) => {
+      const start = document.getElementById('catB02Start');
+      const home = document.getElementById('catB02Home');
+      if (start && home && !home.hidden) { e.preventDefault(); start.click(); }
+    });
+  }
+
+  // 5 — texture switch label states on/off in words, matching the pearl switch.
+  const syncTexture = (btn) => {
+    const label = btn.querySelector('.npr-switch-label');
+    if (!label) return;
+    const want = '自然紋理 ' + (btn.getAttribute('aria-checked') === 'true' ? '開' : '關');
+    if (label.textContent !== want) label.textContent = want;
+  };
+  document.querySelectorAll('.npr-display-switch').forEach((btn) => {
+    syncTexture(btn);
+    new MutationObserver(() => syncTexture(btn)).observe(btn, { attributes: true, attributeFilter: ['aria-checked'] });
+  });
+
+  // 7 — palette title row (current colour moves up), scroll fade/arrow wrapper, hint.
+  const palette = document.getElementById('drawPalette');
+  const colorName = document.getElementById('drawColorName');
+  if (palette && colorName && !palette.closest('.cat-palette-scroll')) {
+    const head = document.createElement('div');
+    head.className = 'cat-palette-head';
+    const name = document.createElement('span');
+    name.className = 'cph-title';
+    name.textContent = '選顏色';
+    head.append(name, colorName);
+    const wrap = document.createElement('div');
+    wrap.className = 'cat-palette-scroll';
+    palette.before(head, wrap);
+    wrap.append(palette);
+    const hint = document.createElement('p');
+    hint.className = 'cat-palette-hint';
+    hint.textContent = '左右滑動看更多顏色';
+    wrap.after(hint);
+    const syncEnd = () => {
+      const atEnd = palette.scrollLeft + palette.clientWidth >= palette.scrollWidth - 4;
+      wrap.dataset.atEnd = String(atEnd || palette.scrollWidth <= palette.clientWidth + 4);
+      hint.hidden = wrap.dataset.atEnd === 'true';
+    };
+    palette.addEventListener('scroll', syncEnd, { passive: true });
+    new ResizeObserver(syncEnd).observe(palette);
+    requestAnimationFrame(syncEnd);
+  }
+})();
