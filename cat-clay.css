@@ -1366,3 +1366,20 @@ html.cat-clay body.cat-atelier #v42Editor #drawPalette button{border:1px solid r
  html.cat-clay body.cat-atelier #v42Editor #drawTool .atelier-more{display:block!important}
  html.cat-clay body.cat-atelier #v42Editor #v42EditorTitle{font-family:var(--clay-display);letter-spacing:.08em}
 }
+
+/* ATELIER P0 FIX (2026-12-24, art-director 35/100): editor collapsed
+   under inspiration/footer. Root cause: .shell became a flex column and
+   #v42Editor flex:1/min-height:0, while visible sibling
+   #cat-color-photos (inspiration, shown in editor view) kept its content
+   height as a flex item, squeezing the editor to its title row; the
+   footer likewise took body-flex height. Fix: shell is the scroll
+   container, editor occupies exactly one shell screen (flex-basis:100%),
+   inspiration sits below it in normal flow, footer hidden in editor. */
+html.cat-clay body.cat-atelier[data-cat-view=editor] .footer{display:none!important}
+html.cat-clay body.cat-atelier[data-cat-view=editor] .shell{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scroll-padding-top:10px;padding-bottom:0}
+html.cat-clay body.cat-atelier[data-cat-view=editor] #v42Editor{flex:0 0 100%;min-height:0;scroll-margin-top:0}
+html.cat-clay body.cat-atelier[data-cat-view=editor] #cat-color-photos{flex:none;scroll-margin-top:10px}
+@media(min-width:900px){
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .shell{padding-bottom:0}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] #v42Editor{padding-bottom:10px;box-sizing:border-box}
+}
