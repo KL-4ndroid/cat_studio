@@ -1241,8 +1241,8 @@ html.cat-clay body.cat-atelier #v42Editor .atelier-more{display:none}
  html.cat-clay body.cat-atelier #v42Editor #v42PaletteMount{order:1;padding-top:16px}
  html.cat-clay body.cat-atelier #v42Editor .cat-palette-head .cph-title{font-size:14px;letter-spacing:.2em;font-weight:600}
  html.cat-clay body.cat-atelier #v42Editor .cat-palette-hint{display:none}
- html.cat-clay body.cat-atelier #v42Editor #drawPalette{display:grid;grid-template-columns:repeat(5,44px);gap:14px 18px;justify-content:space-between;margin:14px 0 4px;padding:3px;overflow:visible;max-height:none}
- html.cat-clay body.cat-atelier #v42Editor #drawPalette button{width:44px;height:44px;max-width:44px}
+ html.cat-clay body.cat-atelier #v42Editor #drawPalette{display:grid;grid-template-columns:repeat(5,minmax(0,44px));gap:14px 12px;justify-content:space-between;margin:14px 0 4px;padding:3px;overflow:visible;max-height:none}
+ html.cat-clay body.cat-atelier #v42Editor #drawPalette button{width:100%;aspect-ratio:1;height:auto;max-width:44px;justify-self:center}
  html.cat-clay body.cat-atelier #v42Editor #c1PaletteAssist{display:block!important;order:2}
  html.cat-clay body.cat-atelier #v42Editor #c1PaletteAssist :is(.c1-palette-current,#c1PaletteResult){display:none}
  html.cat-clay body.cat-atelier #v42Editor #v42SizeMount{order:3;padding:14px 0;border-top:1px solid var(--atelier-line);margin-top:14px}

@@ -201,7 +201,10 @@ document.addEventListener('DOMContentLoaded', () => {
   if (toolHeading) toolHeading.textContent = '調色盤';
   // Bucket tool reads as 填色 in the reference toolbar.
   const bucket = editor.querySelector('#drawTool [data-tool="bucket"]');
-  if (bucket && bucket.textContent.trim() === '油漆') bucket.textContent = '填色';
+  if (bucket && bucket.textContent.trim() === '油漆') {
+    bucket.innerHTML = '<svg class="lab45-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11l7-7 7 7-7 7z"/><path d="M5 11v7a2 2 0 0 0 2 2h3"/><path d="M19 15c1.2 1.6 2 2.8 2 4a2 2 0 1 1-4 0c0-1.2.8-2.4 2-4z"/></svg><span>填色</span>';
+    bucket.setAttribute('aria-label', '填色');
+  }
   // Primary CTA wording (same finish action, no spec selection here).
   const done = $('v42Done');
   if (done) done.textContent = '預覽成品 →';
