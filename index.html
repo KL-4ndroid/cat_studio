@@ -467,10 +467,10 @@ function createCatB02Home(){
   heading.textContent='設計你的專屬貓咪耳環。';
   intro.textContent='畫出心裡的那隻貓，由麋鹿斑斑手工上色，變成耳邊的小小陪伴。';
   start.textContent='開始設計我的耳環　→';
-  const price=document.createElement('p');price.className='cat-pay-ux-home-price';price.textContent='預計 NT$800／副 · 正式售價與運費待確認';
+  const price=document.createElement('p');price.className='cat-pay-ux-home-price';price.textContent='單支 NT$450 · 一副 NT$880（免運）';
   const steps=home.querySelectorAll('.b02-steps li');home.querySelector('.b02-steps').setAttribute('aria-label','三步訂製流程');
   for(const [i,title,desc] of [[0,'設計耳環','自由選色、畫花紋'],[1,'確認設計','確認左右耳的樣子'],[2,'訂製耳環','選擇規格，由工作室手工製作']]){steps[i].querySelector('b').textContent=title;steps[i].querySelector('p').textContent=desc;}
-  home.querySelector('.b02-craft p:last-child').textContent='目前可洽詢工作室訂製；線上正式付款尚未開放。';
+  home.querySelector('.b02-craft p:last-child').textContent='目前可洽詢工作室訂製；線上正式付款尚未開放。僅限 7-ELEVEN 取貨，付款後 3–7 天出貨（視訂單量）；訂製商品無七天鑑賞期。';
   const photoset=document.createElement('div');photoset.className='clay-portraits';
   photoset.innerHTML=cards([photos[1]],true);
   const caption=document.createElement('p');caption.className='clay-caption';caption.textContent='麋鹿斑斑 · 手工上色實品';
@@ -2734,8 +2734,8 @@ function cloudCustomer50(){
    $('v42OrderSpec').innerHTML='下載設計檔 JSON'+downloadIcon;
    contact.textContent='私訊工作室確認訂製';
    summary.textContent='下載設計備份與製作說明';
-   const guide=document.createElement('p');guide.id='catOrderGuide';guide.className='cat-order-guide';guide.textContent='線上正式付款尚未開放。請先下載作品圖與設計檔，再私訊工作室確認規格、價格及交期。';
-   const price=document.createElement('p');price.className='cat-order-price';price.textContent='預計 NT$800／副（正式售價與運費待確認）';
+   const guide=document.createElement('p');guide.id='catOrderGuide';guide.className='cat-order-guide';guide.textContent='線上正式付款尚未開放。請先下載作品圖與設計檔，再私訊工作室確認規格。僅限 7-ELEVEN 取貨，付款後 3–7 天出貨（視訂單量）；訂製商品無七天鑑賞期。';
+   const price=document.createElement('p');price.className='cat-order-price';price.textContent='單支 NT$450 · 一副 NT$880（免運）';
    details.append(summary,downloads,identity,hint,msg[1]);
    panel.setAttribute('aria-labelledby',heading.id);panel.removeAttribute('aria-label');
    const step=document.createElement('p');step.className='cat-order-step';step.textContent='CUSTOM ORDER · 訂製確認';
@@ -3180,8 +3180,8 @@ if(!manualPreviewFrame&&mvpRelease&&customer2DOnly&&!adminMode){
  $('v42DoneTop').textContent='確認設計';$('v42Done').textContent='確認設計';
  $('v42FinishTitle').textContent='把你的貓咪帶回家';
  $('v42Order').textContent='預覽訂製流程';
- const hint=$('cozyOrderHint');if(hint)hint.textContent='正式售價待確認 · 線上正式付款尚未開放';
- const orderRow=$('v42Order').parentElement;const lead=document.createElement('div');lead.className='cat-pay-ux-lead';const title=document.createElement('span');title.textContent='專屬手工貓咪耳環';const amount=document.createElement('span');amount.className='cat-pay-ux-amount';amount.textContent='NT$800';const unit=document.createElement('small');unit.textContent='預計／副';amount.append(unit);lead.append(title,amount);orderRow.prepend(lead);
+ const hint=$('cozyOrderHint');if(hint)hint.textContent='單支 NT$450 · 一副 NT$880 免運 · 線上正式付款尚未開放';
+ const orderRow=$('v42Order').parentElement;const lead=document.createElement('div');lead.className='cat-pay-ux-lead';const title=document.createElement('span');title.textContent='專屬手工貓咪耳環';const amount=document.createElement('span');amount.className='cat-pay-ux-amount';amount.textContent='NT$880';const unit=document.createElement('small');unit.textContent='／副（單支 NT$450）';amount.append(unit);lead.append(title,amount);orderRow.prepend(lead);
  const flow=document.createElement('p');flow.className='cat-pay-ux-flow';flow.textContent='DESIGN COMPLETE · 設計完成';$('v42FinishTitle').before(flow);
 }
 // The chosen customer landing keeps the existing editor and saved designs.
