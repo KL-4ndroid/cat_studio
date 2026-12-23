@@ -1636,8 +1636,9 @@ function finishDraw(e,commit){
  else renderAll(nprLiveEnabled());
 }
 drawSvg.addEventListener('pointerup',e=>{if(e.pointerId!==drawPointer)return;if(drawPending?.tool!=='bucket')appendDrawPoint(e,true);finishDraw(e,true);});drawSvg.addEventListener('pointercancel',e=>finishDraw(e,false));drawSvg.addEventListener('lostpointercapture',e=>{if(!lostDrawCapture(e))finishDraw(e,false);});
-$('drawUndo').addEventListener('click',()=>{if(drawUndo.length){const previous=state;drawRedo.push(clone(previous));state=drawUndo.pop();renderHistoryChange(previous);}});
-$('drawRedo').addEventListener('click',()=>{if(drawRedo.length){const previous=state;drawUndo.push(clone(previous));state=drawRedo.pop();renderHistoryChange(previous);}});
+function applyHistory(stack,other){if(!stack.length||drawPointer!==null)return;other.push(clone(state));state=stack.pop();clearTouchInk();nprLiveFrame=null;drawArtState=null;drawArtPending=null;syncPair();renderAll();renderDrawHistory();}
+$('drawUndo').addEventListener('click',()=>applyHistory(drawUndo,drawRedo));
+$('drawRedo').addEventListener('click',()=>applyHistory(drawRedo,drawUndo));
 $('drawClear').addEventListener('click',async()=>{if(state.drawing?.length&&await catUX.ask('清除手繪花紋？','只會清除目前耳環的手繪層，底色及原有花色會保留。','清除',true,'繼續畫')){pushDrawUndo();state.drawing=[];renderAll();}});
 $('drawBlank').addEventListener('click',async()=>{if(state.drawing?.length&&!await catUX.ask('從純色重新開始？','目前這隻貓咪的手繪花紋將被清除。','重新開始',true,'繼續畫'))return;if(baseLocked()){blank42();return;}pushDrawUndo();state={...clone(state),name:'我的自由手繪',mode:1,cols:[state.cols[0],state.cols[0],state.cols[0]],zones:Object.fromEntries(zoneKeys.map(k=>[k,0])),join:'meet',finish:'solid',muzzle:0,stripe:0,drawing:[]};renderAll();});
 
@@ -2388,9 +2389,8 @@ function mobileCanvas46(){
   if(clayCandidate&&yes){
    if(done.parentElement!==head)head.append(done);
    if(previewBtn.parentElement!==appearance){
-    appearance.append(previewBtn,focusBtn,symBtn,texture,redo,$('v42SizeMount'));
-    const pearl=$('b02EditorPearl');if(pearl)appearance.insertBefore(pearl,redo);
-    $('drawTool').append(undo);
+    appearance.append(previewBtn,focusBtn,symBtn,texture,$('v42SizeMount'));
+    const pearl=$('b02EditorPearl');if(pearl)appearance.append(pearl);
     $('v42ToolGroup').prepend($('v42PaletteMount'));
     $('v42ToolGroup').append(palettebar);
    }
@@ -2399,7 +2399,7 @@ function mobileCanvas46(){
   }
   if(clayCandidate&&texture.parentElement!==textureRow){
    textureRow.append(texture);
-   history.append(undo,redo,symBtn);
+   history.append(symBtn);
    const pearl=$('b02EditorPearl');if(pearl)$('drawTool').insertBefore(pearl,sizeBtn);
    $('v42ToolsMount').after($('v42SizeMount'));
    $('v42ToolGroup').append($('v42PaletteMount'));
@@ -3174,7 +3174,7 @@ if(!manualPreviewFrame&&mvpRelease&&customer2DOnly&&!adminMode){
  pearl.type='button';pearl.id='b02EditorPearl';configurePearlSwitch2D(pearl);
  pearl.addEventListener('click',e=>{e.stopPropagation();togglePearls2D();});
  const size=$('lab46Size'),appearance=$('clayEditorOptions');
- if(appearance?.contains($('drawRedo')))appearance.insertBefore(pearl,$('drawRedo'));
+ if(appearance)appearance.append(pearl);
  else if(size&&size.parentElement===tools)tools.insertBefore(pearl,size);
  else tools.append(pearl);
  $('v42DoneTop').textContent='確認設計';$('v42Done').textContent='確認設計';

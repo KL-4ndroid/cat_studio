@@ -16,8 +16,20 @@
  function resetView(){view={s:1,x:0,y:0};applyView();}
  const resetBtn=document.createElement('button');
  resetBtn.type='button';resetBtn.textContent='重置視角';resetBtn.className='quiet-btn';
- resetBtn.style.cssText='position:absolute;right:8px;bottom:8px;z-index:5;min-height:34px;padding:5px 10px;font-size:11px';
+ resetBtn.style.cssText='position:absolute;left:8px;bottom:8px;z-index:6;min-height:38px;padding:6px 10px;font-size:12px';
  resetBtn.addEventListener('click',resetView);stageBox.appendChild(resetBtn);
+ // Undo/redo cluster pinned to canvas bottom-right for thumb reach,
+ // moved out of the 工具與外觀 sheet. Above Konva mount (z4).
+ const hist=document.createElement('div');
+ hist.id='canvasHistory';
+ hist.style.cssText='position:absolute;right:8px;bottom:8px;z-index:6;display:flex;gap:6px';
+ for(const id of['drawUndo','drawRedo']){
+  const b=document.getElementById(id);if(!b)continue;
+  b.style.cssText='min-height:44px;min-width:64px;padding:8px 12px;font-size:14px;border-radius:10px;background:rgba(255,255,255,.94);box-shadow:0 1px 6px rgba(0,0,0,.18)';
+  b.addEventListener('pointerdown',e=>e.stopPropagation());
+  hist.appendChild(b);
+ }
+ stageBox.appendChild(hist);
  function pos(e){const r=mount.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};}
  function bind(){
   const el=stage.content;el.style.touchAction='none';
