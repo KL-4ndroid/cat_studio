@@ -35,7 +35,7 @@ export function preview(st,palette,rows,display=true){const out=structuredClone(
 export function validRows(rows,base,palette){return Array.isArray(rows)&&rows.length>=base.length&&rows.length<=MAX_PATTERNS+1&&rows.every((r,i)=>{
  if(!r||!palette.some(p=>p.id===r.pigmentId&&p.enabled!==false)||!HEX.test(r.displayHex)||(r.sampleHex!==null&&!HEX.test(r.sampleHex))||(r.deleted!==undefined&&(i===0||typeof r.deleted!=='boolean'))||(r.points!==undefined&&(i===0||!validPoints(r.points)))||(r.width!==undefined&&(i===0||!Number.isFinite(r.width)||r.width<2||r.width>24)))return false;
  if(i<base.length)return r.originalId===base[i].originalId&&r.label===base[i].label&&r.tool===undefined;
- return typeof r.label==='string'&&r.label.length>0&&r.label.length<=40&&palette.some(p=>p.id===r.originalId)&&['brush','shape','erase'].includes(r.tool)&&validPoints(r.points)&&(r.tool!=='shape'||r.points.length>=3)&&Number.isFinite(r.width)&&r.width>=2&&r.width<=24;
+ return typeof r.label==='string'&&r.label.length>0&&r.label.length<=40&&palette.some(p=>p.id===r.originalId)&&['brush','shape','erase'].includes(r.tool)&&validPoints(r.points)&&(r.tool!=='shape'||r.points.length>=3)&&Number.isFinite(r.width)&&r.width>=2&&r.width<=25;
 })}
 export function validPoints(points){return Array.isArray(points)&&points.length>=1&&points.length<=8192&&points.every(p=>Array.isArray(p)&&p.length===2&&p.every(v=>Number.isFinite(v)&&v>=-100&&v<=240))}
 export function transformPoints(points,{dx=0,dy=0,sx=1,sy=1,angle=0}={}){

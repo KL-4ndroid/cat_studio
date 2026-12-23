@@ -9,17 +9,38 @@
  mount.id='konvaMount';
  mount.style.cssText='position:absolute;inset:0;touch-action:none;z-index:4;cursor:crosshair';
  stageBox.appendChild(mount);
- let stage,layer,line=null,view=null,pointers=new Map(),pinch=null,drawing=false;
+ let stage,layer,line=null,view=null,pointers=new Map(),pinch=null,drawing=false,pan=null,spaceDown=false;
  function size(){const r=stageBox.getBoundingClientRect();return{w:Math.max(50,r.width),h:Math.max(50,r.height)};}
  function build(){const{w,h}=size();stage=new Konva.Stage({container:mount,width:w,height:h});layer=new Konva.Layer();stage.add(layer);bind();}
  function defaultView(){const{h}=size();return{s:.74,x:0,y:-h*.09};}
  function applyView(){svg.style.transform=`translate(${view.x}px,${view.y}px) scale(${view.s})`;svg.style.transformOrigin='center center';}
  function resetView(){view=defaultView();applyView();}
- function resetAll(){resetView();if(E.resetDesign)E.resetDesign();}
+ // Reset now runs the former [重新開始] logic (confirm + blank42) and restores view.
+ function resetAll(){resetView();const b=document.getElementById('v42Blank');if(b)b.click();else if(E.resetDesign)E.resetDesign();}
+ // Fully hide [給我靈感] and the relocated [重新開始] (function kept, CSS only).
+ const hideSt=document.createElement('style');
+ hideSt.textContent='#v42Random,#v42Blank{display:none!important}@media(max-width:760px){#canvasZoom{display:none!important}}';
+ document.head.appendChild(hideSt);
+ const leftBar=document.createElement('div');
+ leftBar.style.cssText='position:absolute;left:8px;bottom:8px;z-index:6;display:flex;gap:6px;align-items:center';
+ const pill='min-height:44px;padding:8px 12px;font-size:14px;border-radius:999px;background:rgba(255,255,255,.94);color:#4f4038;box-shadow:0 1px 6px rgba(0,0,0,.18);border:0;cursor:pointer';
  const resetBtn=document.createElement('button');
  resetBtn.type='button';resetBtn.textContent='重置';resetBtn.className='quiet-btn';
- resetBtn.style.cssText='position:absolute;left:8px;bottom:8px;z-index:6;min-height:44px;min-width:64px;padding:8px 12px;font-size:14px;border-radius:999px;background:rgba(255,255,255,.94);color:#4f4038;box-shadow:0 1px 6px rgba(0,0,0,.18);border:0';
- resetBtn.addEventListener('click',resetAll);stageBox.appendChild(resetBtn);
+ resetBtn.style.cssText=pill+';min-width:64px';
+ resetBtn.addEventListener('click',resetAll);leftBar.appendChild(resetBtn);
+ // Web-only zoom +/- beside reset (hidden on mobile via media query above).
+ const zoom=document.createElement('div');zoom.id='canvasZoom';
+ zoom.style.cssText='display:flex;gap:6px';
+ for(const[label,f]of[['放大畫面',1.25],['縮小畫面',0.8]]){
+  const zb=document.createElement('button');zb.type='button';
+  zb.textContent=f>1?'+':'−';zb.setAttribute('aria-label',label);zb.title=label;
+  zb.style.cssText=pill+';min-width:44px;font-size:18px;line-height:1';
+  zb.addEventListener('click',()=>{view.s=Math.min(4,Math.max(.3,view.s*f));applyView();});
+  zoom.appendChild(zb);
+ }
+ leftBar.appendChild(zoom);
+ leftBar.addEventListener('pointerdown',e=>e.stopPropagation());
+ stageBox.appendChild(leftBar);
  // Undo/redo arrows pinned to canvas top-right. Above Konva mount (z4).
  const hist=document.createElement('div');
  hist.id='canvasHistory';
@@ -52,9 +73,35 @@
  function pos(e){const r=mount.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};}
  function bind(){
   const el=stage.content;el.style.touchAction='none';
+  el.title='空白鍵＋拖曳或滑鼠中鍵拖曳移動畫布；滾輪縮放';
+  // Web pan/zoom: Space+drag or middle-button drag pans; wheel zooms at cursor.
+  const editable=t=>t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName||''));
+  const editorVisible=()=>{const r=stageBox.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight;};
+  addEventListener('keydown',e=>{
+   if(e.code!=='Space'||editable(e.target)||!editorVisible())return;
+   e.preventDefault();spaceDown=true;if(!pan)mount.style.cursor='grab';
+  },{passive:false});
+  addEventListener('keyup',e=>{
+   if(e.code!=='Space')return;spaceDown=false;if(!pan)mount.style.cursor='crosshair';
+  });
+  addEventListener('blur',()=>{spaceDown=false;pan=null;mount.style.cursor='crosshair';});
+  el.addEventListener('wheel',e=>{
+   e.preventDefault();
+   const p=pos(e),{w,h}=size(),cx=w/2,cy=h/2;
+   const ns=Math.min(4,Math.max(.3,view.s*Math.exp(-e.deltaY*.0015)));
+   if(ns===view.s)return;
+   view.x=(p.x-cx)-ns*((p.x-cx)-view.x)/view.s;
+   view.y=(p.y-cy)-ns*((p.y-cy)-view.y)/view.s;
+   view.s=ns;applyView();
+  },{passive:false});
+  el.addEventListener('auxclick',e=>{if(e.button===1)e.preventDefault();});
   el.addEventListener('pointerdown',e=>{
    el.setPointerCapture(e.pointerId);pointers.set(e.pointerId,pos(e));
    if(pointers.size===2){const[a,b]=[...pointers.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),s:view.s,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,vx:view.x,vy:view.y};if(drawing){E.finishDraw(e,false);drawing=false;if(line){line.destroy();line=null;layer.draw();}}return;}
+   if(e.pointerType==='mouse'&&(e.button===1||(e.button===0&&spaceDown))){
+    const p=pos(e);pan={id:e.pointerId,sx:p.x,sy:p.y,vx:view.x,vy:view.y};
+    mount.style.cursor='grabbing';e.preventDefault();return;
+   }
    if(e.button!==0&&e.pointerType==='mouse')return;
    // delegate state creation to existing model
    if(E.drawTool==='bucket'){svg.dispatchEvent(new PointerEvent('pointerdown',{pointerId:e.pointerId,clientX:e.clientX,clientY:e.clientY,button:0,bubbles:true}));drawing=true;return;}
@@ -74,6 +121,7 @@
   el.addEventListener('pointermove',e=>{
    if(pointers.has(e.pointerId))pointers.set(e.pointerId,pos(e));
    if(pinch&&pointers.size===2){const[a,b]=[...pointers.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);view.s=Math.min(4,Math.max(.6,pinch.s*d/pinch.d));view.x=pinch.vx+((a.x+b.x)/2-pinch.cx);view.y=pinch.vy+((a.y+b.y)/2-pinch.cy);applyView();e.preventDefault();return;}
+   if(pan&&e.pointerId===pan.id){const p=pos(e);view.x=pan.vx+(p.x-pan.sx);view.y=pan.vy+(p.y-pan.sy);applyView();e.preventDefault();return;}
    if(!drawing||e.pointerId!==E.drawPointer||!E.drawPending)return;
    e.preventDefault();
    if(E.drawPending.tool==='bucket'){if(Math.hypot(e.clientX-E.drawPending.client[0],e.clientY-E.drawPending.client[1])>8)E.drawPending.moved=true;return;}
@@ -83,6 +131,7 @@
   },{passive:false});
   const up=e=>{
    pointers.delete(e.pointerId);if(pointers.size<2)pinch=null;
+   if(pan&&e.pointerId===pan.id){pan=null;mount.style.cursor=spaceDown?'grab':'crosshair';return;}
    if(!drawing||e.pointerId!==E.drawPointer)return;
    drawing=false;
    if(line){line.destroy();line=null;}

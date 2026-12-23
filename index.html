@@ -404,7 +404,7 @@ const catB02Startup=(()=>{
 <script>
 if(catB02Startup.clay){
  const style=document.createElement('link');
- style.rel='stylesheet';style.href='./cat-clay.css';style.setAttribute('blocking','render');
+ style.rel='stylesheet';style.href='./cat-clay.css?v=art-director-1';style.setAttribute('blocking','render');
  document.head.append(style);
 }
 </script>
@@ -544,7 +544,7 @@ if(catB02Startup.eligible){
     <div class="section"><div class="section-title"><h2>參考自己的貓咪</h2><small>選用</small></div><div class="v4-ref"><img id="refImage" alt="你的貓咪參考照片" hidden/><label class="quiet-btn v4-upload">選擇照片<input id="refFile" type="file" accept="image/*"/></label><button id="clearRef" class="quiet-btn" type="button" hidden>移除</button></div><p class="v4-note">照片只在此裝置暫時處理，不會上傳或加入訂單。點選照片中的毛色，找出接近的可用色票。</p><div id="creativePhotoTools" hidden><p id="creativePhotoStatus" role="status"></p><canvas id="creativePhotoCanvas" aria-label="照片取色區，點選毛色"></canvas><div id="creativeMatches"></div><p class="v4-note">主要色可能包含背景；光線與螢幕會影響色彩，請以實際手工成品為準。</p></div></div>
    <div class="section"><div class="section-title"><h2>03　選擇色彩數量</h2><small>決定可使用的色彩數量</small></div><div class="segment" id="modeGroup"><button type="button" data-mode="3">三花 · 3 色</button><button type="button" data-mode="2">雙色 · 2 色</button><button type="button" data-mode="1">單色 · 1 色</button></div></div>
    <div class="section"><div class="section-title"><h2>04　挑選你喜歡的顏色</h2><small>底色與花色</small></div><div id="colorSelectors"></div></div>
-    <section class="draw-box" id="drawingBox"><div class="section-title"><h2>自由畫花紋</h2><small id="drawEarLabel"></small></div><p>像在小貓臉上著色一樣，用手指或滑鼠畫出喜歡的花紋。可以從目前花色開始，也可以從乾淨底色開始。</p><div class="draw-tools"><button id="drawBlank" type="button">從純色開始</button><button id="drawClear" type="button">清除手繪花紋</button></div><div class="draw-stage"><svg id="drawSvg" xmlns="http://www.w3.org/2000/svg" viewBox="15 62 165 170" aria-label="貓咪耳環自由繪製區"></svg><p id="bucketKeyHelp">用方向鍵移動填色游標，按住 Shift 可微調。按 Enter 或空白鍵填色，按 Escape 回到油漆工具。</p><span id="bucketKeyStatus" class="bucket-key-status" role="status"></span></div><div class="draw-tools" id="drawTool"><button data-tool="brush" type="button">畫筆</button><button data-tool="shape" type="button">封閉色塊</button><button data-tool="erase" type="button">橡皮擦</button></div><div class="draw-size"><label for="drawSize">筆刷大小</label><input id="drawSize" type="range" min="2" max="24" value="9"/><span id="drawSizeText">9</span></div><div class="draw-palette" id="drawPalette"></div><div class="draw-color-name" id="drawColorName"></div><div class="draw-tools"><button id="drawUndo" type="button">↶ 復原</button><button id="drawRedo" type="button">↷ 重做</button></div><div class="draw-status" id="drawStatus" aria-live="polite"></div><p>色塊：畫一圈，放開後自動填滿。橡皮擦只擦除手繪層，保留底下花色。金色零件及耳環外框不能上色。</p></section><details class="v4-advanced" id="advanced"><summary>進階自訂花紋</summary><div class="section"><div class="section-title"><h2>決定每個區塊的顏色</h2><small>可個別調整</small></div><p class="section-desc">左、右耳與上額可各自指定顏色；「中央連接色」在選擇中央色橋時啟用，「鼻口重點色」在開啟漸層時啟用。</p><div class="zone-grid" id="zones"></div></div>
+    <section class="draw-box" id="drawingBox"><div class="section-title"><h2>自由畫花紋</h2><small id="drawEarLabel"></small></div><p>像在小貓臉上著色一樣，用手指或滑鼠畫出喜歡的花紋。可以從目前花色開始，也可以從乾淨底色開始。</p><div class="draw-tools"><button id="drawBlank" type="button">從純色開始</button><button id="drawClear" type="button">清除手繪花紋</button></div><div class="draw-stage"><svg id="drawSvg" xmlns="http://www.w3.org/2000/svg" viewBox="15 62 165 170" aria-label="貓咪耳環自由繪製區"></svg><p id="bucketKeyHelp">用方向鍵移動填色游標，按住 Shift 可微調。按 Enter 或空白鍵填色，按 Escape 回到油漆工具。</p><span id="bucketKeyStatus" class="bucket-key-status" role="status"></span></div><div class="draw-tools" id="drawTool"><button data-tool="brush" type="button">畫筆</button><button data-tool="shape" type="button">封閉色塊</button><button data-tool="erase" type="button">橡皮擦</button></div><div class="draw-size"><label for="drawSize">筆刷大小</label><input id="drawSize" type="range" min="8" max="25" value="9"/><span id="drawSizeText">9</span></div><div class="draw-palette" id="drawPalette"></div><div class="draw-color-name" id="drawColorName"></div><div class="draw-tools"><button id="drawUndo" type="button">↶ 復原</button><button id="drawRedo" type="button">↷ 重做</button></div><div class="draw-status" id="drawStatus" aria-live="polite"></div><p>色塊：畫一圈，放開後自動填滿。橡皮擦只擦除手繪層，保留底下花色。金色零件及耳環外框不能上色。</p></section><details class="v4-advanced" id="advanced"><summary>進階自訂花紋</summary><div class="section"><div class="section-title"><h2>決定每個區塊的顏色</h2><small>可個別調整</small></div><p class="section-desc">左、右耳與上額可各自指定顏色；「中央連接色」在選擇中央色橋時啟用，「鼻口重點色」在開啟漸層時啟用。</p><div class="zone-grid" id="zones"></div></div>
    <div class="section"><div class="section-title"><h2>額頭花色怎麼接？</h2><small>決定中間是否連起來</small></div>
     <div class="stripe-options" id="joinOptions"><button type="button" data-join="meet">左右中分相接</button><button type="button" data-join="bridge">中央色橋</button><button type="button" data-join="gap">中間留白</button></div>
     <p class="section-desc" style="margin:11px 0 12px">「左右中分相接」會讓左、右額頭的色塊在中間無縫銜接；「中央色橋」可單獨選中間色。布偶貓建議搭配柔和暈染。</p>
@@ -657,7 +657,7 @@ const presets=[
 let state=structuredClone(presets[0]);
 const storageKey='mb-cat-studio-v2';
 const MAX_OPS=120,MAX_POINTS=8192;
-function validDrawing(a){return a===undefined||Array.isArray(a)&&a.length<=MAX_OPS&&a.every(o=>o&&['brush','shape','erase'].includes(o.tool)&&validId(o.color)&&Number.isFinite(o.width)&&o.width>=2&&o.width<=24&&Array.isArray(o.points)&&o.points.length>=1&&o.points.length<=MAX_POINTS&&o.points.every(p=>Array.isArray(p)&&p.length===2&&p.every(v=>Number.isFinite(v)&&v>=-100&&v<=240)));}
+function validDrawing(a){return a===undefined||Array.isArray(a)&&a.length<=MAX_OPS&&a.every(o=>o&&['brush','shape','erase'].includes(o.tool)&&validId(o.color)&&Number.isFinite(o.width)&&o.width>=2&&o.width<=25&&Array.isArray(o.points)&&o.points.length>=1&&o.points.length<=MAX_POINTS&&o.points.every(p=>Array.isArray(p)&&p.length===2&&p.every(v=>Number.isFinite(v)&&v>=-100&&v<=240)));}
 function validSave(s){return s&&[1,2,3].includes(s.mode)&&Array.isArray(s.cols)&&s.cols.length===3&&s.cols.every(validId)&&s.zones&&zoneKeys.every(k=>[0,1,2].includes(s.zones[k]))&&['meet','bridge','gap'].includes(s.join)&&['solid','soft'].includes(s.finish)&&[0,1,2].includes(s.muzzle)&&[0,1,2].includes(s.stripe)&&(s.unpaintedBase===undefined||typeof s.unpaintedBase==='boolean')&&validDrawing(s.drawing);}
 try{
  const save=JSON.parse(localStorage.getItem(storageKey));
@@ -709,10 +709,10 @@ function applyRemixMeta(d){const old=remixMeta;remixMeta=localRemixMeta(d?.remix
 function reportDraftWrite(next){
  const previous=draftWriteState;draftWriteState=next;
  const status=$('c1DraftStatus');if(!status||adminMode)return;
- const meaningful=meaningfulPair43(),message=next==='saved'?(meaningful?'草稿已保存於此瀏覽器':'空白畫布｜開始畫後會自動保存草稿'):next==='blocked'?'舊草稿備份受保護，目前無法自動保存；請下載設計檔。':'目前草稿未能保存，請下載設計檔備份。';
+ const meaningful=meaningfulPair43(),message=next==='saved'?(meaningful?'已自動保存到這台裝置':'開始畫後會自動保存'):next==='blocked'?'目前無法自動保存，建議先保存設計檔。':'還沒保存成功，建議先保存設計檔。';
  if(status.textContent!==message)status.textContent=message;
  status.dataset.state=next;
- if(next!=='saved'&&next!==previous&&meaningful)toast('草稿未能保存，請下載設計檔備份');
+ if(next!=='saved'&&next!==previous&&meaningful)toast('還沒保存成功，建議先保存設計檔');
 }
 function syncPair(){pair[pair.active]=structuredClone(state);if(pair.same){pair.right=structuredClone(pair.left);}if(draftStorageBlocked){reportDraftWrite('blocked');return;}try{const raw=JSON.stringify({...pair,designGeom:clone(designGeom||publishedGeom),designPalette:normalizedPalette(shownPalette()).map(p=>({...p,code:''})),draftTitle:document.getElementById('v42Name')?.value.trim().slice(0,40)||'',...remixFields()});localStorage.setItem(pairKey,raw);lastPairWrite=raw;}catch(_){reportDraftWrite('failed');return;}reportDraftWrite('saved');}
 function selectEar(ear){syncPair();resetDrawHistory();pair.active=ear;state=structuredClone(pair[ear]);renderAll();}
@@ -1241,7 +1241,7 @@ function actionError42(kind,message){if(!mvpRelease||adminMode)return;const el=$
 function storeSaved(){try{localStorage.setItem(savedKey,JSON.stringify(savedDesigns));clearActionError42('storage');return true;}catch(_){actionError42('storage','瀏覽器無法儲存收藏。請確認儲存空間後重試，或下載 JSON 設計檔備份。');toast('瀏覽器無法儲存，請匯出 JSON');return false;}}
 function renderV4(drawingOnly=false){active('pairMode','data-pair',pair.same?'same':'different');active('earTabs','data-ear',pair.active);$('earTabs').querySelector('[data-ear=right]').disabled=pair.same;$('pairTools').hidden=pair.same;$('pairTools').style.display=pair.same?'none':'';$('earFocus').textContent=pair.same?'目前修改會同步套用兩隻。':'目前正在編輯'+(pair.active==='left'?'左':'右')+'耳環。';$('designCode').textContent=getDesignCode();$('designNotice').textContent=(designGeom||designPalette)?'目前使用已載入的設計快照。':'目前使用管理員發布的本機版型與色票。';$('useLatest').hidden=!(designGeom||designPalette);if(drawingOnly){for(const b of $('presets').querySelectorAll('[data-preset]')){const selected=state.name===presets[Number(b.dataset.preset)]?.name;b.classList.toggle('active',selected);b.setAttribute('aria-pressed',String(selected));}}else renderPresetCards();}
 $('useLatest').addEventListener('click',()=>{designGeom=null;designPalette=null;pair.left=adaptState(pair.left);pair.right=adaptState(pair.right);state=adaptState(state);resetDrawHistory();renderAll();toast('已改用目前本機版型與色票');});
-$('pairMode').addEventListener('click',async e=>{const b=e.target.closest('[data-pair]');if(!b)return;const same=b.dataset.pair==='same';if(same===pair.same)return;if(same&&!await catUX.ask('兩隻畫成一樣？','將以目前編輯的這隻貓咪覆蓋另一隻的設計。','同步兩隻',true,'保留不同'))return;resetDrawHistory();syncPair();if(same){pair.left=clone(state);pair.right=clone(state);pair.active='left';}else{pair.right=clone(pair.left);}pair.same=same;state=clone(pair[pair.active]);renderAll();});
+$('pairMode').addEventListener('click',async e=>{const b=e.target.closest('[data-pair]');if(!b)return;const same=b.dataset.pair==='same';if(same===pair.same)return;if(same&&!await catUX.ask('兩隻畫成一樣？','另一隻會變成和目前這隻一樣。','同步兩隻',true,'保留不同'))return;resetDrawHistory();syncPair();if(same){pair.left=clone(state);pair.right=clone(state);pair.active='left';}else{pair.right=clone(pair.left);}pair.same=same;state=clone(pair[pair.active]);renderAll();});
 $('earTabs').addEventListener('click',e=>{const b=e.target.closest('[data-ear]');if(!b||b.disabled)return;selectEar(b.dataset.ear);});
 $('copyEar').addEventListener('click',async()=>{if(!await catUX.ask('複製到另一隻？','另一隻耳環會被目前的設計取代。','複製',true,'保留原樣'))return;syncPair();pair[pair.active==='left'?'right':'left']=clone(state);renderAll();toast('已複製到另一隻');});
 $('swapEars').addEventListener('click',()=>{resetDrawHistory();syncPair();[pair.left,pair.right]=[pair.right,pair.left];state=clone(pair[pair.active]);renderAll();});
@@ -1909,13 +1909,13 @@ if(priorPairStored){
 btn42('v43RestoreDraft',async()=>{
  const draft=previousDraft43;if(!draft)return;
  if(document.documentElement.classList.contains('cat-ui-concept1')&&meaningfulPair43()&&(!sameCollectionIdentity({...remixFields(),code:getDesignCode()},draft)||getDesignCode()!==draft.code||$('v42Name').value.trim()!==(draft.title||''))){
-  if(!await catUX.ask('恢復上次的創作？','目前畫布的作品會被上次草稿取代，復原／重做歷史不會保留。若想保留目前作品，請先返回畫布收藏或下載設計檔。','恢復上次草稿',true,'保留目前作品'))return;
+  if(!await catUX.ask('繼續上次的創作？','畫布會換成上次未完成的作品。若想保留目前作品，請先收藏或保存設計檔。','繼續上次創作',true,'保留目前作品'))return;
  }
  restoreDesign(draft);show42('editor');
 });
-if(rawDraft43){const b=document.createElement('button');b.type='button';b.className='quiet-btn';b.textContent='下載舊草稿原始備份（色票待確認）';b.onclick=()=>downloadBlob(new Blob([rawDraft43],{type:'application/json'}),'CAT-LAB-raw-draft-recovery.json');$('v43DraftRow').after(b);}
+if(rawDraft43){const b=document.createElement('button');b.type='button';b.className='quiet-btn';b.textContent='保存上次創作檔';b.onclick=()=>downloadBlob(new Blob([rawDraft43],{type:'application/json'}),'CAT-LAB-raw-draft-recovery.json');$('v43DraftRow').after(b);}
 renderSaved();setDirty(JSON.stringify(draftGeom)!==JSON.stringify(publishedGeom));
-if(keepCurrent43){if(remixMeta)applyRemixMeta({remixMeta});renderAll();if(!keepRemixRoute43)toast('草稿備份未成功，已保留目前作品，請先匯出 JSON。');}else{new42();if(draftStorageBlocked)toast('舊草稿仍保留於本機；儲存空間不足，請下載原始備份。');}
+if(keepCurrent43){if(remixMeta)applyRemixMeta({remixMeta});renderAll();if(!keepRemixRoute43)toast('已保留目前作品，建議先保存設計檔。');}else{new42();if(draftStorageBlocked)toast('上次創作還在這台裝置；儲存空間不足，建議先保存設計檔。');}
 show42('editor');checkMobilePreview();
 $('v42Name').addEventListener('input',()=>syncPair());
 function studioManager44(){
@@ -2164,19 +2164,19 @@ function lab45(){
    let config;try{config=await CatProductionCheck.fetchRules()}catch(_){config={revision:0,configured:false,rules:CatProductionCheck.DEFAULT_RULES,offline:true}}
    if(!active())return;
    const rules=config.rules,r=CatProductionCheck.analyze(design,rules);
-   status.textContent=config.configured?'工作室規則 v'+config.revision:config.offline?'暫時離線，使用預設提醒門檻':'使用初始提醒門檻（尚未發布）';
-   checkTitle.textContent='手工製作提醒｜初步檢查';
+   status.textContent='';
+   checkTitle.textContent='手工製作提醒';
    const result=document.createElement('div');result.setAttribute('role','status');result.textContent='正在分析最後呈現的圖案…';checkBody.append(result);
-   const history=document.createElement('details'),historyTitle=document.createElement('summary');historyTitle.textContent='原始筆畫提醒（可能已覆蓋）';history.append(historyTitle);
+   const history=document.createElement('details'),historyTitle=document.createElement('summary');historyTitle.textContent='需要留意的筆畫';history.append(historyTitle);
    for(const e of r.ears){const p=document.createElement('p');p.textContent=(e.ear==='left'?'左耳：':'右耳：')+(e.flags.join('、')||'未發現明顯提醒');history.append(p)}
-   checkBody.append(history);const notice=document.createElement('p');notice.className='small-hint';notice.textContent=mvpRelease?'此為平面圖案取樣，並非製作保證。可保留原本創作、下載設計檔，由工作室確認。':'此為平面圖案取樣，並非製作保證。你可以保留原本創作並送出，由工作室確認。';checkBody.append(notice);checkBox.open=r.review;
+   checkBody.append(history);const notice=document.createElement('p');notice.className='small-hint';notice.textContent=mvpRelease?'這是平面預覽，實際手工成品可能略有不同。可保留原本創作，由工作室確認。':'此為平面圖案取樣，並非製作保證。你可以保留原本創作並送出，由工作室確認。';checkBody.append(notice);checkBox.open=r.review;
    try{
     const values=await Promise.all(artworks.map((svg,i)=>CatProductionCheck.analyzeArtwork(svg,r.ears[i].colors,rules,r.ears[i].unpaintedBase?unpaintedBaseHex:null)));
     if(!active())return;
     result.replaceChildren();let tiny=false,uncertain=false;
     values.forEach((v,i)=>{const p=document.createElement('p'),mixed=v.coverage*100<rules.minCoverage;uncertain||=mixed;tiny||=v.tinyRegions>0;p.textContent=(i?'右耳：':'左耳：')+'約 '+v.colors.length+' 個可辨識顏色'+(v.tinyRegions?'，有 '+v.tinyRegions+' 處細小色區':'')+(mixed?'；部分混色或柔邊需人工確認':'');result.append(p)});
     checkTitle.textContent='手工製作提醒｜'+(tiny?'細節需覆核':uncertain||r.review?'由工作室確認':'未發現明顯提醒');checkBox.open=tiny||uncertain||r.review;
-   }catch(_){if(active()){result.textContent='最後圖案暫時無法分析，仍可查看原始筆畫提醒。';checkTitle.textContent='手工製作提醒｜由工作室確認'}}
+   }catch(_){if(active()){result.textContent='最後圖案暫時無法分析，仍可查看需要留意的筆畫。';checkTitle.textContent='手工製作提醒｜由工作室確認'}}
   }catch(_){if(active()){checkTitle.textContent='手工製作提醒｜由工作室確認';checkBody.textContent=mvpRelease?'作品仍可正常下載。':'作品仍可正常送出。'}}
  }
  $('v42Editor').querySelector('.v42-editor-head h2').textContent='我的貓咪';
@@ -2291,12 +2291,12 @@ function lab45(){
   const count=document.createElement('p');count.id='c1GalleryCount';count.className='c1-gallery-count';gallery.querySelector('#v42GalleryGrid').before(count);
   gallery.classList.add('c1-gallery');
   const draftRow=$('v43DraftRow'),draftInfo=document.createElement('p');draftInfo.id='c1PreviousDraftInfo';draftInfo.className='c1-draft-info';
-  const draftBackup=document.createElement('button');draftBackup.id='c1PreviousDraftBackup';draftBackup.type='button';draftBackup.className='quiet-btn';draftBackup.textContent='下載上次草稿';
+  const draftBackup=document.createElement('button');draftBackup.id='c1PreviousDraftBackup';draftBackup.type='button';draftBackup.className='quiet-btn';draftBackup.textContent='保存上次創作檔';
   draftBackup.addEventListener('click',()=>{if(previousDraft43&&validDesign(previousDraft43))downloadBlob(new Blob([JSON.stringify(previousDraft43)],{type:'application/json'}),'CAT-LAB-previous-draft.json')});
   draftRow.before(draftInfo);draftRow.append(draftBackup);
   const draftPanel=section('c1-draft-panel'),draftStatus=document.createElement('p'),draftExport=document.createElement('button');
   draftStatus.id='c1DraftStatus';draftStatus.setAttribute('role','status');draftStatus.setAttribute('aria-live','polite');
-  draftExport.id='c1DraftExport';draftExport.type='button';draftExport.className='quiet-btn';draftExport.textContent='下載設計檔';draftExport.addEventListener('click',()=>$('exportDesign').click());
+  draftExport.id='c1DraftExport';draftExport.type='button';draftExport.className='quiet-btn';draftExport.textContent='保存設計檔';draftExport.addEventListener('click',()=>$('exportDesign').click());
   draftPanel.append(draftStatus,draftExport);$('v42Editor').append(draftPanel);
   if(mvpRelease){
    const status=document.createElement('p');status.id='catCozyLoadStatus';status.setAttribute('role','status');status.hidden=true;status.textContent='部分外觀暫時無法載入，仍可繼續創作或下載設計檔。';draftPanel.append(status);
@@ -2304,7 +2304,7 @@ function lab45(){
    document.addEventListener('cat-theme-change',syncCozyLoad);syncCozyLoad();
   }
   reportDraftWrite(draftStorageBlocked?'blocked':draftWriteState);
-  const oldRenderGallery=renderGallery42;renderGallery42=function(){oldRenderGallery();count.textContent='此裝置收藏 '+savedDesigns.length+' / 30 份作品';draftInfo.hidden=!previousDraft43;draftInfo.textContent=previousDraft43?'裝置草稿備份｜'+draftLabel43(previousDraft43)+'（不是帳號收藏；即使同名也是獨立備份；恢復後不保留復原／重做歷史）':'';};
+  const oldRenderGallery=renderGallery42;renderGallery42=function(){oldRenderGallery();count.textContent='此裝置收藏 '+savedDesigns.length+' / 30 份作品';draftInfo.hidden=!previousDraft43;draftInfo.textContent=previousDraft43?'上次未完成的創作還在這台裝置上｜'+draftLabel43(previousDraft43):'';};
   shareDialog.classList.add('c1-share-dialog');
   const shareControls=section('c1-share-controls'),sharePreview=section('c1-share-preview'),shareLayout=section('c1-share-layout');
   const cardLabels=[...shareDialog.querySelectorAll(':scope > label')],cardActions=$('cardDownload').parentElement;
@@ -3201,13 +3201,13 @@ if(!manualPreviewFrame&&mvpRelease&&customer2DOnly&&!adminMode&&screen42==='edit
  const originalShow=show42;
  show42=function(which){home.hidden=true;document.body.classList.remove('cat-b02-landing');originalShow(which);};
  if(previousDraft43&&validDesign(previousDraft43)){
-  const resume=document.createElement('button');resume.id='catResumeDraftHome';resume.type='button';resume.className='quiet-btn';resume.textContent='繼續上次創作（裝置草稿）';
-  const draftLabel=document.createElement('p');draftLabel.id='catResumeDraftLabel';draftLabel.textContent='裝置草稿備份｜'+draftLabel43(previousDraft43)+'（不是帳號收藏；即使同名也是獨立備份；恢復後不保留復原／重做歷史）';
+  const resume=document.createElement('button');resume.id='catResumeDraftHome';resume.type='button';resume.className='quiet-btn';resume.textContent='繼續上次創作 →';
+  const draftLabel=document.createElement('p');draftLabel.id='catResumeDraftLabel';draftLabel.textContent='上次未完成的創作還在這台裝置上';
   resume.setAttribute('aria-describedby',draftLabel.id);
   const draftGroup=document.createElement('div');draftGroup.className='cat-home-draft-group';draftGroup.append(draftLabel,resume);home.querySelector('.b02-links').append(draftGroup);
   resume.onclick=()=>{$('v43RestoreDraft').click();};
  }
- const importEntry=document.createElement('button');importEntry.id='catImportHome';importEntry.type='button';importEntry.className='quiet-btn';importEntry.textContent='匯入 JSON 設計檔';home.querySelector('.b02-links').append(importEntry);
+ const importEntry=document.createElement('button');importEntry.id='catImportHome';importEntry.type='button';importEntry.className='quiet-btn';importEntry.textContent='載入之前的設計';home.querySelector('.b02-links').append(importEntry);
  importEntry.onclick=()=>{$('importDesign').click();};
  const start=()=>{if(location.hash==='#b02Inspiration')history.replaceState(history.state,'',location.pathname+location.search);show42('editor');const title=$('v42EditorTitle');title.tabIndex=-1;title.focus({preventScroll:true});};
  if(b02Startup.earlyStart)$('catB02Start').removeEventListener('click',b02Startup.earlyStart);
@@ -3223,5 +3223,5 @@ cloudCustomer50();
 window.__catEditor={get state(){return state},get drawTool(){return drawTool},get drawColor(){return drawColor},get drawPending(){return drawPending},set drawPending(v){drawPending=v},get drawPointer(){return drawPointer},set drawPointer(v){drawPointer=v},MAX_OPS,drawPoint,appendDrawPoint,finishDraw,colorData,toast,resetDesign:()=>new42()};
 })();
 </script>
-<script src="https://unpkg.com/konva@9.3.16/konva.min.js"></script><script src="cat-konva-editor.js"></script></body>
+<script src="./cat-art-fixes.js?v=art-director-1"></script><script src="https://unpkg.com/konva@9.3.16/konva.min.js"></script><script src="cat-konva-editor.js"></script></body>
 </html>
