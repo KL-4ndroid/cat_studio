@@ -12,13 +12,13 @@
  let stage,layer,line=null,view=null,pointers=new Map(),pinch=null,drawing=false;
  function size(){const r=stageBox.getBoundingClientRect();return{w:Math.max(50,r.width),h:Math.max(50,r.height)};}
  function build(){const{w,h}=size();stage=new Konva.Stage({container:mount,width:w,height:h});layer=new Konva.Layer();stage.add(layer);bind();}
- function defaultView(){const{h}=size();return{s:.8,x:0,y:-h*.04};}
+ function defaultView(){const{h}=size();return{s:.74,x:0,y:-h*.09};}
  function applyView(){svg.style.transform=`translate(${view.x}px,${view.y}px) scale(${view.s})`;svg.style.transformOrigin='center center';}
  function resetView(){view=defaultView();applyView();}
  function resetAll(){resetView();if(E.resetDesign)E.resetDesign();}
  const resetBtn=document.createElement('button');
  resetBtn.type='button';resetBtn.textContent='重置';resetBtn.className='quiet-btn';
- resetBtn.style.cssText='position:absolute;left:8px;bottom:8px;z-index:6;min-height:38px;padding:6px 10px;font-size:12px';
+ resetBtn.style.cssText='position:absolute;left:8px;bottom:8px;z-index:6;min-height:44px;min-width:64px;padding:8px 12px;font-size:14px;border-radius:999px;background:rgba(255,255,255,.94);color:#4f4038;box-shadow:0 1px 6px rgba(0,0,0,.18);border:0';
  resetBtn.addEventListener('click',resetAll);stageBox.appendChild(resetBtn);
  // Undo/redo arrows pinned to canvas top-right. Above Konva mount (z4).
  const hist=document.createElement('div');
@@ -28,7 +28,7 @@
  for(const[id,label,d]of[['drawUndo','復原','M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3'],['drawRedo','重做','m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3']]){
   const b=document.getElementById(id);if(!b)continue;
   b.innerHTML=arrow(d);b.setAttribute('aria-label',label);b.title=label;
-  b.style.cssText='min-height:44px;min-width:44px;padding:8px;font-size:14px;border-radius:10px;background:rgba(255,255,255,.94);box-shadow:0 1px 6px rgba(0,0,0,.18);display:inline-flex;align-items:center;justify-content:center';
+  b.style.cssText='flex:none;width:44px;height:44px;min-height:44px;min-width:44px;padding:8px;font-size:14px;border-radius:10px;background:rgba(255,255,255,.94);box-shadow:0 1px 6px rgba(0,0,0,.18);display:inline-flex;align-items:center;justify-content:center';
   b.addEventListener('pointerdown',e=>e.stopPropagation());
   hist.appendChild(b);
  }
@@ -38,7 +38,7 @@
  if(bar){
   bar.style.cssText='position:absolute;right:8px;bottom:8px;z-index:6;display:flex;gap:6px';
   const st=document.createElement('style');
-  st.textContent='#v42AppearanceBar :is(#nprEditorSwitch,#b02EditorPearl){min-height:44px;min-width:64px;padding:8px 12px;font-size:14px;border-radius:999px;background:rgba(255,255,255,.94);color:#4f4038;box-shadow:0 1px 6px rgba(0,0,0,.18);display:inline-flex;align-items:center;justify-content:center;gap:0}#v42AppearanceBar .npr-switch-track{display:none}#v42AppearanceBar :is(#nprEditorSwitch,#b02EditorPearl)[aria-checked="true"]{background:#4f4038;color:#fff}#v42AppearanceBar :is(#nprEditorSwitch,#b02EditorPearl)[aria-checked="false"]{background:rgba(255,255,255,.94);color:#4f4038}';
+  st.textContent='#v42AppearanceBar :is(#nprEditorSwitch,#b02EditorPearl){min-height:44px!important;min-width:64px!important;padding:8px 12px!important;font-size:14px!important;border-radius:999px!important;background:rgba(255,255,255,.94)!important;color:#4f4038!important;border:0!important;box-shadow:0 1px 6px rgba(0,0,0,.18)!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:0!important}#v42AppearanceBar .npr-switch-track{display:none!important}#v42AppearanceBar #b02EditorPearl::before{display:none!important;content:none!important}#v42AppearanceBar :is(#nprEditorSwitch,#b02EditorPearl)[aria-checked="true"]{background:#4f4038!important;color:#fff!important}#v42AppearanceBar :is(#nprEditorSwitch,#b02EditorPearl)[aria-checked="false"]{background:rgba(255,255,255,.94)!important;color:#4f4038!important}@media(max-width:760px){#drawTool{position:sticky!important;bottom:6px;z-index:7;background:rgba(255,253,250,.97);border-radius:14px;padding:4px;box-shadow:0 -2px 14px rgba(0,0,0,.12)}}';
   document.head.appendChild(st);
   const fix=()=>{
    const t=document.getElementById('nprEditorSwitch'),pl=document.getElementById('b02EditorPearl');
