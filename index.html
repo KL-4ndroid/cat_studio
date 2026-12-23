@@ -375,6 +375,10 @@ body.cat-b02-landing :is(#v42Editor,#cat-color-photos,#catPhotoLink,.cloud50-bar
 #bucketKeyHelp{display:none;position:absolute;z-index:2;inset:6px 6px auto;margin:0 auto;width:fit-content;max-width:calc(100% - 12px);padding:4px 8px;border-radius:8px;background:#fffdf8;color:#294a39;font-size:12px;line-height:1.5;pointer-events:none}
 #drawSvg[role=button]:is(:focus-visible,[data-bucket-keyboard]:focus) ~ #bucketKeyHelp{display:block}
 .bucket-key-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* tools-cleanup: hide low-use features (function retained) */
+[data-lab46-tab="preview"],#lab46Previewmount,#lab46Preview,#v2PreviewDesktop,#v42Patterns{display:none!important}
+.c1-palette-assist .c1-palette-label,#c1PaletteSearch{display:none!important}
+#v42Patterns+details{display:none!important}
 </style>
 <script>{const p=new URLSearchParams(location.search);if(window.parent!==window&&p.get('galleryManualPreview')==='1'){const m=document.createElement('meta');m.httpEquiv='Content-Security-Policy';m.content="default-src 'none'; script-src 'unsafe-inline' "+location.origin+"; style-src 'unsafe-inline' "+location.origin+"; img-src "+location.origin+" data: blob:; font-src "+location.origin+"; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";document.head.append(m);}}</script>
 <script>{const p=new URLSearchParams(location.search);if(p.get('release')==='mvp'||!['release','ui','preview','candidate','paint','inspiration'].some(k=>p.has(k))){document.documentElement.classList.add('cat-mvp','cat-ui-concept1')}else if(p.get('ui')==='concept1')document.documentElement.classList.add('cat-ui-concept1');}</script>
