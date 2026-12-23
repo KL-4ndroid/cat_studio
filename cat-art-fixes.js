@@ -109,7 +109,7 @@
   const wrap = document.createElement('div');
   wrap.className = 'cat-home-hero2';
   wrap.innerHTML =
-    '<figure class="ch2-media"><img src="./assets/cat-finished-calico.webp" alt="黑黃三花貓咪耳環手工上色實品" data-hero-slot="person-cat-scene"><figcaption>黑黃三花 · 手工上色實品</figcaption></figure>' +
+    '<figure class="ch2-media"><picture><source media="(min-width:900px)" srcset="./assets/hero-scene-desktop.svg"><img src="./assets/hero-scene-mobile.svg" alt="女子抱著三花貓，耳垂戴黑黃三花貓咪耳環" data-hero-slot="person-cat-scene"></picture><figcaption>黑黃三花 · 手工上色實品</figcaption></figure>' +
     '<div class="ch2-copy"><p class="ch2-en">My cat, my muse.</p>' +
     '<h1 id="catB02Title">把牠的花色<span class="ch2-punct">，</span><br>畫進日常<span class="ch2-punct">。</span></h1>' +
     '<p class="ch2-sub">親手畫一副貓咪耳環</p>' +

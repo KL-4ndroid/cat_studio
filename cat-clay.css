@@ -907,3 +907,6 @@ html.cat-clay #catB02Home .ch2-earrings{display:none}
  html.cat-clay #catB02Home .ch2-try{display:none}
  html.cat-clay #catB02Home .ch2-dot{width:26px;height:26px}
 }
+
+/* HERO SCENE picture */
+html.cat-clay #catB02Home .ch2-media picture{display:block;width:100%;height:100%}
