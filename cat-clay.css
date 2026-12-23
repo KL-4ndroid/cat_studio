@@ -845,3 +845,13 @@ html.cat-clay #catB02Home .ch2-arrow i{display:block;height:1px;background:curre
  html.cat-clay #catB02Home .ch2-arrow i{display:none}
  html.cat-clay #catB02Home .ch2-palette{gap:10px}
 }
+
+/* HERO ALIGN3 desktop (2026-12-24): explicit columns — copy left, media right bleeding to edge; no space before punctuation */
+html.cat-clay #catB02Home .ch2-punct{letter-spacing:0;margin-left:-.1em}
+@media(min-width:900px){
+ html.cat-clay #catB02Home .ch2-copy{grid-column:1;grid-row:1}
+ html.cat-clay #catB02Home .ch2-media{grid-column:2;grid-row:1;margin:0;justify-self:stretch;align-self:stretch}
+ html.cat-clay #catB02Home .ch2-media img{width:100%;height:100%;object-fit:cover}
+ html.cat-clay #catB02Home .ch2-palette{grid-column:1/-1;grid-row:2}
+ html.cat-clay #catB02Home .ch2-punct{margin-left:-.17em}
+}
