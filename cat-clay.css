@@ -1410,3 +1410,36 @@ html.cat-clay body.cat-atelier[data-cat-view=editor] #cat-color-photos{flex:none
  html.cat-clay body.cat-atelier #v42Editor #v42Done{min-height:50px}
  html.cat-clay body.cat-atelier #v42Editor #v42SaveQuick{min-height:42px}
 }
+
+/* ATELIER P2 FIX (2026-12-24, art-director re-review 78/100): texture/
+   pearl rendered below 收藏作品 half-cut at the rail bottom edge, and
+   recent/inspiration/restart/shortcut were stacked in the clipped zone.
+   Explicit rail order puts appearance above the CTA dock; the dock is
+   static (no sticky overlay); sections compressed so 21 swatches,
+   brush, symmetry, quick actions, shortcut, texture/pearl and CTA all
+   fit one screen at 1438x842 with bottom breathing room. */
+@media(min-width:900px){
+ html.cat-clay body.cat-atelier #v42Editor .v42-controls{padding:10px 22px 12px}
+ html.cat-clay body.cat-atelier #v42Editor .v42-controls>*{flex:none}
+ html.cat-clay body.cat-atelier #v42Editor .v42-controls>:is(.lab46-handle,.lab46-sheetbar,.lab46-tabs,.lab46-palettehint,.lab46-fullpalette,.lab46-previewmount,.clay-editor-options,details){display:none!important}
+ html.cat-clay body.cat-atelier #v42Editor .atelier-head{order:1;padding-bottom:5px}
+ html.cat-clay body.cat-atelier #v42Editor #v42DesktopTools{order:2}
+ html.cat-clay body.cat-atelier #v42Editor .v42-quick{order:3;padding:6px 0}
+ html.cat-clay body.cat-atelier #v42Editor .v42-quick button{min-height:36px}
+ html.cat-clay body.cat-atelier #v42Editor #catCandidateInspiration{order:4;width:100%;min-height:38px!important;margin:6px 0 0!important;border:1px solid var(--atelier-line);border-radius:999px;background:transparent;color:var(--atelier-ink);font-size:13px}
+ html.cat-clay body.cat-atelier #v42Editor #v42AppearanceBar{order:5;display:flex;gap:8px;padding:8px 0 2px;border-top:1px solid var(--atelier-line);margin-top:6px}
+ html.cat-clay body.cat-atelier #v42Editor #v42AppearanceBar :is(button,[role=switch]){flex:1;min-height:40px}
+ html.cat-clay body.cat-atelier #v42Editor .v42-mobile-dock{order:6;position:static;margin-top:auto;padding-top:10px}
+ html.cat-clay body.cat-atelier #v42Editor .v42-actionbar{gap:8px}
+ html.cat-clay body.cat-atelier #v42Editor #v42Done{min-height:48px}
+ html.cat-clay body.cat-atelier #v42Editor #v42SaveQuick{min-height:40px}
+ html.cat-clay body.cat-atelier #v42Editor .v42-status:empty{display:none}
+ html.cat-clay body.cat-atelier #v42Editor #v42PaletteMount{padding-top:6px}
+ html.cat-clay body.cat-atelier #v42Editor #drawPalette{grid-template-columns:repeat(7,30px);gap:6px;margin:6px 0 2px;padding:7px 10px}
+ html.cat-clay body.cat-atelier #v42Editor #drawPalette button{max-width:30px}
+ html.cat-clay body.cat-atelier #v42Editor #c1PaletteAssist{margin-top:3px;min-height:0}
+ html.cat-clay body.cat-atelier #v42Editor #c1RecentColors{gap:6px}
+ html.cat-clay body.cat-atelier #v42Editor .c1-recent-swatch{width:22px;height:22px}
+ html.cat-clay body.cat-atelier #v42Editor #v42SizeMount{padding:6px 0;margin-top:6px}
+ html.cat-clay body.cat-atelier #v42Editor .v42-sym{padding:6px 0}
+}

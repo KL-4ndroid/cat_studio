@@ -12,7 +12,7 @@
  let stage,layer,line=null,view=null,pointers=new Map(),pinch=null,drawing=false,pan=null,spaceDown=false;
  function size(){const r=stageBox.getBoundingClientRect();return{w:Math.max(50,r.width),h:Math.max(50,r.height)};}
  function build(){const{w,h}=size();stage=new Konva.Stage({container:mount,width:w,height:h});layer=new Konva.Layer();stage.add(layer);bind();}
- function defaultView(){const{h}=size();return{s:1,x:0,y:-h*.035};}
+ function defaultView(){const{w,h}=size();return{s:.92,x:w*.02,y:0};}
  function applyView(){svg.style.transform=`translate(${view.x}px,${view.y}px) scale(${view.s})`;svg.style.transformOrigin='center center';}
  function resetView(){view=defaultView();applyView();}
  // Reset now runs the former [重新開始] logic (confirm + blank42) and restores view.
