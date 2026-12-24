@@ -1,7 +1,8 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const form=$('checkout'), parts=[...document.querySelectorAll('[data-step]')], steps=[...$('progress').children];
-const titles=['將我的貓咪帶回家','配送與聯絡資料','確認訂製與付款','訂製結果'];
+let catDisplayName='';
+const titles=['帶你的貓咪回家','配送與聯絡資料','確認訂製與付款','訂製結果'];
 const subtitles=['把你的設計變成一副手工耳環。','只使用測試資料，不會送出。','核對規格、金額與付款方式。','所有狀態皆為本機模擬。'];
 let current=0, testId=null, frozen=null;
 const money=n=>'NT$ '+n.toLocaleString('zh-TW');
@@ -9,7 +10,7 @@ const delivery=()=>form.elements.delivery.value;
 const price=()=>{const qty=Number($('qty').value),unit=form.elements.spec?.value==='single'?450:880,subtotal=unit*qty,shipping=0;return {qty,unit,subtotal,shipping,total:subtotal+shipping};};
 let snapshot=null,snapshotInvalid=false;
 const snapshotError='無法讀取原作品預覽，請返回完成作品重新開啟訂製測試。';
-try{const raw=sessionStorage.getItem('cat-checkout-demo-v1');snapshotInvalid=raw!==null;if(raw&&raw.length<4_000_000){const d=JSON.parse(raw);if(d.design?.format==='MILUBANBAN-CAT-DESIGN-V4'&&d.design.version===4&&Array.isArray(d.images)&&d.images.length===2&&d.images.every(s=>typeof s==='string'&&s.startsWith('<svg')&&s.length<1_000_000)){snapshot=d;snapshotInvalid=false;const pair=document.createElement('div');pair.className='pair';d.images.forEach((svg,i)=>{const im=document.createElement('img');im.alt=i?'右耳設計':'左耳設計';im.width=140;im.height=140;im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);pair.append(im);});$('art').replaceChildren(pair);$('design-title').textContent=String(d.design.title||'我的專屬貓咪').slice(0,40);$('design-code').textContent=String(d.design.code||'').slice(0,80)+' · '+(d.pearls?'有珍珠':'無珍珠');}}}catch{snapshot=null;snapshotInvalid=true;}
+try{const raw=sessionStorage.getItem('cat-checkout-demo-v1');snapshotInvalid=raw!==null;if(raw&&raw.length<4_000_000){const d=JSON.parse(raw);if(d.design?.format==='MILUBANBAN-CAT-DESIGN-V4'&&d.design.version===4&&Array.isArray(d.images)&&d.images.length===2&&d.images.every(s=>typeof s==='string'&&s.startsWith('<svg')&&s.length<1_000_000)){snapshot=d;snapshotInvalid=false;const pair=document.createElement('div');pair.className='pair';d.images.forEach((svg,i)=>{const im=document.createElement('img');im.alt=i?'右耳設計':'左耳設計';im.width=140;im.height=140;im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);pair.append(im);});$('art').replaceChildren(pair);const catName=String(d.design.title||'').trim().slice(0,40);catDisplayName=catName;titles[0]=catName?'帶你的'+catName+'回家':'帶你的貓咪回家';$('heading').textContent=titles[0];$('design-title').textContent=catName||'我的專屬貓咪';const productName=catName?'「'+catName+'」耳環':'專屬手工貓咪耳環';const sp=document.getElementById('summary-product'),lp=document.getElementById('line-product');if(sp)sp.textContent=productName;if(lp)lp.textContent=productName;$('design-code').textContent=String(d.design.code||'').slice(0,80)+' · '+(d.pearls?'有珍珠':'無珍珠');}}}catch{snapshot=null;snapshotInvalid=true;}
 if(snapshotInvalid){$('art').textContent=snapshotError;$('design-title').textContent='原作品尚未載入';$('design-code').textContent='不會以示範作品替代';}
 function sync(){const p=price();$('subtotal').textContent=money(p.subtotal);$('shipping').textContent=money(p.shipping);$('total').textContent=money(p.total);$('address-wrap').hidden=true;$('address').required=false;}
 function showError(msg){$('error').hidden=!msg;$('error').textContent=msg||'';}

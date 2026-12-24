@@ -2108,7 +2108,7 @@ html.cat-clay body.lab45 #v42Finish .v55-finish-design{background:transparent!im
 html.cat-clay body.lab45 #v42Finish .v55-finish-brand{display:none!important}
 html.cat-clay body.lab45 #v42Finish .v55-finish-pair figcaption{font-size:13px;letter-spacing:.14em;color:#6d5a52;margin-top:10px}
 html.cat-clay body.lab45 #v42Finish .c1-finish-info{display:flex;flex-direction:column;gap:0;min-width:0}
-html.cat-clay body.lab45 #v42Finish :is(.clay-naming,.clay-appearance,.c1-finish-nav,.c1-finish-preview-settings,.v2-note,.lab45-caption,.cat-pay-ux-lead,#cozyOrderHint,#c1CollectionStatus,.small-hint,#v42Share){display:none!important}
+html.cat-clay body.lab45 #v42Finish :is(.clay-naming,.clay-appearance,.c1-finish-nav,.c1-finish-preview-settings,.v2-note,.lab45-caption,.cat-pay-ux-lead,#cozyOrderHint,#c1CollectionStatus,.small-hint){display:none!important}
 html.cat-clay body.lab45 #v42Finish .c1-finish-main-actions{order:1}
 html.cat-clay body.lab45 #v42Finish .c1-finish-main-actions .v42-actionbar{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0}
 html.cat-clay body.lab45 #v42Finish .c1-finish-main-actions :is(#v42SaveFinal,#v42EditAgain){min-height:50px;border-radius:8px;font-size:15px;letter-spacing:.08em;background:transparent;border:1px solid #cdbfae;color:#3b2a2e;box-shadow:none;text-decoration:none}
@@ -2185,4 +2185,111 @@ html.cat-clay #v42OrderPanel .cat-checkout-primary{width:100%;min-height:56px;bo
  html.cat-clay #v42OrderPanel .cat-order-layout{gap:18px}
  html.cat-clay #v42OrderPanel .cat-order-preview .v55-finish-design{padding:16px 10px 8px}
  html.cat-clay #v42OrderPanel .cat-notice{padding:14px 2px}
+}
+
+/* V5.18 Web版優化（截圖）：桌機設計完成/訂購須知隱藏頁尾、
+   CTA磚紅改深梅棕、繼續修改次要按鈕、減少空白、左圖sticky。手機不動。 */
+@media(min-width:900px){
+ html.cat-clay body[data-cat-view=finish] .footer{display:none!important}
+ html.cat-clay body.lab45 #v42Finish.c1-finish{padding-top:28px!important;padding-bottom:32px!important}
+ html.cat-clay body.lab45 #v42Finish .c1-finish-heading h2{margin-bottom:14px!important;padding-bottom:14px!important}
+ html.cat-clay body.lab45 #v42Finish .c1-finish-layout{align-items:start!important;gap:clamp(28px,4vw,52px)!important}
+ html.cat-clay body.lab45 #v42Finish .c1-finish-layout>:first-child{position:sticky!important;top:24px!important}
+ html.cat-clay #v42OrderPanel .cat-order-preview{position:sticky!important;top:24px!important;align-self:start!important}
+ html.cat-clay body.lab45 #v42Finish .c1-finish-main-actions .v42-actionbar{display:grid!important;grid-template-columns:1fr 1fr!important;gap:12px!important}
+ html.cat-clay body.lab45 #v42Finish .c1-finish-main-actions :is(#v42SaveFinal,#v42EditAgain){grid-column:auto!important;width:100%!important;min-height:52px!important;border-radius:999px!important;background:transparent!important;border:1px solid #cdbfae!important;color:#3b2a2e!important;text-decoration:none!important;box-shadow:none!important;font-size:15px!important;letter-spacing:.08em!important}
+ html.cat-clay #v42OrderPanel .cat-checkout-primary,html.cat-clay body.lab45 #v42Finish .cat-pay-ux-primary #v42Order{background:#5c3540!important;border-color:#5c3540!important;color:#fdf8f2!important}
+}
+
+/* V5.19 Web設計完成頁重排（截圖：太空虛、按鈕擠右側）
+   桌機改單欄置中：標題置中、作品放大藍灰舞台、按鈕下方等寬拉開、
+   整體垂直置中。只在訂購須知面板未開時套用，須知頁與手機不動。 */
+@media(min-width:900px){
+ html.cat-clay body.lab45 #v42Finish.c1-finish:has(#v42OrderPanel[hidden]){max-width:1180px!important;min-height:calc(100dvh - 118px);display:flex;flex-direction:column;justify-content:center;padding:20px 40px 36px!important}
+ html.cat-clay body.lab45 #v42Finish.c1-finish:has(#v42OrderPanel[hidden]) .cat-pay-ux-flow{text-align:center!important;margin:0 0 4px!important}
+ html.cat-clay body.lab45 #v42Finish.c1-finish:has(#v42OrderPanel[hidden]) .c1-finish-heading h2{text-align:center!important;margin-bottom:26px!important;padding-bottom:20px!important}
+ html.cat-clay body.lab45 #v42Finish.c1-finish:has(#v42OrderPanel[hidden]) .c1-finish-layout{display:flex!important;flex-direction:column;align-items:center;gap:0!important}
+ html.cat-clay body.lab45 #v42Finish.c1-finish:has(#v42OrderPanel[hidden]) .c1-finish-layout>:first-child{position:static!important;width:min(920px,100%)}
+ html.cat-clay body.lab45 #v42Finish.c1-finish:has(#v42OrderPanel[hidden]) .v42-final-art{background:#dde5e8!important;border-radius:8px;padding:38px 48px 22px!important}
+ html.cat-clay body.lab45 #v42Finish.c1-finish:has(#v42OrderPanel[hidden]) .v55-finish-pair{gap:clamp(32px,6vw,72px)!important;margin:0 auto!important;justify-content:center}
+ html.cat-clay body.lab45 #v42Finish.c1-finish:has(#v42OrderPanel[hidden]) .v55-finish-pair figure svg{width:min(300px,30vw)!important;max-width:300px!important;height:auto!important;max-height:320px!important;filter:drop-shadow(0 10px 16px rgba(92,53,64,.22)) saturate(1.05)}
+ html.cat-clay body.lab45 #v42Finish.c1-finish:has(#v42OrderPanel[hidden]) .v55-finish-pair figcaption{margin-top:14px!important}
+ html.cat-clay body.lab45 #v42Finish.c1-finish:has(#v42OrderPanel[hidden]) .c1-finish-info{width:min(760px,100%);margin-top:30px}
+ html.cat-clay body.lab45 #v42Finish.c1-finish:has(#v42OrderPanel[hidden]) .c1-finish-main-actions .v42-actionbar{gap:20px!important}
+ html.cat-clay body.lab45 #v42Finish.c1-finish:has(#v42OrderPanel[hidden]) .c1-finish-main-actions :is(#v42SaveFinal,#v42EditAgain){min-height:56px!important;font-size:16px!important}
+ html.cat-clay body.lab45 #v42Finish.c1-finish:has(#v42OrderPanel[hidden]) .c1-finish-info .cat-pay-ux-primary{border-top:0!important;padding:0!important;margin:20px 0 0!important}
+ html.cat-clay body.lab45 #v42Finish.c1-finish:has(#v42OrderPanel[hidden]) .cat-pay-ux-primary #v42Order{min-height:60px!important;border-radius:999px!important;font-size:17px!important}
+}
+
+/* V5.21 Web設計完成頁改善（美術：作品太大、舞台太空、按鈕偏左）
+   作品240px、舞台收窄720置中、按鈕與舞台同寬對齊、間距收緊。手機不動。 */
+@media(min-width:900px){
+ html.cat-clay body.lab45 #v42Finish.c1-finish:has(#v42OrderPanel[hidden]){padding:12px 40px 24px!important}
+ html.cat-clay body.lab45 #v42Finish.c1-finish:has(#v42OrderPanel[hidden]) .c1-finish-heading h2{margin-bottom:18px!important;padding-bottom:14px!important}
+ html.cat-clay body.lab45 #v42Finish.c1-finish:has(#v42OrderPanel[hidden]) .c1-finish-layout>:first-child{width:min(720px,100%)!important;margin-inline:auto!important}
+ html.cat-clay body.lab45 #v42Finish.c1-finish:has(#v42OrderPanel[hidden]) .v42-final-art{padding:26px 36px 16px!important}
+ html.cat-clay body.lab45 #v42Finish.c1-finish:has(#v42OrderPanel[hidden]) .v55-finish-pair{gap:48px!important}
+ html.cat-clay body.lab45 #v42Finish.c1-finish:has(#v42OrderPanel[hidden]) .v55-finish-pair figure svg{width:min(240px,26vw)!important;max-width:240px!important;max-height:256px!important}
+ html.cat-clay body.lab45 #v42Finish.c1-finish:has(#v42OrderPanel[hidden]) .v55-finish-pair figcaption{margin-top:10px!important}
+ html.cat-clay body.lab45 #v42Finish.c1-finish:has(#v42OrderPanel[hidden]) .c1-finish-info{width:min(720px,100%)!important;margin:20px auto 0!important}
+ html.cat-clay body.lab45 #v42Finish.c1-finish:has(#v42OrderPanel[hidden]) .c1-finish-main-actions .v42-actionbar{gap:16px!important}
+ html.cat-clay body.lab45 #v42Finish.c1-finish:has(#v42OrderPanel[hidden]) .c1-finish-info .cat-pay-ux-primary{margin-top:16px!important}
+}
+
+/* V5.21 設計完成頁情緒價值：為他取個名字（桌機手機）
+   沿用 v42Name，既有草稿/設計檔/結帳作品名稱同步不變。 */
+html.cat-clay body.lab45 #v42Finish.c1-finish .clay-naming.cat-finish-naming{display:block!important;width:min(420px,100%);margin:2px auto 22px;text-align:center;background:transparent;border:0}
+html.cat-clay body.lab45 #v42Finish .cat-finish-naming label{display:block;font-family:var(--clay-display);font-size:15px;letter-spacing:.18em;color:#6d5a52;margin-bottom:6px}
+html.cat-clay body.lab45 #v42Finish .cat-finish-naming p{margin:0}
+html.cat-clay body.lab45 #v42Finish .cat-finish-naming #v42Name{width:100%;min-height:48px;padding:8px 6px;border:0;border-bottom:1px solid #cdbfae;border-radius:0;background:transparent;box-shadow:none;text-align:center;font-family:var(--clay-display);font-size:20px;letter-spacing:.08em;color:#2e2126;outline:none}
+html.cat-clay body.lab45 #v42Finish .cat-finish-naming #v42Name:focus{border-bottom-color:#5c3540}
+html.cat-clay body.lab45 #v42Finish .cat-finish-naming #v42Name::placeholder{color:#b7a294;font-size:16px;letter-spacing:.06em}
+html.cat-clay body.lab45 #v42Finish .cat-finish-cat-name{margin:16px 0 0;text-align:center;font-family:var(--clay-display);font-size:22px;font-weight:600;letter-spacing:.12em;color:#5c3540}
+@media(max-width:899px){
+ html.cat-clay body.lab45 #v42Finish.c1-finish .clay-naming.cat-finish-naming{margin-bottom:16px}
+ html.cat-clay body.lab45 #v42Finish .cat-finish-cat-name{font-size:20px;margin-top:12px}
+}
+
+/* V5.23 名字輸入框可見性強制（根因：clay-naming 曾被 V5.13 隱藏規則 display:none!important 覆蓋） */
+html.cat-clay body.lab45 #v42Finish .clay-naming.cat-finish-naming{display:block!important;visibility:visible!important;opacity:1!important}
+html.cat-clay body.lab45 #v42Finish .cat-finish-naming label,html.cat-clay body.lab45 #v42Finish .cat-finish-naming #v42Name{display:block!important;visibility:visible!important;opacity:1!important}
+
+/* V5.24 三按鈕置中根因修復
+   原始框架：收藏/繼續修改在 .c1-finish-info>.c1-finish-main-actions>.v42-actionbar，
+   預覽訂製流程在同層 .cat-pay-ux-primary（JS 另行插入），三者不在同一父層；
+   舞台在 .c1-finish-showcase。舊版只各別設 width:720/margin:auto，
+   任一父層寬度/對齊不同就偏離。現把 layout 本身鎖為 720 置中單欄，
+   舞台與按鈕區皆 width:100%，保證同寬同中心。 */
+@media(min-width:900px){
+ html.cat-clay body.lab45 #v42Finish.c1-finish:has(#v42OrderPanel[hidden]) .c1-finish-layout{width:min(720px,100%)!important;margin-inline:auto!important;align-items:stretch!important}
+ html.cat-clay body.lab45 #v42Finish.c1-finish:has(#v42OrderPanel[hidden]) .c1-finish-layout>:first-child,
+ html.cat-clay body.lab45 #v42Finish.c1-finish:has(#v42OrderPanel[hidden]) .c1-finish-info{width:100%!important;max-width:100%!important;margin-inline:0!important;align-self:stretch!important;box-sizing:border-box!important}
+ html.cat-clay body.lab45 #v42Finish.c1-finish:has(#v42OrderPanel[hidden]) :is(.c1-finish-main-actions,.c1-finish-main-actions .v42-actionbar,.cat-pay-ux-primary){width:100%!important;max-width:100%!important;margin-inline:0!important;box-sizing:border-box!important}
+ html.cat-clay body.lab45 #v42Finish.c1-finish:has(#v42OrderPanel[hidden]) .c1-finish-main-actions .v42-actionbar{display:grid!important;grid-template-columns:1fr 1fr!important}
+ html.cat-clay body.lab45 #v42Finish.c1-finish:has(#v42OrderPanel[hidden]) :is(#v42SaveFinal,#v42EditAgain,#v42Order){width:100%!important;box-sizing:border-box!important}
+}
+
+/* V5.26 hardcoded cat-name box (independent node, always visible on finish page) */
+#v42Finish #catFinishNameBox{display:block!important;visibility:visible!important;opacity:1!important}
+#v42Finish #catCatNameInput{display:block!important;visibility:visible!important;opacity:1!important}
+#v42Finish #catCatNameInput:focus{border-bottom-color:#5c3540!important}
+#v42Finish .clay-naming.cat-finish-naming{display:none!important}
+
+/* V5.26 cat name shown once (input only): hide duplicate displays */
+#v42Finish #catCatNameDisplay,#v42Finish .cat-finish-cat-name{display:none!important}
+
+/* V5.27 名字框只在設計完成頁，訂購須知不顯示 */
+#v42Finish:has(#v42OrderPanel:not([hidden])) #catFinishNameBox{display:none!important}
+
+/* V5.28 恢復分享按鈕到設計完成頁次要按鈕列（收藏/分享/繼續修改三等寬）
+   分享 dialog 限動9:16/貼文4:5 下載 PNG 功能保留不變。 */
+html.cat-clay body.lab45 #v42Finish .c1-finish-main-actions .v42-actionbar{display:grid!important;grid-template-columns:1fr 1fr 1fr!important;gap:12px!important}
+html.cat-clay body.lab45 #v42Finish .c1-finish-main-actions #v42Share{display:block!important;visibility:visible!important;opacity:1!important;grid-column:auto!important;width:100%!important;min-height:50px!important;border-radius:999px!important;background:transparent!important;border:1px solid #cdbfae!important;color:#3b2a2e!important;text-decoration:none!important;box-shadow:none!important;font-size:15px!important;letter-spacing:.08em!important}
+@media(max-width:899px){
+ html.cat-clay body.lab45 #v42Finish .c1-finish-main-actions .v42-actionbar{gap:8px!important}
+ html.cat-clay body.lab45 #v42Finish .c1-finish-main-actions :is(#v42SaveFinal,#v42Share,#v42EditAgain){font-size:14px!important;letter-spacing:.02em!important;padding-inline:4px!important}
+}
+@media(min-width:900px){
+ html.cat-clay body.lab45 #v42Finish.c1-finish:has(#v42OrderPanel[hidden]) .c1-finish-main-actions .v42-actionbar{grid-template-columns:1fr 1fr 1fr!important;gap:16px!important}
+ html.cat-clay body.lab45 #v42Finish.c1-finish:has(#v42OrderPanel[hidden]) .c1-finish-main-actions #v42Share{min-height:56px!important;font-size:16px!important}
 }
