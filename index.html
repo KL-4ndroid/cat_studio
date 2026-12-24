@@ -396,22 +396,22 @@ const catB02Startup=(()=>{
  return {eligible,clay,brandMarkup:'MILU BANBAN<span class="lab45-wordmark">CAT LAB</span><small>麋鹿斑斑 · 手作貓咪耳環</small>',originalBrand:null,tag:null,home:null,pendingStart:false,earlyStart:null};
 })();
 </script>
-<link rel="stylesheet" href="./cat-ui-concept1.css?v=20261224-18" media="not all" id="concept1Style">
-<link rel="stylesheet" href="./cat-gallery-share.css?v=20261224-18">
+<link rel="stylesheet" href="./cat-ui-concept1.css?v=20261224-41" media="not all" id="concept1Style">
+<link rel="stylesheet" href="./cat-gallery-share.css?v=20261224-41">
 <script>if(document.documentElement.classList.contains('cat-ui-concept1')){const style=document.getElementById('concept1Style');if(catB02Startup.eligible)style.setAttribute('blocking','render');style.media='all';}</script>
-<script>{const root=document.documentElement;if(root.classList.contains('cat-mvp'))root.classList.add('cat-cozy');if(root.classList.contains('cat-mvp')&&!document.querySelector('meta[name="cat-gallery-manual-parent"]')){const css=document.createElement('link');css.id='catCozyStyle';css.rel='stylesheet';if(catB02Startup.eligible)css.setAttribute('blocking','render');css.href='./cat-cozy-craft.css?v=20261224-18';const fail=()=>{clearTimeout(timer);if(!css.isConnected)return;css.remove();root.dataset.catThemeError='true';document.dispatchEvent(new Event('cat-theme-change'));};const timer=setTimeout(fail,8000);css.addEventListener('load',()=>clearTimeout(timer),{once:true});css.addEventListener('error',fail,{once:true});document.head.append(css);}}</script>
-<link rel="stylesheet" href="./cat-account-collection.css?v=20261224-18">
+<script>{const root=document.documentElement;if(root.classList.contains('cat-mvp'))root.classList.add('cat-cozy');if(root.classList.contains('cat-mvp')&&!document.querySelector('meta[name="cat-gallery-manual-parent"]')){const css=document.createElement('link');css.id='catCozyStyle';css.rel='stylesheet';if(catB02Startup.eligible)css.setAttribute('blocking','render');css.href='./cat-cozy-craft.css?v=20261224-41';const fail=()=>{clearTimeout(timer);if(!css.isConnected)return;css.remove();root.dataset.catThemeError='true';document.dispatchEvent(new Event('cat-theme-change'));};const timer=setTimeout(fail,8000);css.addEventListener('load',()=>clearTimeout(timer),{once:true});css.addEventListener('error',fail,{once:true});document.head.append(css);}}</script>
+<link rel="stylesheet" href="./cat-account-collection.css?v=20261224-41">
 <script>
 if(catB02Startup.clay){
  const style=document.createElement('link');
- style.rel='stylesheet';style.href='./cat-clay.css?v=20261224-18';style.setAttribute('blocking','render');
+ style.rel='stylesheet';style.href='./cat-clay.css?v=20261224-41';style.setAttribute('blocking','render');
  document.head.append(style);
  if(catB02Startup.eligible){const pre=document.createElement('link');pre.rel='preload';pre.as='image';pre.href='./assets/hero-loop-poster.jpg';pre.fetchPriority='high';document.head.append(pre);}
 }
 </script>
 </head>
 <body>
-<header class="site-header"><div class="brand">MILU BANBAN<small>麋鹿斑斑 · CAT COLOR STUDIO</small></div><div class="header-right"><button id="catCreateNav" class="quiet-btn" type="button" hidden>創作</button><button id="catCollectionNav" class="quiet-btn" type="button" hidden>我的貓咪</button><a id="catAccountNav" href="./account.html" hidden>帳號</a><a id="catGalleryNav" href="./gallery.html" hidden>故事藝廊</a><a id="catPhotoLink" class="cat-photo-nav" href="#cat-color-photos" hidden>看成品色號</a><div class="header-note">小小一隻，配成你喜歡的樣子。</div><button id="adminToggle" hidden type="button" class="top-admin" aria-pressed="false"><span>⚙</span> 管理員編輯</button></div></header>
+<header class="site-header"><div class="brand">MILU BANBAN<small>麋鹿斑斑 · CAT COLOR STUDIO</small></div><div class="header-right"><button id="catCreateNav" class="quiet-btn" type="button" hidden>畫室</button><button id="catCollectionNav" class="quiet-btn" type="button" hidden>我的收藏</button><a id="catAccountNav" href="./account.html" hidden>帳號</a><a id="catGalleryNav" href="./gallery.html" hidden>故事藝廊</a><a id="catPhotoLink" class="cat-photo-nav" href="#cat-color-photos" hidden>看成品色號</a><div class="header-note">小小一隻，配成你喜歡的樣子。</div><button id="adminToggle" hidden type="button" class="top-admin" aria-pressed="false"><span>⚙</span> 管理員編輯</button></div></header>
 <script>
 if(catB02Startup.eligible){
  const body=document.body,brand=document.querySelector('.site-header .brand');
@@ -506,7 +506,7 @@ if(catB02Startup.eligible){
   const header=document.querySelector('.site-header');
   if(header&&!header.querySelector('.ch2-nav')){
    const nav=document.createElement('nav');nav.className='ch2-nav';nav.setAttribute('aria-label','主要導覽');
-   nav.innerHTML='<a href="#catB02Home">首頁</a><a href="#" data-ch2-studio>畫室</a><a href="./gallery.html">貓咪畫廊</a>';
+   nav.innerHTML='<a href="#catB02Home">首頁</a><a href="#" data-ch2-studio>畫室</a><a href="./gallery.html">故事藝廊</a>';
    const icons=document.createElement('div');icons.className='ch2-icons';
    icons.innerHTML='<a href="./gallery.html" aria-label="收藏"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5C7 16.5 3.5 13.3 3.5 9.6 3.5 7 5.4 5 7.8 5c1.7 0 3.3 1 4.2 2.4C12.9 6 14.5 5 16.2 5c2.4 0 4.3 2 4.3 4.6 0 3.7-3.5 6.9-8.5 10.9z"/></svg></a><a href="./account.html" aria-label="帳號"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.2-3.4 3.8-5 7-5s5.8 1.6 7 5"/></svg></a>';
    const bag=document.createElement('a');bag.className='ch2-bag';bag.href='./account.html';bag.setAttribute('aria-label','購物袋');bag.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>';
@@ -528,7 +528,7 @@ if(catB02Startup.eligible){
  }
 }
 </script>
-<section id="v42Editor" tabindex="-1" aria-labelledby="v42EditorTitle"><div class="v42-editor-head"><button id="v42Back" class="quiet-btn">我的收藏冊</button><h2 id="v42EditorTitle">我的貓咪</h2><button id="v42DoneTop" class="action primary">完成作品</button></div><p id="v42EditorActionError" class="c1-action-error" role="status"></p><div class="v42-workspace"><div class="v42-canvas"><div class="v42-canvas-toolbar"><div id="v42Mode" class="v42-mode"><button type="button" data-focus="same">一起設計</button><button type="button" data-focus="left" data-ear-thumb="L"><span class="v42-ear-thumb" aria-hidden="true"></span>左耳</button><button type="button" data-focus="right" data-ear-thumb="R"><span class="v42-ear-thumb" aria-hidden="true"></span>右耳</button></div><button type="button" class="quiet-btn" id="v2PreviewDesktop" aria-haspopup="dialog">預覽</button></div><div id="v42CanvasMount"></div><div class="v42-display-row"><div class="v42-canvas-note" id="v42Hint">選個顏色，直接在貓咪上畫。</div><button type="button" id="nprEditorSwitch" class="npr-display-switch" role="switch" aria-label="自然顏料紋理" aria-checked="true" hidden><span aria-hidden="true" class="npr-switch-track"></span><span class="npr-switch-label">自然紋理</span></button></div><div id="v42HistoryMount"></div><div id="v42MobileTools"></div></div><div class="v42-controls"><div id="v42DesktopTools"><div id="v42ToolGroup"><div id="v42ToolsMount"></div><div id="v42SizeMount"></div><label class="v42-sym"><input id="v42Sym" type="checkbox"> 對稱畫筆（同一隻貓的左右鏡像）</label><h3>選一個喜歡的顏色</h3><div id="v42PaletteMount"></div></div></div><div class="v42-quick"><button class="quiet-btn" id="v42Base">以此色換底色</button><button class="quiet-btn" id="v42Random">✧ 靈感轉盤</button><button class="quiet-btn" id="v42Blank">重新從純色開始</button></div><details id="v42Patterns"><summary>換一種貓咪花色</summary><div id="v42PresetsMount"></div></details><details><summary>更多花紋與細節</summary><div id="v42AdvancedMount"></div><div id="v42ExtraMount"></div></details><div class="v42-mobile-dock"><div class="v42-actionbar"><button class="quiet-btn" id="v42SaveQuick">收藏作品</button><button class="action primary" id="v42Done">完成我的貓咪</button></div><div class="v42-status" id="v42Status"></div></div></div></div></section>
+<section id="v42Editor" tabindex="-1" aria-labelledby="v42EditorTitle"><div class="v42-editor-head"><button id="v42Back" class="quiet-btn">我的收藏冊</button><h2 id="v42EditorTitle">我的貓咪</h2><button id="v42DoneTop" class="action primary">完成作品</button></div><p id="v42EditorActionError" class="c1-action-error" role="status"></p><div class="v42-workspace"><div class="v42-canvas"><div class="v42-canvas-toolbar"><div id="v42Mode" class="v42-mode"><button type="button" data-focus="left" data-ear-thumb="L"><span class="v42-ear-thumb" aria-hidden="true"></span>左耳</button><button type="button" data-focus="same">一起設計</button><button type="button" data-focus="right" data-ear-thumb="R"><span class="v42-ear-thumb" aria-hidden="true"></span>右耳</button></div><button type="button" class="quiet-btn" id="v2PreviewDesktop" aria-haspopup="dialog">預覽</button></div><div id="v42CanvasMount"></div><div class="v42-display-row"><div class="v42-canvas-note" id="v42Hint">選個顏色，直接在貓咪上畫。</div><button type="button" id="nprEditorSwitch" class="npr-display-switch" role="switch" aria-label="自然顏料紋理" aria-checked="true" hidden><span aria-hidden="true" class="npr-switch-track"></span><span class="npr-switch-label">自然紋理</span></button></div><div id="v42HistoryMount"></div><div id="v42MobileTools"></div></div><div class="v42-controls"><div id="v42DesktopTools"><div id="v42ToolGroup"><div id="v42ToolsMount"></div><div id="v42SizeMount"></div><label class="v42-sym"><input id="v42Sym" type="checkbox"> 對稱畫筆（同一隻貓的左右鏡像）</label><h3>選一個喜歡的顏色</h3><div id="v42PaletteMount"></div></div></div><div class="v42-quick"><button class="quiet-btn" id="v42Base">以此色換底色</button><button class="quiet-btn" id="v42Random">✧ 靈感轉盤</button><button class="quiet-btn" id="v42Blank">重新從純色開始</button></div><details id="v42Patterns"><summary>換一種貓咪花色</summary><div id="v42PresetsMount"></div></details><details><summary>更多花紋與細節</summary><div id="v42AdvancedMount"></div><div id="v42ExtraMount"></div></details><div class="v42-mobile-dock"><div class="v42-actionbar"><button class="quiet-btn" id="v42SaveQuick">收藏作品</button><button class="action primary" id="v42Done">完成我的貓咪</button></div><div class="v42-status" id="v42Status"></div></div></div></div></section>
 <section id="cat-color-photos" class="cat-photo-gallery" aria-labelledby="cat-color-photos-title" tabindex="-1" hidden>
  <h2 id="cat-color-photos-title">這些顏色，做成耳夾的樣子</h2>
  <p>看看手寫色號指到哪一塊，再挑你想畫的花色。</p>
@@ -614,10 +614,10 @@ if(catB02Startup.eligible){
   <p class="v2-note">實際手工上色、材質與螢幕顏色可能略有差異。</p>
  </div>
 </dialog>
-<script src="./render-v2-material.js?v=20261224-18"></script>
-<script src="./cat-production-check.js?v=20261224-18"></script>
-<script src="./cat-viewport.js?v=20261224-18"></script>
-<script src="./cat-creative.js?v=20261224-18"></script>
+<script src="./render-v2-material.js?v=20261224-41"></script>
+<script src="./cat-production-check.js?v=20261224-41"></script>
+<script src="./cat-viewport.js?v=20261224-41"></script>
+<script src="./cat-creative.js?v=20261224-41"></script>
 <script>
 (()=>{
 'use strict';
@@ -1743,7 +1743,7 @@ let previewHardware24='clip'; // Session-only display preference; never serializ
 async function loadProductPreviewEngine({forShare=false}={}){
  if(customer2DOnly)throw Error('Public 3D preview suspended');
  // Preserve the existing physical-v19 share fallback to the legacy renderer.
- return visualPreview23?import('./cat-preview-3d-visual-v22.js?v=20261224-18'):physicalPreview19&&!forShare?import('./cat-preview-3d-physical-v19.js?v=20261224-18'):import('./cat-preview-3d.js?v=20261224-18');
+ return visualPreview23?import('./cat-preview-3d-visual-v22.js?v=20261224-41'):physicalPreview19&&!forShare?import('./cat-preview-3d-physical-v19.js?v=20261224-41'):import('./cat-preview-3d.js?v=20261224-41');
 }
 function previewOptions23(headOnly){return {headOnly,background:'linen',pearls:!headOnly,enableStud:studTrial24&&!headOnly,hardware:previewHardware24}}
 function openProductPreview(initial){
@@ -2399,7 +2399,7 @@ if(bucketCandidate&&!manualPreviewFrame){
   if(useDrawingUpdate())refreshDrawingHint();
   else refresh42();
  };
- import('./cat-calibration-bucket.mjs?v=20261224-18').then(m=>{if(typeof m.rasterBucket!=='function')throw Error('bucket unavailable');bucketEngine=m.rasterBucket;primary.disabled=false;primary.dataset.ready='true'}).catch(()=>{primary.title='油漆工具暫時無法載入，請使用畫筆或進階色塊';});
+ import('./cat-calibration-bucket.mjs?v=20261224-41').then(m=>{if(typeof m.rasterBucket!=='function')throw Error('bucket unavailable');bucketEngine=m.rasterBucket;primary.disabled=false;primary.dataset.ready='true'}).catch(()=>{primary.title='油漆工具暫時無法載入，請使用畫筆或進階色塊';});
 }
 lab45();
 function mobileCanvas46(){
@@ -2816,7 +2816,7 @@ function cloudCustomer50(){
    const guide=$('catOrderGuide');
    if(ordinarySimulation&&guide)guide.textContent='線上正式付款尚未開放。可先完整體驗規格、配送與模擬付款；不會收款或建立訂單。';
    if(productionCandidate&&guide)guide.textContent='隔離驗收入口，只使用測試資料，不會正式收款或製作。';
-   if(hostedTest){checkout.hidden=true;if(guide)guide.textContent='正在確認線上測試訂製資格；不會收款。';void import('./cat-pay-hosted-test-client.mjs?v=20261224-18').then(c=>c.memberSession()).then(()=>{if(checkout.isConnected){checkout.hidden=false;if(guide)guide.textContent='已取得測試資格。可確認規格與配送，僅建立合成測試訂單，不會收款。';}}).catch(()=>{if(guide)guide.textContent='尚未登入或未取得測試資格。線上正式付款尚未開放，可下載設計備份並洽詢工作室。';});}
+   if(hostedTest){checkout.hidden=true;if(guide)guide.textContent='正在確認線上測試訂製資格；不會收款。';void import('./cat-pay-hosted-test-client.mjs?v=20261224-41').then(c=>c.memberSession()).then(()=>{if(checkout.isConnected){checkout.hidden=false;if(guide)guide.textContent='已取得測試資格。可確認規格與配送，僅建立合成測試訂單，不會收款。';}}).catch(()=>{if(guide)guide.textContent='尚未登入或未取得測試資格。線上正式付款尚未開放，可下載設計備份並洽詢工作室。';});}
    if(guide){guide.after(checkout);checkout.classList.add('cat-checkout-primary');}else panel.append(checkout);
    // The checkout reader limits each SVG to <1M characters. Keep small vectors;
    // for larger natural-pigment SVGs, rasterize only the display preview, never the design.
@@ -2844,7 +2844,7 @@ function cloudCustomer50(){
      let txContext;
      let hostedBinding;
      if(hostedTest){
-      const c=await import('./cat-pay-hosted-test-client.mjs?v=20261224-18'),s=await c.memberSession();
+      const c=await import('./cat-pay-hosted-test-client.mjs?v=20261224-41'),s=await c.memberSession();
       c.prepareHandoff(s.binding);
       const res=await fetch('/api/studio?action=palette',{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(4000)});
       if(!res.ok)throw Error('palette_mismatch');const q=await res.json();
@@ -2853,7 +2853,7 @@ function cloudCustomer50(){
       const quote=await c.quoteFor(q.version,s);hostedBinding=s.binding;txContext={paletteVersion:quote.paletteVersion,policyVersion:quote.policy.version};
      }
      if(productionCandidate||liveCandidate){
-      const c=liveCandidate?await import('./cat-pay-live-client.mjs?v=20261224-18'):await import('./cat-pay-production-client.mjs?v=20261224-18');c.assertHandoffAvailable();
+      const c=liveCandidate?await import('./cat-pay-live-client.mjs?v=20261224-41'):await import('./cat-pay-production-client.mjs?v=20261224-41');c.assertHandoffAvailable();
       const res=await fetch('/api/studio?action=palette',{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(4000)});
       if(!res.ok)throw Error('palette_mismatch');const q=await res.json();
       const sig=p=>JSON.stringify(normalizedPalette(p).sort((a,b)=>a.id.localeCompare(b.id)));
@@ -2938,9 +2938,9 @@ if(inspirationCandidate){
  const observe=new IntersectionObserver(async entries=>{
   if(!entries.some(e=>e.isIntersecting))return;observe.disconnect();
   try{
-   const {mountInspiration,makeInspirationState,loadInspirationCatalog}=await import('./cat-inspiration-v1.mjs?v=20261224-18');
+   const {mountInspiration,makeInspirationState,loadInspirationCatalog}=await import('./cat-inspiration-v1.mjs?v=20261224-41');
    let catalog=await loadInspirationCatalog();
-   const style=document.createElement('link');style.rel='stylesheet';style.href='./cat-inspiration-v1.css?v=20261224-18';document.head.append(style);
+   const style=document.createElement('link');style.rel='stylesheet';style.href='./cat-inspiration-v1.css?v=20261224-41';document.head.append(style);
    const ready=()=>!$('v42Editor').inert&&screen42==='editor'&&!adminMode;
    if(!ready())await new Promise(resolve=>{const mo=new MutationObserver(()=>{if(!$('v42Editor').inert){mo.disconnect();resolve()}});mo.observe($('v42Editor'),{attributes:true,attributeFilter:['inert']});if(!$('v42Editor').inert){mo.disconnect();resolve()}});
    try{const res=await fetch('/api/studio?action=calibrated-inspiration',{cache:'no-store',signal:AbortSignal.timeout(3000)});if(!res.ok)throw Error('visibility unavailable');const feed=await res.json();if(!Array.isArray(feed.hiddenIds)||feed.hiddenIds.length>19||new Set(feed.hiddenIds).size!==feed.hiddenIds.length||!feed.hiddenIds.every(id=>/^(0[1-9]|1[0-9])$/.test(id)))throw Error('invalid visibility');catalog=catalog.filter(item=>!feed.hiddenIds.includes(item.id));if(mvpRelease&&publishedInspirationPaletteVersion&&feed.paletteVersion===publishedInspirationPaletteVersion&&Array.isArray(feed.items)&&feed.items.length<=19&&new Set(feed.items.map(x=>x.id)).size===feed.items.length){const p=normalizedPalette(palette).map(c=>({...c,code:''})),geo=clone(publishedGeom);catalog=catalog.map(item=>{const f=feed.items.find(x=>x?.id===item.id);if(!f||!Number.isInteger(f.revision)||f.revision<1||f.revision>50||!validSave(f.state)||!Array.isArray(f.displayHex)||f.displayHex.length!==(f.state.drawing||[]).length+1||!f.displayHex.every(h=>/^#[a-f0-9]{6}$/i.test(h)))return item;const candidate={format:'MILUBANBAN-CAT-DESIGN-V4',version:4,same:true,left:f.state,right:f.state,palette:p,geometry:geo};return validDesign(candidate)?{...item,calibrated:f}:item})}}catch(_){if(mvpRelease){host.textContent='暫時無法確認花色供應狀態；你仍可自由繪製，重新整理後再看花色。';host.hidden=false;return;}}
@@ -2987,7 +2987,7 @@ function galleryManualSnapshotSvg(d,render){
  }finally{state=saved.state;pair=saved.pair;designPalette=saved.designPalette;designGeom=saved.designGeom;nprDisplayOverride=saved.nprDisplayOverride;showPearls2D=saved.showPearls2D;}
 }
 let catAccountMount=Promise.resolve(null);
-if(!manualPreviewFrame&&mvpRelease&&customer2DOnly){import('./cat-gallery-share.mjs?v=20261224-18').then(({mountGalleryShare})=>mountGalleryShare({finish:$('v42Finish'),collection:$('v42Gallery'),renderSnapshot:galleryManualSnapshotSvg,accountBridge:()=>catAccountMount,snapshot:()=>{
+if(!manualPreviewFrame&&mvpRelease&&customer2DOnly){import('./cat-gallery-share.mjs?v=20261224-41').then(({mountGalleryShare})=>mountGalleryShare({finish:$('v42Finish'),collection:$('v42Gallery'),renderSnapshot:galleryManualSnapshotSvg,accountBridge:()=>catAccountMount,snapshot:()=>{
  // Capture without syncPair(): no writes to existing draft or collection.
  if(remixMeta)throw Object.assign(Error('remix_attribution_pending'),{code:'remix_attribution_pending'});
  const d=designPayload();d.left=clone(pair.active==='left'?state:pair.left);d.right=clone(pair.same?d.left:(pair.active==='right'?state:pair.right));
@@ -2998,7 +2998,7 @@ if(!manualPreviewFrame&&mvpRelease&&customer2DOnly){import('./cat-gallery-share.
 // ACC-04/05: progressively enhance the existing local collection. No private calls
 // or visual changes when capabilities are off, no automatic legacy upload.
 if(!manualPreviewFrame&&mvpRelease&&customer2DOnly&&!adminMode){
- catAccountMount=import('./cat-account-collection.mjs?v=20261224-18').then(({mountAccountCollection})=>mountAccountCollection({
+ catAccountMount=import('./cat-account-collection.mjs?v=20261224-41').then(({mountAccountCollection})=>mountAccountCollection({
   editor:$('v42Editor'),finish:$('v42Finish'),collection:$('v42Gallery'),localGrid:$('v42GalleryGrid'),
   localItems:()=>savedDesigns,saveLocal:save42,renderSnapshot:galleryManualSnapshotSvg,
   orderFirst:clayCandidate,
@@ -3043,7 +3043,7 @@ if(!manualPreviewFrame&&mvpRelease&&customer2DOnly){
   const fingerprint=()=>JSON.stringify({pair,state,geometry:designGeom,palette:designPalette,title:$('v42Name').value,meta:remixFields(),pigment:nprDisplayOverride,pearls:showPearls2D});
   void (async()=>{
    try{
-    const [transport,drafts]=await Promise.all([import('./cat-gallery-remix-client.mjs?v=20261224-18'),import('./cat-gallery-remix-draft.mjs?v=20261224-18')]);
+    const [transport,drafts]=await Promise.all([import('./cat-gallery-remix-client.mjs?v=20261224-41'),import('./cat-gallery-remix-draft.mjs?v=20261224-41')]);
     const raw=candidateParams.get('revision');
     if(candidateParams.getAll('remix').length!==1||candidateParams.getAll('revision').length!==1||String(Number(raw))!==raw)throw Error('invalid_remix_target');
     const target=transport.remixTarget(candidateParams.get('remix'),Number(raw));
@@ -3253,5 +3253,30 @@ cloudCustomer50();
 window.__catEditor={get state(){return state},get drawTool(){return drawTool},get drawColor(){return drawColor},get drawPending(){return drawPending},set drawPending(v){drawPending=v},get drawPointer(){return drawPointer},set drawPointer(v){drawPointer=v},MAX_OPS,drawPoint,appendDrawPoint,finishDraw,colorData,toast,resetDesign:()=>new42()};
 })();
 </script>
-<script src="./cat-art-fixes.js?v=20261224-18"></script><script src="https://unpkg.com/konva@9.3.16/konva.min.js"></script><script src="cat-konva-editor.js?v=20261224-18"></script></body>
+<script src="./cat-art-fixes.js?v=20261224-41"></script><script src="https://unpkg.com/konva@9.3.16/konva.min.js"></script><script src="cat-konva-editor.js?v=20261224-41"></script><script>
+/* Desktop rail normal flow (Owner 2026-12-24): brush/eraser/fill in
+   the right rail under symmetry, and the save-design panel moved into
+   the rail flow above the preview/collect dock (it used to be
+   absolutely positioned over the rail and overlapped the toolbar).
+   Runs after cat-art-fixes place(); on breakpoint change its listener
+   was registered first, so this re-move wins. Mobile: panel restored
+   to the editor flow after the workspace, toolbar untouched. */
+document.addEventListener('DOMContentLoaded',()=>{
+ const mq=matchMedia('(min-width:900px)');
+ const move=()=>{
+  const editor=document.getElementById('v42Editor');
+  const controls=editor&&editor.querySelector('.v42-controls');
+  const dock=controls&&controls.querySelector('.v42-mobile-dock');
+  const draft=editor&&editor.querySelector('.c1-draft-panel');
+  if(mq.matches){
+   const tools=document.getElementById('v42ToolsMount'),sym=document.querySelector('#v42ToolGroup .v42-sym');
+   if(tools&&sym&&tools.previousElementSibling!==sym)sym.after(tools);
+   if(draft&&controls&&dock&&draft.parentElement!==controls)dock.before(draft);
+  }else if(draft&&editor&&draft.parentElement!==editor){
+   editor.append(draft);
+  }
+ };
+ move();mq.addEventListener('change',move);
+});
+</script></body>
 </html>

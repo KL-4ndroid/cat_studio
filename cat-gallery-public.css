@@ -43,3 +43,8 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline-color:var(--gre
 /* R07-07: distinct editorial label, not a mixed product/customer feed. */
 .b02-gallery-source{font-size:14px;line-height:1.65;color:#53655A;margin:12px 0 0}
 .b02-gallery-source a{display:inline-flex;align-items:center;min-height:44px;color:#386653;text-decoration:underline;text-underline-offset:3px}
+
+/* P0 unified plum */
+.filters button[aria-pressed=true]{background:#5c3540!important;border-color:#5c3540!important;color:#fdf8f2!important}
+.detail-actions :is(button,a),#cgMore,#cgPrevBatch,#cgRetry{background:#5c3540!important;border-color:#5c3540!important;color:#fdf8f2!important}
+h1{font-family:"Noto Serif TC","Songti TC",serif}
