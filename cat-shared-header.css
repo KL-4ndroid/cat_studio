@@ -1,0 +1,23 @@
+/* V5.12 shared mobile header: ONE header for every page.
+   Desktop: hidden, each page keeps its own header.
+   Mobile <=899px: this header replaces every page-specific top bar. */
+.cat-shared-header{display:none}
+@media(max-width:899px){
+ .cat-shared-header{display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;width:100%;box-sizing:border-box;min-height:56px;padding:6px 12px;position:sticky;top:0;z-index:9998;background:#fbf7f1;border-bottom:1px solid #eadfce;font-family:system-ui,-apple-system,"Noto Sans TC","Microsoft JhengHei",sans-serif;flex:0 0 auto}
+ .cat-shared-header .csh-menu{grid-column:1;justify-self:start;position:relative}
+ .cat-shared-header .csh-menu>summary{list-style:none;cursor:pointer;width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:24px;line-height:1;color:#3b2a2e;border-radius:10px}
+ .cat-shared-header .csh-menu>summary::-webkit-details-marker{display:none}
+ .cat-shared-header .csh-menu>nav{position:absolute;left:0;top:calc(100% + 8px);z-index:10000;width:min(220px,calc(100vw - 24px));box-sizing:border-box;background:#fffaf5;border:1px solid #eadfce;border-radius:14px;box-shadow:0 14px 34px rgba(59,42,46,.16);padding:8px;display:grid;gap:2px}
+ .cat-shared-header .csh-menu>nav :is(a,button){display:flex;align-items:center;min-height:44px;padding:8px 12px;border:0;border-radius:9px;background:transparent;color:#3b2a2e;font:inherit;font-size:15px;letter-spacing:.08em;text-decoration:none;text-align:left;white-space:nowrap;cursor:pointer}
+ .cat-shared-header .csh-menu>nav :is(a,button):active{background:#f3ddd3}
+ .cat-shared-header .csh-brand{grid-column:2;justify-self:center;text-align:center;text-decoration:none;color:#3b2a2e;line-height:1.15;padding:2px 4px}
+ .cat-shared-header .csh-brand small{display:block;font-size:8px;letter-spacing:.24em;font-weight:600;color:#8a7468}
+ .cat-shared-header .csh-brand strong{display:block;font-size:21px;letter-spacing:.06em;font-weight:800}
+ .cat-shared-header .csh-spacer{grid-column:3;width:44px}
+ /* page-specific top bars retire on mobile; content headers stay */
+ body:has(>.cat-shared-header)>.site-header,
+ body:has(>.cat-shared-header)>header.bar,
+ body:has(>.cat-shared-header)>header:not(.cat-shared-header),
+ body:has(>.cat-shared-header) .account-topnav{display:none!important}
+ body:has(>.cat-shared-header)>main:not(.shell){margin-top:18px} /* index .shell is the one-screen home flex child: no gap */
+}
