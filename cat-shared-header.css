@@ -1,4 +1,4 @@
-/* V5.12 shared mobile header: ONE header for every page.
+/* V5.15 shared mobile header: ONE header for every page.
    Desktop: hidden, each page keeps its own header.
    Mobile <=899px: this header replaces every page-specific top bar. */
 .cat-shared-header{display:none}

@@ -2094,3 +2094,95 @@ html.cat-clay body.cat-atelier #v42Editor .draw-size input[type=range]::-moz-ran
  html.cat-clay body .site-header{position:sticky!important;top:0!important;z-index:9998!important;background:#fbf7f1!important;overflow:visible!important;flex:0 0 auto!important}
  html.cat-clay body .site-header #clayMobileMenu>nav{top:calc(100% + 8px)!important;background:#fffaf5!important;z-index:10000!important}
 }
+
+
+/* V5.15 設計完成頁極簡重設計（結帳頁風格：米白、襯線、細線、留白）
+   只留：作品圖、收藏作品、繼續修改、預覽訂製流程。
+   命名/價格/配戴/配送/付款在結帳頁，不在此重複；其餘選項文字隱藏，功能保留。 */
+html.cat-clay body.lab45 #v42Finish.c1-finish{max-width:1040px;margin:0 auto;padding:clamp(20px,4vw,44px) clamp(16px,4vw,40px) 48px;background:transparent;border:0;box-shadow:none;text-align:start}
+html.cat-clay body.lab45 #v42Finish .cat-pay-ux-flow{font:italic 500 15px/1.4 Georgia,'Times New Roman',serif;letter-spacing:.08em;color:#8a7468;margin:0 0 6px;text-align:start}
+html.cat-clay body.lab45 #v42Finish .c1-finish-heading h2{font-family:var(--clay-display);font-size:clamp(30px,4.5vw,42px);font-weight:600;letter-spacing:.06em;color:#2e2126;margin:0 0 18px;padding-bottom:18px;border-bottom:1px solid #e3d9cf}
+html.cat-clay body.lab45 #v42Finish .c1-finish-layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(24px,4vw,52px);align-items:center}
+html.cat-clay body.lab45 #v42Finish .v42-final-art{background:#e9eef0;border:0;border-radius:4px;box-shadow:none;padding:clamp(18px,3vw,34px)}
+html.cat-clay body.lab45 #v42Finish .v55-finish-design{background:transparent!important;background-image:none!important;border:0;box-shadow:none;padding:0}
+html.cat-clay body.lab45 #v42Finish .v55-finish-brand{display:none!important}
+html.cat-clay body.lab45 #v42Finish .v55-finish-pair figcaption{font-size:13px;letter-spacing:.14em;color:#6d5a52;margin-top:10px}
+html.cat-clay body.lab45 #v42Finish .c1-finish-info{display:flex;flex-direction:column;gap:0;min-width:0}
+html.cat-clay body.lab45 #v42Finish :is(.clay-naming,.clay-appearance,.c1-finish-nav,.c1-finish-preview-settings,.v2-note,.lab45-caption,.cat-pay-ux-lead,#cozyOrderHint,#c1CollectionStatus,.small-hint,#v42Share){display:none!important}
+html.cat-clay body.lab45 #v42Finish .c1-finish-main-actions{order:1}
+html.cat-clay body.lab45 #v42Finish .c1-finish-main-actions .v42-actionbar{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0}
+html.cat-clay body.lab45 #v42Finish .c1-finish-main-actions :is(#v42SaveFinal,#v42EditAgain){min-height:50px;border-radius:8px;font-size:15px;letter-spacing:.08em;background:transparent;border:1px solid #cdbfae;color:#3b2a2e;box-shadow:none;text-decoration:none}
+html.cat-clay body.lab45 #v42Finish .c1-finish-info .cat-pay-ux-primary{order:2;display:block;padding:22px 0 0;margin:22px 0 0;border:0;border-top:1px solid #e3d9cf;background:transparent}
+html.cat-clay body.lab45 #v42Finish .cat-pay-ux-primary #v42Order{width:100%;min-height:56px;border-radius:8px;background:#5c3540!important;border:1px solid #5c3540!important;color:#fdf8f2!important;font-size:16px;letter-spacing:.22em;font-weight:600;box-shadow:none}
+@media(max-width:760px){
+ html.cat-clay body.lab45 #v42Finish.c1-finish{padding:18px 18px 40px}
+ html.cat-clay body.lab45 #v42Finish .c1-finish-layout{grid-template-columns:minmax(0,1fr);gap:22px}
+ html.cat-clay body.lab45 #v42Finish .c1-finish-heading h2{font-size:30px;margin-bottom:14px;padding-bottom:14px}
+}
+
+/* V5.15 設計完成頁手機細節（截圖修正） */
+@media(max-width:899px){
+ html.cat-clay body[data-cat-view=finish] .footer{display:none!important}
+ html.cat-clay body.lab45 #v42Finish.c1-finish{padding:14px 18px 24px!important}
+ html.cat-clay body.lab45 #v42Finish .c1-finish-layout{gap:16px!important}
+ html.cat-clay body.lab45 #v42Finish .c1-finish-heading h2{margin-bottom:10px!important;padding-bottom:10px!important}
+ html.cat-clay body.lab45 #v42Finish .v42-final-art{background:#dde5e8!important;padding:14px 10px 8px!important}
+ html.cat-clay body.lab45 #v42Finish .v55-finish-pair figure svg,html.cat-clay body.lab45 #v42Finish .v42-final-art svg{filter:drop-shadow(0 6px 10px rgba(92,53,64,.22)) saturate(1.05)}
+ html.cat-clay body.lab45 #v42Finish .c1-finish-main-actions .v42-actionbar{display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px!important}
+ html.cat-clay body.lab45 #v42Finish .c1-finish-main-actions :is(#v42SaveFinal,#v42EditAgain){grid-column:auto!important;width:100%!important;min-height:50px!important;border-radius:999px!important;background:transparent!important;border:1px solid #cdbfae!important;color:#3b2a2e!important;text-decoration:none!important;box-shadow:none!important}
+ html.cat-clay body.lab45 #v42Finish .c1-finish-info .cat-pay-ux-primary{padding-top:16px!important;margin-top:16px!important}
+}
+
+/* V5.15 訂購須知頁 */
+html.cat-clay #v42OrderPanel .cat-notice{border-top:1px solid var(--clay-line);border-bottom:1px solid var(--clay-line);padding:14px 2px;margin:6px 0}
+html.cat-clay #v42OrderPanel .cat-notice h4{font:600 15px/1.4 var(--clay-display);letter-spacing:.06em;margin:0 0 8px;color:var(--clay-ink)}
+html.cat-clay #v42OrderPanel .cat-notice .cat-order-guide{font-size:13.5px;line-height:1.75;color:var(--clay-ink);margin:0 0 10px}
+html.cat-clay #v42OrderPanel .cat-notice-list{list-style:none;margin:0;padding:0;display:grid;gap:0}
+html.cat-clay #v42OrderPanel .cat-notice-list li{font-size:13.5px;line-height:1.7;color:var(--clay-muted);padding:7px 0 7px 18px;position:relative;border-top:1px solid color-mix(in srgb,var(--clay-line) 55%,transparent)}
+html.cat-clay #v42OrderPanel .cat-notice-list li::before{content:'';position:absolute;left:2px;top:16px;width:5px;height:5px;border-radius:50%;background:var(--clay-accent)}
+html.cat-clay #v42OrderPanel .cat-order-info{gap:10px}
+html.cat-clay #v42OrderPanel .cat-checkout-primary{width:100%;min-height:54px;border-radius:999px;background:#5c3540!important;border-color:#5c3540!important;color:#fff!important;font-size:15px;letter-spacing:.14em;margin-top:8px}
+html.cat-clay #v42OrderPanel #clayCraftTitle{font-family:var(--clay-display);letter-spacing:.08em}
+@media (max-width:899px){
+ html.cat-clay #v42OrderPanel .cat-notice{padding:12px 2px}
+ html.cat-clay #v42OrderPanel .cat-checkout-primary{min-height:56px}
+}
+
+/* V5.17 訂購須知頁：美術總監評語→UIUX優化→設計調整
+   單一主 CTA（深梅棕）、下載/私訊降為次要、去框、作品藍灰舞台、須知可讀性 */
+html.cat-clay body.lab45 #v42Finish.c1-finish #v42OrderPanel{inline-size:min(100%,940px);padding:0 2px 8px}
+html.cat-clay #v42OrderPanel .clay-craft-back{min-height:44px;padding:0 2px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:#8a7468!important;font-size:14px;letter-spacing:.06em}
+html.cat-clay #v42OrderPanel .cat-order-step{font-size:11px;letter-spacing:.22em;text-align:center;color:#8a7468;margin:10px 0 8px;text-decoration:none}
+html.cat-clay body.lab45 #v42OrderPanel #clayCraftTitle{font-size:clamp(28px,4.5vw,38px);font-weight:600;letter-spacing:.1em;margin:0 0 22px;padding-bottom:18px;border-bottom:1px solid #e3d9cf}
+html.cat-clay #v42OrderPanel .cat-order-preview .v55-finish-design{background:#dde5e8!important;background-image:none!important;border:0;border-radius:6px;box-shadow:none;padding:20px 14px 12px}
+html.cat-clay #v42OrderPanel .cat-order-preview .v55-finish-brand{display:none!important}
+html.cat-clay #v42OrderPanel .cat-order-preview .v55-finish-pair svg{filter:drop-shadow(0 6px 10px rgba(92,53,64,.22)) saturate(1.05)}
+html.cat-clay #v42OrderPanel .cat-order-preview figcaption{font-size:13px;letter-spacing:.16em;color:#6d5a52;margin-top:8px}
+html.cat-clay #v42OrderPanel .cat-order-info{gap:12px}
+html.cat-clay #v42OrderPanel .cat-order-info h3{font-size:21px;letter-spacing:.04em}
+html.cat-clay #v42OrderPanel .cat-order-price{font-size:19px;color:#5c3540;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+html.cat-clay #v42OrderPanel .cat-order-spec{font-size:13.5px;color:#8a7468}
+html.cat-clay #v42OrderPanel .cat-notice{border-top:1px solid #e3d9cf;border-bottom:1px solid #e3d9cf;padding:16px 2px;margin:4px 0}
+html.cat-clay #v42OrderPanel .cat-notice h4{font-size:16px;margin-bottom:10px}
+html.cat-clay #v42OrderPanel .cat-notice .cat-order-guide{font-size:14px;line-height:1.85;color:#3b2a2e;margin-bottom:12px}
+html.cat-clay #v42OrderPanel .cat-notice-list li{font-size:14px;line-height:1.8;color:#5d4a44;padding:8px 0 8px 20px;border-top:1px solid #efe6da}
+html.cat-clay #v42OrderPanel .cat-notice-list li::before{background:#5c3540;top:18px}
+html.cat-clay #v42OrderPanel #cloud50Status{font-size:13px;line-height:1.75;color:#8a7468;margin:0}
+html.cat-clay #v42OrderPanel .cat-order-info>a{min-height:50px;border:1px solid #cdbfae;border-radius:8px;background:transparent!important;color:#3b2a2e!important;font-size:15px;letter-spacing:.08em;box-shadow:none!important}
+html.cat-clay #v42OrderPanel .cat-order-info details{margin:0;border:0;border-bottom:1px solid #e3d9cf;border-radius:0;background:transparent!important;box-shadow:none!important;padding:0}
+html.cat-clay #v42OrderPanel .cat-order-info summary{min-height:52px;padding:12px 2px;font-size:15px;font-weight:600;letter-spacing:.04em;color:#3b2a2e}
+html.cat-clay body.lab45 #v42Finish #v42OrderPanel .v42-actionbar{margin:2px 0 10px;gap:0}
+html.cat-clay body.lab45 #v42Finish #v42OrderPanel .v42-actionbar button{min-height:50px;padding:10px 4px;border:0;border-bottom:1px solid #efe6da;border-radius:0;background:transparent!important;color:#3b2a2e!important;font-size:15px;box-shadow:none!important}
+html.cat-clay #v42OrderPanel .v42-actionbar svg{stroke:#5c3540}
+html.cat-clay #v42OrderPanel .cat-order-info details :is(.small-hint,p){font-size:13px;line-height:1.75;color:#8a7468}
+html.cat-clay #v42OrderPanel .cat-order-reference .clay-craft-photo{background:#e9eef0!important;border-radius:6px;padding:16px;margin:4px 0 10px}
+html.cat-clay #v42OrderPanel .cat-order-reference .clay-craft-photo img{width:min(100%,260px);border-radius:4px}
+html.cat-clay #v42OrderPanel .cat-order-reference figcaption{font-size:13px;letter-spacing:.1em;color:#6d5a52;margin-top:10px}
+html.cat-clay #v42OrderPanel .cat-order-note{font-size:13px;line-height:1.75;color:#8a7468}
+html.cat-clay #v42OrderPanel .cat-checkout-primary{width:100%;min-height:56px;border-radius:8px!important;background:#5c3540!important;border:1px solid #5c3540!important;color:#fdf8f2!important;font-size:16px;font-weight:600;letter-spacing:.2em;box-shadow:none!important;margin-top:14px}
+@media(max-width:899px){
+ html.cat-clay body.lab45 #v42OrderPanel #clayCraftTitle{margin-bottom:16px;padding-bottom:14px}
+ html.cat-clay #v42OrderPanel .cat-order-layout{gap:18px}
+ html.cat-clay #v42OrderPanel .cat-order-preview .v55-finish-design{padding:16px 10px 8px}
+ html.cat-clay #v42OrderPanel .cat-notice{padding:14px 2px}
+}
