@@ -215,19 +215,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const confirmSave = document.querySelector('.cat-confirm-bar .ccb-save');
   if (confirmSave) confirmSave.textContent = '收藏';
 
-  // Mobile 更多 button in the bottom toolbar opens the existing sheet
-  // (對稱/換底色/靈感/紋理/珍珠/重新開始 live there).
-  const drawTool = $('drawTool');
-  if (drawTool && !$('atelierMore')) {
-    const more = document.createElement('button');
-    more.type = 'button';
-    more.id = 'atelierMore';
-    more.className = 'atelier-more';
-    more.textContent = '更多';
-    more.setAttribute('aria-haspopup', 'dialog');
-    more.addEventListener('click', () => { const m = $('lab46More'); if (m) m.click(); });
-    drawTool.append(more);
-  }
+  // 更多 button removed (Owner 2026-12-24: only showed a black mask);
+  // symmetry lives as a small toggle row under the brush slider instead.
+  const staleMore = $('atelierMore');
+  if (staleMore) staleMore.remove();
 
   const mq = matchMedia('(min-width:900px)');
   const place = () => {
@@ -249,6 +240,8 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       if (recent && recent.parentElement !== toolGroup) toolGroup.append(recent);
       if (sizeMount && sizeMount.parentElement !== toolGroup) toolGroup.append(sizeMount);
+      const symBtn = $('lab46Sym');
+      if (symBtn && options && symBtn.parentElement !== options) options.prepend(symBtn);
     } else {
       // Mobile: tools back into the tool group (fixed bottom bar via CSS),
       // brush slider resident under the palette, texture/pearl and the
@@ -268,7 +261,7 @@ document.addEventListener('DOMContentLoaded', () => {
         appearanceBar.style.cssText = 'position:absolute;right:8px;bottom:8px;z-index:6;display:flex;gap:6px';
       }
       const symBtn = $('lab46Sym');
-      if (symBtn && options && symBtn.parentElement !== options) options.prepend(symBtn);
+      if (symBtn && symBtn.parentElement !== toolGroup) toolGroup.append(symBtn);
       const focusBtn = $('lab46Focus');
       const toolbar = editor.querySelector('.v42-canvas-toolbar');
       if (focusBtn && toolbar && focusBtn.parentElement !== toolbar) toolbar.append(focusBtn);

@@ -1658,3 +1658,16 @@ html.cat-clay body.cat-atelier #v42Editor .v42-quick{display:none!important}
 @media(max-width:899px){
  html.cat-clay body.cat-atelier #v42Editor .c1-draft-panel::before{content:none}
 }
+
+/* ATELIER MOBILE POLISH (2026-12-24 Owner iPhone): palette swatches were
+   clipped top/bottom by neighbouring blocks; toolbar had an outer frame;
+   更多 removed (black mask only), symmetry is a small row under brush. */
+@media(max-width:899px){
+ html.cat-clay body.cat-atelier #v42Editor #v42PaletteMount{padding-top:14px}
+ html.cat-clay body.cat-atelier #v42Editor #drawPalette{padding:16px 6px 16px;scroll-padding:6px}
+ html.cat-clay body.cat-atelier #v42Editor :is(#v42MobileTools,#v42ToolGroup,#v42ToolsMount){border:0!important;box-shadow:none!important;background:transparent!important;border-radius:0!important}
+ html.cat-clay body.cat-atelier #v42Editor #drawTool{border:0!important;border-bottom:1px solid var(--atelier-line)!important;padding:6px 0 10px}
+ html.cat-clay body.cat-atelier #v42Editor #drawTool .atelier-more{display:none!important}
+ html.cat-clay body.cat-atelier #v42Editor #v42ToolGroup #lab46Sym{order:4;display:inline-flex!important;align-items:center;gap:8px;align-self:flex-start;width:auto;min-height:40px;margin:8px 2px 2px;padding:6px 16px;border-radius:999px;border:1px solid var(--atelier-line);background:#fffaf5;color:var(--atelier-ink);font-size:13px;letter-spacing:.1em}
+ html.cat-clay body.cat-atelier #v42Editor #v42ToolGroup #lab46Sym[aria-pressed=true]{background:var(--atelier-plum);border-color:var(--atelier-plum);color:#fff}
+}
