@@ -216,7 +216,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (confirmSave) confirmSave.textContent = '收藏';
 
   // 更多 button removed (Owner 2026-12-24: only showed a black mask);
-  // symmetry lives as a small toggle row under the brush slider instead.
+  // symmetry is the fourth toolbar cell on mobile (right of 填色).
   const staleMore = $('atelierMore');
   if (staleMore) staleMore.remove();
 
@@ -261,7 +261,8 @@ document.addEventListener('DOMContentLoaded', () => {
         appearanceBar.style.cssText = 'position:absolute;right:8px;bottom:8px;z-index:6;display:flex;gap:6px';
       }
       const symBtn = $('lab46Sym');
-      if (symBtn && symBtn.parentElement !== toolGroup) toolGroup.append(symBtn);
+      const drawTool = editor.querySelector('#drawTool');
+      if (symBtn && drawTool && symBtn.parentElement !== drawTool) drawTool.append(symBtn);
       const focusBtn = $('lab46Focus');
       const toolbar = editor.querySelector('.v42-canvas-toolbar');
       if (focusBtn && toolbar && focusBtn.parentElement !== toolbar) toolbar.append(focusBtn);

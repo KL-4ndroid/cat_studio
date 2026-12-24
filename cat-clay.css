@@ -1671,3 +1671,18 @@ html.cat-clay body.cat-atelier #v42Editor .v42-quick{display:none!important}
  html.cat-clay body.cat-atelier #v42Editor #v42ToolGroup #lab46Sym{order:4;display:inline-flex!important;align-items:center;gap:8px;align-self:flex-start;width:auto;min-height:40px;margin:8px 2px 2px;padding:6px 16px;border-radius:999px;border:1px solid var(--atelier-line);background:#fffaf5;color:var(--atelier-ink);font-size:13px;letter-spacing:.1em}
  html.cat-clay body.cat-atelier #v42Editor #v42ToolGroup #lab46Sym[aria-pressed=true]{background:var(--atelier-plum);border-color:var(--atelier-plum);color:#fff}
 }
+
+/* ATELIER MOBILE POLISH 2 (2026-12-24 Owner screenshot): palette swatches
+   still clipped top/bottom (selected ring + check badge flush with the
+   scroll box edge); symmetry toggle moves into the toolbar as the fourth
+   cell, right of 填色, removing the row under the brush slider. */
+@media(max-width:899px){
+ /* overflow-x:auto forces overflow-y to compute to auto, so vertical
+    padding is what keeps ring/badge inside the scroll box */
+ html.cat-clay body.cat-atelier #v42Editor #v42PaletteMount{padding-top:16px;overflow:visible}
+ html.cat-clay body.cat-atelier #v42Editor #drawPalette{padding:22px 6px 22px;align-items:center;scroll-padding:6px}
+ html.cat-clay body.cat-atelier #v42Editor #drawPalette button[aria-pressed=true]{outline-offset:3px}
+ /* symmetry as toolbar fourth cell, same cell language as tools */
+ html.cat-clay body.cat-atelier #v42Editor #drawTool #lab46Sym{order:4;flex:1;min-width:0;display:inline-flex!important;align-items:center;justify-content:center;gap:6px;width:auto;min-height:48px;margin:0;padding:6px 4px;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--atelier-ink);font-size:14px;letter-spacing:.1em;white-space:nowrap}
+ html.cat-clay body.cat-atelier #v42Editor #drawTool #lab46Sym[aria-pressed=true]{background:var(--atelier-plum);border-color:var(--atelier-plum);color:#fff}
+}
