@@ -2004,3 +2004,93 @@ html.cat-clay body.cat-atelier[data-cat-view=editor] #v42Editor .v42-editor-head
 
 /* 20261224-49 hide autosave notice + save design panel (autosave still runs) */
 .c1-draft-panel,#c1DraftStatus,#c1DraftExport{display:none!important}
+
+/* V5.2 mobile: menu panel width was % of narrow details (text clipped);
+   bag icon leaked into editor header grid and fell onto segment row. */
+@media(max-width:899px){
+ html.cat-clay #clayMobileMenu>nav{inline-size:min(220px,calc(100vw - 24px))!important;width:min(220px,calc(100vw - 24px))!important;inset-inline-end:0!important;right:0!important;left:auto!important;box-sizing:border-box!important}
+ html.cat-clay #clayMobileMenu>nav :is(a,button){white-space:nowrap}
+ html.cat-clay body:not([data-cat-view=home]) .site-header .ch2-bag{display:none!important}
+}
+
+/* V5.3 mobile menu: hamburger top-left, panel left-aligned,
+   items 首頁/畫室/故事藝廊/購物車; standalone bag folded into menu. */
+@media(max-width:899px){
+ html.cat-clay body .site-header #clayMobileMenu{position:absolute!important;left:12px;top:50%;transform:translateY(-50%);z-index:9999}
+ html.cat-clay #clayMobileMenu>summary{font-size:0!important;min-width:44px;min-height:44px}
+ html.cat-clay #clayMobileMenu>summary::before{content:"\2630";font-size:24px;line-height:1;color:#3b2a2e}
+ html.cat-clay #clayMobileMenu>nav{left:0!important;right:auto!important;inset-inline-start:0!important;inset-inline-end:auto!important;inset-block-start:calc(100% + 8px)!important}
+ html.cat-clay body:not([data-cat-view=home]) .site-header{padding-left:64px!important}
+ html.cat-clay body .site-header .ch2-bag{display:none!important}
+}
+
+/* V5.4 brand logo is the home link; top 首頁 button removed. */
+html.cat-clay .site-header a.brand{color:inherit;text-decoration:none;cursor:pointer}
+html.cat-clay .site-header a.brand:focus-visible{outline:2px solid #5c3540;outline-offset:4px;border-radius:6px}
+
+/* V5.5 mobile fixes: hide palette status bar, palette end reachable,
+   plum brush slider, stronger home price contrast. */
+html.cat-clay body.cat-atelier .cloud50-bar{display:none!important}
+@media(max-width:899px){
+ html.cat-clay body.cat-atelier #v42Editor :is(#v42PaletteMount,.cat-palette-scroll){min-width:0!important;max-width:100%!important;overflow:visible!important}
+ html.cat-clay body.cat-atelier #v42Editor #drawPalette{display:flex!important;flex-wrap:nowrap!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;overflow-x:auto!important;overflow-y:hidden!important;padding:16px 18px 16px 6px!important;scroll-padding-inline:6px 18px;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none}
+ html.cat-clay body.cat-atelier #v42Editor #drawPalette::-webkit-scrollbar{display:none}
+ html.cat-clay body.cat-atelier #v42Editor #drawPalette>button{flex:0 0 42px!important}
+ html.cat-clay body.cat-atelier #v42Editor .draw-size input[type=range]{-webkit-appearance:none;appearance:none;accent-color:#5c3540!important;height:4px;border-radius:99px;background:linear-gradient(to right,#5c3540,#cdb49a)!important;outline-offset:4px}
+ html.cat-clay body.cat-atelier #v42Editor .draw-size input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:99px;background:linear-gradient(to right,#5c3540,#cdb49a)}
+ html.cat-clay body.cat-atelier #v42Editor .draw-size input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:20px;height:20px;margin-top:-8px;border-radius:50%;background:#5c3540!important;border:2px solid #fffaf5;box-shadow:0 1px 5px rgba(92,53,64,.35)}
+ html.cat-clay body.cat-atelier #v42Editor .draw-size input[type=range]::-moz-range-track{height:4px;border-radius:99px;background:#cdb49a}
+ html.cat-clay body.cat-atelier #v42Editor .draw-size input[type=range]::-moz-range-progress{height:4px;border-radius:99px;background:#5c3540}
+ html.cat-clay body.cat-atelier #v42Editor .draw-size input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#5c3540!important;border:2px solid #fffaf5;box-shadow:0 1px 5px rgba(92,53,64,.35)}
+ html.cat-clay #catB02Home .ch2-media::after{background:linear-gradient(180deg,rgba(250,244,238,.55) 0%,rgba(250,244,238,.30) 20%,rgba(250,244,238,0) 38%),linear-gradient(0deg,rgba(250,244,238,.94) 0%,rgba(250,244,238,.78) 20%,rgba(250,244,238,.38) 34%,rgba(250,244,238,0) 46%)!important}
+ html.cat-clay #catB02Home .ch2-copy :is(.ch2-sub,.ch2-meta){color:#2f1d24!important;text-shadow:0 1px 2px rgba(255,250,245,.95),0 0 12px rgba(255,250,245,.95),0 0 26px rgba(255,250,245,.8)!important}
+ html.cat-clay #catB02Home .ch2-sub{font-weight:650!important}
+ html.cat-clay #catB02Home .ch2-meta{font-weight:600!important}
+ html.cat-clay #catB02Home .ch2-meta-type{color:#4a2c36!important;font-weight:650!important}
+ html.cat-clay #catB02Home .ch2-meta .ch2-num,html.cat-clay #catB02Home .ch2-price-pair strong{color:#241419!important;font-weight:800!important}
+ html.cat-clay #catB02Home .ch2-free{color:#4a2c36!important;border-color:rgba(74,44,54,.72)!important;background:rgba(255,250,245,.72)}
+}
+
+/* V5.6 mobile header: CAT LAB absolutely centred, hamburger cannot push it. */
+@media(max-width:899px){
+ html.cat-clay body .site-header{position:relative!important}
+ html.cat-clay body .site-header .brand{position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;margin:0!important;justify-self:center!important;text-align:center!important;align-items:center!important;z-index:2}
+ html.cat-clay body .site-header .brand :is(.lab45-wordmark,small){margin-left:auto!important;margin-right:auto!important;text-align:center!important}
+}
+
+/* V5.7 mobile header centre fix: padding-left shifted the absolute containing block. */
+@media(max-width:899px){
+ html.cat-clay body .site-header{padding-left:12px!important;padding-right:12px!important}
+ html.cat-clay body .site-header .brand{left:50%!important;right:auto!important;transform:translate(-50%,-50%)!important;margin:0!important;width:max-content!important;max-width:60vw!important}
+}
+
+/* V5.8 brush slider proportion: 6px track, 22px plum thumb white ring. */
+html.cat-clay body.cat-atelier #v42Editor .draw-size input[type=range]{-webkit-appearance:none!important;appearance:none!important;height:6px!important;border-radius:99px!important;background:linear-gradient(to right,#5c3540,#cdb49a)!important;outline-offset:6px}
+html.cat-clay body.cat-atelier #v42Editor .draw-size input[type=range]::-webkit-slider-runnable-track{height:6px!important;border-radius:99px!important;background:linear-gradient(to right,#5c3540,#cdb49a)!important}
+html.cat-clay body.cat-atelier #v42Editor .draw-size input[type=range]::-webkit-slider-thumb{-webkit-appearance:none!important;appearance:none!important;width:22px!important;height:22px!important;margin-top:-8px!important;border-radius:50%!important;background:#5c3540!important;border:3px solid #fffaf5!important;box-shadow:0 1px 5px rgba(92,53,64,.35)!important;cursor:pointer}
+html.cat-clay body.cat-atelier #v42Editor .draw-size input[type=range]::-moz-range-track{height:6px!important;border-radius:99px!important;background:#cdb49a!important}
+html.cat-clay body.cat-atelier #v42Editor .draw-size input[type=range]::-moz-range-progress{height:6px!important;border-radius:99px!important;background:#5c3540!important}
+html.cat-clay body.cat-atelier #v42Editor .draw-size input[type=range]::-moz-range-thumb{width:16px!important;height:16px!important;border-radius:50%!important;background:#5c3540!important;border:3px solid #fffaf5!important;box-shadow:0 1px 5px rgba(92,53,64,.35)!important;cursor:pointer}
+
+/* V5.9 mobile header centre ROOT FIX: header was grid 1fr auto 1fr
+   (max-760 rule) whose 3rd column held wide .header-right, pushing
+   the auto brand column right on home+editor; V5.6 absolute relied
+   on containing block and kept losing. Now symmetric 44/1fr/44 grid,
+   right-side groups removed from mobile header flow, brand static
+   in centre column. Desktop untouched. */
+@media(max-width:899px){
+ html.cat-clay body .site-header{display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px!important;align-items:center!important;width:100%!important;max-width:none!important;box-sizing:border-box!important;padding-left:12px!important;padding-right:12px!important;position:relative!important}
+ html.cat-clay body .site-header .brand{position:static!important;grid-column:2!important;justify-self:center!important;align-self:center!important;transform:none!important;left:auto!important;right:auto!important;margin:0!important;width:max-content!important;max-width:70vw!important;text-align:center!important}
+ html.cat-clay body .site-header :is(.header-right,.ch2-nav,.ch2-icons,.ch2-bag){display:none!important}
+ html.cat-clay body .site-header #clayMobileMenu{position:absolute!important;left:12px!important;top:50%!important;transform:translateY(-50%)!important;z-index:9999}
+}
+
+/* V5.10 mobile sticky header: header is direct body child.
+   Home: body 100svh flex + overflow hidden (one-screen lock),
+   header flex item stays pinned at top. Editor: body/shell
+   overflow visible (flow layout), viewport scrolls, sticky
+   top:0 pins header. Symmetric grid + centred brand kept. */
+@media(max-width:899px){
+ html.cat-clay body .site-header{position:sticky!important;top:0!important;z-index:9998!important;background:#fbf7f1!important;overflow:visible!important;flex:0 0 auto!important}
+ html.cat-clay body .site-header #clayMobileMenu>nav{top:calc(100% + 8px)!important;background:#fffaf5!important;z-index:10000!important}
+}
