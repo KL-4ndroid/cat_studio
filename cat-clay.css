@@ -1787,7 +1787,7 @@ html.cat-clay body.cat-atelier #v42Editor #v42Mode>button[aria-pressed=true] *{c
    rule shrank/shifted the nose), so state the full transform here.
    Highlight ellipse shares the nose transform and moves with it. */
 html.cat-clay body.cat-atelier #v42Editor #drawSvg [data-cat-nose],
-html.cat-clay body.cat-atelier #v42Editor #drawSvg [data-cat-nose]+ellipse{transform-box:view-box;transform-origin:0 0;transform:translate(71.4px,73.2px) scale(2.109,2.29) translate(-70px,-67.25px)}
+html.cat-clay body.cat-atelier #v42Editor #drawSvg [data-cat-nose]+ellipse{transform-box:view-box;transform-origin:0 0;transform:translate(71.4px,73.2px) scale(1.898,2.061) translate(-70px,-67.25px)}
 
 /* LOCAL EAR MODE SEGMENTED 2026-12-24: Owner prefers previous unified
    pill: one cream container, three equal segments, selected segment
@@ -1940,3 +1940,67 @@ html.cat-clay body.cat-atelier #v42Editor .draw-stage{background:#faf6f0!importa
    same as canvas ground per Owner. Selected inset pill unchanged. */
 html.cat-clay body.cat-atelier #v42Editor .v42-canvas-toolbar #v42Mode.v42-mode,
 html.cat-clay body.cat-atelier #v42Editor #v42Mode.v42-mode{background:#faf6f0!important}
+
+/* 20261224-43 SCROLL + NAV DEDUPE (Owner/art-director):
+   1) Home horizontal scrollbar root cause: hero used width:100vw
+      breakout from the centred max-width shell; 100vw includes the
+      vertical scrollbar width, so the page overflowed by that width.
+      Home shell is now full-width and hero is width:100% — no vw
+      breakout, no overflow. overflow-x:clip is only a guard.
+   2) Editor double vertical scrollbar: shell scrolled (to inspiration
+      below) AND right rail scrolled internally. Keep ONE layer: the
+      shell. Rail is natural height (workspace grows with it, canvas
+      keeps a one-screen minimum), so nothing clips on short screens.
+   3) Editor duplicate nav: legacy green-underline 帳號/故事藝廊/
+      看成品色號 links coexisted with ch2 nav （首頁/畫室/故事藝廊）
+      + icons （收藏/帳號）. Hide the legacy group on desktop editor;
+      mobile keeps its single menu (no duplicate there). */
+html.cat-clay body[data-cat-view=home]{overflow-x:clip}
+@media(min-width:900px){
+ html.cat-clay body[data-cat-view=home] .shell{width:100%!important;max-width:none!important;margin:0!important;padding-left:0!important;padding-right:0!important;box-sizing:border-box}
+ html.cat-clay #catB02Home .clay-hero:has(.cat-home-hero2){width:100%!important;margin-left:0!important;margin-right:0!important}
+ html.cat-clay #catB02Home .cat-home-hero2{width:100%!important;margin-left:0!important;margin-right:0!important}
+}
+@media(max-width:899px){
+ html.cat-clay #catB02Home .clay-hero:has(.cat-home-hero2){width:100%!important;margin-left:0!important;margin-right:0!important}
+ html.cat-clay #catB02Home .cat-home-hero2{width:100%!important}
+}
+@media(min-width:900px){
+ html.cat-clay body.cat-atelier[data-cat-view=editor] #v42Editor{flex:none!important;min-height:100%}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] #v42Editor .v42-workspace{height:auto!important;min-height:0!important}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] #v42Editor .v42-canvas{min-height:calc(100dvh - 190px)}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] #v42Editor .v42-controls{overflow:visible!important;max-height:none!important;height:auto!important}
+ /* nav dedupe: legacy green-underline group out, ch2 nav + icons stay */
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header .header-right{display:none!important}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header :is(#catAccountNav,#catGalleryNav,#catPhotoLink,.cat-nav-pending){display:none!important}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header .ch2-icons{display:flex!important;align-items:center;gap:8px;order:4}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header .ch2-icons a{color:var(--atelier-ink);display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;text-decoration:none}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header .ch2-icons svg{width:22px;height:22px;display:block}
+}
+
+/* 20261224-44 CANVAS + CAT SMALLER (Owner screenshot): desktop stage
+   had grown with the rail's natural height, so the cat filled/crops
+   the screen. Cap stage within one screen; canvas column sticks at
+   top at its natural height so corner buttons stay on the stage.
+   SVG meet-fit centres the whole cat incl. pearls at smaller scale. */
+@media(min-width:900px){
+ html.cat-clay body.cat-atelier[data-cat-view=editor] #v42Editor .v42-canvas{align-self:start!important;position:sticky!important;top:10px;min-height:0!important}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] #v42Editor #v42CanvasMount{flex:none!important}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] #v42Editor .draw-stage{flex:none!important;height:clamp(380px,calc(100dvh - 260px),680px)!important;min-height:0!important}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] #v42Editor #drawSvg{width:100%!important;height:100%!important}
+}
+/* 2026-12-24 owner: hide finished-photo/color-code section, keep function */
+html.cat-clay body #cat-color-photos,html.cat-clay body #catPhotoLink{display:none!important}
+/* 2026-12-24 hide finished-photo section on all widths (mobile too) */
+html.cat-clay body.cat-atelier[data-cat-view=editor] #cat-color-photos:not([hidden]),html.cat-clay body #cat-color-photos,html.cat-clay body #catPhotoLink{display:none!important}
+/* 2026-12-24 owner: hide designer title block (Atelier/畫一隻你的貓/我的貓咪), all widths, function retained */
+html.cat-clay body.cat-atelier[data-cat-view=editor] #v42Editor .v42-editor-head{display:none!important}
+/* 2026-12-24 mobile menu above all: header stacking + solid panel */
+@media(max-width:899px){
+ html.cat-clay body .site-header{position:relative!important;z-index:9998!important;overflow:visible!important}
+ html.cat-clay #clayMobileMenu{position:relative;z-index:9999}
+ html.cat-clay #clayMobileMenu>nav{position:absolute!important;z-index:10000!important;background:#fffaf5!important;opacity:1!important}
+}
+
+/* 20261224-49 hide autosave notice + save design panel (autosave still runs) */
+.c1-draft-panel,#c1DraftStatus,#c1DraftExport{display:none!important}
