@@ -1536,3 +1536,37 @@ html.cat-clay body.cat-atelier #v42Editor .v42-quick{display:none!important}
  html.cat-clay body.cat-atelier .cat-confirm-bar{bottom:calc(6px + env(safe-area-inset-bottom))}
  html.cat-clay body.cat-atelier .cat-confirm-bar :is(.ccb-save,.ccb-confirm){min-height:50px}
 }
+
+/* ATELIER MOBILE SCROLL FIX (2026-12-24, Owner iPhone screenshot):
+   v12 one-screen lock made the whole editor unscrollable — components
+   filled the screen with no swipe area, brand row overlapped the mode
+   row, autosave/draft text peeked half-cut under the fixed toolbar.
+   Fix: editor workspace stays exactly one screen (palette/slider/
+   toolbar/CTA together), but .shell scrolls again with draft panel +
+   inspiration below; canvas keeps touch-action:none for drawing,
+   non-canvas areas (mode row, palette head/row, slider) pan-y.
+   Mobile <900 only; desktop untouched. */
+@media(max-width:899px){
+ /* brand: single-line CAT LAB inside a fixed 52px header, no overlap */
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header{flex:none;height:52px;min-height:52px;padding:4px 12px;align-items:center;overflow:hidden}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header .brand{font-size:0;line-height:1;white-space:nowrap}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header .brand .lab45-wordmark{font-size:20px;line-height:1;margin:0}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header .brand small{display:none}
+ /* shell scrolls; editor workspace = one screen (100dvh - 52px header) */
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .shell{flex:1;min-height:0;overflow-y:auto!important;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;display:block;padding:0 8px;width:100%;max-width:none}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] #v42Editor{flex:none;height:auto;min-height:100%;display:flex;flex-direction:column;gap:0;padding:0}
+ html.cat-clay body.cat-atelier #v42Editor .v42-workspace{flex:none;height:calc(100dvh - 52px);min-height:0;display:flex;flex-direction:column}
+ /* swipe areas outside the canvas; canvas itself stays touch-action:none */
+ html.cat-clay body.cat-atelier #v42Editor .v42-canvas-toolbar,
+ html.cat-clay body.cat-atelier #v42Editor .cat-palette-head,
+ html.cat-clay body.cat-atelier #v42Editor #v42SizeMount{touch-action:pan-y}
+ html.cat-clay body.cat-atelier #v42Editor #drawPalette{touch-action:pan-x pan-y}
+ html.cat-clay body.cat-atelier #v42Editor .draw-size input{touch-action:pan-y}
+ html.cat-clay body.cat-atelier #v42Editor .cat-palette-head .cph-title::after{content:" · 往下滑看靈感 ⌄";font-size:10px;font-weight:500;letter-spacing:.04em;color:var(--clay-muted)}
+ /* draft/autosave panel: fully below the one-screen workspace,
+    clear of the fixed toolbar+CTA, with a scroll handle */
+ html.cat-clay body.cat-atelier #v42Editor .c1-draft-panel{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 2px 0;padding:14px 6px 6px;border-top:1px solid var(--atelier-line);position:relative}
+ html.cat-clay body.cat-atelier #v42Editor .c1-draft-panel::before{content:"";position:absolute;top:5px;left:50%;transform:translateX(-50%);width:44px;height:4px;border-radius:99px;background:var(--atelier-line)}
+ /* inspiration back below the editor, bottom padding clears fixed bars */
+ html.cat-clay body.cat-atelier[data-cat-view=editor] #cat-color-photos:not([hidden]){display:block!important;margin:18px 2px 0;padding-bottom:calc(156px + env(safe-area-inset-bottom))}
+}
