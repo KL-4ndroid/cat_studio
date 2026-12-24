@@ -1686,3 +1686,14 @@ html.cat-clay body.cat-atelier #v42Editor .v42-quick{display:none!important}
  html.cat-clay body.cat-atelier #v42Editor #drawTool #lab46Sym{order:4;flex:1;min-width:0;display:inline-flex!important;align-items:center;justify-content:center;gap:6px;width:auto;min-height:48px;margin:0;padding:6px 4px;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--atelier-ink);font-size:14px;letter-spacing:.1em;white-space:nowrap}
  html.cat-clay body.cat-atelier #v42Editor #drawTool #lab46Sym[aria-pressed=true]{background:var(--atelier-plum);border-color:var(--atelier-plum);color:#fff}
 }
+
+/* ATELIER MOBILE POLISH 3 (2026-12-24 Owner screenshot): selected swatch
+   bottom still clipped. Root cause: legacy index.html rule
+   .v42-workspace .draw-palette{max-height:88px;overflow:auto} capped the
+   scroll box at exactly 22+44+22, so the selected ring (outline-offset
+   3px + 2px outline) had no room and was cut. Remove the height cap,
+   give the box real height and >=6px clearance around the ring. */
+@media(max-width:899px){
+ html.cat-clay body.cat-atelier #v42Editor #drawPalette{max-height:none!important;height:auto;min-height:76px;padding:16px 6px;align-items:center;overflow-x:auto;overflow-y:hidden}
+ html.cat-clay body.cat-atelier #v42Editor #drawPalette button{flex:0 0 42px;width:42px;min-width:42px;height:42px}
+}
