@@ -747,7 +747,7 @@ html.cat-clay #catB02Home .ch2-en{margin:0;font-family:Georgia,serif;font-style:
 html.cat-clay #catB02Home .ch2-copy h1{margin:0;font-family:var(--clay-display);font-size:clamp(34px,8vw,56px);line-height:1.35;font-weight:500;color:var(--clay-ink)}
 html.cat-clay #catB02Home .ch2-sub{margin:4px 0 0;font-size:17px;letter-spacing:.14em;color:var(--clay-ink)}
 html.cat-clay #catB02Home .ch2-meta{margin:0;font-size:14px;letter-spacing:.06em;color:var(--clay-muted)}
-html.cat-clay #catB02Home .ch2-copy #catB02Start{margin-top:14px;width:min(100%,520px);min-height:56px;border-radius:12px!important;background:#5f7f92!important;border-color:#5f7f92!important;font-size:16px;letter-spacing:.2em}
+html.cat-clay #catB02Home .ch2-copy #catB02Start{margin-top:14px;width:min(100%,520px);min-height:56px;border-radius:12px!important;background:#5c3540!important;border-color:#5c3540!important;font-size:16px;letter-spacing:.2em}
 html.cat-clay #catB02Home .ch2-palette{margin-top:26px;padding:16px 20px;border-top:1px solid var(--clay-line);display:flex;align-items:center;gap:14px;justify-content:center;flex-wrap:wrap}
 html.cat-clay #catB02Home .ch2-cat{font-family:var(--clay-display);font-size:16px}
 html.cat-clay #catB02Home .ch2-try{color:var(--clay-muted);font-size:13px;letter-spacing:.14em}
@@ -1195,3 +1195,748 @@ html.cat-clay #catB02Home .ch2-price-pair strong{font-weight:inherit}
 @media(max-width:899px){
  html.cat-clay #catB02Home .ch2-media img{object-position:68% 38%}
 }
+
+/* DESIGNER ATELIER (Owner 2026-12-24): reference shell for the drawing
+   page. Presentation only; Konva/drawing logic untouched. CTA deep plum
+   #5C3540, slate blue reserved for tool-selected/slider accents. */
+html.cat-clay body.cat-atelier{--atelier-paper:#f6efe6;--atelier-ink:#3b2a2e;--atelier-plum:#5c3540;--atelier-slate:#5f7f92;--atelier-line:#e3d5c8}
+html.cat-clay body.cat-atelier #v42Editor .atelier-head{display:none}
+html.cat-clay body.cat-atelier #v42Editor .atelier-eyebrow{margin:0;font-family:Georgia,serif;font-style:italic;font-size:14px;letter-spacing:.06em;color:var(--clay-muted)}
+html.cat-clay body.cat-atelier #v42Editor .atelier-title{margin:4px 0 0;font-family:var(--clay-display);font-size:30px;font-weight:500;letter-spacing:.08em;color:var(--atelier-ink)}
+html.cat-clay body.cat-atelier #v42Editor .draw-stage{background:radial-gradient(120% 90% at 50% 30%,#fbf5ec 0%,#f1e4d4 55%,#e7d6c2 100%)}
+html.cat-clay body.cat-atelier #v42Editor #drawSvg>rect:first-of-type{fill:transparent}
+html.cat-clay body.cat-atelier #v42Editor #drawSvg{filter:drop-shadow(0 16px 20px rgba(92,53,64,.16))}
+html.cat-clay body.cat-atelier #v42Editor .draw-stage::before,
+html.cat-clay body.cat-atelier #v42Editor .draw-stage::after{display:none}
+html.cat-clay body.cat-atelier #v42Editor #drawTool [aria-pressed=true]{background:var(--atelier-slate);border-color:var(--atelier-slate);color:#fff}
+html.cat-clay body.cat-atelier #v42Editor input[type=range]{accent-color:var(--atelier-slate)}
+html.cat-clay body.cat-atelier #v42Editor #drawPalette button{border-radius:50%}
+html.cat-clay body.cat-atelier #v42Editor #drawPalette button[aria-pressed=true]{outline:2px solid var(--atelier-slate);outline-offset:3px;transform:none}
+html.cat-clay body.cat-atelier #v42Editor .atelier-more{display:none}
+
+@media(min-width:900px){
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .shell{max-width:1320px}
+ html.cat-clay body.cat-atelier #v42Editor .v42-editor-head{margin-bottom:8px}
+ html.cat-clay body.cat-atelier #v42Editor #v42DoneTop{display:none}
+ html.cat-clay body.cat-atelier #v42Editor .v42-workspace{display:grid;grid-template-columns:minmax(0,1.63fr) minmax(340px,400px);gap:0;align-items:stretch;height:min(calc(100dvh - 168px),860px);min-height:560px;border:1px solid var(--atelier-line);border-radius:6px;overflow:hidden;background:var(--atelier-paper)}
+ html.cat-clay body.cat-atelier #v42Editor .v42-canvas{position:relative;top:auto;display:flex;flex-direction:column;gap:6px;padding:14px 18px 12px;border:0;border-radius:0;background:transparent;box-shadow:none;min-height:0}
+ html.cat-clay body.cat-atelier #v42Editor .v42-canvas-toolbar{display:flex;align-items:center;gap:10px}
+ html.cat-clay body.cat-atelier #v42Editor #v42Mode{background:rgba(255,250,245,.85);border:1px solid var(--atelier-line);border-radius:999px;padding:3px}
+ html.cat-clay body.cat-atelier #v42Editor #v42CanvasMount{flex:1;min-height:0;display:flex;flex-direction:column}
+ html.cat-clay body.cat-atelier #v42Editor .draw-stage{flex:1;min-height:0;margin:0;border:0;border-radius:4px;overflow:hidden}
+ html.cat-clay body.cat-atelier #v42Editor .draw-stage svg{height:100%}
+ html.cat-clay body.cat-atelier #v42Editor .v42-display-row{flex:none}
+ html.cat-clay body.cat-atelier #v42Editor #v42HistoryMount{display:none}
+ html.cat-clay body.cat-atelier #v42Editor #v42ToolsMount{flex:none;display:flex;justify-content:center;padding-top:8px;border-top:1px solid var(--atelier-line)}
+ html.cat-clay body.cat-atelier #v42Editor #drawTool{display:flex;gap:26px;margin:0}
+ html.cat-clay body.cat-atelier #v42Editor #drawTool button{flex:none;min-width:104px;min-height:48px;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--atelier-ink);font-size:15px;letter-spacing:.14em}
+ html.cat-clay body.cat-atelier #v42Editor #drawTool [data-tool=brush]{order:1}
+ html.cat-clay body.cat-atelier #v42Editor #drawTool [data-tool=erase]{order:2}
+ html.cat-clay body.cat-atelier #v42Editor #drawTool [data-tool=bucket]{order:3}
+ html.cat-clay body.cat-atelier #v42Editor .v42-controls{display:flex;flex-direction:column;gap:0;padding:26px 30px 22px;border:0;border-left:1px solid var(--atelier-line);border-radius:0;background:#fbf6ee;box-shadow:none;overflow:hidden;min-height:0}
+ html.cat-clay body.cat-atelier #v42Editor .atelier-head{display:block;padding-bottom:16px;border-bottom:1px solid var(--atelier-line)}
+ html.cat-clay body.cat-atelier #v42Editor #v42DesktopTools{flex:none}
+ html.cat-clay body.cat-atelier #v42Editor #v42ToolGroup{display:flex;flex-direction:column}
+ html.cat-clay body.cat-atelier #v42Editor #v42ToolGroup>h3{display:none}
+ html.cat-clay body.cat-atelier #v42Editor #v42PaletteMount{order:1;padding-top:16px}
+ html.cat-clay body.cat-atelier #v42Editor .cat-palette-head .cph-title{font-size:14px;letter-spacing:.2em;font-weight:600}
+ html.cat-clay body.cat-atelier #v42Editor .cat-palette-hint{display:none}
+ html.cat-clay body.cat-atelier #v42Editor #drawPalette{display:grid;grid-template-columns:repeat(5,minmax(0,44px));gap:14px 12px;justify-content:space-between;margin:14px 0 4px;padding:3px;overflow:visible;max-height:none}
+ html.cat-clay body.cat-atelier #v42Editor #drawPalette button{width:100%;aspect-ratio:1;height:auto;max-width:44px;justify-self:center}
+ html.cat-clay body.cat-atelier #v42Editor #c1PaletteAssist{display:block!important;order:2}
+ html.cat-clay body.cat-atelier #v42Editor #c1PaletteAssist :is(.c1-palette-current,#c1PaletteResult){display:none}
+ html.cat-clay body.cat-atelier #v42Editor #v42SizeMount{order:3;padding:14px 0;border-top:1px solid var(--atelier-line);margin-top:14px}
+ html.cat-clay body.cat-atelier #v42Editor .draw-size{display:flex;align-items:center;gap:12px;background:transparent;padding:0}
+ html.cat-clay body.cat-atelier #v42Editor .draw-size label{flex:none;font-size:14px;letter-spacing:.14em}
+ html.cat-clay body.cat-atelier #v42Editor .draw-size input{flex:1}
+ html.cat-clay body.cat-atelier #v42Editor .draw-size span{flex:none;min-width:44px;text-align:right;font-variant-numeric:tabular-nums}
+ html.cat-clay body.cat-atelier #v42Editor .v42-sym{order:4;margin:0;padding:12px 0;border-top:1px solid var(--atelier-line);font-size:14px;color:var(--atelier-ink)}
+ html.cat-clay body.cat-atelier #v42Editor .v42-quick{flex:none;gap:8px;padding:12px 0;border-top:1px solid var(--atelier-line)}
+ html.cat-clay body.cat-atelier #v42Editor .v42-quick button{flex:1;min-width:0;min-height:44px;border:1px solid var(--atelier-line);border-radius:999px;background:transparent;color:var(--atelier-ink);font-size:13px}
+ html.cat-clay body.cat-atelier #v42Editor :is(#v42Random,#v42Blank){display:inline-flex!important;align-items:center;justify-content:center}
+ html.cat-clay body.cat-atelier #v42Editor #v42AppearanceBar{flex:none;display:flex;gap:8px;padding:12px 0;border-top:1px solid var(--atelier-line)}
+ html.cat-clay body.cat-atelier #v42Editor .v42-mobile-dock{flex:none;margin-top:auto;padding-top:16px}
+ html.cat-clay body.cat-atelier #v42Editor .v42-actionbar{display:flex;flex-direction:column;gap:10px;margin:0}
+ html.cat-clay body.cat-atelier #v42Editor #v42Done{display:block!important;order:1;min-height:56px;border-radius:8px;background:var(--atelier-plum);border:1px solid var(--atelier-plum);color:#fff;font-size:16px;letter-spacing:.24em;font-weight:650}
+ html.cat-clay body.cat-atelier #v42Editor #v42SaveQuick{order:2;min-height:48px;border-radius:8px;background:transparent;border:1px solid var(--atelier-line);color:var(--atelier-ink);font-size:14px;letter-spacing:.14em}
+}
+
+/* Mobile <900: one-screen flex, palette row, resident slider, bottom
+   toolbar + 更多 sheet, CTA pinned to the bottom safe area. */
+@media(max-width:899px){
+ html.cat-clay body.cat-atelier[data-cat-view=editor]{display:flex;flex-direction:column;height:100dvh;overflow:hidden;overscroll-behavior:none;padding-bottom:0!important}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header{flex:none}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .shell{flex:1;min-height:0;display:flex;flex-direction:column;padding:0 8px;width:100%;max-width:none}
+ html.cat-clay body.cat-atelier #v42Editor{flex:1;min-height:0;height:auto;display:flex;flex-direction:column;gap:4px;padding-bottom:0}
+ html.cat-clay body.cat-atelier #v42Editor .v42-editor-head{flex:none;min-height:44px;margin:0}
+ html.cat-clay body.cat-atelier #v42Editor #v42DoneTop{display:none}
+ html.cat-clay body.cat-atelier #v42Editor .v42-workspace{flex:1;min-height:0;display:flex;flex-direction:column}
+ html.cat-clay body.cat-atelier #v42Editor .v42-canvas{flex:1;min-height:0;display:flex;flex-direction:column;gap:4px;padding:6px 6px 148px;border:0;background:transparent;box-shadow:none;position:relative;top:auto}
+ html.cat-clay body.cat-atelier #v42Editor .v42-canvas-toolbar{display:flex;align-items:center;gap:8px;flex:none}
+ html.cat-clay body.cat-atelier #v42Editor #v42Mode{flex:1;background:rgba(255,250,245,.9);border:1px solid var(--atelier-line);border-radius:999px;padding:3px}
+ html.cat-clay body.cat-atelier #v42Editor #lab46Focus{flex:none;min-width:44px;min-height:44px;border-radius:999px}
+ html.cat-clay body.cat-atelier #v42Editor #v42CanvasMount{flex:1;min-height:0;display:flex;flex-direction:column}
+ html.cat-clay body.cat-atelier #v42Editor .draw-stage{flex:1;min-height:0;margin:0;border:0;border-radius:6px;overflow:hidden}
+ html.cat-clay body.cat-atelier #v42Editor .v42-display-row{flex:none}
+ html.cat-clay body.cat-atelier #v42Editor #v42HistoryMount{display:none}
+ html.cat-clay body.cat-atelier #v42Editor #v42MobileTools{flex:none}
+ html.cat-clay body.cat-atelier #v42Editor #v42ToolGroup{display:flex;flex-direction:column;gap:2px}
+ html.cat-clay body.cat-atelier #v42Editor #v42ToolGroup>h3,
+ html.cat-clay body.cat-atelier #v42Editor #v42ToolGroup .v42-sym{display:none}
+ html.cat-clay body.cat-atelier #v42Editor #v42PaletteMount{order:1}
+ html.cat-clay body.cat-atelier #v42Editor .cat-palette-hint{display:none}
+ html.cat-clay body.cat-atelier #v42Editor #drawPalette{display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;gap:8px;margin:0;padding:6px 4px;max-height:none;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x}
+ html.cat-clay body.cat-atelier #v42Editor #drawPalette::-webkit-scrollbar{display:none}
+ html.cat-clay body.cat-atelier #v42Editor #drawPalette button{flex:0 0 42px;width:42px;min-width:42px;height:42px}
+ html.cat-clay body.cat-atelier #v42Editor #v42SizeMount{order:2;display:block!important;position:static;border:0;box-shadow:none;padding:2px 4px;background:transparent}
+ html.cat-clay body.cat-atelier #v42Editor .draw-size{display:flex;align-items:center;gap:10px;min-height:40px;background:transparent;padding:0;margin:0}
+ html.cat-clay body.cat-atelier #v42Editor .draw-size label{flex:none;font-size:12px;letter-spacing:.12em}
+ html.cat-clay body.cat-atelier #v42Editor .draw-size input{flex:1}
+ html.cat-clay body.cat-atelier #v42Editor #v42ToolsMount{order:3}
+ html.cat-clay body.cat-atelier #v42Editor #drawTool{position:fixed!important;left:8px;right:8px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:40;display:flex;gap:4px;background:rgba(255,250,245,.98);border:1px solid var(--atelier-line);border-radius:14px;padding:5px;box-shadow:0 -2px 14px rgba(92,53,64,.14)}
+ html.cat-clay body.cat-atelier #v42Editor #drawTool button{flex:1;min-width:0;min-height:48px;border-radius:9px;border:1px solid transparent;background:transparent;color:var(--atelier-ink);font-size:13px;letter-spacing:.08em;white-space:nowrap}
+ html.cat-clay body.cat-atelier #v42Editor #drawTool [data-tool=brush]{order:1}
+ html.cat-clay body.cat-atelier #v42Editor #drawTool [data-tool=erase]{order:2}
+ html.cat-clay body.cat-atelier #v42Editor #drawTool [data-tool=bucket]{order:3}
+ html.cat-clay body.cat-atelier #v42Editor #drawTool .atelier-more{display:block;order:4}
+ html.cat-clay body.cat-atelier #v42Editor #drawTool :is(#lab46Size,#b02EditorPearl){display:none!important}
+ html.cat-clay body.cat-atelier #canvasZoom{display:none!important}
+ html.cat-clay body.cat-atelier .cat-confirm-bar{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:41;display:none;align-items:center;gap:8px;padding:6px;border-radius:14px;background:rgba(255,250,245,.98);border:1px solid var(--atelier-line);box-shadow:0 4px 18px rgba(92,53,64,.16)}
+ html.cat-clay body.cat-atelier .cat-confirm-bar[data-show="true"]{display:flex}
+ html.cat-clay body.cat-atelier .cat-confirm-bar .ccb-hint{display:none}
+ html.cat-clay body.cat-atelier .cat-confirm-bar .ccb-save{flex:none;min-height:52px;padding:8px 18px;border:1px solid var(--atelier-line);border-radius:9px;background:transparent;color:var(--atelier-ink);font-size:14px;letter-spacing:.12em}
+ html.cat-clay body.cat-atelier .cat-confirm-bar .ccb-confirm{flex:1;min-height:52px;border:1px solid var(--atelier-plum);border-radius:9px;background:var(--atelier-plum);color:#fff;font-size:15px;letter-spacing:.2em;font-weight:650}
+ /* 更多 sheet: existing controls panel, atelier skin */
+ html.cat-clay body.cat-atelier #v42Editor .v42-controls{display:none;position:fixed;z-index:45;left:0;right:0;bottom:0;max-height:min(72dvh,620px);overflow-y:auto;overscroll-behavior:contain;padding:10px 18px calc(18px + env(safe-area-inset-bottom));margin:0;border:0;border-radius:20px 20px 0 0;background:#fbf6ee;box-shadow:0 -10px 40px rgba(92,53,64,.22)}
+ html.cat-clay body.cat-atelier #v42Editor.lab46-sheet-open .v42-controls{display:block}
+ html.cat-clay body.cat-atelier #v42Editor.lab46-sheet-open .v42-canvas{pointer-events:none}
+ html.cat-clay body.cat-atelier #v42Editor .lab46-backdrop{display:none!important;position:fixed;inset:0;z-index:44;background:rgba(59,42,46,.42);border:0}
+ html.cat-clay body.cat-atelier #v42Editor.lab46-sheet-open .lab46-backdrop{display:block!important}
+ html.cat-clay body.cat-atelier #v42Editor .lab46-sheetbar{display:flex!important;align-items:center;justify-content:space-between;position:sticky;top:-10px;background:#fbf6ee;padding:10px 0 8px;z-index:1}
+ html.cat-clay body.cat-atelier #v42Editor .lab46-sheetbar strong{font-family:var(--clay-display);font-size:17px;letter-spacing:.1em;color:var(--atelier-ink)}
+ html.cat-clay body.cat-atelier #v42Editor .clay-editor-options{display:flex!important;flex-wrap:wrap;gap:8px;padding:10px 0;border-top:1px solid var(--atelier-line)}
+ html.cat-clay body.cat-atelier #v42Editor .clay-editor-options :is(button){min-height:48px;border-radius:999px}
+ html.cat-clay body.cat-atelier #v42Editor #v42AppearanceBar{display:flex;gap:8px;flex-wrap:wrap}
+ html.cat-clay body.cat-atelier #v42Editor .v42-quick{display:flex;gap:8px;padding:12px 0;border-top:1px solid var(--atelier-line)}
+ html.cat-clay body.cat-atelier #v42Editor .v42-quick button{flex:1;min-width:0;min-height:48px;border:1px solid var(--atelier-line);border-radius:999px;background:transparent;color:var(--atelier-ink);font-size:13px}
+ html.cat-clay body.cat-atelier #v42Editor :is(#v42Random,#v42Blank){display:inline-flex!important;align-items:center;justify-content:center}
+ html.cat-clay body.cat-atelier #v42Editor .v42-mobile-dock{display:none}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .footer{display:none}
+}
+
+/* ATELIER ART-DIRECTOR FIX (2026-12-24, desktop 64/100): compress header,
+   one-screen 842-912px, single title system, smaller palette, plum CTA,
+   light texture/pearl toggles, desktop 更多 hidden (all functions in rail). */
+html.cat-clay body.cat-atelier #v42Editor #drawTool .atelier-more{display:none!important}
+html.cat-clay body.cat-atelier #v42Editor #drawSvg{filter:contrast(1.06) saturate(1.04) drop-shadow(0 18px 22px rgba(92,53,64,.28))}
+html.cat-clay body.cat-atelier #v42Editor #drawSvg [data-cat-nose]{transform-box:fill-box;transform-origin:center;transform:scale(.8)}
+html.cat-clay body.cat-atelier #v42Editor .draw-stage{background:radial-gradient(115% 90% at 50% 34%,#fdf8ef 0%,#f3e5d2 52%,#dfc7ab 100%)}
+html.cat-clay body.cat-atelier #v42Editor #v42AppearanceBar :is(button,[role=switch]){background:#fffaf5!important;color:var(--atelier-ink)!important;border:1px solid var(--atelier-line)!important;box-shadow:none!important;font-weight:550}
+html.cat-clay body.cat-atelier #v42Editor #v42AppearanceBar :is([aria-checked=true],[aria-pressed=true]){background:#efe0cd!important;border-color:#cdb49a!important;color:var(--atelier-ink)!important}
+html.cat-clay body.cat-atelier #v42Editor #drawPalette button{border:1px solid rgba(59,42,46,.22);box-shadow:inset 0 0 0 2px rgba(255,250,245,.55)}
+@media(min-width:900px){
+ html.cat-clay body.cat-atelier[data-cat-view=editor]{height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header{flex:none;padding:8px 28px 6px;min-height:0}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header .lab45-wordmark{font-size:23px;margin:0}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header .brand small{display:none}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .shell{flex:1;min-height:0;display:flex;flex-direction:column;padding-top:0;padding-bottom:10px;width:100%}
+ html.cat-clay body.cat-atelier #v42Editor{flex:1;min-height:0;display:flex;flex-direction:column}
+ html.cat-clay body.cat-atelier #v42Editor .v42-editor-head{flex:none;align-items:center;gap:14px;margin:2px 0 6px;min-height:36px}
+ html.cat-clay body.cat-atelier #v42Editor #v42EditorTitle{font-family:var(--clay-display);font-size:22px;font-weight:550;letter-spacing:.1em;color:var(--atelier-ink)}
+ html.cat-clay body.cat-atelier #v42Editor .cat-editor-canvas-name{margin:0 0 0 auto;font-size:12px;letter-spacing:.08em;color:var(--clay-muted);white-space:nowrap}
+ html.cat-clay body.cat-atelier #v42Editor .v42-workspace{flex:1;min-height:0;height:auto}
+ html.cat-clay body.cat-atelier #v42Editor .v42-canvas{padding:10px 16px 10px;gap:4px}
+ html.cat-clay body.cat-atelier #v42Editor #drawTool button{min-height:44px}
+ html.cat-clay body.cat-atelier #v42Editor .v42-controls{overflow-y:auto;overscroll-behavior:contain;padding:16px 26px 14px;scrollbar-width:thin}
+ html.cat-clay body.cat-atelier #v42Editor .atelier-head{padding-bottom:8px}
+ html.cat-clay body.cat-atelier #v42Editor .atelier-title{font-size:19px;letter-spacing:.14em;color:var(--clay-muted)}
+ html.cat-clay body.cat-atelier #v42Editor #v42PaletteMount{padding-top:10px}
+ html.cat-clay body.cat-atelier #v42Editor #drawPalette{grid-template-columns:repeat(5,minmax(0,36px));gap:9px 10px;margin:9px 0 2px;background:rgba(255,250,245,.65);border:1px solid var(--atelier-line);border-radius:12px;padding:10px 12px}
+ html.cat-clay body.cat-atelier #v42Editor #drawPalette button{max-width:36px}
+ html.cat-clay body.cat-atelier #v42Editor #v42SizeMount{padding:10px 0;margin-top:10px}
+ html.cat-clay body.cat-atelier #v42Editor .v42-sym{padding:9px 0}
+ html.cat-clay body.cat-atelier #v42Editor .v42-quick{padding:9px 0}
+ html.cat-clay body.cat-atelier #v42Editor .v42-quick button{min-height:40px}
+ html.cat-clay body.cat-atelier #v42Editor #v42AppearanceBar{padding:9px 0}
+ html.cat-clay body.cat-atelier #v42Editor .v42-mobile-dock{position:sticky;bottom:0;background:#fbf6ee;padding:12px 0 2px;margin-top:auto}
+ html.cat-clay body.cat-atelier #v42Editor #v42Done{background:#5c3540!important;border-color:#5c3540!important;min-height:52px}
+ html.cat-clay body.cat-atelier #v42Editor #v42SaveQuick{min-height:44px}
+}
+@media(max-width:899px){
+ html.cat-clay body.cat-atelier #v42Editor #drawTool .atelier-more{display:block!important}
+ html.cat-clay body.cat-atelier #v42Editor #v42EditorTitle{font-family:var(--clay-display);letter-spacing:.08em}
+}
+
+/* ATELIER P0 FIX (2026-12-24, art-director 35/100): editor collapsed
+   under inspiration/footer. Root cause: .shell became a flex column and
+   #v42Editor flex:1/min-height:0, while visible sibling
+   #cat-color-photos (inspiration, shown in editor view) kept its content
+   height as a flex item, squeezing the editor to its title row; the
+   footer likewise took body-flex height. Fix: shell is the scroll
+   container, editor occupies exactly one shell screen (flex-basis:100%),
+   inspiration sits below it in normal flow, footer hidden in editor. */
+html.cat-clay body.cat-atelier[data-cat-view=editor] .footer{display:none!important}
+html.cat-clay body.cat-atelier[data-cat-view=editor] .shell{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scroll-padding-top:10px;padding-bottom:0}
+html.cat-clay body.cat-atelier[data-cat-view=editor] #v42Editor{flex:0 0 100%;min-height:0;scroll-margin-top:0}
+html.cat-clay body.cat-atelier[data-cat-view=editor] #cat-color-photos{flex:none;scroll-margin-top:10px}
+@media(min-width:900px){
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .shell{padding-bottom:0}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] #v42Editor{padding-bottom:10px;box-sizing:border-box}
+}
+
+/* ATELIER P1 FIX (2026-12-24, art-director re-review 74/100): at
+   1438x842 the rail scroll hid texture/pearl, the 21st swatch and half
+   of symmetry/brush. Rail is now a fixed one-screen column: palette
+   7x3 (all 21 colours), compressed sections, hidden-five details stay
+   hidden, texture/pearl pinned above the CTA, no half-cut rows. */
+@media(min-width:900px){
+ html.cat-clay body.cat-atelier #v42Editor .v42-controls{overflow:hidden;padding:12px 22px 10px}
+ html.cat-clay body.cat-atelier #v42Editor .v42-controls>details{display:none!important}
+ html.cat-clay body.cat-atelier #v42Editor .atelier-head{display:flex;align-items:baseline;gap:10px;padding-bottom:6px}
+ html.cat-clay body.cat-atelier #v42Editor .atelier-title{margin:0;font-size:18px}
+ html.cat-clay body.cat-atelier #v42Editor #v42PaletteMount{padding-top:7px}
+ html.cat-clay body.cat-atelier #v42Editor #drawPalette{grid-template-columns:repeat(7,32px);gap:7px;justify-content:space-between;margin:7px 0 2px;padding:8px 10px}
+ html.cat-clay body.cat-atelier #v42Editor #drawPalette button{max-width:32px}
+ html.cat-clay body.cat-atelier #v42Editor #c1PaletteAssist{margin-top:4px}
+ html.cat-clay body.cat-atelier #v42Editor #c1RecentColors{display:flex;gap:6px}
+ html.cat-clay body.cat-atelier #v42Editor .c1-recent-swatch{width:24px;height:24px;border-radius:50%}
+ html.cat-clay body.cat-atelier #v42Editor #v42SizeMount{padding:7px 0;margin-top:7px}
+ html.cat-clay body.cat-atelier #v42Editor .v42-sym{padding:7px 0}
+ html.cat-clay body.cat-atelier #v42Editor .v42-quick{padding:7px 0}
+ html.cat-clay body.cat-atelier #v42Editor .v42-quick button{min-height:38px}
+ html.cat-clay body.cat-atelier #v42Editor #v42AppearanceBar{flex:none;padding:7px 0}
+ html.cat-clay body.cat-atelier #v42Editor #v42AppearanceBar :is(button,[role=switch]){min-height:40px}
+ html.cat-clay body.cat-atelier #v42Editor .v42-mobile-dock{margin-top:auto;padding-top:8px}
+ html.cat-clay body.cat-atelier #v42Editor #v42Done{min-height:50px}
+ html.cat-clay body.cat-atelier #v42Editor #v42SaveQuick{min-height:42px}
+}
+
+/* ATELIER P2 FIX (2026-12-24, art-director re-review 78/100): texture/
+   pearl rendered below 收藏作品 half-cut at the rail bottom edge, and
+   recent/inspiration/restart/shortcut were stacked in the clipped zone.
+   Explicit rail order puts appearance above the CTA dock; the dock is
+   static (no sticky overlay); sections compressed so 21 swatches,
+   brush, symmetry, quick actions, shortcut, texture/pearl and CTA all
+   fit one screen at 1438x842 with bottom breathing room. */
+@media(min-width:900px){
+ html.cat-clay body.cat-atelier #v42Editor .v42-controls{padding:10px 22px 12px}
+ html.cat-clay body.cat-atelier #v42Editor .v42-controls>*{flex:none}
+ html.cat-clay body.cat-atelier #v42Editor .v42-controls>:is(.lab46-handle,.lab46-sheetbar,.lab46-tabs,.lab46-palettehint,.lab46-fullpalette,.lab46-previewmount,.clay-editor-options,details){display:none!important}
+ html.cat-clay body.cat-atelier #v42Editor .atelier-head{order:1;padding-bottom:5px}
+ html.cat-clay body.cat-atelier #v42Editor #v42DesktopTools{order:2}
+ html.cat-clay body.cat-atelier #v42Editor .v42-quick{order:3;padding:6px 0}
+ html.cat-clay body.cat-atelier #v42Editor .v42-quick button{min-height:36px}
+ html.cat-clay body.cat-atelier #v42Editor #catCandidateInspiration{order:4;width:100%;min-height:38px!important;margin:6px 0 0!important;border:1px solid var(--atelier-line);border-radius:999px;background:transparent;color:var(--atelier-ink);font-size:13px}
+ html.cat-clay body.cat-atelier #v42Editor #v42AppearanceBar{order:5;display:flex;gap:8px;padding:8px 0 2px;border-top:1px solid var(--atelier-line);margin-top:6px}
+ html.cat-clay body.cat-atelier #v42Editor #v42AppearanceBar :is(button,[role=switch]){flex:1;min-height:40px}
+ html.cat-clay body.cat-atelier #v42Editor .v42-mobile-dock{order:6;position:static;margin-top:auto;padding-top:10px}
+ html.cat-clay body.cat-atelier #v42Editor .v42-actionbar{gap:8px}
+ html.cat-clay body.cat-atelier #v42Editor #v42Done{min-height:48px}
+ html.cat-clay body.cat-atelier #v42Editor #v42SaveQuick{min-height:40px}
+ html.cat-clay body.cat-atelier #v42Editor .v42-status:empty{display:none}
+ html.cat-clay body.cat-atelier #v42Editor #v42PaletteMount{padding-top:6px}
+ html.cat-clay body.cat-atelier #v42Editor #drawPalette{grid-template-columns:repeat(7,30px);gap:6px;margin:6px 0 2px;padding:7px 10px}
+ html.cat-clay body.cat-atelier #v42Editor #drawPalette button{max-width:30px}
+ html.cat-clay body.cat-atelier #v42Editor #c1PaletteAssist{margin-top:3px;min-height:0}
+ html.cat-clay body.cat-atelier #v42Editor #c1RecentColors{gap:6px}
+ html.cat-clay body.cat-atelier #v42Editor .c1-recent-swatch{width:22px;height:22px}
+ html.cat-clay body.cat-atelier #v42Editor #v42SizeMount{padding:6px 0;margin-top:6px}
+ html.cat-clay body.cat-atelier #v42Editor .v42-sym{padding:6px 0}
+}
+
+/* ATELIER OWNER FIX (2026-12-24): texture/pearl back to canvas
+   bottom-right floating (desktop), out of the right rail. Mobile keeps
+   them in the 更多 sheet so they never cover the cat or toolbar. */
+@media(min-width:900px){
+ html.cat-clay body.cat-atelier #v42Editor .v42-controls #v42AppearanceBar{display:none!important}
+ html.cat-clay body.cat-atelier #v42Editor .v42-canvas #v42AppearanceBar{position:absolute;right:30px;bottom:104px;z-index:6;display:flex;gap:8px;padding:0;border:0;margin:0}
+ html.cat-clay body.cat-atelier #v42Editor .v42-canvas #v42AppearanceBar :is(button,[role=switch]){min-height:40px;padding:8px 16px;border-radius:999px;background:rgba(255,250,245,.94)!important;color:var(--atelier-ink)!important;border:1px solid var(--atelier-line)!important;box-shadow:0 2px 10px rgba(92,53,64,.16)!important;font-size:13px;font-weight:600}
+ html.cat-clay body.cat-atelier #v42Editor .v42-canvas #v42AppearanceBar :is([aria-checked=true],[aria-pressed=true],[data-pearl-state=on]){background:#5c3540!important;border-color:#5c3540!important;color:#fff!important}
+}
+
+/* ATELIER ART RE-REVIEW FIX (74/100): switch state legibility, cat
+   centred (x offset removed in Konva default view), hint centred,
+   header nav spacing grouped, title focus ring keyboard-only. Rail
+   freed by moving texture/pearl to canvas: CTA+收藏 fit one screen. */
+html.cat-clay body.cat-atelier #v42Editor .v42-canvas #v42AppearanceBar :is(button,[role=switch])::after{content:"";width:9px;height:9px;border-radius:50%;flex:none;margin-left:8px;border:1.5px solid currentColor;background:transparent}
+html.cat-clay body.cat-atelier #v42Editor .v42-canvas #v42AppearanceBar :is([aria-checked=true],[aria-pressed=true],[data-pearl-state=on])::after{background:#fff;border-color:#fff}
+html.cat-clay body.cat-atelier #v42Editor .v42-canvas #v42AppearanceBar :is([aria-checked=false],[data-pearl-state=off]){opacity:.82}
+@media(min-width:900px){
+ html.cat-clay body.cat-atelier #v42Editor .v42-display-row{display:flex;justify-content:center}
+ html.cat-clay body.cat-atelier #v42Editor .v42-canvas-note{text-align:center;margin:0}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header .header-right{display:flex;align-items:center;gap:24px}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header .header-right :is(a,button){padding:6px 2px;margin:0}
+}
+html.cat-clay body.cat-atelier #v42Editor:focus:not(:focus-visible),
+html.cat-clay body.cat-atelier #v42EditorTitle:focus:not(:focus-visible){outline:none}
+
+/* ATELIER OWNER HIDE (2026-12-24): 給我靈感/重新開始/找找花色靈感
+   fully hidden desktop+mobile (function kept). Frees rail height so
+   CTA+收藏 fit 842 one screen without squeezing 21 colours. */
+html.cat-clay body.cat-atelier #v42Editor :is(#v42Random,#v42Blank,#catCandidateInspiration){display:none!important}
+html.cat-clay body.cat-atelier #v42Editor .v42-quick{display:none!important}
+@media(min-width:900px){
+ /* nav: main links unified 28px gap, right-aligned; secondary smaller */
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header .header-right{display:flex;align-items:center;justify-content:flex-end;gap:28px}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header .header-right :is(a,button){padding:6px 0;margin:0;font-size:14px;letter-spacing:.08em}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header .header-right :is(a,button):nth-last-child(-n+2){font-size:12.5px;opacity:.72}
+}
+
+/* ATELIER NAV FINAL (2026-12-24, art-director 82/100 pass, nav must-fix):
+   five top links (首頁/畫室/貓咪畫廊 + 故事藝廊/成品靈感) one font size,
+   30px equal gaps, main group left / secondary group right separated by
+   a hairline, no boxes — underline only on hover/focus, 畫室 active in
+   editor view. Desktop editor only; home hero header untouched. */
+@media(min-width:900px){
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header{display:flex;align-items:center;gap:30px}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header .brand{order:1;margin-right:auto}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header .ch2-nav{order:2;display:flex;align-items:center;gap:30px;justify-self:auto}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header .header-right{order:3;display:flex;align-items:center;justify-content:flex-end;gap:30px;border-left:1px solid var(--atelier-line);padding-left:30px}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header .ch2-icons{order:4}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header :is(.ch2-nav a,.header-right a,.header-right button){position:relative;display:inline-flex;align-items:center;min-height:44px;padding:6px 0;margin:0;border:0;background:transparent;box-shadow:none;border-radius:0;color:var(--atelier-ink);font-size:14px;font-weight:550;letter-spacing:.12em;line-height:1;text-decoration:none;opacity:1;white-space:nowrap}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header :is(.ch2-nav a,.header-right a,.header-right button)::after{content:"";position:absolute;left:0;right:.12em;bottom:4px;height:2px;background:#5c3540;transform:scaleX(0);transform-origin:left;transition:transform .18s ease}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header :is(.ch2-nav a,.header-right a,.header-right button):is(:hover,:focus-visible)::after{transform:scaleX(1)}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header .ch2-nav [data-ch2-studio]{color:#5c3540;font-weight:700}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header .ch2-nav [data-ch2-studio]::after{transform:scaleX(1)}
+}
+
+/* ATELIER MOBILE ONE-SCREEN FIX (2026-12-24, Owner iPhone video):
+   editor was scrollable (shell overflow-y:auto from desktop P0 fix +
+   inspiration sibling below), palette/slider below the fold, crowded
+   duplicate title/confirm rows, cat oversized with pearls cut by the
+   toolbar. Mobile <900 only; desktop 88/100 layout untouched. */
+@media(max-width:899px){
+ html.cat-clay body.cat-atelier[data-cat-view=editor]{height:100svh;height:100dvh;max-height:100dvh;overflow:hidden;overscroll-behavior:none;display:flex;flex-direction:column;padding:0!important}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header{flex:none;padding:4px 12px;min-height:0}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header .brand small{display:none}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .shell{flex:1;min-height:0;overflow:hidden!important;display:flex;flex-direction:column;padding:0 8px;width:100%;max-width:none}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] #cat-color-photos{display:none!important}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] #v42Editor{flex:1;min-height:0;height:auto;display:flex;flex-direction:column;gap:0;padding:0}
+ /* duplicate crowded rows out: 我的貓咪/畫一隻你的貓/確認設計/目前畫布 */
+ html.cat-clay body.cat-atelier #v42Editor .v42-editor-head{display:none!important}
+ html.cat-clay body.cat-atelier #v42Editor #v42EditorActionError:empty{display:none}
+ html.cat-clay body.cat-atelier #v42Editor .v42-workspace{flex:1;min-height:0;display:flex;flex-direction:column}
+ html.cat-clay body.cat-atelier #v42Editor .v42-canvas{flex:1;min-height:0;display:flex;flex-direction:column;gap:2px;padding:4px 2px calc(138px + env(safe-area-inset-bottom));overflow:hidden}
+ html.cat-clay body.cat-atelier #v42Editor .v42-canvas-toolbar{flex:none;min-height:40px}
+ html.cat-clay body.cat-atelier #v42Editor #v42Mode button{min-height:36px;padding:4px 6px}
+ html.cat-clay body.cat-atelier #v42Editor #v42CanvasMount{flex:1;min-height:0;display:flex;flex-direction:column}
+ html.cat-clay body.cat-atelier #v42Editor .draw-stage{flex:1;min-height:0;margin:0;overflow:hidden}
+ html.cat-clay body.cat-atelier #v42Editor .draw-stage svg{display:block;width:100%;height:100%;max-height:none;min-height:0}
+ html.cat-clay body.cat-atelier #v42Editor .v42-display-row{display:none!important}
+ html.cat-clay body.cat-atelier #v42Editor #v42MobileTools{flex:none;min-height:0}
+ html.cat-clay body.cat-atelier #v42Editor #v42ToolGroup{display:flex;flex-direction:column;gap:0}
+ html.cat-clay body.cat-atelier #v42Editor .lab46-palettebar{display:none!important}
+ html.cat-clay body.cat-atelier #v42Editor .cat-palette-head{padding:2px 4px 0}
+ html.cat-clay body.cat-atelier #v42Editor #drawPalette{padding:4px}
+ html.cat-clay body.cat-atelier #v42Editor #drawPalette button{flex:0 0 40px;width:40px;min-width:40px;height:40px}
+ html.cat-clay body.cat-atelier #v42Editor #v42SizeMount{padding:0 4px}
+ html.cat-clay body.cat-atelier #v42Editor .draw-size{min-height:36px}
+ html.cat-clay body.cat-atelier #v42Editor #drawTool{bottom:calc(72px + env(safe-area-inset-bottom))}
+ html.cat-clay body.cat-atelier #v42Editor #drawTool button{min-height:46px}
+ html.cat-clay body.cat-atelier .cat-confirm-bar{bottom:calc(6px + env(safe-area-inset-bottom))}
+ html.cat-clay body.cat-atelier .cat-confirm-bar :is(.ccb-save,.ccb-confirm){min-height:50px}
+}
+
+/* ATELIER MOBILE SCROLL FIX (2026-12-24, Owner iPhone screenshot):
+   v12 one-screen lock made the whole editor unscrollable — components
+   filled the screen with no swipe area, brand row overlapped the mode
+   row, autosave/draft text peeked half-cut under the fixed toolbar.
+   Fix: editor workspace stays exactly one screen (palette/slider/
+   toolbar/CTA together), but .shell scrolls again with draft panel +
+   inspiration below; canvas keeps touch-action:none for drawing,
+   non-canvas areas (mode row, palette head/row, slider) pan-y.
+   Mobile <900 only; desktop untouched. */
+@media(max-width:899px){
+ /* brand: single-line CAT LAB inside a fixed 52px header, no overlap */
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header{flex:none;height:52px;min-height:52px;padding:4px 12px;align-items:center;overflow:hidden}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header .brand{font-size:0;line-height:1;white-space:nowrap}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header .brand .lab45-wordmark{font-size:20px;line-height:1;margin:0}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .site-header .brand small{display:none}
+ /* shell scrolls; editor workspace = one screen (100dvh - 52px header) */
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .shell{flex:1;min-height:0;overflow-y:auto!important;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;display:block;padding:0 8px;width:100%;max-width:none}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] #v42Editor{flex:none;height:auto;min-height:100%;display:flex;flex-direction:column;gap:0;padding:0}
+ html.cat-clay body.cat-atelier #v42Editor .v42-workspace{flex:none;height:calc(100dvh - 52px);min-height:0;display:flex;flex-direction:column}
+ /* swipe areas outside the canvas; canvas itself stays touch-action:none */
+ html.cat-clay body.cat-atelier #v42Editor .v42-canvas-toolbar,
+ html.cat-clay body.cat-atelier #v42Editor .cat-palette-head,
+ html.cat-clay body.cat-atelier #v42Editor #v42SizeMount{touch-action:pan-y}
+ html.cat-clay body.cat-atelier #v42Editor #drawPalette{touch-action:pan-x pan-y}
+ html.cat-clay body.cat-atelier #v42Editor .draw-size input{touch-action:pan-y}
+ html.cat-clay body.cat-atelier #v42Editor .cat-palette-head .cph-title::after{content:" · 往下滑看靈感 ⌄";font-size:10px;font-weight:500;letter-spacing:.04em;color:var(--clay-muted)}
+ /* draft/autosave panel: fully below the one-screen workspace,
+    clear of the fixed toolbar+CTA, with a scroll handle */
+ html.cat-clay body.cat-atelier #v42Editor .c1-draft-panel{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 2px 0;padding:14px 6px 6px;border-top:1px solid var(--atelier-line);position:relative}
+ html.cat-clay body.cat-atelier #v42Editor .c1-draft-panel::before{content:"";position:absolute;top:5px;left:50%;transform:translateX(-50%);width:44px;height:4px;border-radius:99px;background:var(--atelier-line)}
+ /* inspiration back below the editor, bottom padding clears fixed bars */
+ html.cat-clay body.cat-atelier[data-cat-view=editor] #cat-color-photos:not([hidden]){display:block!important;margin:18px 2px 0;padding-bottom:calc(156px + env(safe-area-inset-bottom))}
+}
+
+/* ATELIER MOBILE PERF (2026-12-24, Owner: drawing less smooth than
+   previous version). Konva logic was NOT redone in the shell swap;
+   the drag came from shell decoration: contrast/saturate/drop-shadow
+   filter on the full-screen #drawSvg (re-rasterised on every stroke
+   commit + Safari chrome dvh resize), radial-gradient stage repaint,
+   translucent fixed bars with shadows compositing over the canvas.
+   Hand-feel over decoration: strip them on mobile, flat stage,
+   solid bars, defer below-fold inspiration rendering. Desktop kept. */
+@media(max-width:899px){
+ html.cat-clay body.cat-atelier #v42Editor #drawSvg{filter:none}
+ html.cat-clay body.cat-atelier #v42Editor .draw-stage{background:#f6efe6}
+ html.cat-clay body.cat-atelier #v42Editor #drawTool{background:#fffaf5;box-shadow:none}
+ html.cat-clay body.cat-atelier .cat-confirm-bar{background:#fffaf5;box-shadow:none}
+ html.cat-clay body.cat-atelier #v42Editor #drawPalette button{box-shadow:none}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] #cat-color-photos{content-visibility:auto;contain-intrinsic-size:auto 900px}
+}
+
+/* ATELIER MOBILE FLOW (2026-12-24, Owner reference mockup; no extra
+   buttons/features — no 參考照片/吸色/透明度/成對預覽/耳針耳夾):
+   page-flow layout, nothing fixed to the bottom. Root causes fixed:
+   (1) texture/pearl had been re-parented into the 更多 sheet, losing
+   Konva's canvas pin — back at canvas bottom-right; (2) focus/fullscreen
+   button hidden on mobile; (3) 更多 showed only a black mask — the
+   fixed sheet lived inside the shell scroll container
+   (-webkit-overflow-scrolling) so iOS positioned it at the scroll
+   content bottom, off-screen, leaving the backdrop; flow layout makes
+   the shell non-scrolling and the sheet viewport-fixed again, with
+   symmetry as its visible content; (4) toolbar + 收藏/預覽成品 are
+   static in flow. Perf fixes (flat stage, no svg filter) retained. */
+@media(max-width:899px){
+ html.cat-clay body.cat-atelier[data-cat-view=editor]{height:auto;max-height:none;overflow:visible;overscroll-behavior:auto;display:block;padding:0!important}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] .shell{flex:none;overflow:visible!important;display:block;padding:0 14px 28px;width:100%;max-width:none}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] #v42Editor{flex:none;height:auto;min-height:0;display:block;padding:0}
+ /* Atelier eyebrow + title, back link small at right */
+ html.cat-clay body.cat-atelier #v42Editor .v42-editor-head{display:block!important;position:relative;min-height:0;margin:0;padding:12px 0 12px;border-bottom:1px solid var(--atelier-line)}
+ html.cat-clay body.cat-atelier #v42Editor #v42EditorTitle{font-family:var(--clay-display);font-size:28px;font-weight:500;letter-spacing:.06em;color:var(--atelier-ink);margin:0}
+ html.cat-clay body.cat-atelier #v42Editor #v42EditorTitle::before{content:"Atelier";display:block;font-family:Georgia,serif;font-style:italic;font-size:15px;letter-spacing:.06em;color:var(--clay-muted);margin-bottom:4px}
+ html.cat-clay body.cat-atelier #v42Editor #v42Back{position:absolute;right:0;top:14px;min-height:36px;padding:6px 4px;font-size:12px;letter-spacing:.08em;background:transparent;border:0;color:var(--clay-muted)}
+ html.cat-clay body.cat-atelier #v42Editor :is(#v42DoneTop,#lab46Preview,.cat-editor-canvas-name){display:none!important}
+ /* fullscreen/focus button: no visible effect for owner, removed */
+ html.cat-clay body.cat-atelier #v42Editor #lab46Focus{display:none!important}
+ html.cat-clay body.cat-atelier #v42Editor .v42-workspace{flex:none;height:auto;display:flex;flex-direction:column}
+ html.cat-clay body.cat-atelier #v42Editor .v42-canvas{flex:none;display:flex;flex-direction:column;gap:0;padding:12px 0 0;overflow:visible}
+ html.cat-clay body.cat-atelier #v42Editor .v42-canvas-toolbar{flex:none;min-height:0;margin-bottom:10px}
+ html.cat-clay body.cat-atelier #v42Editor #v42Mode{flex:1}
+ html.cat-clay body.cat-atelier #v42Editor #v42Mode button{min-height:40px}
+ html.cat-clay body.cat-atelier #v42Editor #v42CanvasMount{flex:none;display:block}
+ html.cat-clay body.cat-atelier #v42Editor .draw-stage{flex:none;height:min(94vw,470px);min-height:0;margin:0;border-radius:6px;overflow:hidden;position:relative}
+ html.cat-clay body.cat-atelier #v42Editor .draw-stage svg{display:block;width:100%;height:100%}
+ /* texture/pearl pinned canvas bottom-right, state legible */
+ html.cat-clay body.cat-atelier #v42Editor .draw-stage #v42AppearanceBar{position:absolute;right:8px;bottom:8px;z-index:6;display:flex!important;gap:6px;padding:0;border:0;margin:0}
+ html.cat-clay body.cat-atelier #v42Editor #v42MobileTools{flex:none;margin-top:12px}
+ html.cat-clay body.cat-atelier #v42Editor #v42ToolGroup{display:flex;flex-direction:column;gap:0}
+ html.cat-clay body.cat-atelier #v42Editor #v42ToolsMount{order:1}
+ /* toolbar in flow, not fixed */
+ html.cat-clay body.cat-atelier #v42Editor #drawTool{position:static!important;display:flex;gap:4px;margin:0;padding:8px 0;border-top:1px solid var(--atelier-line);border-bottom:1px solid var(--atelier-line);background:transparent;border-radius:0;box-shadow:none}
+ html.cat-clay body.cat-atelier #v42Editor #drawTool button{flex:1;min-width:0;min-height:48px;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--atelier-ink);font-size:14px;letter-spacing:.1em;white-space:nowrap}
+ html.cat-clay body.cat-atelier #v42Editor #drawTool .atelier-more{display:block!important;order:4}
+ html.cat-clay body.cat-atelier #v42Editor #v42PaletteMount{order:2;padding-top:12px}
+ html.cat-clay body.cat-atelier #v42Editor .cat-palette-head{display:flex;justify-content:space-between;align-items:baseline;padding:0 2px}
+ html.cat-clay body.cat-atelier #v42Editor .cat-palette-head .cph-title{font-size:14px;letter-spacing:.14em;font-weight:600}
+ html.cat-clay body.cat-atelier #v42Editor .cat-palette-head .cph-title::after{content:none}
+ html.cat-clay body.cat-atelier #v42Editor #drawPalette{display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;gap:10px;margin:0;padding:10px 4px 6px;scrollbar-width:none;touch-action:pan-x pan-y}
+ html.cat-clay body.cat-atelier #v42Editor #drawPalette button{flex:0 0 44px;width:44px;min-width:44px;height:44px}
+ html.cat-clay body.cat-atelier #v42Editor #v42SizeMount{order:3;display:block!important;position:static;border:0;box-shadow:none;padding:8px 2px 2px;background:transparent}
+ html.cat-clay body.cat-atelier #v42Editor .draw-size{display:flex;align-items:center;gap:12px;min-height:44px;background:transparent;padding:0;margin:0}
+ html.cat-clay body.cat-atelier #v42Editor .draw-size label{flex:none;font-size:14px;letter-spacing:.12em}
+ html.cat-clay body.cat-atelier #v42Editor .draw-size input{flex:1}
+ /* 收藏/預覽成品 in flow after slider */
+ html.cat-clay body.cat-atelier #v42Editor .cat-confirm-bar{position:static;display:none;align-items:center;gap:10px;margin:16px 0 4px;padding:0;background:transparent;border:0;border-radius:0;box-shadow:none}
+ html.cat-clay body.cat-atelier #v42Editor .cat-confirm-bar[data-show="true"]{display:flex}
+ html.cat-clay body.cat-atelier #v42Editor .cat-confirm-bar .ccb-save{flex:none;min-height:54px;padding:8px 20px;border:1px solid var(--atelier-line);border-radius:8px;background:transparent;color:var(--atelier-ink);font-size:14px;letter-spacing:.12em}
+ html.cat-clay body.cat-atelier #v42Editor .cat-confirm-bar .ccb-confirm{flex:1;min-height:54px;border:1px solid var(--atelier-plum);border-radius:8px;background:var(--atelier-plum);color:#fff;font-size:15px;letter-spacing:.2em;font-weight:650}
+ html.cat-clay body.cat-atelier #v42Editor .c1-draft-panel{margin:18px 0 0;padding:14px 2px 2px}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] #cat-color-photos:not([hidden]){display:block!important;margin:22px 0 0;padding-bottom:12px}
+ /* 更多 sheet: visible content (symmetry), closable, above backdrop */
+ html.cat-clay body.cat-atelier #v42Editor .lab46-backdrop{z-index:58}
+ html.cat-clay body.cat-atelier #v42Editor .v42-controls{z-index:60;min-height:190px;max-height:min(72dvh,620px)}
+ html.cat-clay body.cat-atelier #v42Editor :is(.lab46-handle,.lab46-tabs){display:none!important}
+ html.cat-clay body.cat-atelier #v42Editor .lab46-sheetbar{display:flex!important;align-items:center;justify-content:space-between;position:sticky;top:-10px;background:#fbf6ee;padding:10px 0 8px;z-index:1}
+ html.cat-clay body.cat-atelier #v42Editor .clay-editor-options{display:flex!important;flex-direction:column;gap:8px;padding:12px 0 4px;border-top:1px solid var(--atelier-line)}
+ html.cat-clay body.cat-atelier #v42Editor #lab46Sym{display:flex!important;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border-radius:999px;border:1px solid var(--atelier-line);background:#fffaf5;color:var(--atelier-ink);font-size:14px;letter-spacing:.1em}
+ html.cat-clay body.cat-atelier #v42Editor #lab46Sym[aria-pressed=true]{background:var(--atelier-plum);border-color:var(--atelier-plum);color:#fff}
+}
+@media(max-width:899px){
+ html.cat-clay body.cat-atelier #v42Editor .c1-draft-panel::before{content:none}
+}
+
+/* ATELIER MOBILE POLISH (2026-12-24 Owner iPhone): palette swatches were
+   clipped top/bottom by neighbouring blocks; toolbar had an outer frame;
+   更多 removed (black mask only), symmetry is a small row under brush. */
+@media(max-width:899px){
+ html.cat-clay body.cat-atelier #v42Editor #v42PaletteMount{padding-top:14px}
+ html.cat-clay body.cat-atelier #v42Editor #drawPalette{padding:16px 6px 16px;scroll-padding:6px}
+ html.cat-clay body.cat-atelier #v42Editor :is(#v42MobileTools,#v42ToolGroup,#v42ToolsMount){border:0!important;box-shadow:none!important;background:transparent!important;border-radius:0!important}
+ html.cat-clay body.cat-atelier #v42Editor #drawTool{border:0!important;border-bottom:1px solid var(--atelier-line)!important;padding:6px 0 10px}
+ html.cat-clay body.cat-atelier #v42Editor #drawTool .atelier-more{display:none!important}
+ html.cat-clay body.cat-atelier #v42Editor #v42ToolGroup #lab46Sym{order:4;display:inline-flex!important;align-items:center;gap:8px;align-self:flex-start;width:auto;min-height:40px;margin:8px 2px 2px;padding:6px 16px;border-radius:999px;border:1px solid var(--atelier-line);background:#fffaf5;color:var(--atelier-ink);font-size:13px;letter-spacing:.1em}
+ html.cat-clay body.cat-atelier #v42Editor #v42ToolGroup #lab46Sym[aria-pressed=true]{background:var(--atelier-plum);border-color:var(--atelier-plum);color:#fff}
+}
+
+/* ATELIER MOBILE POLISH 2 (2026-12-24 Owner screenshot): palette swatches
+   still clipped top/bottom (selected ring + check badge flush with the
+   scroll box edge); symmetry toggle moves into the toolbar as the fourth
+   cell, right of 填色, removing the row under the brush slider. */
+@media(max-width:899px){
+ /* overflow-x:auto forces overflow-y to compute to auto, so vertical
+    padding is what keeps ring/badge inside the scroll box */
+ html.cat-clay body.cat-atelier #v42Editor #v42PaletteMount{padding-top:16px;overflow:visible}
+ html.cat-clay body.cat-atelier #v42Editor #drawPalette{padding:22px 6px 22px;align-items:center;scroll-padding:6px}
+ html.cat-clay body.cat-atelier #v42Editor #drawPalette button[aria-pressed=true]{outline-offset:3px}
+ /* symmetry as toolbar fourth cell, same cell language as tools */
+ html.cat-clay body.cat-atelier #v42Editor #drawTool #lab46Sym{order:4;flex:1;min-width:0;display:inline-flex!important;align-items:center;justify-content:center;gap:6px;width:auto;min-height:48px;margin:0;padding:6px 4px;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--atelier-ink);font-size:14px;letter-spacing:.1em;white-space:nowrap}
+ html.cat-clay body.cat-atelier #v42Editor #drawTool #lab46Sym[aria-pressed=true]{background:var(--atelier-plum);border-color:var(--atelier-plum);color:#fff}
+}
+
+/* ATELIER MOBILE POLISH 3 (2026-12-24 Owner screenshot): selected swatch
+   bottom still clipped. Root cause: legacy index.html rule
+   .v42-workspace .draw-palette{max-height:88px;overflow:auto} capped the
+   scroll box at exactly 22+44+22, so the selected ring (outline-offset
+   3px + 2px outline) had no room and was cut. Remove the height cap,
+   give the box real height and >=6px clearance around the ring. */
+@media(max-width:899px){
+ html.cat-clay body.cat-atelier #v42Editor #drawPalette{max-height:none!important;height:auto;min-height:76px;padding:16px 6px;align-items:center;overflow-x:auto;overflow-y:hidden}
+ html.cat-clay body.cat-atelier #v42Editor #drawPalette button{flex:0 0 42px;width:42px;min-width:42px;height:42px}
+}
+
+/* P0 UI consistency 2026-12-24: single plum CTA + selected state, unified nav */
+html.cat-clay body .action.primary,html.cat-clay body button.action.primary,html.cat-clay body #v42Finish :is(#v42Order,.c1-finish-order button,.v42-actionbar .action.primary),html.cat-clay body #cat-color-photos button,html.cat-clay body .b02-story a{background:#5c3540!important;border-color:#5c3540!important;color:#fdf8f2!important}
+html.cat-clay body :is([aria-pressed=true],[aria-checked=true],.is-selected,.selected):not(.draw-swatch):not([data-color]){border-color:#5c3540!important}
+html.cat-clay body #v42Editor :is(.v42-mode button[aria-pressed=true],#drawTool button[aria-pressed=true]){background:#5c3540!important;color:#fff!important;border-color:#5c3540!important}
+html.cat-clay body input[type=range]{accent-color:#5c3540}
+/* finish: hide duplicate legacy nav row, keep unified header nav */
+html.cat-clay body[data-cat-view=finish] .site-header .header-right :is(#catCreateNav,#catCollectionNav){display:none!important}
+
+/* LOCAL UI POLISH 2026-12-24 (desktop home/designer; mobile untouched) */
+@media(min-width:900px){
+ /* 1 palette status: quiet text beside palette title, not a full bar */
+ html.cat-clay body.cat-atelier #v42Editor #v42PaletteMount{position:relative}
+ html.cat-clay body.cat-atelier #v42Editor #drawColorName{position:absolute;top:8px;right:2px;margin:0;padding:0;border:0;background:none;box-shadow:none;font-size:11px;line-height:1.4;letter-spacing:.06em;color:var(--clay-muted);opacity:.78;white-space:nowrap;pointer-events:none}
+ /* 2 ear mode: equal thirds, clearer unselected state */
+ html.cat-clay body.cat-atelier #v42Editor #v42Mode{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:min(520px,100%)}
+ html.cat-clay body.cat-atelier #v42Editor #v42Mode button{min-width:0;width:100%;color:#5a4238;background:rgba(255,250,245,.55);border:1px solid transparent;font-weight:600}
+ html.cat-clay body.cat-atelier #v42Editor #v42Mode button:not([aria-pressed=true]):hover{background:#fffaf5;border-color:var(--atelier-line);color:var(--atelier-ink)}
+ html.cat-clay body.cat-atelier #v42Editor #v42Mode .v42-ear-thumb{width:30px;height:28px}
+ /* 3 canvas: deeper ground, stronger cat outline shadow, pearls stay in frame */
+ html.cat-clay body.cat-atelier #v42Editor .draw-stage{background:radial-gradient(115% 92% at 50% 32%,#fbf3e6 0%,#eeddc6 54%,#dec3a4 100%)}
+ html.cat-clay body.cat-atelier #v42Editor #drawSvg{filter:contrast(1.1) saturate(1.06) drop-shadow(0 3px 3px rgba(59,42,46,.34)) drop-shadow(0 18px 24px rgba(92,53,64,.3))}
+ /* 4 brush slider thumb plum */
+ html.cat-clay body.cat-atelier #v42Editor .draw-size input[type=range]{-webkit-appearance:none;appearance:none;height:4px;border-radius:99px;background:linear-gradient(to right,#5c3540,#cdb49a);outline-offset:4px}
+ html.cat-clay body.cat-atelier #v42Editor .draw-size input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:20px;height:20px;border-radius:50%;background:#5c3540;border:2px solid #fffaf5;box-shadow:0 1px 5px rgba(92,53,64,.35);cursor:pointer}
+ html.cat-clay body.cat-atelier #v42Editor .draw-size input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#5c3540;border:2px solid #fffaf5;box-shadow:0 1px 5px rgba(92,53,64,.35);cursor:pointer}
+ html.cat-clay body.cat-atelier #v42Editor .draw-size input[type=range]::-moz-range-track{height:4px;border-radius:99px;background:#cdb49a}
+ /* 5 cream vs pearl white swatches distinguishable */
+ html.cat-clay body.cat-atelier #v42Editor #drawPalette button[data-draw-color=cream]{border:1.5px solid #b98d5f;box-shadow:inset 0 0 0 2px rgba(255,250,245,.65)}
+ html.cat-clay body.cat-atelier #v42Editor #drawPalette button[data-draw-color=white]{border:1.5px solid #9aa3a8;box-shadow:inset 0 0 0 2px #eef1f2,inset 0 -3px 5px rgba(120,130,138,.28)}
+ /* 6 save design file: visible in right rail whitespace above CTA dock */
+ html.cat-clay body.cat-atelier #v42Editor{position:relative}
+ html.cat-clay body.cat-atelier #v42Editor .c1-draft-panel{position:absolute;right:22px;bottom:132px;z-index:7;width:clamp(296px,27vw,356px);display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;padding:10px 2px 2px;border-top:1px solid var(--atelier-line);background:transparent;opacity:1}
+ html.cat-clay body.cat-atelier #v42Editor #c1DraftStatus{font-size:12px;color:var(--clay-muted)}
+ html.cat-clay body.cat-atelier #v42Editor #c1DraftExport{min-height:40px;padding:6px 14px;border:1px solid var(--atelier-line);border-radius:999px;background:#fffaf5;color:var(--atelier-ink);font-size:13px;letter-spacing:.08em;text-decoration:none}
+ /* 7 reset/zoom pills: flat, no heavy shadow */
+ html.cat-clay body.cat-atelier #v42Editor .draw-stage>div :is(button.quiet-btn,#canvasZoom button){box-shadow:none!important;border:1px solid var(--atelier-line)!important;background:rgba(255,250,245,.9)!important}
+}
+
+/* LOCAL UI POLISH 2 2026-12-24: fix cloud50 bar, ear mode, canvas contrast */
+@media(min-width:900px){
+ html.cat-clay body.cat-atelier .cloud50-bar{display:none!important}
+ html.cat-clay body.cat-atelier #v42Editor .v42-canvas-toolbar #v42Mode.v42-mode{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;flex:1 1 auto!important;width:auto!important;max-width:560px!important;gap:3px!important}
+ html.cat-clay body.cat-atelier #v42Editor .v42-canvas-toolbar #v42Mode.v42-mode>button{flex:none!important;width:100%!important;min-width:0!important;max-width:none!important;justify-content:center!important;color:#3b2a2e!important;font-weight:700!important}
+ html.cat-clay body.cat-atelier #v42Editor .v42-canvas-toolbar #v42Mode.v42-mode>button:not([aria-pressed=true]){background:#fffaf5!important;border:1px solid #cdb49a!important;opacity:1!important}
+ html.cat-clay body.cat-atelier #v42Editor .v42-canvas-toolbar #v42Mode.v42-mode .v42-ear-thumb{width:32px!important;height:30px!important;background:#f3e5d2!important;border:1px solid #b98d5f!important;opacity:1!important;filter:contrast(1.15) saturate(1.1)}
+ html.cat-clay body.cat-atelier #v42Editor .draw-stage{background:radial-gradient(115% 92% at 50% 32%,#e8d3b8 0%,#d9bd98 54%,#c3a075 100%)!important}
+ html.cat-clay body.cat-atelier #v42Editor #drawSvg{filter:contrast(1.16) saturate(1.08) drop-shadow(0 2px 2px rgba(43,28,32,.55)) drop-shadow(0 16px 22px rgba(59,42,46,.42))!important}
+}
+
+/* LOCAL UI DE-BOX 2026-12-24 (desktop designer): Owner noted nested
+   frames and radius/fill mismatch. One canvas surface + one rail
+   surface, unified 18px radius, fills clipped to radius, inner
+   separation by whitespace and hairlines only. Mobile untouched. */
+@media(min-width:900px){
+ html.cat-clay body.cat-atelier #v42Editor .v42-workspace{border:0!important;border-radius:18px!important;overflow:hidden!important;background:transparent!important;box-shadow:none!important;gap:18px!important}
+ html.cat-clay body.cat-atelier #v42Editor .v42-canvas{border:0!important;border-radius:18px!important;overflow:hidden!important;background:#f8f1e7!important;box-shadow:none!important;background-clip:padding-box}
+ html.cat-clay body.cat-atelier #v42Editor .v42-controls{border:0!important;border-radius:18px!important;overflow:hidden!important;background:#fbf6ee!important;box-shadow:none!important;background-clip:padding-box}
+ html.cat-clay body.cat-atelier #v42Editor .draw-stage{border:0!important;border-radius:18px!important;overflow:hidden!important;box-shadow:none!important;background-clip:padding-box}
+ html.cat-clay body.cat-atelier #v42Editor :is(#v42PaletteMount,.cat-palette-head,#drawPalette,.cat-palette-scroll){border:0!important;background:transparent!important;box-shadow:none!important;border-radius:0!important}
+ html.cat-clay body.cat-atelier #v42Editor #drawPalette{padding:4px 2px!important}
+ html.cat-clay body.cat-atelier #v42Editor :is(#v42CanvasMount,#v42ToolsMount,#v42DesktopTools,#v42ToolGroup,#v42SizeMount,.draw-size,.v42-sym,.v42-mobile-dock,.v42-actionbar){border-left:0!important;border-right:0!important;box-shadow:none!important;background:transparent!important}
+ html.cat-clay body.cat-atelier #v42Editor #v42Mode{border:0!important;border-radius:999px!important;overflow:hidden!important;background:rgba(255,250,245,.75)!important;box-shadow:none!important;padding:3px!important}
+ html.cat-clay body.cat-atelier #v42Editor #v42Mode>button{border:0!important;border-radius:999px!important;overflow:hidden!important;background-clip:padding-box}
+ html.cat-clay body.cat-atelier #v42Editor #v42Mode>button[aria-pressed=true]{background:#5c3540!important;color:#fff!important}
+ html.cat-clay body.cat-atelier #v42Editor #v42Mode>button[aria-pressed=true] :is(span,strong){color:#fff!important}
+ html.cat-clay body.cat-atelier #v42Editor #drawTool button{border:0!important;border-radius:12px!important;overflow:hidden!important;background-clip:padding-box}
+ html.cat-clay body.cat-atelier #v42Editor #drawTool button[aria-pressed=true]{background:#5c3540!important;color:#fff!important}
+ html.cat-clay body.cat-atelier #v42Editor :is(#v42Done,#v42SaveQuick){border-radius:12px!important;overflow:hidden!important;background-clip:padding-box}
+ html.cat-clay body.cat-atelier #v42Editor #v42Done{border:1px solid #5c3540!important}
+ html.cat-clay body.cat-atelier #v42Editor #v42SaveQuick{border:1px solid var(--atelier-line)!important;background:#fffaf5!important}
+ html.cat-clay body.cat-atelier #v42Editor .c1-draft-panel{border-top:1px solid var(--atelier-line)!important}
+}
+
+/* LOCAL UI POLISH 3 2026-12-24: selected ear-mode label must stay white.
+   This intentionally outranks the equal-thirds rule that forces dark text
+   on every #v42Mode button, including nested label/icon elements. */
+html.cat-clay body.cat-atelier #v42Editor .v42-canvas-toolbar #v42Mode.v42-mode>button[aria-pressed=true],
+html.cat-clay body.cat-atelier #v42Editor #v42Mode>button[aria-pressed=true]{color:#fff!important}
+html.cat-clay body.cat-atelier #v42Editor .v42-canvas-toolbar #v42Mode.v42-mode>button[aria-pressed=true] *,
+html.cat-clay body.cat-atelier #v42Editor #v42Mode>button[aria-pressed=true] *{color:#fff!important}
+
+/* LOCAL NOSE PROPORTION 2026-12-24: measured from physical product photo.
+   Head bbox x27-115.8 (w88.8), y15.6-102.8 (h87.2), center x71.4.
+   Target nose w22% head=19.5, h19% head=16.6, center y=15.6+66%*87.2=73.2.
+   Base nose path w8.8 h6.9 center(70,67.25): scale 2.22/2.41.
+   CSS transform replaces the SVG transform attribute (the old scale(.8)
+   rule shrank/shifted the nose), so state the full transform here.
+   Highlight ellipse shares the nose transform and moves with it. */
+html.cat-clay body.cat-atelier #v42Editor #drawSvg [data-cat-nose],
+html.cat-clay body.cat-atelier #v42Editor #drawSvg [data-cat-nose]+ellipse{transform-box:view-box;transform-origin:0 0;transform:translate(71.4px,73.2px) scale(2.109,2.29) translate(-70px,-67.25px)}
+
+/* LOCAL EAR MODE SEGMENTED 2026-12-24: Owner prefers previous unified
+   pill: one cream container, three equal segments, selected segment
+   inset light-pink with plum border. Desktop + mobile. */
+html.cat-clay body.cat-atelier #v42Editor #v42Mode.v42-mode{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:0!important;background:#fbf3ea!important;border:1px solid #d8c3ae!important;border-radius:999px!important;padding:4px!important;box-shadow:none!important;overflow:visible!important}
+html.cat-clay body.cat-atelier #v42Editor #v42Mode.v42-mode>button{width:100%!important;min-width:0!important;background:transparent!important;border:1px solid transparent!important;border-radius:999px!important;color:#3b2a2e!important;font-weight:600!important;box-shadow:none!important}
+html.cat-clay body.cat-atelier #v42Editor #v42Mode.v42-mode>button:not([aria-pressed=true]):hover{background:rgba(255,250,245,.7)!important;border-color:transparent!important}
+html.cat-clay body.cat-atelier #v42Editor #v42Mode.v42-mode>button[aria-pressed=true]{background:#f3ddd3!important;border:1px solid #9b5a52!important;color:#5c3540!important}
+html.cat-clay body.cat-atelier #v42Editor #v42Mode.v42-mode>button[aria-pressed=true] *{color:#5c3540!important}
+html.cat-clay body.cat-atelier #v42Editor #v42Mode.v42-mode>button[aria-pressed=true] .v42-ear-thumb{background:#fffaf5!important;border-color:#d8c3ae!important}
+
+/* LOCAL CANVAS CORNER ALIGNMENT 2026-12-24: Owner screenshot — canvas
+   corner buttons (undo/redo top-right, reset/zoom bottom-left,
+   texture/pearl bottom-right) sat at differing insets/heights because
+   each group carries its own inline styles from different scripts.
+   One spec for all corners, desktop + mobile: 16px inset, 44px height,
+   8px gap, bottoms flush. !important outranks the inline styles. */
+html.cat-clay body.cat-atelier #v42Editor .draw-stage #canvasHistory{position:absolute!important;top:16px!important;right:16px!important;left:auto!important;bottom:auto!important;z-index:6;display:flex!important;gap:8px!important;margin:0!important;padding:0!important}
+html.cat-clay body.cat-atelier #v42Editor .draw-stage>div:has(>#canvasZoom){position:absolute!important;left:16px!important;bottom:16px!important;right:auto!important;top:auto!important;z-index:6;display:flex!important;gap:8px!important;align-items:center!important;margin:0!important;padding:0!important}
+html.cat-clay body.cat-atelier #v42Editor .draw-stage #canvasZoom{display:flex!important;gap:8px!important;margin:0!important;padding:0!important}
+html.cat-clay body.cat-atelier #v42Editor .draw-stage>#v42AppearanceBar{position:absolute!important;right:16px!important;bottom:16px!important;left:auto!important;top:auto!important;z-index:6;display:flex!important;gap:8px!important;align-items:center!important;margin:0!important;padding:0!important;border:0!important}
+html.cat-clay body.cat-atelier #v42Editor .draw-stage :is(#canvasHistory button,#canvasZoom button,#v42AppearanceBar :is(button,[role=switch])){height:44px!important;min-height:44px!important;box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;margin:0!important}
+html.cat-clay body.cat-atelier #v42Editor .draw-stage>div:has(>#canvasZoom)>button.quiet-btn{height:44px!important;min-height:44px!important;box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;margin:0!important}
+@media(max-width:760px){
+ html.cat-clay body.cat-atelier #v42Editor .draw-stage #canvasZoom{display:none!important}
+}
+
+/* Texture/pearl alignment fix: desktop bar's parent is .v42-canvas
+   (not .draw-stage), so bottom is measured from the column bottom,
+   below the stage. Offset raises it to sit 16px above the stage
+   bottom, flush with reset/zoom baseline; height 44. */
+@media(min-width:900px){
+ html.cat-clay body.cat-atelier #v42Editor .v42-canvas>#v42AppearanceBar{position:absolute!important;right:32px!important;bottom:132px!important;left:auto!important;top:auto!important;transform:none!important;z-index:6;display:flex!important;gap:8px!important;align-items:center!important;margin:0!important;padding:0!important;border:0!important}
+}
+@media(max-width:899px){
+ html.cat-clay body.cat-atelier #v42Editor .draw-stage>#v42AppearanceBar{position:absolute!important;right:16px!important;bottom:16px!important;left:auto!important;top:auto!important;transform:none!important;z-index:6;display:flex!important;gap:8px!important;align-items:center!important;margin:0!important;padding:0!important;border:0!important}
+}
+html.cat-clay body.cat-atelier #v42Editor #v42AppearanceBar :is(button,[role=switch]){height:44px!important;min-height:44px!important;box-sizing:border-box!important;margin:0!important}
+
+/* LOCAL EAR MODE SELECTED TEXT 2026-12-24: selected segment is now
+   light pink, so label must be deep plum — the earlier white-text
+   override (for the old plum fill) outranked the segmented rule by
+   specificity (.v42-canvas-toolbar) and left white-on-pink unreadable.
+   Match that specificity here, later in file, to win. */
+html.cat-clay body.cat-atelier #v42Editor .v42-canvas-toolbar #v42Mode.v42-mode>button[aria-pressed=true],
+html.cat-clay body.cat-atelier #v42Editor #v42Mode.v42-mode>button[aria-pressed=true]{color:#5c3540!important}
+html.cat-clay body.cat-atelier #v42Editor .v42-canvas-toolbar #v42Mode.v42-mode>button[aria-pressed=true] *,
+html.cat-clay body.cat-atelier #v42Editor #v42Mode.v42-mode>button[aria-pressed=true] *{color:#5c3540!important}
+
+/* LOCAL CANVAS BUTTON HEIGHT ROOT FIX 2026-12-24: left pills carry
+   inline min-height:44 + padding:8px 12px with no global border-box,
+   so content-box made them taller than texture/pearl (whose injected
+   style sets min-height only). Force identical box model everywhere. */
+html.cat-clay body.cat-atelier #v42Editor .draw-stage :is(#canvasHistory button,#canvasZoom button,#v42AppearanceBar :is(button,[role=switch])),
+html.cat-clay body.cat-atelier #v42Editor .draw-stage>div:has(>#canvasZoom)>button.quiet-btn,
+html.cat-clay body.cat-atelier #v42Editor #v42AppearanceBar :is(button,[role=switch]){
+ height:44px!important;max-height:44px!important;min-height:44px!important;
+ box-sizing:border-box!important;padding-top:0!important;padding-bottom:0!important;
+ line-height:1!important;align-self:center!important}
+html.cat-clay body.cat-atelier #v42Editor .draw-stage>div:has(>#canvasZoom),
+html.cat-clay body.cat-atelier #v42Editor #v42AppearanceBar{height:44px!important;align-items:center!important}
+
+/* LOCAL DESKTOP TOOLS IN RAIL 2026-12-24: Owner — right rail had excess
+   whitespace vs canvas; move brush/eraser/fill row into the rail under
+   symmetry (DOM moved by inline script in index.html, desktop only;
+   mobile keeps its toolbar). Rail sections spread to fill height. */
+@media(min-width:900px){
+ html.cat-clay body.cat-atelier #v42Editor .v42-controls{padding:30px 32px 26px!important}
+ html.cat-clay body.cat-atelier #v42Editor #v42DesktopTools{flex:1 1 auto!important;display:flex!important;min-height:0}
+ html.cat-clay body.cat-atelier #v42Editor #v42ToolGroup{flex:1;display:flex!important;flex-direction:column;justify-content:space-evenly;min-height:0}
+ html.cat-clay body.cat-atelier #v42Editor .v42-controls #v42ToolsMount{order:5;flex:none;display:block!important;padding:18px 0 4px!important;border-top:1px solid var(--atelier-line)!important;margin-top:6px}
+ html.cat-clay body.cat-atelier #v42Editor .v42-controls #drawTool{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0;width:100%}
+ html.cat-clay body.cat-atelier #v42Editor .v42-controls #drawTool button{flex:none!important;min-width:0!important;width:100%;min-height:72px!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;border-radius:12px!important;font-size:15px;letter-spacing:.14em}
+ html.cat-clay body.cat-atelier #v42Editor .v42-controls #drawTool .lab45-icon{width:22px;height:22px}
+ html.cat-clay body.cat-atelier #v42Editor #v42PaletteMount{padding-top:20px!important}
+ html.cat-clay body.cat-atelier #v42Editor #drawPalette{gap:18px 14px!important;margin:18px 0 8px!important}
+ html.cat-clay body.cat-atelier #v42Editor #v42SizeMount{padding:20px 0!important;margin-top:10px!important}
+ html.cat-clay body.cat-atelier #v42Editor .v42-sym{padding:18px 0!important}
+ /* canvas column no longer carries the tool row: texture/pearl sits
+    16px above the stage bottom (hint row + padding below stage). */
+ html.cat-clay body.cat-atelier #v42Editor .v42-canvas>#v42AppearanceBar{bottom:56px!important;right:34px!important}
+}
+
+/* LOCAL RAIL NORMAL FLOW 2026-12-24: toolbar was covered by the
+   preview/save dock. Causes: rail tool group flex-stretched with
+   space-evenly inside an overflow:hidden rail, save panel absolutely
+   positioned over the rail (bottom:132px), dock sticky/margin-auto.
+   Rail is now plain document flow, in order: palette -> brush size ->
+   symmetry -> toolbar -> save design -> preview -> collect. No
+   absolute/sticky positioning in the rail; short screens scroll the
+   rail instead of overlapping. Desktop only; mobile untouched. */
+@media(min-width:900px){
+ html.cat-clay body.cat-atelier #v42Editor .v42-controls{display:flex!important;flex-direction:column!important;justify-content:flex-start!important;overflow-y:auto!important;overflow-x:hidden!important;padding:22px 28px 18px!important;scrollbar-width:thin}
+ html.cat-clay body.cat-atelier #v42Editor .v42-controls>*{flex:none!important}
+ html.cat-clay body.cat-atelier #v42Editor .atelier-head{order:1}
+ html.cat-clay body.cat-atelier #v42Editor #v42DesktopTools{order:2;flex:none!important;display:block!important;height:auto!important;min-height:0!important}
+ html.cat-clay body.cat-atelier #v42Editor #v42ToolGroup{flex:none!important;display:flex!important;flex-direction:column!important;justify-content:flex-start!important;height:auto!important;min-height:0!important}
+ html.cat-clay body.cat-atelier #v42Editor #v42PaletteMount{order:1;padding-top:14px!important}
+ html.cat-clay body.cat-atelier #v42Editor #drawPalette{grid-template-columns:repeat(7,minmax(0,32px))!important;gap:12px 10px!important;margin:12px 0 4px!important}
+ html.cat-clay body.cat-atelier #v42Editor #c1PaletteAssist{order:2}
+ html.cat-clay body.cat-atelier #v42Editor #v42SizeMount{order:3;padding:14px 0!important;margin-top:12px!important}
+ html.cat-clay body.cat-atelier #v42Editor .v42-sym{order:4;padding:12px 0!important}
+ html.cat-clay body.cat-atelier #v42Editor .v42-controls #v42ToolsMount{order:5;flex:none!important;display:block!important;padding:14px 0 2px!important;margin-top:4px!important;border-top:1px solid var(--atelier-line)!important}
+ html.cat-clay body.cat-atelier #v42Editor .v42-controls #drawTool button{min-height:64px!important}
+ html.cat-clay body.cat-atelier #v42Editor .v42-controls .c1-draft-panel{order:6;position:static!important;inset:auto!important;z-index:auto!important;width:auto!important;margin:14px 0 0!important;padding:12px 2px 2px!important}
+ html.cat-clay body.cat-atelier #v42Editor .v42-controls .v42-mobile-dock{order:7;position:static!important;margin-top:auto!important;padding-top:14px!important;background:transparent!important}
+ html.cat-clay body.cat-atelier #v42Editor .v42-actionbar{gap:8px!important}
+ html.cat-clay body.cat-atelier #v42Editor #v42Done{order:1;min-height:50px!important}
+ html.cat-clay body.cat-atelier #v42Editor #v42SaveQuick{order:2;min-height:42px!important}
+}
+
+/* LOCAL EAR MODE FULL WIDTH 2026-12-24: Owner — the unified pill
+   container must span exactly the canvas (.draw-stage) width. Both
+   live in .v42-canvas, so removing the legacy 560px cap and forcing
+   border-box 100% aligns pill edges with stage edges. */
+html.cat-clay body.cat-atelier #v42Editor .v42-canvas-toolbar{width:100%!important;box-sizing:border-box!important;margin-left:0!important;margin-right:0!important;padding-left:0!important;padding-right:0!important}
+html.cat-clay body.cat-atelier #v42Editor .v42-canvas-toolbar #v42Mode.v42-mode{flex:1 1 100%!important;width:100%!important;max-width:none!important;box-sizing:border-box!important;margin-left:0!important;margin-right:0!important}
+
+/* LOCAL EAR MODE INSET SELECTED 2026-12-24: Owner screenshot form —
+   full-width pill container; selected segment is an inset light-pink
+   pill with margin on all sides, rounded corners, plum border;
+   unselected segments transparent. */
+html.cat-clay body.cat-atelier #v42Editor #v42Mode.v42-mode{padding:6px!important;gap:6px!important;border-radius:999px!important}
+html.cat-clay body.cat-atelier #v42Editor #v42Mode.v42-mode>button{border-radius:18px!important;background:transparent!important;border:1px solid transparent!important}
+html.cat-clay body.cat-atelier #v42Editor #v42Mode.v42-mode>button[aria-pressed=true]{background:#f3ddd3!important;border:1px solid #9b5a52!important;border-radius:18px!important;color:#5c3540!important}
+/* 20261224-37: unselected mode segments fully frameless */
+html.cat-clay body.cat-atelier #v42Editor .v42-canvas-toolbar #v42Mode.v42-mode>button:not([aria-pressed=true]),
+html.cat-clay body.cat-atelier #v42Editor #v42Mode.v42-mode>button:not([aria-pressed=true]){background:transparent!important;border:none!important;box-shadow:none!important}
+html.cat-clay body.cat-atelier #v42Editor .v42-canvas-toolbar #v42Mode.v42-mode>button:not([aria-pressed=true]):hover,
+html.cat-clay body.cat-atelier #v42Editor #v42Mode.v42-mode>button:not([aria-pressed=true]):hover{background:transparent!important;border:none!important;box-shadow:none!important}
+html.cat-clay body.cat-atelier #v42Editor .v42-canvas-toolbar #v42Mode.v42-mode>button[aria-pressed=true],
+html.cat-clay body.cat-atelier #v42Editor #v42Mode.v42-mode>button[aria-pressed=true]{background:#f3ddd3!important;border:1px solid #9b5a52!important;border-radius:18px!important;color:#5c3540!important;box-shadow:none!important}
+
+/* Ear preview thumbnails: no frame */
+html.cat-clay body.cat-atelier #v42Editor #v42Mode .v42-ear-thumb,
+html.cat-clay body.cat-atelier #v42Editor #v42Mode>button[aria-pressed=true] .v42-ear-thumb{background:transparent!important;border:none!important;box-shadow:none!important;outline:none!important}
+html.cat-clay body.cat-atelier #v42Editor #v42Mode .v42-ear-thumb :is(svg,img,canvas){border:none!important;background:transparent!important;box-shadow:none!important;outline:none!important}
+
+/* 20261224-39: ear thumbnails frameless (beat toolbar rule specificity) */
+html.cat-clay body.cat-atelier #v42Editor .v42-canvas-toolbar #v42Mode.v42-mode>button .v42-ear-thumb,
+html.cat-clay body.cat-atelier #v42Editor .v42-canvas-toolbar #v42Mode.v42-mode>button[aria-pressed=true] .v42-ear-thumb,
+html.cat-clay body.cat-atelier #v42Editor .v42-canvas-toolbar #v42Mode.v42-mode>button:not([aria-pressed=true]) .v42-ear-thumb{background:transparent!important;border:none!important;border-radius:0!important;box-shadow:none!important;outline:none!important;filter:none!important}
+html.cat-clay body.cat-atelier #v42Editor .v42-canvas-toolbar #v42Mode.v42-mode>button .v42-ear-thumb :is(svg,img,canvas){background:transparent!important;border:none!important;box-shadow:none!important;outline:none!important}
+
+/* 20261224-40: canvas background near-white cream per Owner screenshot;
+   cat shadow retained for contrast against light ground. */
+html.cat-clay body.cat-atelier #v42Editor .draw-stage{background:#faf6f0!important}
+
+/* 20261224-41: ear-mode big pill container fill near-white cream,
+   same as canvas ground per Owner. Selected inset pill unchanged. */
+html.cat-clay body.cat-atelier #v42Editor .v42-canvas-toolbar #v42Mode.v42-mode,
+html.cat-clay body.cat-atelier #v42Editor #v42Mode.v42-mode{background:#faf6f0!important}

@@ -173,3 +173,118 @@
   media.append(video);
   sync();
 })();
+
+// DESIGNER ATELIER (Owner 2026-12-24): presentation shell only, after the
+// Konva layer has pinned its floating controls. No drawing/order logic:
+// existing nodes are re-parented, ids and event bindings are untouched.
+document.addEventListener('DOMContentLoaded', () => {
+  const editor = document.getElementById('v42Editor');
+  if (!editor || !document.documentElement.classList.contains('cat-clay')) return;
+  const $ = (id) => document.getElementById(id);
+  const controls = editor.querySelector('.v42-controls');
+  const canvasCol = editor.querySelector('.v42-canvas');
+  const toolGroup = $('v42ToolGroup');
+  if (!controls || !canvasCol || !toolGroup) return;
+  document.body.classList.add('cat-atelier');
+
+  // Atelier heading at the top of the right rail (desktop).
+  if (!controls.querySelector('.atelier-head')) {
+    const head = document.createElement('div');
+    head.className = 'atelier-head';
+    head.innerHTML = '<p class="atelier-eyebrow">Atelier</p><h3 class="atelier-title">調色與筆觸</h3>';
+    const mainTitle = $('v42EditorTitle'); if (mainTitle) mainTitle.textContent = '畫一隻你的貓';
+    const canvasName = $('catEditorCanvasName'); const editorHead = editor.querySelector('.v42-editor-head'); if (canvasName && editorHead && canvasName.parentElement !== editorHead) editorHead.append(canvasName);
+    controls.prepend(head);
+  }
+  // Palette heading follows the reference wording.
+  const paletteTitle = editor.querySelector('.cph-title');
+  if (paletteTitle) paletteTitle.textContent = '調色盤';
+  const toolHeading = toolGroup.querySelector(':scope > h3');
+  if (toolHeading) toolHeading.textContent = '調色盤';
+  // Bucket tool reads as 填色 in the reference toolbar.
+  const bucket = editor.querySelector('#drawTool [data-tool="bucket"]');
+  if (bucket && bucket.textContent.trim() === '油漆') {
+    bucket.innerHTML = '<svg class="lab45-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11l7-7 7 7-7 7z"/><path d="M5 11v7a2 2 0 0 0 2 2h3"/><path d="M19 15c1.2 1.6 2 2.8 2 4a2 2 0 1 1-4 0c0-1.2.8-2.4 2-4z"/></svg><span>填色</span>';
+    bucket.setAttribute('aria-label', '填色');
+  }
+  // Primary CTA wording (same finish action, no spec selection here).
+  const done = $('v42Done');
+  if (done) done.textContent = '預覽成品 →';
+  const confirm = document.querySelector('.cat-confirm-bar .ccb-confirm');
+  if (confirm) confirm.textContent = '預覽成品 →';
+  const confirmSave = document.querySelector('.cat-confirm-bar .ccb-save');
+  if (confirmSave) confirmSave.textContent = '收藏';
+
+  // 更多 button removed (Owner 2026-12-24: only showed a black mask);
+  // symmetry is the fourth toolbar cell on mobile (right of 填色).
+  const staleMore = $('atelierMore');
+  if (staleMore) staleMore.remove();
+
+  const mq = matchMedia('(min-width:900px)');
+  const place = () => {
+    const toolsMount = $('v42ToolsMount');
+    const sizeMount = $('v42SizeMount');
+    const paletteMount = $('v42PaletteMount');
+    const appearanceBar = $('v42AppearanceBar');
+    const options = $('clayEditorOptions');
+    const dock = controls.querySelector('.v42-mobile-dock');
+    const recent = $('c1PaletteAssist');
+    if (mq.matches) {
+      // Desktop: tools become the canvas bottom toolbar; texture/pearl
+      // float at the canvas bottom-right (owner direction 2026-12-24),
+      // not in the right rail; recent colours under palette.
+      if (toolsMount && toolsMount.parentElement !== canvasCol) canvasCol.append(toolsMount);
+      if (appearanceBar && appearanceBar.parentElement !== canvasCol) {
+        appearanceBar.removeAttribute('style');
+        canvasCol.append(appearanceBar);
+      }
+      if (recent && recent.parentElement !== toolGroup) toolGroup.append(recent);
+      if (sizeMount && sizeMount.parentElement !== toolGroup) toolGroup.append(sizeMount);
+      const symBtn = $('lab46Sym');
+      if (symBtn && options && symBtn.parentElement !== options) options.prepend(symBtn);
+    } else {
+      // Mobile: tools back into the tool group (fixed bottom bar via CSS),
+      // brush slider resident under the palette, texture/pearl and the
+      // symmetry toggle inside the 更多 sheet, focus floats on canvas.
+      if (toolsMount && toolsMount.parentElement !== toolGroup) toolGroup.append(toolsMount);
+      if (sizeMount && paletteMount && sizeMount.parentElement !== toolGroup) {
+        paletteMount.after(sizeMount);
+      }
+      // Texture/pearl stay pinned to the canvas bottom-right on mobile
+      // too (Owner 2026-12-24 reference mockup); Konva pinned them into
+      // the stage, the shell swap had moved them into the 更多 sheet.
+      const stage = editor.querySelector('.draw-stage');
+      if (appearanceBar && stage && appearanceBar.parentElement !== stage) {
+        stage.append(appearanceBar);
+      }
+      if (appearanceBar) {
+        appearanceBar.style.cssText = 'position:absolute;right:8px;bottom:8px;z-index:6;display:flex;gap:6px';
+      }
+      const symBtn = $('lab46Sym');
+      const drawTool = editor.querySelector('#drawTool');
+      if (symBtn && drawTool && symBtn.parentElement !== drawTool) drawTool.append(symBtn);
+      const focusBtn = $('lab46Focus');
+      const toolbar = editor.querySelector('.v42-canvas-toolbar');
+      if (focusBtn && toolbar && focusBtn.parentElement !== toolbar) toolbar.append(focusBtn);
+    }
+    if (appearanceBar) {
+      for (const id of ['nprEditorSwitch', 'b02EditorPearl']) {
+        const node = $(id);
+        if (node && node.parentElement !== appearanceBar) appearanceBar.append(node);
+      }
+    }
+    // 收藏/預覽成品 sit in page flow after the workspace (Owner
+    // 2026-12-24: not fixed to the bottom), before the draft panel.
+    const confirmBar = document.querySelector('.cat-confirm-bar');
+    const draftPanel = editor.querySelector('.c1-draft-panel');
+    if (confirmBar && confirmBar.parentElement !== editor) {
+      if (draftPanel) draftPanel.before(confirmBar);
+      else editor.append(confirmBar);
+    }
+    // Canvas container changed size: Konva observes the stage box itself,
+    // this nudge covers the SVG viewBox listeners.
+    window.dispatchEvent(new Event('resize'));
+  };
+  place();
+  mq.addEventListener('change', place);
+});
