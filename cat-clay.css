@@ -1570,3 +1570,20 @@ html.cat-clay body.cat-atelier #v42Editor .v42-quick{display:none!important}
  /* inspiration back below the editor, bottom padding clears fixed bars */
  html.cat-clay body.cat-atelier[data-cat-view=editor] #cat-color-photos:not([hidden]){display:block!important;margin:18px 2px 0;padding-bottom:calc(156px + env(safe-area-inset-bottom))}
 }
+
+/* ATELIER MOBILE PERF (2026-12-24, Owner: drawing less smooth than
+   previous version). Konva logic was NOT redone in the shell swap;
+   the drag came from shell decoration: contrast/saturate/drop-shadow
+   filter on the full-screen #drawSvg (re-rasterised on every stroke
+   commit + Safari chrome dvh resize), radial-gradient stage repaint,
+   translucent fixed bars with shadows compositing over the canvas.
+   Hand-feel over decoration: strip them on mobile, flat stage,
+   solid bars, defer below-fold inspiration rendering. Desktop kept. */
+@media(max-width:899px){
+ html.cat-clay body.cat-atelier #v42Editor #drawSvg{filter:none}
+ html.cat-clay body.cat-atelier #v42Editor .draw-stage{background:#f6efe6}
+ html.cat-clay body.cat-atelier #v42Editor #drawTool{background:#fffaf5;box-shadow:none}
+ html.cat-clay body.cat-atelier .cat-confirm-bar{background:#fffaf5;box-shadow:none}
+ html.cat-clay body.cat-atelier #v42Editor #drawPalette button{box-shadow:none}
+ html.cat-clay body.cat-atelier[data-cat-view=editor] #cat-color-photos{content-visibility:auto;contain-intrinsic-size:auto 900px}
+}

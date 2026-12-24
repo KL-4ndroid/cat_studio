@@ -11,7 +11,7 @@
  stageBox.appendChild(mount);
  let stage,layer,line=null,view=null,pointers=new Map(),pinch=null,drawing=false,pan=null,spaceDown=false;
  function size(){const r=stageBox.getBoundingClientRect();return{w:Math.max(50,r.width),h:Math.max(50,r.height)};}
- function build(){const{w,h}=size();stage=new Konva.Stage({container:mount,width:w,height:h});layer=new Konva.Layer();stage.add(layer);bind();}
+ function build(){const{w,h}=size();if(matchMedia('(max-width:899px)').matches)Konva.pixelRatio=Math.min(2,window.devicePixelRatio||1);stage=new Konva.Stage({container:mount,width:w,height:h});layer=new Konva.Layer();stage.add(layer);bind();}
  function defaultView(){const{w,h}=size();const mobile=matchMedia('(max-width:899px)').matches;return{s:mobile?Math.min(.82,Math.max(.55,(h/Math.max(w,1))*.72)):1.13,x:0,y:mobile?-6:0};}
  function applyView(){svg.style.transform=`translate(${view.x}px,${view.y}px) scale(${view.s})`;svg.style.transformOrigin='center center';}
  function resetView(){view=defaultView();applyView();}
@@ -142,7 +142,7 @@
   el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
  }
  view=defaultView();applyView();build();
- new ResizeObserver(()=>{const{w,h}=size();stage.width(w);stage.height(h);}).observe(stageBox);
+ let roRaf=0;new ResizeObserver(()=>{if(roRaf)return;roRaf=requestAnimationFrame(()=>{roRaf=0;const{w,h}=size();if(Math.abs(stage.width()-w)<2&&Math.abs(stage.height()-h)<2)return;stage.width(w);stage.height(h);});}).observe(stageBox);
   // Disable double-tap zoom on the drawing page (rapid undo taps); pinch canvas zoom stays.
  const editor=document.getElementById('v42Editor')||document.body;
  editor.style.touchAction='manipulation';
