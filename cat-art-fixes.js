@@ -257,9 +257,15 @@ document.addEventListener('DOMContentLoaded', () => {
       if (sizeMount && paletteMount && sizeMount.parentElement !== toolGroup) {
         paletteMount.after(sizeMount);
       }
-      if (appearanceBar && options && appearanceBar.parentElement !== options) {
-        appearanceBar.removeAttribute('style');
-        options.append(appearanceBar);
+      // Texture/pearl stay pinned to the canvas bottom-right on mobile
+      // too (Owner 2026-12-24 reference mockup); Konva pinned them into
+      // the stage, the shell swap had moved them into the 更多 sheet.
+      const stage = editor.querySelector('.draw-stage');
+      if (appearanceBar && stage && appearanceBar.parentElement !== stage) {
+        stage.append(appearanceBar);
+      }
+      if (appearanceBar) {
+        appearanceBar.style.cssText = 'position:absolute;right:8px;bottom:8px;z-index:6;display:flex;gap:6px';
       }
       const symBtn = $('lab46Sym');
       if (symBtn && options && symBtn.parentElement !== options) options.prepend(symBtn);
@@ -272,6 +278,14 @@ document.addEventListener('DOMContentLoaded', () => {
         const node = $(id);
         if (node && node.parentElement !== appearanceBar) appearanceBar.append(node);
       }
+    }
+    // 收藏/預覽成品 sit in page flow after the workspace (Owner
+    // 2026-12-24: not fixed to the bottom), before the draft panel.
+    const confirmBar = document.querySelector('.cat-confirm-bar');
+    const draftPanel = editor.querySelector('.c1-draft-panel');
+    if (confirmBar && confirmBar.parentElement !== editor) {
+      if (draftPanel) draftPanel.before(confirmBar);
+      else editor.append(confirmBar);
     }
     // Canvas container changed size: Konva observes the stage box itself,
     // this nudge covers the SVG viewBox listeners.
