@@ -227,7 +227,7 @@ assert.equal(productionList(orders, 'owner')[0].catName ?? productionList(orders
 assert.equal(withBcdDefaults({ home: {} }).commerce.pairPrice, 880);
 console.log('BCD PASS');
 
-// Phone LAN regressions (V5.40): panel must not wait for public config,
+// Phone LAN regressions (V5.41): panel must not wait for public config,
 // module imports must be versioned (stale phone cache), pay handler must
 // not depend on secure-context-only crypto.randomUUID.
 
@@ -243,10 +243,10 @@ const demoSrc37 = readFileSync(new URL('../cat-checkout-demo.js', import.meta.ur
 assert.match(demoSrc37, /crypto\.randomUUID\?crypto\.randomUUID\(\)/);
 console.log('phone LAN panel/pay regression PASS (offline)');
 
-// Formal CMS enablement preparation (V5.40): server path + formal wiring.
+// Formal CMS enablement preparation (V5.41): server path + formal wiring.
 // Offline only: mock fetch/env, no formal DB, no payment.
 import { makeConfigHandler, makeCmsHandler, cmsEnv } from '../cat-cms-api.mjs';
-import { resolveCmsMode, createFormalCmsClient } from '../cat-cms-wiring.mjs';
+import { resolveCmsMode, createFormalCmsClient, editableCmsConfig } from '../cat-cms-wiring.mjs';
 assert.equal(resolveCmsMode('catstudio-ivory.vercel.app', 'https:'), 'formal');
 assert.equal(resolveCmsMode('192.168.1.20', 'http:'), 'local');
 assert.equal(resolveCmsMode('example.com', 'http:'), null);
@@ -358,11 +358,22 @@ assert.equal(OF.loadStore({getItem:()=>'broken'}).orders.length, 0);
 const wiring = readFileSync(new URL('../cat-order-flow-wiring.mjs', import.meta.url),'utf8');
 assert.ok(wiring.includes("location.protocol !== 'http:'"));
 assert.ok(wiring.includes('isLocalDevHost'));
-assert.ok(studioSrc.includes('cat-order-flow-wiring.mjs?v=5.40'));
+assert.ok(studioSrc.includes('cat-order-flow-wiring.mjs?v=5.41'));
 const checkoutSrc = readFileSync(new URL('../checkout-demo.html', import.meta.url),'utf8');
-assert.ok(checkoutSrc.includes('cat-order-flow-wiring.mjs?v=5.40'));
+assert.ok(checkoutSrc.includes('cat-order-flow-wiring.mjs?v=5.41'));
 console.log('simulated order flow PASS (offline)');
 // R01 regression: studio session vars must be declared before __catStudioSession
 assert.ok(studioSrc.includes("role='',selected=null,publishData=null"));
 assert.ok(!studioSrc.includes("getRole:()=>role||null},selected="));
 console.log('R01 studio declaration PASS (offline)');
+
+// UAT-01 regression: revision 0, nothing published -> active/draft null.
+const uat01 = editableCmsConfig({ revision: 0, active: null, draft: null, history: [] });
+assert.equal(uat01.home.title, CMS_DEFAULTS.home.title);
+assert.equal(uat01.home.cta, CMS_DEFAULTS.home.cta);
+assert.equal(uat01.commerce.pairPrice, 880);
+assert.equal(editableCmsConfig({ config: null }).home.eyebrow, CMS_DEFAULTS.home.eyebrow);
+assert.equal(editableCmsConfig(null).notice.title, CMS_DEFAULTS.notice.title);
+const uatDraft = structuredClone(CMS_DEFAULTS); uatDraft.home.cta = '草稿 CTA';
+assert.equal(editableCmsConfig({ active: null, draft: uatDraft }).home.cta, '草稿 CTA');
+console.log('UAT-01 revision0 null config PASS (offline)');

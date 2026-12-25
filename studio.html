@@ -75,7 +75,7 @@ body[data-studio-view=gallery] #app>:not(#studioNav):not(#studioGalleryCenter){d
 
 /* POLISH-06: stronger review hierarchy; approval and publication remain independent. */
 #studioGalleryCenter .sg-review-actions{gap:8px}#studioGalleryCenter .sg-review-actions button{min-height:44px}#studioGalleryCenter #sgPublish:not(:disabled){background:#78614B;border-color:#78614B;color:white}#studioGalleryCenter #sgReject:not(:disabled),#studioGalleryCenter #sgHide:not(:disabled){color:#783D2E;border-color:#986553}#studioGalleryCenter .sg-review-hint{color:#514638}
-</style><link rel="stylesheet" href="./cat-pay-hosted.css"><link rel="stylesheet" href="./cat-shared-header.css?v=5.40"></head><body><header class="cat-shared-header"><details class="csh-menu"><summary aria-label="選單">☰</summary><nav aria-label="CAT LAB 導覽"><a href="./?draw=1" data-csh-studio>畫室</a><a href="./gallery.html">故事藝廊</a><a href="./account.html">購物車</a><button type="button" onclick="document.getElementById('logout')?.click()">登出</button></nav></details><a class="csh-brand" href="./" aria-label="CAT LAB 首頁" data-csh-home><small>MILU BANBAN</small><strong>CAT LAB</strong></a><span class="csh-spacer" aria-hidden="true"></span></header><main>
+</style><link rel="stylesheet" href="./cat-pay-hosted.css"><link rel="stylesheet" href="./cat-shared-header.css?v=5.41"></head><body><header class="cat-shared-header"><details class="csh-menu"><summary aria-label="選單">☰</summary><nav aria-label="CAT LAB 導覽"><a href="./?draw=1" data-csh-studio>畫室</a><a href="./gallery.html">故事藝廊</a><a href="./account.html">購物車</a><button type="button" onclick="document.getElementById('logout')?.click()">登出</button></nav></details><a class="csh-brand" href="./" aria-label="CAT LAB 首頁" data-csh-home><small>MILU BANBAN</small><strong>CAT LAB</strong></a><span class="csh-spacer" aria-hidden="true"></span></header><main>
 <header><div><small id="studioVersion">MILU BANBAN · STUDIO 5.0.4</small><h1 id="studioHeading">STUDIO</h1></div><div id="session" hidden><span id="role" class="pill"></span> <button id="logout">登出</button></div></header>
 <div id="notice" class="status" role="status" hidden></div>
 <section id="login" class="card"><h2>登入工作室</h2><p>限已授權的管理員與員工。此版本需要正式雲端資料庫設定。</p><form id="loginForm"><label>電子郵件<input id="email" type="email" autocomplete="username" required maxlength="254"></label><label>密碼<input id="password" type="password" autocomplete="current-password" required maxlength="256"></label><button class="primary" type="submit">登入</button></form><p><a href="/">返回顧客創作端</a></p></section>
@@ -97,9 +97,9 @@ body[data-studio-view=gallery] #app>:not(#studioNav):not(#studioGalleryCenter){d
 </section></main>
 <dialog id="confirmDlg"><h2 id="confirmTitle"></h2><p id="confirmText"></p><div class="actions"><button id="confirmNo">取消</button><button id="confirmYes" class="primary">確認</button></div></dialog>
 <script src="/studio-render.js?v=nose-1"></script>
-<script src="/render-v2-material.js?v=5.40"></script>
-<script src="/cat-production-check.js?v=5.40"></script>
-<script src="/cat-creative.js?v=5.40"></script>
+<script src="/render-v2-material.js?v=5.41"></script>
+<script src="/cat-production-check.js?v=5.41"></script>
+<script src="/cat-creative.js?v=5.41"></script>
 <script src="/cat-studio-physical-upload-v1.js"></script>
 <script src="/cat-studio-physical-editor-v1.js?v=cal-1.5.0"></script>
 <script src="/cat-studio-physical-v1.js?v=cal-1.6.0"></script>
@@ -388,7 +388,7 @@ $('paletteFile').onchange=()=>run(async()=>{publishData=null;$('publishBtn').dis
 $('publishBtn').onclick=()=>run(async()=>{if(!publishData||role!=='owner'||!await ask('發布新版實體色票？','顧客將取得新的色票與版型；既有製作單保留原版本。','發布'))return;const d=await api('publish',publishData);$('pubPreview').textContent='發布成功，版本 '+d.version;publishData=null;$('publishBtn').disabled=true;msg('已發布新版色票')});
 window.addEventListener('beforeunload',e=>{if(dirty||rulesDirty||presetDirty||physicalPanel.hasPending()||displayPhoto.hasPending()){e.preventDefault();e.returnValue=''}});
 })();
-</script><script type="module" src="./cat-cms-wiring.mjs?v=5.40"></script><script type="module" src="./cat-order-flow-wiring.mjs?v=5.40"></script><script>
+</script><script type="module" src="./cat-cms-wiring.mjs?v=5.41"></script><script type="module" src="./cat-order-flow-wiring.mjs?v=5.41"></script><script>
 // CMS panel watchdog (local/LAN only): if the wiring module failed to load
 // (stale cache, import error), say so visibly instead of silently missing.
 setTimeout(()=>{try{const h=location.hostname;const local=h==='localhost'||/^127\./.test(h)||/^192\.168\./.test(h)||/^10\./.test(h)||/^172\.(1[6-9]|2\d|3[01])\./.test(h)||/\.local$/.test(h);if(!local||document.getElementById('catCmsPanel'))return;const d=document.createElement('section');d.className='card';d.innerHTML='<h2>CAT-CMS 面板未載入</h2><p>本地接線模組沒有完成載入（常見原因：手機快取舊檔）。請強制重新整理此頁；仍未出現請截圖此畫面回報。位址：'+location.host+'</p>';const m=document.querySelector('main');const a=document.getElementById('app');if(m&&a)m.insertBefore(d,a);else if(m)m.append(d);}catch(e){}},2500);
