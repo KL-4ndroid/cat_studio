@@ -1,4 +1,6 @@
-import { makeCmsHandler } from '../cat-cms-api.mjs';
-// Formal CMS admin endpoint (owner-only). Inert until CAT_CMS_ENABLED=1
-// and the formal DB bundle is applied. See docs/cat-cms/FORMAL-ENABLEMENT.md
-export default makeCmsHandler();
+// Formal CMS admin endpoint (owner-only). CJS wrapper, see api/config.js.
+let handler;
+module.exports = async (req, res) => {
+  if (!handler) handler = (await import('../cat-cms-api.mjs')).makeCmsHandler();
+  return handler(req, res);
+};

@@ -91,9 +91,9 @@ function mockRes() {
     json(b) { this.body = b; return this; },
     end() { return this; } };
 }
-let res = mockRes(); handler({ method: 'GET', headers: {} }, res);
+let res = mockRes(); await handler({ method: 'GET', headers: {} }, res);
 assert.equal(res.code, 200); assert.equal(res.body.revision, 0); assert.ok(res.headers.ETag);
-res = mockRes(); handler({ method: 'POST', headers: {} }, res); assert.equal(res.code, 405);
+res = mockRes(); await handler({ method: 'POST', headers: {} }, res); assert.equal(res.code, 405);
 
 console.log('cat-cms tests PASS');
 
