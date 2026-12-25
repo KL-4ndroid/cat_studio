@@ -10,8 +10,8 @@
 // follows the page hostname (see localSupabaseUrl).
 // Local publishable key below is the shared Supabase local-dev default,
 // not a formal credential; it only works against the local stack :54321.
-import { CMS_DEFAULTS, validateCms, withHeroDefaults, withNoticeDefaults, withBcdDefaults } from './cat-cms-core.mjs?v=5.40';
-import { createLocalCmsClient, isLocalDevHost, localSupabaseUrl } from './cat-cms-local.mjs?v=5.40';
+import { CMS_DEFAULTS, validateCms, withHeroDefaults, withNoticeDefaults, withBcdDefaults } from './cat-cms-core.mjs?v=5.41';
+import { createLocalCmsClient, isLocalDevHost, localSupabaseUrl } from './cat-cms-local.mjs?v=5.41';
 
 export const isLocalHost = isLocalDevHost;
 export { localSupabaseUrl };
@@ -57,6 +57,26 @@ export function createFormalCmsClient({ fetchFn = fetch, getAccessToken = () => 
       call('publish', { payload, requestId, reason }),
     restore: (releaseId, reason = null) => call('restore', { releaseId, reason }),
   };
+}
+
+// Revision 0 (nothing published yet): admin-state returns
+// {revision:0, active:null, draft:null, history:[]}. The panel must edit
+// the built-in defaults instead of dereferencing null.home (UAT-01).
+export function editableCmsConfig(state) {
+  const candidate = state?.draft ?? state?.active ?? state?.config ?? null;
+  const cfg = structuredClone(CMS_DEFAULTS);
+  if (candidate && typeof candidate === 'object' && !Array.isArray(candidate)) {
+    for (const [section, defaults] of Object.entries(cfg)) {
+      const value = candidate[section];
+      if (value && typeof value === 'object' && !Array.isArray(value))
+        cfg[section] = { ...defaults, ...structuredClone(value) };
+      else if (section === 'schemaVersion' && value === 1) cfg.schemaVersion = 1;
+    }
+    if (candidate.checkout?.labels) cfg.checkout.labels = { ...CMS_DEFAULTS.checkout.labels, ...candidate.checkout.labels };
+    if (candidate.designer?.brushRange) cfg.designer.brushRange = { ...CMS_DEFAULTS.designer.brushRange, ...candidate.designer.brushRange };
+    if (candidate.flags?.presentation) cfg.flags.presentation = { ...CMS_DEFAULTS.flags.presentation, ...candidate.flags.presentation };
+  }
+  return withBcdDefaults(withNoticeDefaults(withHeroDefaults(cfg)));
 }
 
 export function applyPublicConfig(doc, config) {
@@ -187,7 +207,7 @@ async function init() {
   const say = (t) => { $('cmsStatus').textContent = t; };
   let state = null;
   const editing = () => {
-    const cfg = withBcdDefaults(withNoticeDefaults(withHeroDefaults(structuredClone(state.draft ?? state.active))));
+    const cfg = editableCmsConfig(state);
     cfg.home.eyebrow = $('cmsEyebrow').value.trim();
     cfg.home.title = $('cmsTitle').value.trim();
     cfg.home.subtitle = $('cmsSubtitle').value.trim();
@@ -220,7 +240,7 @@ async function init() {
   };
   const heroOk = () => ['cmsEyebrow', 'cmsTitle', 'cmsSubtitle', 'cmsPrice', 'cmsNoticePageTitle', 'cmsNoticeTitle', 'cmsNoticeGuide', 'cmsNoticeItems', 'cmsNoticeFooter', 'cmsNoticeContact'].every(id => $(id).value.trim());
   const fill = () => {
-    const cfg = withBcdDefaults(withNoticeDefaults(withHeroDefaults(state.draft ?? state.active)));
+    const cfg = editableCmsConfig(state);
     $('cmsEyebrow').value = cfg.home.eyebrow;
     $('cmsTitle').value = cfg.home.title;
     $('cmsSubtitle').value = cfg.home.subtitle;
@@ -280,7 +300,7 @@ async function init() {
   };
   $('cmsPreview').onclick = async () => {
     if (!state) return say('請先登入');
-    try { const p = await client.preview(); say('preview draft=' + p.draft + ' 主標=' + p.config.home.title + ' cta=' + p.config.home.cta); }
+    try { const p = await client.preview(); const pc = editableCmsConfig(p); say('preview draft=' + p.draft + ' 主標=' + pc.home.title + ' cta=' + pc.home.cta); }
     catch (e) { say(String(e.message || e)); }
   };
 }
