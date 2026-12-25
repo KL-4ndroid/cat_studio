@@ -1,0 +1,244 @@
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert';
+import { CMS_DEFAULTS, validateCms, CmsStore, diffCms, checksum, PREVIEW_HEADERS } from '../cat-cms-core.mjs';
+import { fetchCmsConfig, applyCmsConfig } from '../cat-cms-client.mjs';
+import { createAdminState, CMS_SECTIONS } from '../cat-cms-studio.mjs';
+import handler from '../api/config.js';
+
+const clone = () => structuredClone(CMS_DEFAULTS);
+// validation
+assert.equal(validateCms(CMS_DEFAULTS).ok, true);
+assert.equal(validateCms({ ...clone(), evil: 1 }).ok, false);
+let bad = clone(); bad.home.instagram = 'javascript:alert(1)'; assert.equal(validateCms(bad).ok, false);
+bad = clone(); bad.home.title = '<script>x</script>'; assert.equal(validateCms(bad).ok, false);
+bad = clone(); bad.home.title = '   '; assert.equal(validateCms(bad).ok, false);
+bad = clone(); bad.designer.brushRange = { min: 8, max: 25, default: 30 }; assert.equal(validateCms(bad).ok, false);
+bad = clone(); bad.designer.brushRange = { min: 2, max: 25, default: 9 }; assert.equal(validateCms(bad).ok, false);
+bad = clone(); bad.flags.presentation.payEnabled = true; assert.equal(validateCms(bad).ok, false);
+bad = clone(); bad.checkout.labels.price = 'NT$1'; assert.equal(validateCms(bad).ok, false);
+bad = clone(); delete bad.notice.general; assert.equal(validateCms(bad).ok, false);
+bad = clone(); bad.announcement = { text: '', enabled: true, expiresAt: null }; assert.equal(validateCms(bad).ok, false);
+assert.equal(checksum(clone()), checksum(clone()));
+assert.deepEqual(diffCms(clone(), clone()), []);
+
+// store flow
+const s = new CmsStore();
+assert.throws(() => s.saveDraft(clone(), 0, 'member'), /forbidden/);
+let d = clone(); d.home.title = '新標題';
+const saved = s.saveDraft(d, 0, 'owner');
+assert.equal(saved.diff.length, 1); assert.equal(saved.diff[0].path, 'home.title');
+assert.equal(s.publicProjection().home.title, CMS_DEFAULTS.home.title); // draft not public
+assert.equal(s.previewProjection('owner').config.home.title, '新標題');
+assert.throws(() => s.previewProjection('member'), /forbidden/);
+const pub = s.publish('r1', 'owner', 'test'); assert.equal(pub.revision, 1); assert.ok(pub.checksum);
+assert.equal(s.publish('r1', 'owner').idempotent, true);
+assert.throws(() => s.saveDraft(d, 0, 'owner'), /cas/);
+s.restore(0, 'owner'); assert.equal(s.publicProjection().home.title, CMS_DEFAULTS.home.title);
+assert.equal(s.revision, 2);
+assert.ok(s.events.some(e => e.action === 'publish' && e.requestId === 'r1'));
+assert.equal(PREVIEW_HEADERS['Cache-Control'], 'no-store');
+
+// announcement expiry in projection
+const s2 = new CmsStore(); let d2 = clone();
+d2.announcement = { text: '公告', enabled: true, expiresAt: '2020-01-01T00:00:00Z' };
+s2.saveDraft(d2, 0, 'owner'); s2.publish('a1', 'owner');
+assert.equal(s2.publicProjection(new Date('2026-01-01')).announcement.enabled, false);
+
+// client fallback + apply
+const fb = await fetchCmsConfig(async () => { throw Error('down'); });
+assert.equal(fb.source, 'fallback'); assert.equal(fb.config.home.cta, '開始畫貓咪');
+const okRes = await fetchCmsConfig(async () => ({ ok: true, json: async () => ({ revision: 3, config: clone() }) }));
+assert.equal(okRes.source, 'api'); assert.equal(okRes.revision, 3);
+const badRes = await fetchCmsConfig(async () => ({ ok: true, json: async () => ({ revision: 3, config: { evil: 1 } }) }));
+assert.equal(badRes.source, 'fallback');
+
+function fakeDoc() {
+  const els = new Map();
+  const mk = () => ({ textContent: '', hidden: false, href: '' });
+  return {
+    els,
+    querySelectorAll(sel) { if (!els.has(sel)) els.set(sel, [mk()]); return els.get(sel); },
+  };
+}
+let doc = fakeDoc(); let cfg = clone(); cfg.home.title = '你好'; cfg.flags.presentation.shareEntry = false;
+cfg.announcement = { text: '市集公告', enabled: true, expiresAt: null };
+let r = applyCmsConfig(doc, cfg);
+assert.equal(doc.els.get('[data-cms="home.title"]')[0].textContent, '你好');
+assert.equal(doc.els.get('[data-cms-entry="share"]')[0].hidden, true);
+assert.equal(doc.els.get('[data-cms="announcement"]')[0].hidden, false);
+assert.equal(r.designerDefaults.brushRange.default, 9);
+r = applyCmsConfig(fakeDoc(), cfg, { designerStarted: true });
+assert.equal(r.designerDefaults, null); // no hot-update while drawing
+
+// studio admin logic
+assert.ok(CMS_SECTIONS.some(x => x.locked));
+const store = new CmsStore(); const admin = createAdminState(store);
+admin.edit('home.cta', '畫貓咪');
+assert.equal(admin.dirty, true); assert.equal(admin.diff[0].path, 'home.cta');
+assert.throws(() => admin.edit('commerce.pairPrice', 1), /unknown_field/);
+assert.throws(() => admin.publish('owner', { confirmed: false, requestId: 'x1' }), /confirm_required/);
+admin.publish('owner', { confirmed: true, requestId: 'x1', reason: 'offline test' });
+assert.equal(store.active.home.cta, '畫貓咪'); assert.equal(admin.dirty, false);
+assert.equal(admin.history().length, 1);
+admin.restore('owner', 0, { confirmed: true });
+assert.equal(store.active.home.cta, CMS_DEFAULTS.home.cta);
+
+// api handler
+function mockRes() {
+  return { headers: {}, code: 0, body: null,
+    setHeader(k, v) { this.headers[k] = v; },
+    status(c) { this.code = c; return this; },
+    json(b) { this.body = b; return this; },
+    end() { return this; } };
+}
+let res = mockRes(); handler({ method: 'GET', headers: {} }, res);
+assert.equal(res.code, 200); assert.equal(res.body.revision, 0); assert.ok(res.headers.ETag);
+res = mockRes(); handler({ method: 'POST', headers: {} }, res); assert.equal(res.code, 405);
+
+console.log('cat-cms tests PASS');
+
+// local wiring guard (offline only; real A06/A07 = NOT_RUN until Owner PC run)
+import { assertLocalUrl, createLocalCmsClient } from '../cat-cms-local.mjs';
+assert.equal(assertLocalUrl('http://127.0.0.1:54321'), 'http://127.0.0.1:54321');
+assert.throws(() => assertLocalUrl('https://bbcnzswbsjbssdtjjitt.supabase.co'), /not_local/);
+assert.throws(() => createLocalCmsClient({ url: 'https://example.com', publishableKey: 'x' }), /not_local/);
+let lastReq = null;
+const local = createLocalCmsClient({
+  url: 'http://127.0.0.1:54321', publishableKey: 'local-publishable',
+  getAccessToken: () => 'local-token',
+  fetchFn: async (u, o) => { lastReq = { u, o }; return { ok: true, json: async () => ({ revision: 0, config: null }) }; },
+});
+const pc = await local.publicConfig();
+assert.equal(pc.source, 'fallback'); // no active release yet -> safe defaults
+assert.ok(lastReq.u.endsWith('/rest/v1/rpc/cms_public_config'));
+await assert.rejects(() => local.saveDraft({ evil: 1 }, 0), /unknown/);
+console.log('cat-cms local wiring guard PASS (offline)');
+
+// page wiring (offline): loopback-only + public apply mapping
+import { isLocalHost, applyPublicConfig } from '../cat-cms-wiring.mjs';
+import { CMS_DEFAULTS as D2 } from '../cat-cms-core.mjs';
+assert.equal(isLocalHost('127.0.0.1'), true);
+assert.equal(isLocalHost('catstudio-ivory.vercel.app'), false);
+// private LAN (phone on same Wi-Fi via PC LAN IP) allowed; public rejected
+for (const h of ['192.168.1.20','192.168.0.5','10.0.0.8','172.16.0.3','172.31.255.1','localhost','desktop-ol6cr76.local'])
+  assert.equal(isLocalHost(h), true, h);
+for (const h of ['8.8.8.8','1.1.1.1','172.32.0.1','172.15.0.1','192.169.1.1','11.0.0.1','203.0.113.9','bbcnzswbsjbssdtjjitt.supabase.co','example.com','192.168.1.999','0192.168.1.1',''])
+  assert.equal(isLocalHost(h), false, h);
+import { localSupabaseUrl } from '../cat-cms-wiring.mjs';
+assert.equal(localSupabaseUrl('127.0.0.1'), 'http://127.0.0.1:54321');
+assert.equal(localSupabaseUrl('localhost'), 'http://127.0.0.1:54321');
+assert.equal(localSupabaseUrl('192.168.1.20'), 'http://192.168.1.20:54321');
+assert.throws(() => localSupabaseUrl('catstudio-ivory.vercel.app'), /not_local/);
+assert.equal(assertLocalUrl('http://192.168.1.20:54321'), 'http://192.168.1.20:54321');
+assert.throws(() => assertLocalUrl('http://8.8.8.8:54321'), /not_local/);
+assert.throws(() => assertLocalUrl('https://192.168.1.20:54321'), /not_local_http/);
+const els = { cta: { textContent: '' }, l0: { textContent: '' }, l1: { textContent: '' }, qty: { textContent: '' },
+  eyebrow: { textContent: '' }, sub: { textContent: '' }, meta: { textContent: 'styled' },
+  line1: { textContent: '' }, line2: { textContent: '' } };
+const wiringDoc = { querySelector: (s) => s.includes('ch2-en') ? els.eyebrow : s.includes('ch2-sub') ? els.sub
+    : s.includes('ch2-meta') ? els.meta : s.includes('line-1') ? els.line1 : s.includes('line-2') ? els.line2
+    : s.includes('ch2') ? els.cta : s.includes('qty') ? els.qty : null,
+  querySelectorAll: () => [els.l0, els.l1] };
+const heroCfg = structuredClone(D2);
+heroCfg.home.eyebrow = 'Hello cat.'; heroCfg.home.title = '把他的毛色，帶回家。';
+heroCfg.home.subtitle = '畫一隻專屬貓咪'; heroCfg.home.priceCaption = '耳夾可選　一副 NT$880（免運）';
+const applied = applyPublicConfig(wiringDoc, heroCfg);
+assert.equal(els.eyebrow.textContent, 'Hello cat.');
+assert.equal(els.line1.textContent, '把他的毛色，'); assert.equal(els.line2.textContent, '帶回家。');
+assert.equal(els.sub.textContent, '畫一隻專屬貓咪');
+assert.equal(els.meta.textContent, '耳夾可選　一副 NT$880（免運）');
+assert.equal(els.cta.textContent, '開始畫貓咪');
+assert.equal(els.l0.textContent, '配戴方式'); assert.equal(els.qty.textContent, '製作數量');
+assert.ok(applied.length >= 8);
+// legacy payload (no eyebrow, empty subtitle/priceCaption) still validates + hero defaults fill, styled price kept
+const legacy = structuredClone(D2); delete legacy.home.eyebrow; legacy.home.subtitle = ''; legacy.home.priceCaption = '';
+els.meta.textContent = 'styled';
+applyPublicConfig(wiringDoc, legacy);
+assert.equal(els.eyebrow.textContent, 'My cat, my muse.');
+assert.equal(els.sub.textContent, '親手畫一副貓咪耳環');
+assert.equal(els.meta.textContent, 'styled');
+// order notice editable: pageTitle/title/guide/items/footer/contactLabel + legacy fill
+const nEls = { page: { textContent: '' }, title: { textContent: '' }, guide: { textContent: '' },
+  footer: { textContent: '' }, contact: { textContent: '' },
+  list: { kids: [], replaceChildren(...k) { this.kids = k; } } };
+const nDoc = { querySelector: (s) => s.includes('clayCraftTitle') ? nEls.page : s.includes('catNoticeTitle') ? nEls.title
+    : s.includes('catOrderGuide') ? nEls.guide : s.includes('catNoticeList') ? nEls.list
+    : s.includes('cloud50Status') ? nEls.footer : s.includes('catNoticeContact') ? nEls.contact : null,
+  querySelectorAll: () => [], createElement: () => ({ textContent: '' }) };
+const nCfg = structuredClone(D2);
+nCfg.notice.title = '下單前看這裡'; nCfg.notice.guide = '自訂說明。';
+nCfg.notice.items = '第一項。\n第二項。'; nCfg.notice.contactLabel = '私訊我們';
+const nApplied = applyPublicConfig(nDoc, nCfg);
+assert.equal(nEls.page.textContent, '訂購須知');
+assert.equal(nEls.title.textContent, '下單前看這裡');
+assert.equal(nEls.guide.textContent, '自訂說明。');
+assert.deepEqual(nEls.list.kids.map(k => k.textContent), ['第一項。', '第二項。']);
+assert.equal(nEls.contact.textContent, '私訊我們');
+assert.ok(nApplied.includes('notice.items') && nApplied.includes('notice.footer'));
+const nLegacy = structuredClone(D2);
+for (const k of ['pageTitle','title','guide','items','footer','contactLabel']) delete nLegacy.notice[k];
+assert.equal(validateCms(nLegacy).ok, true); // legacy revision still validates
+applyPublicConfig(nDoc, nLegacy);
+assert.equal(nEls.title.textContent, '訂購前，請先確認');
+assert.equal(nEls.list.kids.length, 5);
+let nBad = structuredClone(D2); nBad.notice.items = Array(11).fill('x').join('\n');
+assert.equal(validateCms(nBad).ok, false);
+nBad = structuredClone(D2); nBad.notice.guide = '<b>x</b>';
+assert.equal(validateCms(nBad).ok, false);
+console.log('cat-cms page wiring PASS (offline)');
+// regression: checkout art MutationObserver must not self-trigger (page freeze on 下一步)
+
+const artSrc = readFileSync(new URL('../cat-checkout-art.mjs', import.meta.url), 'utf8');
+assert.ok(!artSrc.includes('observe(document.body'), 'observer must not watch document.body');
+assert.ok(artSrc.includes('sub.textContent !== subtitles[h]'), 'subtitle write must be equality-guarded');
+console.log('checkout observer freeze regression PASS (offline)');
+
+// B/C/D local candidates
+import { quote, orderSnapshot, quoteStale, commercePublishGuard, paletteVisible, paletteResolve, validateMediaUpload, mediaPublishable, searchOrders, maskPhone, ordersCsv, productionList } from '../cat-cms-bcd.mjs';
+import { withBcdDefaults } from '../cat-cms-core.mjs';
+assert.equal(quote(CMS_DEFAULTS, { spec: 'pair', quantity: 2, wearing: 'clip' }).total, 1760);
+assert.equal(quote(CMS_DEFAULTS, { spec: 'single', quantity: 1, wearing: 'pin' }).total, 450);
+assert.throws(() => quote(CMS_DEFAULTS, { spec: 'pair', quantity: 0, wearing: 'clip' }));
+assert.throws(() => quote({ ...structuredClone(CMS_DEFAULTS), commerce: { ...CMS_DEFAULTS.commerce, pairPrice: 880.5 } }, { spec: 'pair', quantity: 1, wearing: 'clip' }));
+const snap = orderSnapshot(quote(CMS_DEFAULTS, { spec: 'pair', quantity: 1, wearing: 'clip' }), { orderId: 'T1', customerConfirmedAt: '2026-12-25T00:00:00Z' });
+assert.equal(snap.total, 880); assert.equal(quoteStale(snap, CMS_DEFAULTS), false);
+const changed = structuredClone(CMS_DEFAULTS); changed.commerce.pairPrice = 900;
+assert.equal(quoteStale(snap, changed), true); assert.equal(snap.total, 880);
+assert.throws(() => commercePublishGuard(CMS_DEFAULTS, changed, {}));
+assert.equal(commercePublishGuard(CMS_DEFAULTS, changed, { reason: 'test', confirmed: true }).changed, true);
+const pal = structuredClone(CMS_DEFAULTS);
+pal.palette.entries = [
+  { id: 'a', name: '甲', displayColor: '#112233', order: 2, enabled: true },
+  { id: 'b', name: '乙', displayColor: '#445566', order: 1, enabled: false }];
+assert.equal(validateCms(pal).ok, true);
+assert.deepEqual(paletteVisible(pal).map(e => e.id), ['a']);
+assert.equal(paletteResolve(pal, 'b').name, '乙');
+assert.equal(validateMediaUpload(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, 0])).format, 'png');
+assert.throws(() => validateMediaUpload(new TextEncoder().encode('<svg onload=1>')));
+assert.throws(() => mediaPublishable({ id: 'm1', state: 'draft', slot: 'galleryFeatured' }, { galleryPublic: false }));
+assert.equal(mediaPublishable({ id: 'm1', state: 'draft', slot: 'heroPoster' }).state, 'published');
+const orders = [{ id: '=cmd', status: 'paid', spec: 'pair', quantity: 1, total: 880, termsVersion: 'v1', name: '測試', phone: '0900123456', email: 'a@example.invalid', wearing: 'clip', catName: '小福' }];
+assert.equal(searchOrders(orders, { q: '小' }, 'owner').length, 0);
+assert.equal(searchOrders(orders, { status: 'paid' }, 'owner').length, 1);
+assert.throws(() => searchOrders(orders, {}, 'guest'));
+assert.equal(maskPhone('0900123456'), '0900***456');
+assert.ok(ordersCsv(orders, 'owner').includes(`"'=cmd"`));
+assert.equal(productionList(orders, 'owner')[0].catName ?? productionList(orders, 'owner')[0].name, '小福');
+assert.equal(withBcdDefaults({ home: {} }).commerce.pairPrice, 880);
+console.log('BCD PASS');
+
+// Phone LAN regressions (V5.37): panel must not wait for public config,
+// module imports must be versioned (stale phone cache), pay handler must
+// not depend on secure-context-only crypto.randomUUID.
+
+const wiringSrc37 = readFileSync(new URL('../cat-cms-wiring.mjs', import.meta.url), 'utf8');
+assert.ok(wiringSrc37.indexOf('publicReady') < wiringSrc37.indexOf('catCmsPanel'), 'panel after background config');
+assert.ok(!wiringSrc37.includes('await client.publicConfig()'), 'no await blocking panel');
+assert.match(wiringSrc37, /cat-cms-core\.mjs\?v=/); assert.match(wiringSrc37, /cat-cms-local\.mjs\?v=/);
+const localSrc37 = readFileSync(new URL('../cat-cms-local.mjs', import.meta.url), 'utf8');
+assert.match(localSrc37, /cat-cms-core\.mjs\?v=/); assert.match(localSrc37, /AbortController/);
+const artSrc37 = readFileSync(new URL('../cat-checkout-art.mjs', import.meta.url), 'utf8');
+assert.match(artSrc37, /randomUUID/); assert.match(artSrc37, /getRandomValues/);
+const demoSrc37 = readFileSync(new URL('../cat-checkout-demo.js', import.meta.url), 'utf8');
+assert.match(demoSrc37, /crypto\.randomUUID\?crypto\.randomUUID\(\)/);
+console.log('phone LAN panel/pay regression PASS (offline)');
