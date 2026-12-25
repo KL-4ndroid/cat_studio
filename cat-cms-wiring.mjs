@@ -1,17 +1,63 @@
-// CAT-CMS page wiring (A06/A07). LOCAL DEV ONLY (loopback + private LAN):
-// on any other host (formal domain, public IP) this module does nothing,
-// so formal pages keep built-in copy (fallback) and no CMS panel appears.
+// CAT-CMS page wiring (A06/A07).
+// Local/LAN: direct local Supabase (dev acceptance).
+// Formal (https): public copy via /api/config, admin via /api/cms reusing
+// the existing formal studio login token (window.__catStudioSession).
+// Formal path stays inert until server CAT_CMS_ENABLED=1 + formal DB bundle
+// applied: /api/config then reports cmsEnabled=false / fallback defaults,
+// no panel is kept, built-in copy is unchanged. No keys in browser.
 // Private LAN lets a phone on the same Wi-Fi open studio.html via the
 // PC's 192.168.x.x address for device acceptance; the Supabase URL then
 // follows the page hostname (see localSupabaseUrl).
 // Local publishable key below is the shared Supabase local-dev default,
 // not a formal credential; it only works against the local stack :54321.
-import { CMS_DEFAULTS, validateCms, withHeroDefaults, withNoticeDefaults, withBcdDefaults } from './cat-cms-core.mjs?v=5.37';
-import { createLocalCmsClient, isLocalDevHost, localSupabaseUrl } from './cat-cms-local.mjs?v=5.37';
+import { CMS_DEFAULTS, validateCms, withHeroDefaults, withNoticeDefaults, withBcdDefaults } from './cat-cms-core.mjs?v=5.38';
+import { createLocalCmsClient, isLocalDevHost, localSupabaseUrl } from './cat-cms-local.mjs?v=5.38';
 
 export const isLocalHost = isLocalDevHost;
 export { localSupabaseUrl };
 const LOCAL_PUBLISHABLE = 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH';
+
+// 'local' = loopback/LAN dev stack; 'formal' = https production/preview via
+// server APIs; null = do nothing (plain http public host etc).
+export function resolveCmsMode(hostname, protocol) {
+  if (protocol === 'http:' && isLocalDevHost(hostname)) return 'local';
+  if (protocol === 'https:' && !isLocalDevHost(hostname)) return 'formal';
+  return null;
+}
+
+// Formal client: same interface as local client, routed through /api/cms
+// with the formal studio login token; public config through /api/config.
+export function createFormalCmsClient({ fetchFn = fetch, getAccessToken = () => null } = {}) {
+  async function call(action, body = {}) {
+    const token = await getAccessToken();
+    if (!token) throw Error('請先登入上方工作室（管理者帳號）');
+    const res = await fetchFn('/api/cms?action=' + action, {
+      method: 'POST', cache: 'no-store',
+      headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw Error(data?.error || ('cms_' + res.status));
+    return data;
+  }
+  return {
+    async publicConfig() {
+      const res = await fetchFn('/api/config');
+      const body = await res.json().catch(() => null);
+      if (!res.ok || !body?.config || !validateCms(body.config).ok)
+        return { revision: 0, config: null, source: 'fallback', cmsEnabled: false };
+      return { revision: body.revision, config: body.config,
+               source: body.source, cmsEnabled: body.cmsEnabled === true };
+    },
+    adminState: () => call('admin-state'),
+    preview: () => call('preview'),
+    saveDraft: (payload, baseRevision) => call('save-draft', { payload, baseRevision }),
+    discardDraft: () => call('discard-draft'),
+    publishDraft: (payload, requestId, reason = null) =>
+      call('publish', { payload, requestId, reason }),
+    restore: (releaseId, reason = null) => call('restore', { releaseId, reason }),
+  };
+}
 
 export function applyPublicConfig(doc, config) {
   if (!validateCms(config).ok) return [];
@@ -64,32 +110,41 @@ export function applyPublicConfig(doc, config) {
 }
 
 async function init() {
-  if (location.protocol !== 'http:' || !isLocalHost(location.hostname)) return;
-  const LOCAL_URL = localSupabaseUrl(location.hostname);
+  const mode = resolveCmsMode(location.hostname, location.protocol);
+  if (!mode) return;
+  const formal = mode === 'formal';
+  const LOCAL_URL = formal ? null : localSupabaseUrl(location.hostname);
   let token = null;
-  const client = createLocalCmsClient({
-    url: LOCAL_URL, publishableKey: LOCAL_PUBLISHABLE, getAccessToken: () => token,
-  });
+  const client = formal
+    ? createFormalCmsClient({
+        getAccessToken: () => window.__catStudioSession?.getToken?.() || null })
+    : createLocalCmsClient({
+        url: LOCAL_URL, publishableKey: LOCAL_PUBLISHABLE, getAccessToken: () => token,
+      });
   // Public config loads in the background; panel creation below must NOT
   // wait for it. On a phone via LAN IP, :54321 may be firewalled and the
   // fetch hangs, which previously left studio.html with no CMS panel.
-  const publicReady = client.publicConfig().then(({ config, source, revision }) => {
-    if (source === 'local') {
+  const publicReady = client.publicConfig().then(({ config, source, revision, cmsEnabled }) => {
+    if (formal && !cmsEnabled) { document.getElementById('catCmsPanel')?.remove(); return; }
+    if (source === 'local' || source === 'formal') {
       const run = () => applyPublicConfig(document, config);
       run(); setTimeout(run, 800); // hero CTA is built by inline script
-      console.info('[cat-cms] local config applied revision', revision);
+      console.info('[cat-cms] config applied revision', revision);
     }
-  }).catch(() => console.info('[cat-cms] local config unavailable, built-in copy kept'));
+  }).catch(() => { if (formal) document.getElementById('catCmsPanel')?.remove(); console.info('[cat-cms] config unavailable, built-in copy kept'); });
 
   // Studio admin panel (A06) + owner preview status (A07), local dev only.
   if (!/studio\.html$/.test(location.pathname)) { await publicReady; return; }
   const main = document.querySelector('main'); if (!main) return;
   const sec = document.createElement('section'); sec.className = 'card'; sec.id = 'catCmsPanel';
   sec.innerHTML = '<style>#catCmsPanel{display:block;scroll-margin-top:12px}#catCmsPanel input,#catCmsPanel textarea{max-width:100%}@media(max-width:700px){#catCmsPanel{padding:13px}#catCmsPanel .actions>*{flex:1 1 100px;min-width:0}}</style>'
-    + '<h2>CAT-CMS 內容管理（本地）</h2><p>僅本地／區網 Supabase（' + LOCAL_URL + '）。登入本地 owner 帳號後可編輯、存草稿、發布；正式站不受影響。</p>'
-    + '<label>Email<input id="cmsEmail" type="email" autocomplete="off"></label>'
-    + '<label>密碼<input id="cmsPassword" type="password" autocomplete="off"></label>'
-    + '<div class="actions"><button type="button" id="cmsLogin" class="primary">登入並載入</button></div>'
+    + (formal
+      ? '<h2>CAT-CMS 內容管理</h2><p>使用上方工作室登入（限管理者），不需再次輸入帳密。存草稿不會影響顧客；發布後約 60 秒內前台更新。</p>'
+        + '<div class="actions"><button type="button" id="cmsLogin" class="primary">載入 CMS</button></div>'
+      : '<h2>CAT-CMS 內容管理（本地）</h2><p>僅本地／區網 Supabase（' + LOCAL_URL + '）。登入本地 owner 帳號後可編輯、存草稿、發布；正式站不受影響。</p>'
+        + '<label>Email<input id="cmsEmail" type="email" autocomplete="off"></label>'
+        + '<label>密碼<input id="cmsPassword" type="password" autocomplete="off"></label>'
+        + '<div class="actions"><button type="button" id="cmsLogin" class="primary">登入並載入</button></div>')
     + '<p class="status" id="cmsStatus" role="status">尚未登入</p>'
     + '<label>首頁眉標（eyebrow）<input id="cmsEyebrow" maxlength="40"></label>'
     + '<label>首頁主標<input id="cmsTitle" maxlength="30"></label>'
@@ -108,18 +163,18 @@ async function init() {
     + '<label>須知條列（一行一項，最多 10 項）<textarea id="cmsNoticeItems" maxlength="1000" rows="6"></textarea></label>'
     + '<label>須知頁尾說明<textarea id="cmsNoticeFooter" maxlength="300" rows="2"></textarea></label>'
     + '<label>私訊按鈕文字<input id="cmsNoticeContact" maxlength="30"></label>'
-    + '<h3>商業規則（本地候選，不改正式金額）</h3>'
+    + '<h3>商業規則</h3>'
     + '<label>單支價格 NT$<input id="cmsSingle" type="number" min="1" step="1"></label>'
     + '<label>一副價格 NT$<input id="cmsPair" type="number" min="1" step="1"></label>'
     + '<label>運費 NT$<input id="cmsShipFee" type="number" min="0" step="1"></label>'
     + '<label>出貨天數（最少）<input id="cmsDispatchMin" type="number" min="0" step="1"></label>'
     + '<label>出貨天數（最多）<input id="cmsDispatchMax" type="number" min="0" step="1"></label>'
     + '<label>條款版本<input id="cmsTerms" maxlength="32"></label>'
-    + '<h3>顏料與媒體（本地候選）</h3>'
+    + '<h3>顏料與媒體</h3>'
     + '<label>色票（一行一項：id|名稱|#RRGGBB|排序|1啟用0停用）<textarea id="cmsPalette" rows="4"></textarea></label>'
     + '<label>Hero poster 媒體引用<input id="cmsMediaHero" maxlength="200"></label>'
     + '<label>OG 媒體引用<input id="cmsMediaOg" maxlength="200"></label>'
-    + '<p>訂單工具（本地唯讀）：搜尋、遮罩、CSV 防公式注入、製作清單邏輯已備妥，正式訂單不讀取。</p>'
+    + '<p>訂單工具（唯讀）：搜尋、遮罩、CSV 防公式注入、製作清單邏輯已備妥。</p>'
     + '<div class="actions"><button type="button" id="cmsSave">存草稿</button>'
     + '<button type="button" id="cmsPublish" class="primary">發布</button>'
     + '<button type="button" id="cmsPreview">預覽狀態</button></div>';
@@ -195,6 +250,7 @@ async function init() {
   };
   $('cmsLogin').onclick = async () => {
     try {
+      if (formal) { state = await client.adminState(); fill(); return; }
       const res = await fetch(LOCAL_URL + '/auth/v1/token?grant_type=password', {
         method: 'POST', headers: { apikey: LOCAL_PUBLISHABLE, 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: $('cmsEmail').value.trim(), password: $('cmsPassword').value }),
@@ -214,7 +270,7 @@ async function init() {
   $('cmsPublish').onclick = async () => {
     if (!state) return say('請先登入');
     if (!heroOk()) return say('首頁與訂購須知欄位不可空白');
-    if (!confirm('確定發布到本地站？')) return;
+    if (!confirm(formal ? '確定發布到正式站？顧客約 60 秒內看到新版。' : '確定發布到本地站？')) return;
     try {
       const cfg = editing();
       await client.saveDraft(cfg, state.revision);

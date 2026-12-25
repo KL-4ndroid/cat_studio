@@ -227,7 +227,7 @@ assert.equal(productionList(orders, 'owner')[0].catName ?? productionList(orders
 assert.equal(withBcdDefaults({ home: {} }).commerce.pairPrice, 880);
 console.log('BCD PASS');
 
-// Phone LAN regressions (V5.37): panel must not wait for public config,
+// Phone LAN regressions (V5.38): panel must not wait for public config,
 // module imports must be versioned (stale phone cache), pay handler must
 // not depend on secure-context-only crypto.randomUUID.
 
@@ -242,3 +242,69 @@ assert.match(artSrc37, /randomUUID/); assert.match(artSrc37, /getRandomValues/);
 const demoSrc37 = readFileSync(new URL('../cat-checkout-demo.js', import.meta.url), 'utf8');
 assert.match(demoSrc37, /crypto\.randomUUID\?crypto\.randomUUID\(\)/);
 console.log('phone LAN panel/pay regression PASS (offline)');
+
+// Formal CMS enablement preparation (V5.38): server path + formal wiring.
+// Offline only: mock fetch/env, no formal DB, no payment.
+import { makeConfigHandler, makeCmsHandler, cmsEnv } from '../cat-cms-api.mjs';
+import { resolveCmsMode, createFormalCmsClient } from '../cat-cms-wiring.mjs';
+assert.equal(resolveCmsMode('catstudio-ivory.vercel.app', 'https:'), 'formal');
+assert.equal(resolveCmsMode('192.168.1.20', 'http:'), 'local');
+assert.equal(resolveCmsMode('example.com', 'http:'), null);
+assert.equal(cmsEnv({}).enabled, false);
+const FENV = { CAT_CMS_ENABLED: '1', SUPABASE_URL: 'https://abc.supabase.co',
+  SUPABASE_ANON_KEY: 'anon-key-0123456789abcdef', SUPABASE_SERVICE_ROLE_KEY: 'service-key-0123456789' };
+assert.equal(cmsEnv(FENV).enabled, true);
+assert.equal(cmsEnv({ ...FENV, CAT_CMS_ENABLED: '0' }).enabled, false);
+const mockResF = () => ({ headers: {}, statusCode: 0, body: null,
+  setHeader(k, v) { this.headers[k] = v; },
+  status(c) { this.statusCode = c; return this; },
+  json(b) { this.body = b; return this; }, end() { return this; } });
+// config disabled -> defaults, cmsEnabled false (formal unchanged pre-enable)
+let resF = mockResF();
+await makeConfigHandler({ env: {}, fetchFn: async () => { throw Error('no'); } })({ method: 'GET', headers: {} }, resF);
+assert.equal(resF.body.cmsEnabled, false); assert.equal(resF.body.source, 'fallback');
+// config enabled + DB active -> formal source
+const activeCfg = structuredClone(CMS_DEFAULTS); activeCfg.home.cta = '正式CTA';
+resF = mockResF();
+await makeConfigHandler({ env: FENV, fetchFn: async (url) => {
+  assert.ok(url.endsWith('/rest/v1/rpc/cms_public_config'));
+  return { ok: true, status: 200, json: async () => ({ revision: 7, config: activeCfg }) };
+} })({ method: 'GET', headers: {} }, resF);
+assert.equal(resF.body.source, 'formal'); assert.equal(resF.body.revision, 7);
+// config enabled but DB not applied -> fallback, never throws
+resF = mockResF();
+await makeConfigHandler({ env: FENV, fetchFn: async () => ({ ok: false, status: 404, json: async () => ({ message: 'no' }) }) })({ method: 'GET', headers: {} }, resF);
+assert.equal(resF.body.source, 'fallback');
+// admin: anon denied, staff denied, owner allowed, RPC uses user token
+const OWNER = '11111111-1111-4111-8111-111111111111';
+const adminFetch = (role) => async (url, opts) => {
+  if (url.endsWith('/auth/v1/user')) return { ok: true, status: 200, json: async () => ({ id: OWNER }) };
+  if (url.includes('/studio_members')) return { ok: true, status: 200, json: async () => [{ role, active: true }] };
+  assert.ok(url.endsWith('/rest/v1/rpc/cms_admin_state'));
+  assert.equal(opts.headers.Authorization, 'Bearer user-token');
+  return { ok: true, status: 200, json: async () => ({ revision: 7, active: activeCfg, draft: null, history: [] }) };
+};
+const cmsReq = { method: 'POST', query: { action: 'admin-state' }, headers: { authorization: 'Bearer user-token' }, body: {} };
+resF = mockResF(); await makeCmsHandler({ env: FENV, fetchFn: adminFetch('owner') } )(cmsReq, resF);
+assert.equal(resF.statusCode, 200); assert.equal(resF.body.revision, 7);
+resF = mockResF(); await makeCmsHandler({ env: FENV, fetchFn: adminFetch('staff') } )(cmsReq, resF);
+assert.equal(resF.statusCode, 403);
+resF = mockResF(); await makeCmsHandler({ env: FENV, fetchFn: adminFetch('owner') })({ ...cmsReq, headers: {} }, resF);
+assert.equal(resF.statusCode, 401);
+resF = mockResF(); await makeCmsHandler({ env: {}, fetchFn: adminFetch('owner') } )(cmsReq, resF);
+assert.equal(resF.statusCode, 503);
+// formal client routes through /api/cms with studio token, no Supabase URL
+const fc = createFormalCmsClient({ getAccessToken: () => 'tok',
+  fetchFn: async (url, opts) => { assert.equal(url, '/api/cms?action=preview');
+    assert.equal(opts.headers.Authorization, 'Bearer tok');
+    return { ok: true, status: 200, json: async () => ({ draft: false }) }; } });
+assert.equal((await fc.preview()).draft, false);
+await assert.rejects(createFormalCmsClient({ getAccessToken: () => null }).preview(), /登入/);
+// formal bundle: BCD whitelist + studio_members owner, single transaction
+const bundle = readFileSync(new URL('../docs/cat-cms/cms-formal-bundle.sql', import.meta.url), 'utf8');
+assert.ok(bundle.includes("'commerce','palette','media'"));
+assert.ok(bundle.includes('public.studio_members'));
+assert.ok(bundle.startsWith('-- CAT-CMS FORMAL')); assert.ok(bundle.includes('\nbegin;'));
+const studioSrc = readFileSync(new URL('../studio.html', import.meta.url), 'utf8');
+assert.ok(studioSrc.includes('__catStudioSession'));
+console.log('formal CMS preparation PASS (offline)');
