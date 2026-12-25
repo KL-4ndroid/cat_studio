@@ -1,0 +1,235 @@
+// CAT-CMS page wiring (A06/A07). LOCAL DEV ONLY (loopback + private LAN):
+// on any other host (formal domain, public IP) this module does nothing,
+// so formal pages keep built-in copy (fallback) and no CMS panel appears.
+// Private LAN lets a phone on the same Wi-Fi open studio.html via the
+// PC's 192.168.x.x address for device acceptance; the Supabase URL then
+// follows the page hostname (see localSupabaseUrl).
+// Local publishable key below is the shared Supabase local-dev default,
+// not a formal credential; it only works against the local stack :54321.
+import { CMS_DEFAULTS, validateCms, withHeroDefaults, withNoticeDefaults, withBcdDefaults } from './cat-cms-core.mjs?v=5.37';
+import { createLocalCmsClient, isLocalDevHost, localSupabaseUrl } from './cat-cms-local.mjs?v=5.37';
+
+export const isLocalHost = isLocalDevHost;
+export { localSupabaseUrl };
+const LOCAL_PUBLISHABLE = 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH';
+
+export function applyPublicConfig(doc, config) {
+  if (!validateCms(config).ok) return [];
+  config = withBcdDefaults(withNoticeDefaults(withHeroDefaults(config)));
+  const applied = [];
+  const eyebrow = doc.querySelector('.ch2-en');
+  if (eyebrow) { eyebrow.textContent = config.home.eyebrow; applied.push('home.eyebrow'); }
+  const sub = doc.querySelector('.ch2-sub');
+  if (sub) { sub.textContent = config.home.subtitle; applied.push('home.subtitle'); }
+  const meta = doc.querySelector('.ch2-meta');
+  // Default price line keeps its styled spans; edited text replaces it plain.
+  if (meta && config.home.priceCaption !== CMS_DEFAULTS.home.priceCaption) {
+    meta.textContent = config.home.priceCaption; applied.push('home.priceCaption');
+  }
+  const line1 = doc.querySelector('#catB02Title .ch2-line-1');
+  const line2 = doc.querySelector('#catB02Title .ch2-line-2');
+  if (line1 && line2 && config.home.title !== CMS_DEFAULTS.home.title) {
+    const m = config.home.title.match(/^(.+?[，、])\s*(.+)$/);
+    line1.textContent = m ? m[1] : config.home.title;
+    line2.textContent = m ? m[2] : '';
+    applied.push('home.title');
+  }
+  const ctaLabel = doc.querySelector('#catB02Start .ch2-cta-label');
+  const ctaBtn = doc.querySelector('#catB02Start');
+  if (ctaLabel) { ctaLabel.textContent = config.home.cta; applied.push('home.cta'); }
+  else if (ctaBtn && /開始畫/.test(ctaBtn.textContent)) { ctaBtn.textContent = config.home.cta + '　→'; applied.push('home.cta'); }
+  const legends = doc.querySelectorAll('fieldset legend');
+  if (legends[0]) { legends[0].textContent = config.checkout.labels.wearing; applied.push('checkout.labels.wearing'); }
+  if (legends[1]) { legends[1].textContent = config.checkout.labels.spec; applied.push('checkout.labels.spec'); }
+  const nPage = doc.querySelector('#clayCraftTitle');
+  if (nPage) { nPage.textContent = config.notice.pageTitle; applied.push('notice.pageTitle'); }
+  const nTitle = doc.querySelector('#catNoticeTitle');
+  if (nTitle) { nTitle.textContent = config.notice.title; applied.push('notice.title'); }
+  const nGuide = doc.querySelector('#catOrderGuide');
+  if (nGuide) { nGuide.textContent = config.notice.guide; applied.push('notice.guide'); }
+  const nList = doc.querySelector('#catNoticeList');
+  if (nList && doc.createElement) {
+    nList.replaceChildren(...config.notice.items.split('\n').map(s => s.trim()).filter(Boolean)
+      .map(s => { const li = doc.createElement('li'); li.textContent = s; return li; }));
+    applied.push('notice.items');
+  }
+  const nFooter = doc.querySelector('#cloud50Status');
+  if (nFooter) { nFooter.textContent = config.notice.footer; applied.push('notice.footer'); }
+  if (typeof window !== 'undefined') window.__catCmsNoticeFooter = config.notice.footer;
+  const nContact = doc.querySelector('#catNoticeContact');
+  if (nContact) { nContact.textContent = config.notice.contactLabel; applied.push('notice.contactLabel'); }
+  const qty = doc.querySelector('label[for="qty"]');
+  if (qty) { qty.textContent = config.checkout.labels.quantity; applied.push('checkout.labels.quantity'); }
+  return applied;
+}
+
+async function init() {
+  if (location.protocol !== 'http:' || !isLocalHost(location.hostname)) return;
+  const LOCAL_URL = localSupabaseUrl(location.hostname);
+  let token = null;
+  const client = createLocalCmsClient({
+    url: LOCAL_URL, publishableKey: LOCAL_PUBLISHABLE, getAccessToken: () => token,
+  });
+  // Public config loads in the background; panel creation below must NOT
+  // wait for it. On a phone via LAN IP, :54321 may be firewalled and the
+  // fetch hangs, which previously left studio.html with no CMS panel.
+  const publicReady = client.publicConfig().then(({ config, source, revision }) => {
+    if (source === 'local') {
+      const run = () => applyPublicConfig(document, config);
+      run(); setTimeout(run, 800); // hero CTA is built by inline script
+      console.info('[cat-cms] local config applied revision', revision);
+    }
+  }).catch(() => console.info('[cat-cms] local config unavailable, built-in copy kept'));
+
+  // Studio admin panel (A06) + owner preview status (A07), local dev only.
+  if (!/studio\.html$/.test(location.pathname)) { await publicReady; return; }
+  const main = document.querySelector('main'); if (!main) return;
+  const sec = document.createElement('section'); sec.className = 'card'; sec.id = 'catCmsPanel';
+  sec.innerHTML = '<style>#catCmsPanel{display:block;scroll-margin-top:12px}#catCmsPanel input,#catCmsPanel textarea{max-width:100%}@media(max-width:700px){#catCmsPanel{padding:13px}#catCmsPanel .actions>*{flex:1 1 100px;min-width:0}}</style>'
+    + '<h2>CAT-CMS 內容管理（本地）</h2><p>僅本地／區網 Supabase（' + LOCAL_URL + '）。登入本地 owner 帳號後可編輯、存草稿、發布；正式站不受影響。</p>'
+    + '<label>Email<input id="cmsEmail" type="email" autocomplete="off"></label>'
+    + '<label>密碼<input id="cmsPassword" type="password" autocomplete="off"></label>'
+    + '<div class="actions"><button type="button" id="cmsLogin" class="primary">登入並載入</button></div>'
+    + '<p class="status" id="cmsStatus" role="status">尚未登入</p>'
+    + '<label>首頁眉標（eyebrow）<input id="cmsEyebrow" maxlength="40"></label>'
+    + '<label>首頁主標<input id="cmsTitle" maxlength="30"></label>'
+    + '<label>首頁副標<input id="cmsSubtitle" maxlength="80"></label>'
+    + '<label>首頁價格行（僅顯示文字，不改結帳金額）<input id="cmsPrice" maxlength="80"></label>'
+    + '<label>首頁 CTA<input id="cmsCta" maxlength="12"></label>'
+    + '<label>結帳：配戴方式標籤<input id="cmsWearing" maxlength="30"></label>'
+    + '<label>結帳：訂製規格標籤<input id="cmsSpec" maxlength="30"></label>'
+    + '<label>結帳：製作數量標籤<input id="cmsQty" maxlength="30"></label>'
+    + '<label>公告文字<input id="cmsAnn" maxlength="200"></label>'
+    + '<label><input id="cmsAnnOn" type="checkbox"> 公告啟用</label>'
+    + '<h3>訂購須知</h3>'
+    + '<label>須知頁標題<input id="cmsNoticePageTitle" maxlength="30"></label>'
+    + '<label>須知標題<input id="cmsNoticeTitle" maxlength="40"></label>'
+    + '<label>須知說明<textarea id="cmsNoticeGuide" maxlength="500" rows="3"></textarea></label>'
+    + '<label>須知條列（一行一項，最多 10 項）<textarea id="cmsNoticeItems" maxlength="1000" rows="6"></textarea></label>'
+    + '<label>須知頁尾說明<textarea id="cmsNoticeFooter" maxlength="300" rows="2"></textarea></label>'
+    + '<label>私訊按鈕文字<input id="cmsNoticeContact" maxlength="30"></label>'
+    + '<h3>商業規則（本地候選，不改正式金額）</h3>'
+    + '<label>單支價格 NT$<input id="cmsSingle" type="number" min="1" step="1"></label>'
+    + '<label>一副價格 NT$<input id="cmsPair" type="number" min="1" step="1"></label>'
+    + '<label>運費 NT$<input id="cmsShipFee" type="number" min="0" step="1"></label>'
+    + '<label>出貨天數（最少）<input id="cmsDispatchMin" type="number" min="0" step="1"></label>'
+    + '<label>出貨天數（最多）<input id="cmsDispatchMax" type="number" min="0" step="1"></label>'
+    + '<label>條款版本<input id="cmsTerms" maxlength="32"></label>'
+    + '<h3>顏料與媒體（本地候選）</h3>'
+    + '<label>色票（一行一項：id|名稱|#RRGGBB|排序|1啟用0停用）<textarea id="cmsPalette" rows="4"></textarea></label>'
+    + '<label>Hero poster 媒體引用<input id="cmsMediaHero" maxlength="200"></label>'
+    + '<label>OG 媒體引用<input id="cmsMediaOg" maxlength="200"></label>'
+    + '<p>訂單工具（本地唯讀）：搜尋、遮罩、CSV 防公式注入、製作清單邏輯已備妥，正式訂單不讀取。</p>'
+    + '<div class="actions"><button type="button" id="cmsSave">存草稿</button>'
+    + '<button type="button" id="cmsPublish" class="primary">發布</button>'
+    + '<button type="button" id="cmsPreview">預覽狀態</button></div>';
+  // Insert right after the general studio login card (before #app) so the
+  // panel is discoverable on a phone without scrolling past the whole
+  // studio; no studio view CSS hides it (those rules only target #app>*).
+  const app = document.querySelector('#app');
+  if (app) main.insertBefore(sec, app); else main.append(sec);
+  const $ = (id) => sec.querySelector('#' + id);
+  const say = (t) => { $('cmsStatus').textContent = t; };
+  let state = null;
+  const editing = () => {
+    const cfg = withBcdDefaults(withNoticeDefaults(withHeroDefaults(structuredClone(state.draft ?? state.active))));
+    cfg.home.eyebrow = $('cmsEyebrow').value.trim();
+    cfg.home.title = $('cmsTitle').value.trim();
+    cfg.home.subtitle = $('cmsSubtitle').value.trim();
+    cfg.home.priceCaption = $('cmsPrice').value.trim();
+    cfg.home.cta = $('cmsCta').value.trim();
+    cfg.checkout.labels.wearing = $('cmsWearing').value.trim();
+    cfg.checkout.labels.spec = $('cmsSpec').value.trim();
+    cfg.checkout.labels.quantity = $('cmsQty').value.trim();
+    cfg.announcement.text = $('cmsAnn').value.trim();
+    cfg.announcement.enabled = $('cmsAnnOn').checked;
+    cfg.notice.pageTitle = $('cmsNoticePageTitle').value.trim();
+    cfg.notice.title = $('cmsNoticeTitle').value.trim();
+    cfg.notice.guide = $('cmsNoticeGuide').value.trim();
+    cfg.notice.items = $('cmsNoticeItems').value.split('\n').map(s => s.trim()).filter(Boolean).join('\n');
+    cfg.notice.footer = $('cmsNoticeFooter').value.trim();
+    cfg.notice.contactLabel = $('cmsNoticeContact').value.trim();
+    cfg.commerce.singlePrice = Number($('cmsSingle').value);
+    cfg.commerce.pairPrice = Number($('cmsPair').value);
+    cfg.commerce.shippingFee = Number($('cmsShipFee').value);
+    cfg.commerce.dispatchMin = Number($('cmsDispatchMin').value);
+    cfg.commerce.dispatchMax = Number($('cmsDispatchMax').value);
+    cfg.commerce.termsVersion = $('cmsTerms').value.trim();
+    cfg.palette.entries = $('cmsPalette').value.split('\n').map(x => x.trim()).filter(Boolean).map(line => {
+      const [id, name, displayColor, order, enabled] = line.split('|').map(x => x.trim());
+      return { id, name, displayColor, order: Number(order), enabled: enabled === '1' };
+    });
+    cfg.media.heroPoster = $('cmsMediaHero').value.trim();
+    cfg.media.og = $('cmsMediaOg').value.trim();
+    return cfg;
+  };
+  const heroOk = () => ['cmsEyebrow', 'cmsTitle', 'cmsSubtitle', 'cmsPrice', 'cmsNoticePageTitle', 'cmsNoticeTitle', 'cmsNoticeGuide', 'cmsNoticeItems', 'cmsNoticeFooter', 'cmsNoticeContact'].every(id => $(id).value.trim());
+  const fill = () => {
+    const cfg = withBcdDefaults(withNoticeDefaults(withHeroDefaults(state.draft ?? state.active)));
+    $('cmsEyebrow').value = cfg.home.eyebrow;
+    $('cmsTitle').value = cfg.home.title;
+    $('cmsSubtitle').value = cfg.home.subtitle;
+    $('cmsPrice').value = cfg.home.priceCaption;
+    $('cmsCta').value = cfg.home.cta;
+    $('cmsWearing').value = cfg.checkout.labels.wearing;
+    $('cmsSpec').value = cfg.checkout.labels.spec;
+    $('cmsQty').value = cfg.checkout.labels.quantity;
+    $('cmsAnn').value = cfg.announcement.text;
+    $('cmsAnnOn').checked = cfg.announcement.enabled;
+    $('cmsNoticePageTitle').value = cfg.notice.pageTitle;
+    $('cmsNoticeTitle').value = cfg.notice.title;
+    $('cmsNoticeGuide').value = cfg.notice.guide;
+    $('cmsNoticeItems').value = cfg.notice.items;
+    $('cmsNoticeFooter').value = cfg.notice.footer;
+    $('cmsNoticeContact').value = cfg.notice.contactLabel;
+    $('cmsSingle').value = cfg.commerce.singlePrice;
+    $('cmsPair').value = cfg.commerce.pairPrice;
+    $('cmsShipFee').value = cfg.commerce.shippingFee;
+    $('cmsDispatchMin').value = cfg.commerce.dispatchMin;
+    $('cmsDispatchMax').value = cfg.commerce.dispatchMax;
+    $('cmsTerms').value = cfg.commerce.termsVersion;
+    $('cmsPalette').value = cfg.palette.entries.map(e => [e.id, e.name, e.displayColor, e.order, e.enabled ? 1 : 0].join('|')).join('\n');
+    $('cmsMediaHero').value = cfg.media.heroPoster;
+    $('cmsMediaOg').value = cfg.media.og;
+    say('revision=' + state.revision + ' history=' + (state.history?.length ?? 0) + (state.draft ? '（有草稿）' : ''));
+  };
+  $('cmsLogin').onclick = async () => {
+    try {
+      const res = await fetch(LOCAL_URL + '/auth/v1/token?grant_type=password', {
+        method: 'POST', headers: { apikey: LOCAL_PUBLISHABLE, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: $('cmsEmail').value.trim(), password: $('cmsPassword').value }),
+      });
+      const body = await res.json().catch(() => null);
+      if (!res.ok || !body?.access_token) throw Error('登入失敗 ' + res.status);
+      token = body.access_token; $('cmsPassword').value = '';
+      state = await client.adminState(); fill();
+    } catch (e) { say(String(e.message || e)); }
+  };
+  $('cmsSave').onclick = async () => {
+    if (!state) return say('請先登入');
+    if (!heroOk()) return say('首頁與訂購須知欄位不可空白');
+    try { await client.saveDraft(editing(), state.revision); state = await client.adminState(); fill(); say('草稿已存，尚未發布'); }
+    catch (e) { say(String(e.message || e)); }
+  };
+  $('cmsPublish').onclick = async () => {
+    if (!state) return say('請先登入');
+    if (!heroOk()) return say('首頁與訂購須知欄位不可空白');
+    if (!confirm('確定發布到本地站？')) return;
+    try {
+      const cfg = editing();
+      await client.saveDraft(cfg, state.revision);
+      const r = await client.publishDraft(cfg, 'studio-' + Date.now());
+      state = await client.adminState(); fill(); say('已發布 revision=' + (r.revision ?? state.revision));
+    } catch (e) { say(String(e.message || e)); }
+  };
+  $('cmsPreview').onclick = async () => {
+    if (!state) return say('請先登入');
+    try { const p = await client.preview(); say('preview draft=' + p.draft + ' 主標=' + p.config.home.title + ' cta=' + p.config.home.cta); }
+    catch (e) { say(String(e.message || e)); }
+  };
+}
+
+if (typeof document !== 'undefined' && typeof location !== 'undefined') {
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+}

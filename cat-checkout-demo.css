@@ -27,3 +27,36 @@ button,.link{border-radius:8px;letter-spacing:.2em;min-height:56px}
 .total{font-size:28px;border-top:1px solid #d8cbbd}
 .notice{border:0;background:transparent;padding:6px 2px}
 @media(max-width:680px){.layout{gap:4px}.summary{order:-1}.summary .art{float:none;width:auto;margin:0}.paper{padding:8px 2px}main{padding:0 20px 28px}}
+
+/* V5.33 checkout art optimization */
+.sr-only{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important}
+h1,h2,.summary #design-title,#result-title{font-family:"Noto Serif TC","Songti TC","PMingLiU",serif;font-weight:500}
+h1{letter-spacing:.08em}
+.art{background:linear-gradient(160deg,#c2d3dd,#a9bfcc);padding:34px 22px 40px}
+.art img{filter:drop-shadow(0 14px 18px #3b2a2e40)}
+.work-name{border-bottom:0;padding-bottom:0;align-items:baseline}
+.work-name span{flex-basis:auto;font-size:13px;color:#796d62}
+#design-code{font-size:12px;margin:2px 0 10px}
+.summary dl div{border-bottom:0;padding:5px 0}
+.summary .total{border-top:1px solid #d8cbbd;margin-top:8px;padding-top:14px}
+.summary-note{margin-top:14px}
+.options label{border:1px solid transparent;border-radius:10px;padding:12px 14px;cursor:pointer}
+.options label:has(input:checked){border-color:#c9a7b2;background:#f6ecef}
+.qty-stepper{display:flex;align-items:center;gap:18px;margin:8px 0 14px}
+.qty-btn{width:44px;min-height:44px;margin:0;padding:0;border-radius:50%;background:transparent;color:#5c3540;font-size:20px;letter-spacing:0}
+#qty-out{font-size:19px;min-width:24px;text-align:center}
+.delivery-info{display:flex;justify-content:space-between;border-bottom:1px solid #b9a99b;padding:10px 2px;margin:6px 0 14px}
+.delivery-info span{color:#5c3540}
+.fill-test{width:auto;min-height:40px;margin:0 0 6px;padding:6px 16px;font-size:13px;letter-spacing:.08em}
+#review div{border-bottom:0;padding:6px 0}
+#review dd{font-weight:500}
+.check{border:0;padding:8px 2px;align-items:flex-start}
+.dev-panel{border:1px dashed #cbb9a8;border-radius:12px;padding:18px}
+.dev-panel h2{font-size:16px;margin:0 0 4px}
+.dev-panel p{font-size:13px;color:#70665b;margin:0 0 8px}
+.dev-actions{display:flex;gap:8px;flex-wrap:wrap}
+.dev-actions button{flex:1;min-width:130px;min-height:44px;margin-top:8px;font-size:14px}
+#result-title{font-size:clamp(26px,4vw,36px);line-height:1.35;letter-spacing:.06em;margin:10px 0}
+#result-msg{font-size:16px;line-height:1.8}
+#test-order{color:#796d62;letter-spacing:.06em}
+.notice{font-size:12px;color:#8a6d4b}
