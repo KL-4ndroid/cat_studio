@@ -20,3 +20,8 @@
 - B/C/D 本地候選完成，測試 PASS，V5.35。未 push/部署/正式 DB/金流。
 
 2026-12-25 Owner phone via LAN IP: studio CMS panel missing (loopback-only guard) and LOCAL_URL 127.0.0.1 would point at the phone itself. Fix V5.36: isLocalDevHost allows loopback + RFC1918 private LAN (10/8, 172.16/12, 192.168/16) + *.local, strict dotted-quad; formal domain/public IPs still rejected (panel + wiring no-op). localSupabaseUrl derives http://<page-host>:54321 (loopback normalized). Panel moved after general login card before #app for phone discoverability + scoped mobile CSS (no studio CSS was hiding it; view rules target #app>* only). Offline tests PASS incl LAN allow/public reject. Phone visual/login NOT_RUN until Owner retries on same Wi-Fi. No push/deploy/formal DB/PAY/key/HOLD. Formal ops 0.
+
+## 2026-12-25 formal CMS preparation V5.38
+- Formal path integrated locally: /api/config formal read, /api/cms owner-only admin reusing studio login, wiring formal mode, studio session bridge.
+- Inert until formal DB bundle + CAT_CMS_ENABLED=1 + deploy. Formal DB NOT applied, payment NOT opened, not pushed/deployed.
+- Bundle fixes: BCD payload whitelist, owner via studio_members. Doc: FORMAL-ENABLEMENT.md (DB steps + payment precheck).
