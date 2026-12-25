@@ -10,8 +10,8 @@
 // follows the page hostname (see localSupabaseUrl).
 // Local publishable key below is the shared Supabase local-dev default,
 // not a formal credential; it only works against the local stack :54321.
-import { CMS_DEFAULTS, validateCms, withHeroDefaults, withNoticeDefaults, withBcdDefaults } from './cat-cms-core.mjs?v=5.38';
-import { createLocalCmsClient, isLocalDevHost, localSupabaseUrl } from './cat-cms-local.mjs?v=5.38';
+import { CMS_DEFAULTS, validateCms, withHeroDefaults, withNoticeDefaults, withBcdDefaults } from './cat-cms-core.mjs?v=5.40';
+import { createLocalCmsClient, isLocalDevHost, localSupabaseUrl } from './cat-cms-local.mjs?v=5.40';
 
 export const isLocalHost = isLocalDevHost;
 export { localSupabaseUrl };

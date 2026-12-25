@@ -25,3 +25,11 @@
 - Formal path integrated locally: /api/config formal read, /api/cms owner-only admin reusing studio login, wiring formal mode, studio session bridge.
 - Inert until formal DB bundle + CAT_CMS_ENABLED=1 + deploy. Formal DB NOT applied, payment NOT opened, not pushed/deployed.
 - Bundle fixes: BCD payload whitelist, owner via studio_members. Doc: FORMAL-ENABLEMENT.md (DB steps + payment precheck).
+
+## 2026-12-26 simulated order flow V5.39
+- Owner: payment stays closed; develop order handling in test/simulated mode.
+- cat-order-flow.mjs: statuses awaiting_payment/pending_confirm/making/completed/shipped/picked_up/cancelled, linear transitions + early cancel, per-status email templates (editable, enabled toggle, {orderId}{catName}{customerName}{status}{total}), simulated send log (render+log only, never sent), localStorage store, idempotent create by order id, phone masking.
+- cat-order-flow-wiring.mjs LOCAL/LAN http only (formal https no-op): checkout 模擬付款成功/待付款 creates simulated order; studio designer desk lists/filters orders, detail + note + advance status, template editor + preview, simulated mail log, seed demo order.
+- Version bump 5.38->5.39. Offline tests PASS incl full flow + disabled template + wiring guard. Browser/device visual NOT_RUN until Owner refresh localhost. No push/deploy/formal DB/PAY/key. Formal ops 0.
+
+- 2026-12-26 V5.40 R01 fix: studio session vars declaration restored (strict ReferenceError), regression test added. Formal still V5.38, not deployed.

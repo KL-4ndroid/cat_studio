@@ -227,7 +227,7 @@ assert.equal(productionList(orders, 'owner')[0].catName ?? productionList(orders
 assert.equal(withBcdDefaults({ home: {} }).commerce.pairPrice, 880);
 console.log('BCD PASS');
 
-// Phone LAN regressions (V5.38): panel must not wait for public config,
+// Phone LAN regressions (V5.40): panel must not wait for public config,
 // module imports must be versioned (stale phone cache), pay handler must
 // not depend on secure-context-only crypto.randomUUID.
 
@@ -243,7 +243,7 @@ const demoSrc37 = readFileSync(new URL('../cat-checkout-demo.js', import.meta.ur
 assert.match(demoSrc37, /crypto\.randomUUID\?crypto\.randomUUID\(\)/);
 console.log('phone LAN panel/pay regression PASS (offline)');
 
-// Formal CMS enablement preparation (V5.38): server path + formal wiring.
+// Formal CMS enablement preparation (V5.40): server path + formal wiring.
 // Offline only: mock fetch/env, no formal DB, no payment.
 import { makeConfigHandler, makeCmsHandler, cmsEnv } from '../cat-cms-api.mjs';
 import { resolveCmsMode, createFormalCmsClient } from '../cat-cms-wiring.mjs';
@@ -308,3 +308,61 @@ assert.ok(bundle.startsWith('-- CAT-CMS FORMAL')); assert.ok(bundle.includes('\n
 const studioSrc = readFileSync(new URL('../studio.html', import.meta.url), 'utf8');
 assert.ok(studioSrc.includes('__catStudioSession'));
 console.log('formal CMS preparation PASS (offline)');
+
+// ---- simulated order flow (no payment / no formal DB / email simulated) ----
+const OF = await import('../cat-order-flow.mjs');
+assert.deepEqual(OF.ORDER_STATUSES.map(s=>s.id),
+  ['awaiting_payment','pending_confirm','making','completed','shipped','picked_up','cancelled']);
+assert.ok(OF.canTransition('pending_confirm','making'));
+assert.ok(!OF.canTransition('pending_confirm','shipped')); // no skipping
+assert.ok(!OF.canTransition('picked_up','making')); // terminal
+assert.ok(!OF.canTransition('making','cancelled')); // too late to cancel
+assert.equal(OF.validateTemplates(OF.DEFAULT_EMAIL_TEMPLATES).ok, true);
+assert.equal(OF.validateTemplates({}).ok, false);
+assert.equal(OF.validateTemplates(OF.withTemplateDefaults({})).ok, true);
+const badTpl = OF.withTemplateDefaults({}); badTpl.making.subject = '<b>x</b>';
+assert.equal(OF.validateTemplates(badTpl).ok, false); // HTML rejected
+// create -> advance through full flow, simulated mail each step
+let ofStore = OF.emptyStore();
+const ord = OF.createOrder({ id:'DEMO-TEST1', catName:'小福', total:880, spec:'pair',
+  wearing:'clip', quantity:1, payment:'credit',
+  customer:{ name:'測試顧客', phone:'0900000000', email:'customer@example.invalid' } },
+  '2026-12-26T00:00:00.000Z');
+assert.equal(ord.status,'pending_confirm'); assert.equal(ord.simulated,true);
+let ofR = OF.addOrderToStore(ofStore, ord);
+assert.equal(ofR.added,true); assert.ok(ofR.mail.subject.includes('DEMO-TEST1'));
+assert.ok(ofR.mail.subject.includes('小福')); assert.equal(ofR.mail.simulated,true);
+ofR = OF.addOrderToStore(ofStore, ord); assert.equal(ofR.added,false); // idempotent
+assert.equal(ofStore.orders.length,1); assert.equal(ofStore.mailLog.length,1);
+for (const to of ['making','completed','shipped','picked_up']) {
+  const a = OF.advanceOrderInStore(ofStore,'DEMO-TEST1',to,{ note:'測試' });
+  assert.equal(a.order.status,to); assert.ok(a.mail); assert.equal(a.mail.status,to);
+}
+assert.equal(ofStore.mailLog.length,5);
+assert.throws(()=>OF.advanceOrderInStore(ofStore,'DEMO-TEST1','making'),/invalid_transition/);
+// disabled template -> no simulated mail
+ofStore.templates.making.enabled = false;
+const ord2 = OF.seedDemoOrder(ofStore,'2026-12-26T01:00:00.000Z');
+const a2 = OF.advanceOrderInStore(ofStore, ord2.id, 'making');
+assert.equal(a2.mail, null);
+// custom template variables + masking + store roundtrip
+ofStore.templates.shipped.subject = '出貨 {orderId} {catName} {total} {unknown}';
+assert.equal(OF.renderTemplate(ofStore.templates.shipped.subject, ord2),
+  '出貨 '+ord2.id+' 小福 NT$880 {unknown}');
+assert.equal(OF.maskPhone('0900000000'),'0900***000');
+const mem = { v:null, getItem(){return this.v}, setItem(k,v){this.v=v} };
+OF.saveStore(mem, ofStore);
+assert.equal(OF.loadStore(mem).orders.length, ofStore.orders.length);
+assert.equal(OF.loadStore({getItem:()=>'broken'}).orders.length, 0);
+// wiring: local-only guard + panels wired into studio/checkout
+const wiring = readFileSync(new URL('../cat-order-flow-wiring.mjs', import.meta.url),'utf8');
+assert.ok(wiring.includes("location.protocol !== 'http:'"));
+assert.ok(wiring.includes('isLocalDevHost'));
+assert.ok(studioSrc.includes('cat-order-flow-wiring.mjs?v=5.40'));
+const checkoutSrc = readFileSync(new URL('../checkout-demo.html', import.meta.url),'utf8');
+assert.ok(checkoutSrc.includes('cat-order-flow-wiring.mjs?v=5.40'));
+console.log('simulated order flow PASS (offline)');
+// R01 regression: studio session vars must be declared before __catStudioSession
+assert.ok(studioSrc.includes("role='',selected=null,publishData=null"));
+assert.ok(!studioSrc.includes("getRole:()=>role||null},selected="));
+console.log('R01 studio declaration PASS (offline)');
