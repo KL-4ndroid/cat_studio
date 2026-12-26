@@ -5,7 +5,7 @@
 // so a phone on the same Wi-Fi can reach the PC's local stack for device
 // acceptance. No keys are stored here; caller supplies the local
 // publishable key + user access token at runtime.
-import { validateCms, checksum, CMS_DEFAULTS } from './cat-cms-core.mjs?v=5.41';
+import { validateCms, checksum, CMS_DEFAULTS } from './cat-cms-core.mjs?v=5.42';
 
 // Loopback + RFC1918 private LAN + mDNS *.local only. Strict dotted-quad
 // parsing (no leading zeros) so lookalike hosts cannot slip through.
