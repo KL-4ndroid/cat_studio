@@ -1771,7 +1771,7 @@ html.cat-clay body[data-cat-view=finish] .site-header .header-right :is(#catCrea
  html.cat-clay body.cat-atelier #v42Editor .c1-draft-panel{border-top:1px solid var(--atelier-line)!important}
 }
 
-/* V5.44: removed LOCAL UI POLISH 3 white-text override — selected ear-mode segment is light pink, label stays deep plum via later segmented rules. */
+/* V5.45: removed LOCAL UI POLISH 3 white-text override — selected ear-mode segment is light pink, label stays deep plum via later segmented rules. */
 /* LOCAL NOSE PROPORTION 2026-12-24: measured from physical product photo.
    Head bbox x27-115.8 (w88.8), y15.6-102.8 (h87.2), center x71.4.
    Target nose w22% head=19.5, h19% head=16.6, center y=15.6+66%*87.2=73.2.
@@ -2007,7 +2007,7 @@ html.cat-clay body.cat-atelier[data-cat-view=editor] #v42Editor .v42-editor-head
 }
 
 /* V5.3 mobile menu: hamburger top-left, panel left-aligned,
-   items 首頁/畫室/故事藝廊/購物車; standalone bag folded into menu. */
+   items 首頁/畫室/故事藝廊/我的貓咪; standalone bag folded into menu. */
 @media(max-width:899px){
  html.cat-clay body .site-header #clayMobileMenu{position:absolute!important;left:12px;top:50%;transform:translateY(-50%);z-index:9999}
  html.cat-clay #clayMobileMenu>summary{font-size:0!important;min-width:44px;min-height:44px}
