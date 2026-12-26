@@ -358,9 +358,9 @@ assert.equal(OF.loadStore({getItem:()=>'broken'}).orders.length, 0);
 const wiring = readFileSync(new URL('../cat-order-flow-wiring.mjs', import.meta.url),'utf8');
 assert.ok(wiring.includes("location.protocol !== 'http:'"));
 assert.ok(wiring.includes('isLocalDevHost'));
-assert.ok(studioSrc.includes('cat-order-flow-wiring.mjs?v=5.42'));
+assert.ok(studioSrc.includes('cat-order-flow-wiring.mjs?v=5.43'));
 const checkoutSrc = readFileSync(new URL('../checkout-demo.html', import.meta.url),'utf8');
-assert.ok(checkoutSrc.includes('cat-order-flow-wiring.mjs?v=5.42'));
+assert.ok(checkoutSrc.includes('cat-order-flow-wiring.mjs?v=5.43'));
 console.log('simulated order flow PASS (offline)');
 // R01 regression: studio session vars must be declared before __catStudioSession
 assert.ok(studioSrc.includes("role='',selected=null,publishData=null"));
@@ -378,7 +378,7 @@ const uatDraft = structuredClone(CMS_DEFAULTS); uatDraft.home.cta = '草稿 CTA'
 assert.equal(editableCmsConfig({ active: null, draft: uatDraft }).home.cta, '草稿 CTA');
 console.log('UAT-01 revision0 null config PASS (offline)');
 
-// V5.42: publish uses in-page two-step confirmation, no native dialog
+// V5.43: publish uses in-page two-step confirmation, no native dialog
 // (browser automation cannot accept native confirm).
 const cmsWiringSrc = readFileSync(new URL('../cat-cms-wiring.mjs', import.meta.url), 'utf8');
 assert.ok(!cmsWiringSrc.includes('confirm('), 'native confirm must be gone');
@@ -387,4 +387,34 @@ assert.ok(cmsWiringSrc.includes('id="cmsPublishYes"'));
 assert.ok(cmsWiringSrc.includes('確定發布'));
 assert.ok(cmsWiringSrc.includes('id="cmsPublishNo"'));
 assert.ok(cmsWiringSrc.includes("$('cmsPublishConfirm').hidden = false"));
-console.log('V5.42 in-page publish confirm PASS (offline)');
+console.log('V5.43 in-page publish confirm PASS (offline)');
+
+// V5.43: checkout reads CMS commerce, logout clears panel, restore UI wired
+{
+  const cfg = structuredClone(CMS_DEFAULTS);
+  cfg.commerce.singlePrice = 500; cfg.commerce.pairPrice = 900; cfg.commerce.shippingFee = 60;
+  const events43 = [];
+  globalThis.window = { dispatchEvent: (e) => events43.push(e.type) };
+  const applied43 = applyPublicConfig(nDoc, cfg);
+  assert.ok(applied43.includes('commerce'));
+  assert.equal(globalThis.window.__catCmsCommerce.pairPrice, 900);
+  assert.equal(globalThis.window.__catCmsCommerce.shippingFee, 60);
+  assert.deepEqual(events43, ['cat-cms-config']);
+  delete globalThis.window;
+  const demo43 = readFileSync(new URL('../cat-checkout-demo.js', import.meta.url), 'utf8');
+  const art43 = readFileSync(new URL('../cat-checkout-art.mjs', import.meta.url), 'utf8');
+  for (const src of [demo43, art43]) {
+    assert.ok(src.includes('__catCmsCommerce'), 'checkout must read CMS commerce');
+    assert.ok(src.includes('cat-cms-config'), 'checkout must resync when CMS config arrives');
+    assert.ok(!src.includes("single'?450:880") && !src.includes('single ? 450 : 880'), 'hardcoded price must be gone');
+  }
+  assert.ok(cmsWiringSrc.includes("window.addEventListener('cat-studio-logout', clearCmsPanel)"));
+  assert.ok(cmsWiringSrc.includes("say('尚未登入')"));
+  assert.ok(studioSrc.includes("new CustomEvent('cat-studio-logout')"));
+  assert.ok(cmsWiringSrc.includes('id="cmsHistory"'));
+  assert.ok(cmsWiringSrc.includes('id="cmsRestore"'));
+  assert.ok(cmsWiringSrc.includes('id="cmsRestoreYes"'));
+  assert.ok(cmsWiringSrc.includes('client.restore(releaseId'));
+  assert.ok(!cmsWiringSrc.includes('confirm('), 'restore must not use native confirm');
+  console.log('V5.43 commerce/logout/restore PASS (offline)');
+}

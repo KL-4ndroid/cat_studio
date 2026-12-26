@@ -10,8 +10,8 @@
 // follows the page hostname (see localSupabaseUrl).
 // Local publishable key below is the shared Supabase local-dev default,
 // not a formal credential; it only works against the local stack :54321.
-import { CMS_DEFAULTS, validateCms, withHeroDefaults, withNoticeDefaults, withBcdDefaults } from './cat-cms-core.mjs?v=5.42';
-import { createLocalCmsClient, isLocalDevHost, localSupabaseUrl } from './cat-cms-local.mjs?v=5.42';
+import { CMS_DEFAULTS, validateCms, withHeroDefaults, withNoticeDefaults, withBcdDefaults } from './cat-cms-core.mjs?v=5.43';
+import { createLocalCmsClient, isLocalDevHost, localSupabaseUrl } from './cat-cms-local.mjs?v=5.43';
 
 export const isLocalHost = isLocalDevHost;
 export { localSupabaseUrl };
@@ -126,6 +126,27 @@ export function applyPublicConfig(doc, config) {
   if (nContact) { nContact.textContent = config.notice.contactLabel; applied.push('notice.contactLabel'); }
   const qty = doc.querySelector('label[for="qty"]');
   if (qty) { qty.textContent = config.checkout.labels.quantity; applied.push('checkout.labels.quantity'); }
+  // Commerce is the checkout price authority (R02): publish it for
+  // cat-checkout-demo.js / cat-checkout-art.mjs and refresh price labels.
+  const c = config.commerce;
+  const shipText = c.shippingFee === 0 ? '免運' : '運費 NT$' + c.shippingFee.toLocaleString('zh-TW');
+  for (const input of doc.querySelectorAll('input[name="spec"]')) {
+    if (!input?.parentElement || (input.value !== 'pair' && input.value !== 'single')) continue;
+    const label = input.parentElement;
+    const text = input.value === 'pair'
+      ? ' 一副 NT$' + c.pairPrice.toLocaleString('zh-TW')
+      : ' 單支 NT$' + c.singlePrice.toLocaleString('zh-TW');
+    for (const node of label.childNodes || []) if (node.nodeType === 3) node.textContent = text;
+  }
+  const deliveryInfo = doc.querySelector('.delivery-info span');
+  if (deliveryInfo) deliveryInfo.textContent = shipText;
+  const summaryNote = doc.querySelector('.summary-note');
+  if (summaryNote) summaryNote.textContent = '付款後 ' + c.dispatchMin + '–' + c.dispatchMax + ' 天出貨（視訂單量）· 訂製商品無七天鑑賞期';
+  applied.push('commerce');
+  if (typeof window !== 'undefined') {
+    window.__catCmsCommerce = { ...c };
+    window.dispatchEvent?.(new CustomEvent('cat-cms-config', { detail: { commerce: { ...c } } }));
+  }
   return applied;
 }
 
@@ -169,7 +190,7 @@ async function init() {
     + '<label>首頁眉標（eyebrow）<input id="cmsEyebrow" maxlength="40"></label>'
     + '<label>首頁主標<input id="cmsTitle" maxlength="30"></label>'
     + '<label>首頁副標<input id="cmsSubtitle" maxlength="80"></label>'
-    + '<label>首頁價格行（僅顯示文字，不改結帳金額）<input id="cmsPrice" maxlength="80"></label>'
+    + '<label>首頁價格行（顯示文字；結帳金額以下方商業規則為準）<input id="cmsPrice" maxlength="80"></label>'
     + '<label>首頁 CTA<input id="cmsCta" maxlength="12"></label>'
     + '<label>結帳：配戴方式標籤<input id="cmsWearing" maxlength="30"></label>'
     + '<label>結帳：訂製規格標籤<input id="cmsSpec" maxlength="30"></label>'
@@ -198,6 +219,13 @@ async function init() {
     + '<div class="actions"><button type="button" id="cmsSave">存草稿</button>'
     + '<button type="button" id="cmsPublish" class="primary">發布</button>'
     + '<button type="button" id="cmsPreview">預覽狀態</button></div>'
+    + '<h3>版本還原</h3>'
+    + '<label>歷史版本<select id="cmsHistory"><option value="">尚未載入</option></select></label>'
+    + '<div class="actions"><button type="button" id="cmsRestore">還原所選版本</button></div>'
+    + '<div id="cmsRestoreConfirm" hidden role="alertdialog" aria-label="還原確認" style="margin-top:12px;padding:12px;border:1px solid currentColor;border-radius:8px">'
+    + '<p id="cmsRestoreConfirmText" style="margin:0 0 10px"></p>'
+    + '<div class="actions"><button type="button" id="cmsRestoreYes" class="primary">確定還原</button>'
+    + '<button type="button" id="cmsRestoreNo">取消</button></div></div>'
     + '<div id="cmsPublishConfirm" hidden role="alertdialog" aria-label="發布確認" style="margin-top:12px;padding:12px;border:1px solid currentColor;border-radius:8px">'
     + '<p id="cmsPublishConfirmText" style="margin:0 0 10px"></p>'
     + '<div class="actions"><button type="button" id="cmsPublishYes" class="primary">確定發布</button>'
@@ -270,8 +298,40 @@ async function init() {
     $('cmsPalette').value = cfg.palette.entries.map(e => [e.id, e.name, e.displayColor, e.order, e.enabled ? 1 : 0].join('|')).join('\n');
     $('cmsMediaHero').value = cfg.media.heroPoster;
     $('cmsMediaOg').value = cfg.media.og;
-    say('revision=' + state.revision + ' history=' + (state.history?.length ?? 0) + (state.draft ? '（有草稿）' : ''));
+    const hist = $('cmsHistory');
+    hist.replaceChildren();
+    const rows = Array.isArray(state.history) ? state.history : [];
+    if (!rows.length) {
+      const o = document.createElement('option'); o.value = ''; o.textContent = '尚無已發布版本'; hist.append(o);
+    }
+    for (const h of rows) {
+      const o = document.createElement('option');
+      o.value = String(h.id);
+      const current = Number(h.releaseVersion) === Number(state.revision);
+      o.disabled = current;
+      o.textContent = 'revision ' + h.releaseVersion + (h.createdAt ? ' · ' + String(h.createdAt).slice(0, 16).replace('T', ' ') : '')
+        + (h.restoredFrom ? ' · 還原自 #' + h.restoredFrom : '') + (current ? '（目前版本）' : '');
+      hist.append(o);
+    }
+    $('cmsRestore').disabled = !rows.some(h => Number(h.releaseVersion) !== Number(state.revision));
+    say('revision=' + state.revision + ' history=' + rows.length + (state.draft ? '（有草稿）' : ''));
   };
+  // R03: studio logout / session expiry must not leave loaded CMS values
+  // or status on screen for the next person at this browser.
+  const clearCmsPanel = () => {
+    state = null; token = null;
+    for (const el of sec.querySelectorAll('input, textarea, select')) {
+      if (el.type === 'checkbox') el.checked = false; else el.value = '';
+    }
+    $('cmsHistory').replaceChildren();
+    const o = document.createElement('option'); o.value = ''; o.textContent = '尚未載入';
+    $('cmsHistory').append(o);
+    $('cmsRestore').disabled = true;
+    $('cmsPublishConfirm').hidden = true;
+    $('cmsRestoreConfirm').hidden = true;
+    say('尚未登入');
+  };
+  window.addEventListener('cat-studio-logout', clearCmsPanel);
   $('cmsLogin').onclick = async () => {
     try {
       if (formal) { state = await client.adminState(); fill(); return; }
@@ -323,6 +383,29 @@ async function init() {
     if (!state) return say('請先登入');
     try { const p = await client.preview(); const pc = editableCmsConfig(p); say('preview draft=' + p.draft + ' 主標=' + pc.home.title + ' cta=' + pc.home.cta); }
     catch (e) { say(String(e.message || e)); }
+  };
+  const hideRestoreConfirm = () => { $('cmsRestoreConfirm').hidden = true; };
+  $('cmsRestore').onclick = () => {
+    if (!state) return say('請先登入');
+    const sel = $('cmsHistory');
+    if (!sel.value) return say('請先選擇要還原的歷史版本');
+    $('cmsRestoreConfirmText').textContent = '確定還原到 ' + sel.selectedOptions[0].textContent
+      + '？會建立新 revision，前台約 60 秒內更新；目前草稿不受影響。';
+    $('cmsRestoreConfirm').hidden = false;
+    $('cmsRestoreYes').focus();
+  };
+  $('cmsRestoreNo').onclick = () => { hideRestoreConfirm(); say('已取消還原，未做任何變更'); };
+  $('cmsRestoreYes').onclick = async () => {
+    if (!state) return say('請先登入');
+    const releaseId = Number($('cmsHistory').value);
+    if (!Number.isInteger(releaseId) || releaseId <= 0) return say('請先選擇要還原的歷史版本');
+    $('cmsRestoreYes').disabled = true; $('cmsRestoreNo').disabled = true;
+    try {
+      const r = await client.restore(releaseId, 'studio restore');
+      state = await client.adminState(); fill(); hideRestoreConfirm();
+      say('已還原，現在 revision=' + (r.revision ?? state.revision));
+    } catch (e) { say(String(e.message || e)); }
+    finally { $('cmsRestoreYes').disabled = false; $('cmsRestoreNo').disabled = false; }
   };
 }
 

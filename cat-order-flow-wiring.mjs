@@ -2,12 +2,12 @@
 // formal https hosts are a no-op, so production never creates simulated
 // orders or shows the designer desk from this module. No payment, no
 // formal DB, email is rendered + logged locally only (never sent).
-import { isLocalDevHost } from './cat-cms-local.mjs?v=5.42';
+import { isLocalDevHost } from './cat-cms-local.mjs?v=5.43';
 import {
   ORDER_STATUSES, STATUS_LABEL, NEXT_STATUS, createOrder, loadStore,
   saveStore, addOrderToStore, advanceOrderInStore, seedDemoOrder,
   validateTemplates, renderTemplate, maskPhone,
-} from './cat-order-flow.mjs?v=5.42';
+} from './cat-order-flow.mjs?v=5.43';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
