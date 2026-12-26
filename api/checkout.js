@@ -1,2 +1,6 @@
-// PAY: default-off discovery only. Do not mount the candidate data handler here.
-module.exports=async(req,res)=>{try{return (await import('../cat-pay-hosted-boundary.mjs')).disabledHostedHandler(req,res);}catch{res.setHeader('Cache-Control','private, no-store');return res.status(503).json({error:'checkout_disabled'});}};
+// Formal checkout route. Trade ops require CAT_PAY_ENABLED=1 (default off).
+let handler;
+module.exports = async (req, res) => {
+  if (!handler) handler = (await import('../cat-pay-api.mjs')).makeCheckoutHandler();
+  return handler(req, res);
+};
