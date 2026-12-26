@@ -24,10 +24,13 @@ if (form) {
   const syncSummary = () => {
     const qty = Number($('qty')?.value || 1);
     const single = form.elements.spec?.value === 'single';
-    const total = (single ? 450 : 880) * qty;
-    if ($('subtotal')) $('subtotal').textContent = money(total);
-    if ($('shipping')) $('shipping').textContent = '免運';
-    if ($('total')) $('total').textContent = money(total);
+    const c = window.__catCmsCommerce || {};
+    const ok = (v, d) => Number.isInteger(v) && v >= 0 ? v : d;
+    const subtotal = (single ? ok(c.singlePrice, 450) : ok(c.pairPrice, 880)) * qty;
+    const shipping = ok(c.shippingFee, 0);
+    if ($('subtotal')) $('subtotal').textContent = money(subtotal);
+    if ($('shipping')) $('shipping').textContent = shipping === 0 ? '免運' : money(shipping);
+    if ($('total')) $('total').textContent = money(subtotal + shipping);
     if ($('line-product')) $('line-product').textContent = (single ? '單支' : '一副') + ' × ' + qty;
     if ($('qty-out')) $('qty-out').textContent = String(qty);
   };
@@ -38,6 +41,7 @@ if (form) {
     syncSummary();
   }));
   form.addEventListener('change', () => setTimeout(syncSummary, 0));
+  window.addEventListener('cat-cms-config', syncSummary);
   const subtitles = { '配送與聯絡資料': '填寫收件資訊，方便我們把他送到你身邊。', '訂製結果': '確認你的訂製狀態。' };
   const fixSubtitle = () => {
     const h = $('heading')?.textContent, sub = $('subtitle');
