@@ -358,9 +358,9 @@ assert.equal(OF.loadStore({getItem:()=>'broken'}).orders.length, 0);
 const wiring = readFileSync(new URL('../cat-order-flow-wiring.mjs', import.meta.url),'utf8');
 assert.ok(wiring.includes("location.protocol !== 'http:'"));
 assert.ok(wiring.includes('isLocalDevHost'));
-assert.ok(studioSrc.includes('cat-order-flow-wiring.mjs?v=5.43'));
+assert.ok(studioSrc.includes('cat-order-flow-wiring.mjs?v=5.44'));
 const checkoutSrc = readFileSync(new URL('../checkout-demo.html', import.meta.url),'utf8');
-assert.ok(checkoutSrc.includes('cat-order-flow-wiring.mjs?v=5.43'));
+assert.ok(checkoutSrc.includes('cat-order-flow-wiring.mjs?v=5.44'));
 console.log('simulated order flow PASS (offline)');
 // R01 regression: studio session vars must be declared before __catStudioSession
 assert.ok(studioSrc.includes("role='',selected=null,publishData=null"));
@@ -378,7 +378,7 @@ const uatDraft = structuredClone(CMS_DEFAULTS); uatDraft.home.cta = '草稿 CTA'
 assert.equal(editableCmsConfig({ active: null, draft: uatDraft }).home.cta, '草稿 CTA');
 console.log('UAT-01 revision0 null config PASS (offline)');
 
-// V5.43: publish uses in-page two-step confirmation, no native dialog
+// V5.42: publish uses in-page two-step confirmation, no native dialog
 // (browser automation cannot accept native confirm).
 const cmsWiringSrc = readFileSync(new URL('../cat-cms-wiring.mjs', import.meta.url), 'utf8');
 assert.ok(!cmsWiringSrc.includes('confirm('), 'native confirm must be gone');
@@ -387,7 +387,7 @@ assert.ok(cmsWiringSrc.includes('id="cmsPublishYes"'));
 assert.ok(cmsWiringSrc.includes('確定發布'));
 assert.ok(cmsWiringSrc.includes('id="cmsPublishNo"'));
 assert.ok(cmsWiringSrc.includes("$('cmsPublishConfirm').hidden = false"));
-console.log('V5.43 in-page publish confirm PASS (offline)');
+console.log('V5.42 in-page publish confirm PASS (offline)');
 
 // V5.43: checkout reads CMS commerce, logout clears panel, restore UI wired
 {
@@ -417,4 +417,21 @@ console.log('V5.43 in-page publish confirm PASS (offline)');
   assert.ok(cmsWiringSrc.includes('client.restore(releaseId'));
   assert.ok(!cmsWiringSrc.includes('confirm('), 'restore must not use native confirm');
   console.log('V5.43 commerce/logout/restore PASS (offline)');
+}
+
+// V5.44: hero stall guard, CTA early fallback, segment contrast, studio version
+{
+  const artFixes = readFileSync(new URL('../cat-art-fixes.js', import.meta.url), 'utf8');
+  assert.ok(artFixes.includes("addEventListener('stalled'"), 'hero video must guard stalled');
+  assert.ok(artFixes.includes("addEventListener('waiting'"), 'hero video must guard waiting');
+  assert.ok(artFixes.includes("addEventListener('playing', showVideo)"), 'hero video fades in on playing');
+  assert.ok(artFixes.includes('hideVideo'), 'stalled hero must reveal poster');
+  const indexSrc = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(indexSrc.includes('catB02Startup.pendingStart=false;const h=document.getElementById'), 'CTA early fallback must open editor without main init');
+  assert.ok(indexSrc.includes('b02Startup.pendingStart=false;start()'), 'main init must consume pendingStart');
+  const clayCss = readFileSync(new URL('../cat-clay.css', import.meta.url), 'utf8');
+  assert.ok(!clayCss.includes('selected ear-mode label must stay white'), 'white-text override must be removed');
+  assert.ok(clayCss.includes('button[aria-pressed=true]{background:#f3ddd3!important;border:1px solid #9b5a52!important;border-radius:18px!important;color:#5c3540!important'), 'selected segment plum on pink');
+  assert.ok(studioSrc.includes('STUDIO｜麋鹿斑斑 V5.44'), 'studio title version synced');
+  console.log('V5.44 hero/cta/segment/studio PASS (offline)');
 }
