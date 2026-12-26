@@ -135,7 +135,7 @@
 
   // Fade in over the still picture only once frames can actually play;
   // on any error the picture simply stays.
-  // V5.44 stall protection: only fade in while frames actually advance.
+  // V5.45 stall protection: only fade in while frames actually advance.
   // If playback stalls/pauses unexpectedly, drop is-playing so the poster
   // picture underneath shows again instead of a black video frame.
   let stallTimer = 0;

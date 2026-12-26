@@ -358,9 +358,9 @@ assert.equal(OF.loadStore({getItem:()=>'broken'}).orders.length, 0);
 const wiring = readFileSync(new URL('../cat-order-flow-wiring.mjs', import.meta.url),'utf8');
 assert.ok(wiring.includes("location.protocol !== 'http:'"));
 assert.ok(wiring.includes('isLocalDevHost'));
-assert.ok(studioSrc.includes('cat-order-flow-wiring.mjs?v=5.44'));
+assert.ok(studioSrc.includes('cat-order-flow-wiring.mjs?v=5.45'));
 const checkoutSrc = readFileSync(new URL('../checkout-demo.html', import.meta.url),'utf8');
-assert.ok(checkoutSrc.includes('cat-order-flow-wiring.mjs?v=5.44'));
+assert.ok(checkoutSrc.includes('cat-order-flow-wiring.mjs?v=5.45'));
 console.log('simulated order flow PASS (offline)');
 // R01 regression: studio session vars must be declared before __catStudioSession
 assert.ok(studioSrc.includes("role='',selected=null,publishData=null"));
@@ -432,6 +432,19 @@ console.log('V5.42 in-page publish confirm PASS (offline)');
   const clayCss = readFileSync(new URL('../cat-clay.css', import.meta.url), 'utf8');
   assert.ok(!clayCss.includes('selected ear-mode label must stay white'), 'white-text override must be removed');
   assert.ok(clayCss.includes('button[aria-pressed=true]{background:#f3ddd3!important;border:1px solid #9b5a52!important;border-radius:18px!important;color:#5c3540!important'), 'selected segment plum on pink');
-  assert.ok(studioSrc.includes('STUDIO｜麋鹿斑斑 V5.44'), 'studio title version synced');
+  assert.ok(studioSrc.includes('STUDIO｜麋鹿斑斑 V5.45'), 'studio title version synced');
   console.log('V5.44 hero/cta/segment/studio PASS (offline)');
+}
+
+// V5.45: cart nav renamed to 我的貓咪 (account.html is My Cats, no cart page while payment closed)
+{
+  const pages=['index.html','account.html','gallery.html','gallery-manage.html','gallery-resume.html','checkout-demo.html','order-result.html','orders.html','studio.html'];
+  for(const name of pages){
+    const src=readFileSync(new URL('../'+name, import.meta.url),'utf8');
+    assert.ok(!src.includes('>購物車</a>'), name+' must not label account link as cart');
+    assert.ok(src.includes('href="./account.html">我的貓咪</a>'), name+' nav must say 我的貓咪');
+  }
+  const indexSrc=readFileSync(new URL('../index.html', import.meta.url),'utf8');
+  assert.ok(indexSrc.includes("cartLink.textContent='我的貓咪'"), 'dynamic nav link renamed');
+  console.log('V5.45 nav rename 我的貓咪 PASS (offline)');
 }
