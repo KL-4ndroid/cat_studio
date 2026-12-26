@@ -1771,14 +1771,7 @@ html.cat-clay body[data-cat-view=finish] .site-header .header-right :is(#catCrea
  html.cat-clay body.cat-atelier #v42Editor .c1-draft-panel{border-top:1px solid var(--atelier-line)!important}
 }
 
-/* LOCAL UI POLISH 3 2026-12-24: selected ear-mode label must stay white.
-   This intentionally outranks the equal-thirds rule that forces dark text
-   on every #v42Mode button, including nested label/icon elements. */
-html.cat-clay body.cat-atelier #v42Editor .v42-canvas-toolbar #v42Mode.v42-mode>button[aria-pressed=true],
-html.cat-clay body.cat-atelier #v42Editor #v42Mode>button[aria-pressed=true]{color:#fff!important}
-html.cat-clay body.cat-atelier #v42Editor .v42-canvas-toolbar #v42Mode.v42-mode>button[aria-pressed=true] *,
-html.cat-clay body.cat-atelier #v42Editor #v42Mode>button[aria-pressed=true] *{color:#fff!important}
-
+/* V5.44: removed LOCAL UI POLISH 3 white-text override — selected ear-mode segment is light pink, label stays deep plum via later segmented rules. */
 /* LOCAL NOSE PROPORTION 2026-12-24: measured from physical product photo.
    Head bbox x27-115.8 (w88.8), y15.6-102.8 (h87.2), center x71.4.
    Target nose w22% head=19.5, h19% head=16.6, center y=15.6+66%*87.2=73.2.

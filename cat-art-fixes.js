@@ -135,7 +135,25 @@
 
   // Fade in over the still picture only once frames can actually play;
   // on any error the picture simply stays.
-  video.addEventListener('canplay', () => video.classList.add('is-playing'), { once: true });
+  // V5.44 stall protection: only fade in while frames actually advance.
+  // If playback stalls/pauses unexpectedly, drop is-playing so the poster
+  // picture underneath shows again instead of a black video frame.
+  let stallTimer = 0;
+  const showVideo = () => { clearTimeout(stallTimer); video.classList.add('is-playing'); };
+  const hideVideo = () => { clearTimeout(stallTimer); video.classList.remove('is-playing'); };
+  const armStallGuard = () => {
+    clearTimeout(stallTimer);
+    stallTimer = setTimeout(() => { if (!video.paused && video.readyState < 3) hideVideo(); }, 2500);
+  };
+  video.addEventListener('playing', showVideo);
+  video.addEventListener('canplay', showVideo);
+  video.addEventListener('stalled', armStallGuard);
+  video.addEventListener('waiting', armStallGuard);
+  video.addEventListener('pause', () => {
+    // Intentional pauses (off-screen / designer open / tab hidden) also
+    // reveal the poster; sync() replays and 'playing' fades back in.
+    hideVideo();
+  });
   video.addEventListener('error', () => { video.remove(); }, true);
 
   // Pause when the hero leaves the viewport or the designer opens
