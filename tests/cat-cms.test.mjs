@@ -227,7 +227,7 @@ assert.equal(productionList(orders, 'owner')[0].catName ?? productionList(orders
 assert.equal(withBcdDefaults({ home: {} }).commerce.pairPrice, 880);
 console.log('BCD PASS');
 
-// Phone LAN regressions (V5.41): panel must not wait for public config,
+// Phone LAN regressions (V5.37): panel must not wait for public config,
 // module imports must be versioned (stale phone cache), pay handler must
 // not depend on secure-context-only crypto.randomUUID.
 
@@ -243,7 +243,7 @@ const demoSrc37 = readFileSync(new URL('../cat-checkout-demo.js', import.meta.ur
 assert.match(demoSrc37, /crypto\.randomUUID\?crypto\.randomUUID\(\)/);
 console.log('phone LAN panel/pay regression PASS (offline)');
 
-// Formal CMS enablement preparation (V5.41): server path + formal wiring.
+// Formal CMS enablement preparation (V5.38): server path + formal wiring.
 // Offline only: mock fetch/env, no formal DB, no payment.
 import { makeConfigHandler, makeCmsHandler, cmsEnv } from '../cat-cms-api.mjs';
 import { resolveCmsMode, createFormalCmsClient, editableCmsConfig } from '../cat-cms-wiring.mjs';
@@ -358,9 +358,9 @@ assert.equal(OF.loadStore({getItem:()=>'broken'}).orders.length, 0);
 const wiring = readFileSync(new URL('../cat-order-flow-wiring.mjs', import.meta.url),'utf8');
 assert.ok(wiring.includes("location.protocol !== 'http:'"));
 assert.ok(wiring.includes('isLocalDevHost'));
-assert.ok(studioSrc.includes('cat-order-flow-wiring.mjs?v=5.41'));
+assert.ok(studioSrc.includes('cat-order-flow-wiring.mjs?v=5.42'));
 const checkoutSrc = readFileSync(new URL('../checkout-demo.html', import.meta.url),'utf8');
-assert.ok(checkoutSrc.includes('cat-order-flow-wiring.mjs?v=5.41'));
+assert.ok(checkoutSrc.includes('cat-order-flow-wiring.mjs?v=5.42'));
 console.log('simulated order flow PASS (offline)');
 // R01 regression: studio session vars must be declared before __catStudioSession
 assert.ok(studioSrc.includes("role='',selected=null,publishData=null"));
@@ -377,3 +377,14 @@ assert.equal(editableCmsConfig(null).notice.title, CMS_DEFAULTS.notice.title);
 const uatDraft = structuredClone(CMS_DEFAULTS); uatDraft.home.cta = '草稿 CTA';
 assert.equal(editableCmsConfig({ active: null, draft: uatDraft }).home.cta, '草稿 CTA');
 console.log('UAT-01 revision0 null config PASS (offline)');
+
+// V5.42: publish uses in-page two-step confirmation, no native dialog
+// (browser automation cannot accept native confirm).
+const cmsWiringSrc = readFileSync(new URL('../cat-cms-wiring.mjs', import.meta.url), 'utf8');
+assert.ok(!cmsWiringSrc.includes('confirm('), 'native confirm must be gone');
+assert.ok(cmsWiringSrc.includes('id="cmsPublishConfirm"'));
+assert.ok(cmsWiringSrc.includes('id="cmsPublishYes"'));
+assert.ok(cmsWiringSrc.includes('確定發布'));
+assert.ok(cmsWiringSrc.includes('id="cmsPublishNo"'));
+assert.ok(cmsWiringSrc.includes("$('cmsPublishConfirm').hidden = false"));
+console.log('V5.42 in-page publish confirm PASS (offline)');

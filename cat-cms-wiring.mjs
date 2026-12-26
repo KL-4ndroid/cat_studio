@@ -10,8 +10,8 @@
 // follows the page hostname (see localSupabaseUrl).
 // Local publishable key below is the shared Supabase local-dev default,
 // not a formal credential; it only works against the local stack :54321.
-import { CMS_DEFAULTS, validateCms, withHeroDefaults, withNoticeDefaults, withBcdDefaults } from './cat-cms-core.mjs?v=5.41';
-import { createLocalCmsClient, isLocalDevHost, localSupabaseUrl } from './cat-cms-local.mjs?v=5.41';
+import { CMS_DEFAULTS, validateCms, withHeroDefaults, withNoticeDefaults, withBcdDefaults } from './cat-cms-core.mjs?v=5.42';
+import { createLocalCmsClient, isLocalDevHost, localSupabaseUrl } from './cat-cms-local.mjs?v=5.42';
 
 export const isLocalHost = isLocalDevHost;
 export { localSupabaseUrl };
@@ -197,7 +197,11 @@ async function init() {
     + '<p>訂單工具（唯讀）：搜尋、遮罩、CSV 防公式注入、製作清單邏輯已備妥。</p>'
     + '<div class="actions"><button type="button" id="cmsSave">存草稿</button>'
     + '<button type="button" id="cmsPublish" class="primary">發布</button>'
-    + '<button type="button" id="cmsPreview">預覽狀態</button></div>';
+    + '<button type="button" id="cmsPreview">預覽狀態</button></div>'
+    + '<div id="cmsPublishConfirm" hidden role="alertdialog" aria-label="發布確認" style="margin-top:12px;padding:12px;border:1px solid currentColor;border-radius:8px">'
+    + '<p id="cmsPublishConfirmText" style="margin:0 0 10px"></p>'
+    + '<div class="actions"><button type="button" id="cmsPublishYes" class="primary">確定發布</button>'
+    + '<button type="button" id="cmsPublishNo">取消</button></div></div>';
   // Insert right after the general studio login card (before #app) so the
   // panel is discoverable on a phone without scrolling past the whole
   // studio; no studio view CSS hides it (those rules only target #app>*).
@@ -287,16 +291,33 @@ async function init() {
     try { await client.saveDraft(editing(), state.revision); state = await client.adminState(); fill(); say('草稿已存，尚未發布'); }
     catch (e) { say(String(e.message || e)); }
   };
-  $('cmsPublish').onclick = async () => {
+  // In-page two-step publish confirmation (no native dialog): browser
+  // automation cannot accept native dialogs, and an inline bar is clearer
+  // on mobile too. First click only reveals the bar; nothing is saved or
+  // published until 確定發布 is clicked. 取消 hides it with no side effect.
+  const hidePublishConfirm = () => { $('cmsPublishConfirm').hidden = true; };
+  $('cmsPublish').onclick = () => {
     if (!state) return say('請先登入');
     if (!heroOk()) return say('首頁與訂購須知欄位不可空白');
-    if (!confirm(formal ? '確定發布到正式站？顧客約 60 秒內看到新版。' : '確定發布到本地站？')) return;
+    $('cmsPublishConfirmText').textContent = formal
+      ? '確定發布到正式站？顧客約 60 秒內看到新版。'
+      : '確定發布到本地站？';
+    $('cmsPublishConfirm').hidden = false;
+    $('cmsPublishYes').focus();
+  };
+  $('cmsPublishNo').onclick = () => { hidePublishConfirm(); say('已取消發布，未做任何變更'); };
+  $('cmsPublishYes').onclick = async () => {
+    if (!state) return say('請先登入');
+    if (!heroOk()) return say('首頁與訂購須知欄位不可空白');
+    $('cmsPublishYes').disabled = true; $('cmsPublishNo').disabled = true;
     try {
       const cfg = editing();
       await client.saveDraft(cfg, state.revision);
       const r = await client.publishDraft(cfg, 'studio-' + Date.now());
-      state = await client.adminState(); fill(); say('已發布 revision=' + (r.revision ?? state.revision));
+      state = await client.adminState(); fill(); hidePublishConfirm();
+      say('已發布 revision=' + (r.revision ?? state.revision));
     } catch (e) { say(String(e.message || e)); }
+    finally { $('cmsPublishYes').disabled = false; $('cmsPublishNo').disabled = false; }
   };
   $('cmsPreview').onclick = async () => {
     if (!state) return say('請先登入');
