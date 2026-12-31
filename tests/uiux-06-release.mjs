@@ -7,10 +7,10 @@ const {chromium}=require(process.env.RUNNER_TEMP+'/cat-qa/node_modules/playwrigh
 const browser=await chromium.launch({executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim(),headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const dir='uiux-06-results',root='http://127.0.0.1:8765/';
 const source=await fs.readFile('index.html','utf8');
-const anchor='cloudCustomer50();\n})();';
+const anchor='cloudCustomer50();';
 assert.equal(source.split(anchor).length,2,'QA injection anchor');
 // Only injected into the localhost CI response; no production test hook.
-const instrumented=source.replace(anchor,`cloudCustomer50();\nwindow.__catQa=Object.freeze({snapshot:()=>JSON.stringify({design:designPayload(),state,pair,storage:localStorage.getItem(pairKey),saved:localStorage.getItem(savedKey)}),matches:d=>pair.same===d.same&&JSON.stringify(pair.left.drawing)===JSON.stringify(d.left.drawing)&&JSON.stringify(pair.right.drawing)===JSON.stringify(d.right.drawing),payload:()=>designPayload(),previewFlags:()=>({public2D:customer2DOnly,physical:physicalPreview19,visual:visualPreview23,stud:studTrial24}),makeFixture:()=>{const d=fullDesign(),ids=d.palette.filter(x=>x.enabled!==false).map(x=>x.id);d.same=false;d.left={...d.left,drawing:[{tool:'brush',color:ids[0],width:6,points:[[60,55],[65,58],[68,60]]}]};d.right={...d.right,drawing:[{tool:'shape',color:ids[1],width:8,points:[[84,55],[96,60],[88,70],[84,55]]}]};d.title='V4 QA fixture';if(!validDesign(d))throw Error('invalid V4 fixture');return d}});\n})();`);
+const instrumented=source.replace(anchor,`cloudCustomer50();\nwindow.__catQa=Object.freeze({snapshot:()=>JSON.stringify({design:designPayload(),state,pair,storage:localStorage.getItem(pairKey),saved:localStorage.getItem(savedKey)}),matches:d=>pair.same===d.same&&JSON.stringify(pair.left.drawing)===JSON.stringify(d.left.drawing)&&JSON.stringify(pair.right.drawing)===JSON.stringify(d.right.drawing),payload:()=>designPayload(),previewFlags:()=>({public2D:customer2DOnly,physical:physicalPreview19,visual:visualPreview23,stud:studTrial24}),makeFixture:()=>{const d=fullDesign(),ids=d.palette.filter(x=>x.enabled!==false).map(x=>x.id);d.same=false;d.left={...d.left,drawing:[{tool:'brush',color:ids[0],width:6,points:[[60,55],[65,58],[68,60]]}]};d.right={...d.right,drawing:[{tool:'shape',color:ids[1],width:8,points:[[84,55],[96,60],[88,70],[84,55]]}]};d.title='V4 QA fixture';if(!validDesign(d))throw Error('invalid V4 fixture');return d}});`);
 const report={format:'CAT-LAB-UIUX-06-RELEASE',baseline:process.env.GITHUB_SHA||'local',results:[],observations:[],releaseEligible:false,limitations:'Chromium only; mobile viewport and touch emulation, mock unavailable API, no real order, no true Safari/Android/QDM embed.'};
 await fs.mkdir(dir,{recursive:true});
 const run=async(name,fn)=>{try{await fn();report.results.push({name,status:'pass'})}catch(e){report.results.push({name,status:'fail',message:String(e.stack||e)})}};
@@ -57,7 +57,7 @@ let old;
 try{
  await run('root defaults to MVP and explicit legacy/Concept 1 remain available',async()=>{
   const x=await setup(false,'root'),p=x.page;
-  try{await checkUI(p,true);assert.equal(await p.locator('html.cat-mvp.cat-clay').count(),1);const start=p.locator('#catB02Start');assert.equal(await start.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(155, 70, 47)');await start.click();old=await p.evaluate(()=>window.__catQa.makeFixture());assert.equal(old.version,4);
+  try{await checkUI(p,true);assert.equal(await p.locator('html.cat-mvp.cat-clay').count(),1);const start=p.locator('#catB02Start');assert.equal(await start.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(92, 53, 64)');await start.click();old=await p.evaluate(()=>window.__catQa.makeFixture());assert.equal(old.version,4);
    await p.goto(root+'?ui=concept1');await settle(p);await checkUI(p,true);
    await p.goto(root+'?ui=legacy');await settle(p);await checkUI(p,false);isolated(x);
   }finally{await x.context.close()}
@@ -124,7 +124,7 @@ try{
    try{
     const original=await readPayload(p);
     assert.equal(await p.locator('#c1DraftStatus').getAttribute('data-state'),'saved');
-    assert.ok(await p.locator('#c1DraftStatus').textContent().then(t=>t.includes('草稿已保存')));
+    assert.equal(await p.locator('#c1DraftStatus').textContent(),'已自動保存到這台裝置');
     await p.reload({waitUntil:'domcontentloaded'});await settle(p);
     const blank=await readPayload(p);assert.equal(blank.left.unpaintedBase,true);assert.equal(blank.left.drawing.length,0);
     await p.locator('#v42Back').click();assert.ok(await p.locator('#c1PreviousDraftInfo').textContent().then(t=>t.includes(previous.title)));
@@ -251,7 +251,15 @@ try{
     await p.goto(root+query);await settle(p);await checkUI(p,concept);
     if(await p.locator('#catB02Start').isVisible())await p.locator('#catB02Start').click();
     assert.deepEqual(await p.evaluate(()=>window.__catQa.previewFlags()),{public2D,physical,visual,stud});
-    await p.locator('#v2PreviewDesktop').click();
+    if(await p.locator('html.cat-clay').count()){
+     // Clay presents the 2D art directly. Check that the legacy command stays
+     // out of the toolbar, and test its renderer policy independently.
+     assert(public2D);
+     assert(await p.locator('#v2PreviewDesktop').isHidden());
+     assert(await p.locator('#drawSvg').isVisible());
+     assert(await p.locator('#b02EditorPearl').isVisible());
+     await p.locator('#v2PreviewDesktop').evaluate(button=>button.click());
+    }else await p.locator('#v2PreviewDesktop').click();
     assert.equal(await p.locator('#v2Dialog [data-v2-view]:visible').count(),public2D?0:3);
     assert.equal(await p.locator('#v2Pearls').isVisible(),public2D);
     assert.equal(await p.locator('#v2DialogArt canvas').count(),0);

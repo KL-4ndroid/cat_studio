@@ -928,6 +928,7 @@ html.cat-clay #catB02Home .b02-steps,
 html.cat-clay #catB02Home #b02Inspiration,
 html.cat-clay #catB02Home .b02-craft,
 html.cat-clay #catB02Home .b02-story{display:none!important}
+html.cat-clay #catB02Home.hosted-checkout-home .b02-links{display:grid!important}
 html.cat-clay body[data-cat-view=home] footer.footer{display:none!important}
 html.cat-clay body[data-cat-view=home] .shell{padding-bottom:0}
 

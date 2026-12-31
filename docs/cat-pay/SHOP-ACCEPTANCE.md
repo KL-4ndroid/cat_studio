@@ -18,6 +18,14 @@
 5. CAT_SHOP_MANUAL_RELEASE 預設關閉。只有獲准後才能由 owner 在正式環境逐步確認「待確認 → 製作中 → 製作完成 → 已出貨 → 已取貨」。沒有自動放行，Stage 和未付款單不可推進。未實作正式退款操作。
 6. 原環境的商用主機資格、特店啟用、取貨方式、價格、退換貨與發票政策、個資告知和保存、寄件網域、提領帳戶和交易對帳均須在公開營運前確認。現有 Vercel Hobby 不適合對外營業，未升級或移站。
 
+## 商用部署決策（A 批次）
+
+現有團隊仍為 Hobby。[服務條款第 4 節](https://vercel.com/legal/terms)限制其用途。現階段只保留合成驗收。未核准費用前不升級、不開通試用或付費附加項目，也不遷移 DNS。
+
+若要沿用現有部署，先確認同團隊的專案、付費席次、自動加入成員及用量。[Pro 方案](https://vercel.com/docs/plans/pro-plan)目前平台費為每月 US$20，含一個付費席次與 US$20 用量抵扣。額外席次、超額用量及稅費需另核對。Owner 核准費用前保留原方案。若已有可商用的主機，先驗證現行 Node.js 函式、同源帳號、門市回傳與付款通知能沿用，再決定是否搬遷。
+
+依[用量管理文件](https://vercel.com/docs/spend-management)，設定預算本身只會發出提醒。若核准自動暫停，須先處理在途交易，因為中斷整個專案會同時影響通知與補查。營運時優先只停建單、保留回呼與人工對帳。
+
 ## 驗收與回退
 
 - 先通過相應 CI、核對資料權限與備份，再考慮安裝 docs/cat-pay/fulfilment.sql。需有 public.studio_config、studio_members、cat_account_session_active、cat_cms.config_active 和 config_releases。確認新命名空間未被其他用途佔用。僅可在全新隔離測試庫執行 tests/fulfilment-postgres.sql。不要在正式環境執行 tests 下的任何 fixture。
@@ -30,4 +38,4 @@
 
 - [綠界付款結果通知](https://developers.ecpay.com.tw/2878/) 和 [查詢訂單](https://developers.ecpay.com.tw/2890/)
 - [綠界 ATM 取號通知](https://developers.ecpay.com.tw/2881/) 和 [門市電子地圖](https://developers.ecpay.com.tw/8795/)
-- [Vercel 方案適用範圍](https://vercel.com/pricing)
+- [Vercel 方案適用範圍](https://vercel.com/legal/terms)

@@ -60,3 +60,8 @@ h1{letter-spacing:.08em}
 #result-msg{font-size:16px;line-height:1.8}
 #test-order{color:#796d62;letter-spacing:.06em}
 .notice{font-size:12px;color:#8a6d4b}
+/* The loopback transaction fixture retains its neutral review background. */
+html.tx-local{background:#fcf9f2}
+html.tx-local #art{background:#f0e7da}
+html.tx-local button{min-height:44px}
+html.tx-local :is(input:not([type=radio],[type=checkbox]),select){font-size:16px}

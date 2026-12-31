@@ -856,3 +856,7 @@ feature/checkout-fulfilment 將一般畫室接到三步訂製與查單，新增 
 PR #71 第一版 61a8cbc 的 shop-flow、shop-ledger 在 Actions 52873070751 通過，本機整合驗收 18/18。首次 Preview 因 checkout includeFiles 超出 256 字元被拒，改用 cat-shop-*.mjs 收納同一組模組並在 CI 檢查長度與必要檔案。其他回歸仍有紅燈，維持草稿與正式入口暫停。
 
 cc39542 Preview 已 READY。補查未找到原單時，重選門市現在沿用原請求識別並恢復新選店結果，兩個瀏覽器同步驗證報價更新、重選、丟失回應和原單續付。查單與接單均顯示系統確認時間，取貨資訊標出來源，付款中斷提供聯絡入口，不自動解除未決訂單。舊模擬頁取消製作承諾，Stage、mock 和 rehearsal 使用各自隔離測試合約的價格與配送。無正式付款、正式 DB 或主分支異動。
+
+## CAT LAB｜A 批次回歸與商用部署盤點
+
+PR #71 基準 44b4671。五個首頁檔案、兩個 CMS 入口及結帳入口分別比對已合併的 69aecbb、c0baafe、079ae94，其餘歷史檢查保留。修正舊介面重複命名與工具隱藏、320 × 568 登入按鈕超出首屏，以及隔離交易頁計價及顯示。更新目前導覽、收藏與三步訂製的驗收，另測舊模擬頁。一般入口不啟用金流。Windows 本機 Chrome 顧客回歸 32/32，Chromium 合成帳號與 HTTPS 測試通過。完整 Supabase 與 WebKit 以同一提交 CI 為準。商用與費用決策見 [操作說明](docs/cat-pay/SHOP-ACCEPTANCE.md)，無正式站或訂閱變更。

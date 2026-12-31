@@ -230,6 +230,8 @@ $('retry').addEventListener('click',()=>{frozen=null;testId=null;go(2);});sync()
   finally{txBusy=false;$('pay').disabled=false;$('tx-resume').disabled=false;}
  }
  if(txMode){
+  document.documentElement.classList.add('tx-local');
+  showFixtureOptions();
   $('notice').textContent='本機交易候選 · 不連線綠界、不收款、不放行製作。只接受合成資料。';
   $('payment-explanation').textContent='以本機權威交易服務建單；訪客可直接建立，會員可登入本機測試帳號。';
   $('pay').textContent='建立交易候選訂單';$('tx-entry').hidden=false;$('tx-member-wrap').hidden=false;

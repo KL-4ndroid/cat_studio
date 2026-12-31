@@ -375,11 +375,11 @@ body.cat-b02-landing :is(#v42Editor,#cat-color-photos,#catPhotoLink,.cloud50-bar
 #bucketKeyHelp{display:none;position:absolute;z-index:2;inset:6px 6px auto;margin:0 auto;width:fit-content;max-width:calc(100% - 12px);padding:4px 8px;border-radius:8px;background:#fffdf8;color:#294a39;font-size:12px;line-height:1.5;pointer-events:none}
 #drawSvg[role=button]:is(:focus-visible,[data-bucket-keyboard]:focus) ~ #bucketKeyHelp{display:block}
 .bucket-key-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-/* tools-cleanup: hide low-use features (function retained) */
-[data-lab46-tab="preview"],#lab46Previewmount,#lab46Preview,#v2PreviewDesktop,#v42Patterns{display:none!important}
-.c1-palette-assist .c1-palette-label,#c1PaletteSearch{display:none!important}
+/* The reduced toolbar belongs to Clay. Explicit classic routes use the original controls. */
+:where(html.cat-clay) [data-lab46-tab="preview"],:where(html.cat-clay) #lab46Previewmount,:where(html.cat-clay) #lab46Preview,:where(html.cat-clay) #v2PreviewDesktop,#v42Patterns{display:none!important}
+:where(html.cat-clay) .c1-palette-assist .c1-palette-label,:where(html.cat-clay) #c1PaletteSearch{display:none!important}
 #v42Patterns+details{display:none!important}
-#lab46Colors,#lab46More,#lab46Palettebar,[data-lab46-tab="colors"],[data-lab46-tab="more"],#lab46Fullpalette,#lab46Palettehint{display:none!important}
+:where(html.cat-clay) :is(#lab46Colors,#lab46More,#lab46Palettebar,#lab46Fullpalette,#lab46Palettehint),:where(html.cat-clay) :is([data-lab46-tab="colors"],[data-lab46-tab="more"]){display:none!important}
 .v42-appearance-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .v42-appearance-bar :is(#nprEditorSwitch,#b02EditorPearl){min-height:44px;padding:8px 14px;border-radius:999px}
 </style>
@@ -2523,7 +2523,8 @@ function mobileCanvas46(){
  const desktopView=mvpRelease&&customer2DOnly&&!manualPreviewFrame;
  const viewAllowed=()=>!adminMode&&screen42==='editor'&&(mobile||desktopView);
  const viewTools=el('div','lab53ViewTools',desktopView?'lab53-viewtools':'lab46-only lab53-viewtools');
- viewTools.hidden=true;viewTools.style.display='none';
+ const hostedControls=clayCandidate&&location.search==='?checkout-hosted-test=1'&&!adminMode&&!manualPreviewFrame;
+ viewTools.hidden=!hostedControls;viewTools.style.display=hostedControls?'flex':'none';
  const panBtn=button('lab53Pan','移動畫布','移動'),resetViewBtn=button('lab53Reset','畫布回正','回正'),zoomBtn=button('lab53Zoom','放大畫布','＋'),zoomOutBtn=button('lab53ZoomOut','縮小畫布','－');
  const zoomText=el('span','lab53ZoomText','lab53-zoomtext','100%');
  if(desktopView)for(const b of [panBtn,zoomOutBtn,resetViewBtn,zoomBtn])b.classList.remove('lab46-only');
@@ -2531,7 +2532,8 @@ function mobileCanvas46(){
  viewTools.append(panBtn,zoomOutBtn,zoomText,zoomBtn,resetViewBtn);
  if(clayCandidate){
   const viewOptions=el('details','clayViewOptions',desktopView?'clay-view-options':'lab46-only clay-view-options');
-  const summary=el('summary',null,'','');viewOptions.hidden=true;viewOptions.style.display='none';
+  const summary=el('summary',null,'','畫布縮放與移動');
+  viewOptions.hidden=!hostedControls;viewOptions.style.display=hostedControls?'block':'none';
   viewOptions.append(summary,viewTools);
   primaryDock.after(viewOptions);
  }else if(concept1&&!desktopView)primaryDock.after(viewTools);
@@ -3286,12 +3288,14 @@ if(!manualPreviewFrame&&mvpRelease&&customer2DOnly&&!adminMode&&screen42==='edit
  if(brandLink)brandLink.addEventListener('click',e=>{e.preventDefault();home.hidden=false;for(const id of ['v42Editor','v42Finish','v42Gallery','cat-color-photos'])$(id).hidden=true;$('catPhotoLink').hidden=true;document.body.classList.add('cat-b02-landing');document.body.dataset.catView='home';document.querySelector('[data-ch2-studio]')?.setAttribute('aria-current','false');const menu=document.getElementById('clayMobileMenu');if(menu)menu.open=false;if(location.hash)history.replaceState(history.state,'',location.pathname+location.search);window.scrollTo(0,0);});
  if(previousDraft43&&validDesign(previousDraft43)){
   const resume=document.createElement('button');resume.id='catResumeDraftHome';resume.type='button';resume.className='quiet-btn';resume.textContent='繼續上次創作 →';
-  const draftLabel=document.createElement('p');draftLabel.id='catResumeDraftLabel';draftLabel.textContent='上次未完成的創作還在這台裝置上';
+  const draftLabel=document.createElement('p');draftLabel.id='catResumeDraftLabel';draftLabel.textContent=draftLabel43(previousDraft43)+'｜保存在這台裝置，不是帳號收藏。不保留復原／重做歷史。';
   resume.setAttribute('aria-describedby',draftLabel.id);
   const draftGroup=document.createElement('div');draftGroup.className='cat-home-draft-group';draftGroup.append(draftLabel,resume);home.querySelector('.b02-links').append(draftGroup);
   resume.onclick=()=>{$('v43RestoreDraft').click();};
  }
  const importEntry=document.createElement('button');importEntry.id='catImportHome';importEntry.type='button';importEntry.className='quiet-btn';importEntry.textContent='載入之前的設計';home.querySelector('.b02-links').append(importEntry);
+ // Only the isolated hosted checkout entry exposes the existing recovery links.
+ if(location.search==='?checkout-hosted-test=1')home.classList.add('hosted-checkout-home');
  importEntry.onclick=()=>{$('importDesign').click();};
  const start=()=>{if(location.hash==='#b02Inspiration')history.replaceState(history.state,'',location.pathname+location.search);show42('editor');const title=$('v42EditorTitle');title.tabIndex=-1;title.focus({preventScroll:true});};
  if(b02Startup.earlyStart)$('catB02Start').removeEventListener('click',b02Startup.earlyStart);
@@ -3340,6 +3344,8 @@ document.addEventListener('DOMContentLoaded',()=>{
  var display=document.getElementById('catCatNameDisplay');
  var finish=document.getElementById('v42Finish');
  if(!box||!input||!finish)return;
+ // Classic layouts have their own visible name input and draft binding.
+ if(!document.documentElement.classList.contains('cat-clay')){box.remove();return;}
  function legacy(){return document.getElementById('v42Name');}
  function place(){
   var panel=document.getElementById('v42OrderPanel');
