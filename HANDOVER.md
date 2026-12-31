@@ -837,3 +837,8 @@ R2 candidate on fix/mob-01-02-mobile-drawing preserves width-based stage sizing,
 基準 1c186ce，main ebc44fe。校色快照、工作室與最後通過校色的 main ee5624cc 三處座標一致。PR #61 及 #67 分別改動了兩處及一處，與版本替換吻合。舊 NPR 規格要求三段凍結，未找到單獨核准輪廓改版的紀錄。保留原檔及 FAIL，待 Owner 確認是否只還原 index.html 的三個數字。不得變更製作資料、斷言或觸發條件。已獨立執行四個校色瀏覽器腳本，修正手機操作路徑與落筆位置。接手時先查 PR 最新 SHA 的 checks，勿重跑未受影響項目。
 
 ATM 取號與付款通知交錯已納入 tests/shop-api-postgres.mjs。正式庫未安裝、未調整旗標或防火牆。條件和回退見 [接單驗收](docs/cat-pay/SHOP-ACCEPTANCE.md#接手核對與下一關)。
+
+
+## PR #71｜核准還原 CAT6 凍結座標及調整驗收順序（2026-12-31）
+
+Owner 同意 A。index.html 的 headPath 已還原三個數字，校色快照、工作室渲染、已存作品及製作資料未改。本機單元 17/17 與顧客填色腳本通過。以原 PR 新 SHA 查核 CI，再核對目前資料庫備份、基本復原、權限及隔離安裝條件。B 至 E 維持零新增費用。依 Owner 最新指示，商用主機安排移至開發與金流測試完成後。禁止挪用正式特店、解除防護、真實交易或合併 main。

@@ -869,3 +869,8 @@ PR #71 基準 44b4671。五個首頁檔案、兩個 CMS 入口及結帳入口分
 本機 Chrome 模擬 1280 及 390。校色瀏覽器及備份通過。手機 bucket 改從「更多」實際開啟花色，照片測試將預覽置中並確認指標命中，避免誤按固定儲存鍵。兩個腳本修正後通過，含發佈色和製作顏料分離、離線及錯配。保留全部原斷言。
 
 隔離 PostgreSQL 17 以實際 RPC 重現 ATM 入帳先取得行鎖、取號回應誤回 0|FAIL。改為核對資料庫回傳的同一筆已付款紀錄，重送不再提供轉帳資料，錯誤綠界單號拒絕。本機新增情境與既有結帳整合 2/2 通過。登入、綠界與郵件均為合成替身。此處為提交前紀錄，後續以同一 SHA 的 Actions 為準。
+
+
+## PR #71｜核准還原 CAT6 凍結座標及調整驗收順序（2026-12-31）
+
+基準 fada5b1e，[校色 16/17](https://github.com/KL-4ndroid/cat_studio/actions/runs/52975062240/job/164020159090)，另有 14 項成功，包括 [shop-flow 20/20 及 shop-ledger](https://github.com/KL-4ndroid/cat_studio/actions/runs/52975067913)。依 Owner 核准，在 index.html 的 headPath 將 52、128、188（零起算）還原為 105.42、55.33、35.33。差異為 3 bytes。未更動斷言及工作流程。node --check cat-calibration-v1.mjs 及原單元測試 17/17 通過。本機 Chrome 顧客 bucket 兩種入口、兩種尺寸及發布色／實際顏料分離、錯配、離線通過。其餘由分支 CI 核對。未修改正式環境。

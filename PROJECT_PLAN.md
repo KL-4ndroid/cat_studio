@@ -713,9 +713,9 @@ R2 candidate on fix/mob-01-02-mobile-drawing preserves width-based stage sizing,
 
 ## CAT LAB｜正式訂製與接單候選版（基準 ebc44fe）
 
-本批只接通現有 CAT LAB 畫室、三步訂製、綠界和 owner 工作室。一般訪客與會員可分別查單，手動推進保留獨立開關。完成隔離驗收後，依 [收款與接單條件](docs/cat-pay/SHOP-ACCEPTANCE.md) 依序核對商用主機、金流與物流合約、外部 Stage、核准後的小額實收與銀行入帳。其他 HOLD 維持原狀。
+本批只接通現有 CAT LAB 畫室、三步訂製、綠界和 owner 工作室。一般訪客與會員可分別查單，手動推進保留獨立開關。完成隔離驗收後，依 [收款與接單條件](docs/cat-pay/SHOP-ACCEPTANCE.md) 依序核對資料庫與備份、測試金流與物流、外部 Stage 和實機。開發及金流測試完成後才處理商用安排，小額實收與銀行入帳另待核准。其他 HOLD 維持原狀。
 
 
 ## PR #71｜2026-12-31 校色與接單驗收
 
-沿用 feature/checkout-fulfilment。先釐清 CAT6 凍結座標，保留精確比對。ATM 取號與入帳交錯已加入隔離回歸。正式庫安裝、外部測試與收款條件見 [接單驗收](docs/cat-pay/SHOP-ACCEPTANCE.md#接手核對與下一關)。
+沿用 feature/checkout-fulfilment。Owner 核准還原三處 CAT6 凍結座標，保留精確比對。ATM 取號與入帳交錯已加入隔離回歸。正式庫安裝、外部測試與收款條件見 [接單驗收](docs/cat-pay/SHOP-ACCEPTANCE.md#接手核對與下一關)。
