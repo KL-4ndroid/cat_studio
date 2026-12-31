@@ -16,10 +16,29 @@ try{for(const [width,height,mobile,mvp] of [[1280,900,false,false],[390,844,true
  await boot('?ui=concept1');assert.equal(await p.locator('#drawTool [data-tool=shape]').count(),1);assert.equal(await p.locator('#drawTool [data-tool=bucket]').count(),0);assert(!requests.some(r=>r.url.includes('cat-calibration-bucket')));
  await boot(mvp?'?release=mvp':'?ui=concept1&candidate=1');if(mvp){assert.equal(await p.locator('#cloud50Submit').count(),0);assert.equal(await p.locator('html.cat-mvp').count(),1)}await p.locator('[data-tool=bucket][data-ready=true]').waitFor();assert.equal(await p.locator('#drawTool [data-tool=shape]').count(),0);assert.equal(await p.locator('#catAdvancedShape').count(),1);assert.equal((await get(p)).left.drawing.length,0);assert.equal(await p.locator('#catCandidateInspiration').count(),1);assert.equal(await p.locator('#cat14Gallery').count(),1);
  const tool=async t=>p.locator('#drawTool [data-tool='+t+']').click();
- const pick=async i=>{const b=p.locator('#drawPalette [data-draw-color]').nth(i),id=await b.getAttribute('data-draw-color');await b.click();return id};
+ const pick=async i=>{
+  const swatch=p.locator('#drawPalette [data-draw-color]').nth(i);
+  const id=await swatch.getAttribute('data-draw-color');
+  if(mobile)await swatch.tap();else await swatch.click();
+  await swatch.and(p.locator('[aria-pressed=true]')).waitFor({state:'visible'});
+  assert.equal(await swatch.getAttribute('data-draw-color'),id);
+  return id;
+ };
  const xy=async pts=>{await p.locator('#drawSvg').scrollIntoViewIfNeeded();return p.locator('#drawSvg').evaluate((s,pts)=>pts.map(([x,y])=>{const q=new DOMPoint(x*1.38,y*1.38+55).matrixTransform(s.getScreenCTM());return [q.x,q.y]}),pts)};
  const draw=async pts=>{const coords=await xy(pts);await p.mouse.move(...coords[0]);await p.mouse.down();for(const pt of coords.slice(1))await p.mouse.move(...pt,{steps:8});await p.mouse.up()};
- const tap=async(x,y)=>{const [pt]=await xy([[x,y]]);if(mobile)await p.touchscreen.tap(...pt);else await p.mouse.click(...pt)};
+ // Dispatch one gesture on the actual canvas and wait for its pointerup before reading the draft.
+ const tap=async(x,y)=>{
+  const [[px,py]]=await xy([[x,y]]);
+  if(!mobile){await p.mouse.click(px,py);return}
+  const svg=p.locator('#drawSvg');
+  const box=await svg.boundingBox();
+  await svg.evaluate(el=>{
+   el.dataset.qaTouch='pending';
+   el.addEventListener('pointerup',e=>{if(e.pointerType==='touch')el.dataset.qaTouch='done'},{once:true,capture:true});
+  });
+  await svg.tap({position:{x:px-box.x,y:py-box.y}});
+  await p.locator('#drawSvg[data-qa-touch=done]').waitFor({state:'attached'});
+ };
  await pick(2);await tool('brush');await p.locator('#drawSize').evaluate(el=>{el.value='2';el.dispatchEvent(new Event('input',{bubbles:true}))});
  await draw([[47,66],[60,66],[60,88]]);await draw([[60,88],[47,88],[47,66]]);let d=await get(p);assert.equal(d.left.drawing.length,2);assert.deepEqual(d.left,d.right);
  const fill=await pick(3);await tool('bucket');assert.equal(await p.locator('#v42SizeMount').isVisible(),false,'bucket mode hides size panel');assert.equal(await p.locator('#lab46Size').isVisible(),false,'bucket mode hides mobile size button');assert.equal(await p.locator('#lab46Sym').isVisible(),false,'bucket mode hides mirror button');await tap(53,77);d=await get(p);assert.equal(d.left.drawing.length,3);assert.equal(d.left.drawing[2].tool,'shape');assert.equal(d.left.drawing[2].color,fill);assert.deepEqual(d.left,d.right);
