@@ -1,0 +1,114 @@
+name: CAT LAB shop PostgreSQL
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'docs/cat-pay/fulfilment.sql'
+      - 'docs/cat-pay/orders-formal-candidate.sql'
+      - 'tests/fulfilment-postgres.sql'
+      - 'tests/shop-*.mjs'
+      - 'index.html'
+      - 'account.html'
+      - 'studio.html'
+      - 'checkout.html'
+      - 'order-result.html'
+      - 'cat-shop-*.css'
+      - 'cat-ecpay-checkout.mjs'
+      - 'api/checkout.js'
+      - 'vercel.json'
+      - 'cat-pay-api.mjs'
+      - 'cat-shop-*.mjs'
+      - '.github/workflows/shop-postgres.yml'
+permissions:
+  contents: read
+jobs:
+  shop-flow:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 127.0.0.1:55439:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare disposable browser and database fixtures
+        run: |
+          npm install --no-audit --no-fund --ignore-scripts --prefix "$RUNNER_TEMP/checkout" pg@8.23.1 playwright@1.57.0
+          "$RUNNER_TEMP/checkout/node_modules/.bin/playwright" install --with-deps chromium webkit
+          psql -X -h 127.0.0.1 -p 55439 -U postgres -d postgres -v ON_ERROR_STOP=1 -c 'create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls'
+      - name: Check customer, studio, and simulated provider with the actual checkout handler
+        env:
+          CAT_SHOP_PG_PORT: '55439'
+        run: |
+          export CAT_SHOP_PG_PATH="$RUNNER_TEMP/checkout/node_modules/pg"
+          export CAT_PLAYWRIGHT_PATH="$RUNNER_TEMP/checkout/node_modules/playwright"
+          node --test --test-concurrency=1 tests/shop-*.mjs tests/cat-pay-unified.test.mjs
+  shop-ledger:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Start an isolated disposable database
+        run: |
+          docker run --rm --network none --name cat-shop-db -d \
+            -e POSTGRES_HOST_AUTH_METHOD=trust -e POSTGRES_DB=cat_pay_shop_test \
+            -v "$PWD:/work:ro" -w /work postgres:17
+          for _ in {1..60}; do
+            if docker exec cat-shop-db pg_isready -q -h 127.0.0.1 -U postgres; then exit 0; fi
+            sleep 1
+          done
+          exit 1
+      - name: Install twice and verify permissions, prices, notifications, retries and holds
+        run: |
+          docker exec cat-shop-db psql -X -v ON_ERROR_STOP=1 -U postgres -d cat_pay_shop_test -f tests/fulfilment-postgres.sql
+      - name: Race eight clients for one order, one paid event and one mail lease
+        shell: bash
+        run: |
+          set -euo pipefail
+          db() {
+            docker exec cat-shop-db psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d cat_pay_shop_test -c "$1"
+          }
+          race() {
+            local worker=$1 i pid
+            local -a jobs=()
+            for i in {1..8}; do
+              "$worker" "$i" > "$RUNNER_TEMP/$worker-$i" &
+              jobs+=("$!")
+            done
+            for pid in "${jobs[@]}"; do wait "$pid"; done
+          }
+          new_order() {
+            db "set role service_role; select public.test_shop_create('production','RACE$1','00000000-0000-4000-8000-000000000555',p_rev=>2,p_shipping=>80,p_total=>980)->>'trade_no'"
+          }
+          race new_order
+          test "$(sort -u "$RUNNER_TEMP"/new_order-* | wc -l)" -eq 1
+          trade="$(cat "$RUNNER_TEMP/new_order-1")"
+          [[ "$trade" =~ ^RACE[1-8]$ ]]
+          paid() {
+            db "set role service_role; select public.pay_shop_mark_paid('production','$trade',980,'PROVIDER555')->>'status'"
+          }
+          race paid
+          test "$(sort -u "$RUNNER_TEMP"/paid-*)" = pending_confirm
+          claim() {
+            db "set role service_role; select public.pay_shop_mail('production','$trade','pending_confirm','claim',gen_random_uuid())"
+          }
+          race claim
+          test "$(cat "$RUNNER_TEMP"/claim-* | grep -cx t)" -eq 1
+          test "$(db "select count(*) from cat_shop_private.orders where request_id='00000000-0000-4000-8000-000000000555' and jsonb_array_length(history)=2 and paid_at is not null")" -eq 1
+      - name: Stop isolated service
+        if: always()
+        run: docker stop cat-shop-db

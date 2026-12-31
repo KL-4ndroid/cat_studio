@@ -1,0 +1,33 @@
+# CAT LAB 結帳與工作室接單候選版
+
+基準為 main ebc44fe，分支 feature/checkout-fulfilment。這份說明取代 KEY-SWAP-GO-LIVE.md 針對「只換金鑰」的舊步驟。請保留舊訂單與既有資料表。禁止以本機合成通知當作綠界或銀行撥款證明。
+
+## 現況
+
+- 一般流程從完成設計直接進入 checkout.html。沒有合格的伺服器回應就只提供合成資料預覽和人工洽詢。預覽不建單。先選門市再填聯絡資料，返回綠界後由 order-result.html 以原憑證或會員身份查單。
+- 新訂單在獨立 cat_shop_private 資料層。前端只傳入選項及已確認報價。API 讀已發布 CMS、製作色票和幾何，SQL 在同一交易核對版本、價格、身分與重送。舊 cat_orders 和舊測試表均不會被轉入。不得將舊服務和新服務交叉用於同一交易。
+- 正式部署切換前須確認舊建單仍已攔截、舊系統沒有未結交易、已核對既有回呼與對帳。保留可處理舊訂單的部署及設定。如有在途交易，暫緩切換，先完成舊單通知和對帳。新程式只會處理新資料層的訂單。
+- 使用既有 /api/checkout，預設停止新建單。正式站另有暫時的「CAT LAB | pause new checkout orders」防火牆規則，針對 production 的建單動作，沒有攔截付款通知或查詢。保留此規則直到明確批准受控正式驗收。設定是否存在不代表特店或銀行已核准。
+
+## 環境與權限
+
+1. 沿用 SUPABASE_URL、SUPABASE_ANON_KEY、SUPABASE_SERVICE_ROLE_KEY、CAT_CMS_ENABLED、CAT_CHECKOUT_ORIGIN 及綠界的伺服端商店設定。禁止把值貼入文件、聊天、瀏覽器 JS、命令歷史或測試輸出。Origin 須為提供該環境頁面的精確 HTTPS origin，必須與請求的 Host 相符。
+2. CAT_PAY_ENABLED 供交易服務和通知使用，ECPAY_MODE 選擇 stage 或 production。CAT_SHOP_INTAKE 缺省關閉，只有等於該環境的 mode 才受理新單。production 另須 VERCEL_ENV 為 production。Stage 使用獨立測試特店設定、CAT_SHOP_TEST_USERS 指定測試會員 UUID 清單及已核實的有效會員工作階段。僅能用合成資料。正式憑證不得帶入 Stage。
+3. 物流須先確認特店開通的 7-ELEVEN 類型。CAT_LOGISTICS_TYPE 依合約設 UNIMART 或 UNIMARTC2C，必要時使用 ECPAY_LOGISTICS_MERCHANT_ID。電子地圖依綠界文件走同一分頁。回傳只代表選店資料，沒有證明該門市仍可出貨。手動輸入與地圖選店均須工作室人工複核。本版沒有購買運單或自動出貨。
+4. 預設不寄信。確認核准寄件人與現有寄信服務後，才使用 CAT_EMAIL_FROM、CAT_EMAIL_API_KEY、CAT_SHOP_NOTIFY。自動郵件只寄給顧客，採 Resend，沒有寄信服務仍可從工作室查訂單。後台顯示寄送結果，未寄出可手動重試。工作室接單入口為 owner 的訂單管理，重新整理可查看新單，不依賴寄信。
+5. CAT_SHOP_MANUAL_RELEASE 預設關閉。只有獲准後才能由 owner 在正式環境逐步確認「待確認 → 製作中 → 製作完成 → 已出貨 → 已取貨」。沒有自動放行，Stage 和未付款單不可推進。未實作正式退款操作。
+6. 原環境的商用主機資格、特店啟用、取貨方式、價格、退換貨與發票政策、個資告知和保存、寄件網域、提領帳戶和交易對帳均須在公開營運前確認。現有 Vercel Hobby 不適合對外營業，未升級或移站。
+
+## 驗收與回退
+
+- 先通過相應 CI、核對資料權限與備份，再考慮安裝 docs/cat-pay/fulfilment.sql。需有 public.studio_config、studio_members、cat_account_session_active、cat_cms.config_active 和 config_releases。確認新命名空間未被其他用途佔用。僅可在全新隔離測試庫執行 tests/fulfilment-postgres.sql。不要在正式環境執行 tests 下的任何 fixture。
+- CI 的 shop-ledger 使用隔離 PostgreSQL 17。shop-flow 使用新建 loopback 測試資料庫、瀏覽器和攔截的綠界、寄信及登入服務。node --test --test-concurrency=1 tests/shop-*.mjs 需要臨時安裝的 pg 和 Playwright，見 .github/workflows/shop-postgres.yml。不要把實際環境變數帶入測試。
+- 已付款判斷核對綠界通知、交易編號、金額、方式和查詢回應。模擬通知、ATM 取號、瀏覽器返回均不會直接記為已付款。若未收到通知，工作室可人工查核原單。查無結果時保留單號，避免連續查詢。資料庫未確認入帳時不回成功。訪客查單碼須私下保存，會員需核對登入身分。
+- 實際 Stage 驗收需使用可被綠界連入的 HTTPS 回呼，不能為了驗收而解除整站 Preview 保護。核對信用卡、ATM、逾期、跳轉、查單、回呼先後、重送與門市回傳，禁止對測試單製作。確認現有權限足以安全使用後，再由 Owner 裁定是否進入小額實付驗收。
+- 暫停新單優先使用針對建單的防火牆規則，同時清空 CAT_SHOP_INTAKE 後重新部署。保留原環境 mode、資料庫、驗證與通知必要設定，勿把整個 CAT_PAY_ENABLED 關掉，勿更換在途交易所需的憑證。若新單已存在，不要回滾到無法處理該批通知的舊版。維持查單、補查與通知服務至全部在途單結清，勿刪除正式資料。
+
+## 參考
+
+- [綠界付款結果通知](https://developers.ecpay.com.tw/2878/) 和 [查詢訂單](https://developers.ecpay.com.tw/2890/)
+- [綠界 ATM 取號通知](https://developers.ecpay.com.tw/2881/) 和 [門市電子地圖](https://developers.ecpay.com.tw/8795/)
+- [Vercel 方案適用範圍](https://vercel.com/pricing)

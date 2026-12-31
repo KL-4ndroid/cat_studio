@@ -709,3 +709,8 @@ Owner Mason reproduces two P2 issues on physical iPhone production 438080f; MOB-
 ### MOB-FIX01 R2 · PR #43 · 2026-12-19
 Mason reports iPhone acceptance FAIL on the modified build despite f84aada CI 9/9 (50494802430, 50494802383). The head no longer changed scale on scroll, but interrupted strokes, sluggish drawing, pinch and page scrolling are release blockers. Exact URL/device trace not supplied. Withdraw the prior release recommendation. Baseline main and production remain 438080f. No approval to merge or deploy production.
 R2 candidate on fix/mob-01-02-mobile-drawing preserves width-based stage sizing, uses stable mobile editor minimum height and allows vertical swipes over the swatch strip. Touch brush feedback uses a clipped, temporary plain-color canvas. Committed paths still use the original smoothing, pigment and saved data. Draft writes/history remain synchronous, secondary thumbnails and hidden legacy code wait for an idle gap. Pinch coalesces updates per animation frame with a final flush. Distinguish descendant capture transfer from actual cancellation and keep two-finger gestures out of artwork. No measured iPhone root cause, latency or FPS claim. Existing CI coverage retained, plus mobile touch input, repeated strokes, lost capture, cancellation, pinch and scroll regression. R2 validation pending. Actual iPhone Safari testing required before accepting the fix. No backend, SQL, API, payment, refund, production release, flag, dependency or commercial changes. All HOLDs remain in effect.
+
+
+## CAT LAB｜正式訂製與接單候選版（基準 ebc44fe）
+
+本批只接通現有 CAT LAB 畫室、三步訂製、綠界和 owner 工作室。一般訪客與會員可分別查單，手動推進保留獨立開關。完成隔離驗收後，依 [收款與接單條件](docs/cat-pay/SHOP-ACCEPTANCE.md) 依序核對商用主機、金流與物流合約、外部 Stage、核准後的小額實收與銀行入帳。其他 HOLD 維持原狀。

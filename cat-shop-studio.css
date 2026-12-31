@@ -1,0 +1,36 @@
+/* Keep the shared Studio controls and color system. Only the order desk owns this layout. */
+body[data-studio-view=shop] #app>:not(#studioNav):not(#studioShopCenter), body:not([data-studio-view=shop]) #studioShopCenter { display:none!important }
+.shop-desk { scroll-margin-top: 76px }
+.shop-desk .shop-toolbar { display:flex; align-items:center; gap:10px; flex-wrap:wrap }
+.shop-desk .shop-toolbar h2 { margin:0 }
+.shop-desk .shop-refresh { margin-inline-start:auto !important }
+.shop-desk [role=status] { margin:8px 0 14px }
+.shop-desk .error { color:#743b46 }
+.shop-desk .shop-order {
+  display:grid; grid-template-columns:minmax(0,1fr) auto auto;
+  text-align:start; align-items:center; gap:4px 14px;
+  width:100%; overflow-wrap:anywhere;
+}
+.shop-desk .shop-order strong { font-variant-numeric:tabular-nums }
+.shop-desk .shop-order small { grid-column:1/-1; font-size:14px }
+.shop-desk .shop-layout { display:grid; grid-template-columns:1fr 1fr; gap:20px }
+.shop-desk .shop-layout > * { min-width:0 }
+.shop-desk .shop-art { display:flex; padding:14px 0; background:#f0f3eb; border-radius:14px }
+.shop-desk figure { margin:0; flex:1; text-align:center }
+.shop-desk img { display:block; width:100%; max-width:168px; height:auto; margin:auto }
+.shop-desk h3 { font-size:21px; margin:12px 0 }
+.shop-desk dl { display:grid; grid-template-columns:auto minmax(0,1fr); gap:8px 14px; margin:0 0 14px }
+.shop-desk dt { color:#52685c }
+.shop-desk dd { margin:0; text-align:end; font-weight:500; font-variant-numeric:tabular-nums }
+.shop-desk details { border-top:1px solid #e7ddcf; margin:10px 0 }
+.shop-desk summary { cursor:pointer; padding:10px 0; min-height:44px; font-weight:600 }
+.shop-desk .shop-color { display:flex; gap:6px; align-items:center; margin-block:8px }
+.shop-desk .chip { flex:none }
+.shop-desk :is(button, summary):focus-visible { outline:3px solid #405b4b; outline-offset:2px }
+@media (max-width:700px) {
+  .shop-desk .shop-layout { grid-template-columns:minmax(0,1fr); gap:8px }
+  .shop-desk .shop-order { grid-template-columns:minmax(0,1fr) auto; padding:12px }
+  .shop-desk .shop-order strong { grid-column:2; grid-row:1; text-align:end }
+  .shop-desk .shop-order .pill { grid-column:1/-1; justify-self:start }
+}
+.shop-desk .shop-advance {flex:1 1 100%} .shop-desk .shop-advance label {padding:10px 0;margin:0} .shop-desk .shop-advance button {width:100%}

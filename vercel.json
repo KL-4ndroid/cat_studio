@@ -10,7 +10,7 @@
       "includeFiles": "{cat-account-*.mjs,cat-gallery-*.mjs,cat-physical-image-format.mjs}"
     },
     "api/checkout.js": {
-      "includeFiles": "{cat-pay-hosted-boundary.mjs,cat-account-auth.mjs}"
+      "includeFiles": "{cat-pay-api.mjs,cat-shop-domain.mjs,cat-shop-provider.mjs,cat-pay-unified.mjs,cat-cms-core.mjs,cat-pay-material.mjs,cat-pay-stage-contract.mjs,cat-pay-ecpay-evidence.mjs,cat-account-auth.mjs,cat-gallery-contract.mjs,cat-order-flow.mjs,cat-ecpay-checkout.mjs}"
     },
     "api/pay-test.js": {
       "includeFiles": "{cat-pay-*.mjs,cat-account-auth.mjs,cat-gallery-contract.mjs}"
@@ -122,6 +122,26 @@
           "key": "Content-Security-Policy",
           "value": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
         }
+      ]
+    },
+    {
+      "source": "/checkout.html",
+      "headers": [
+        {"key":"Cache-Control","value":"private, no-store, max-age=0"},
+        {"key":"Referrer-Policy","value":"no-referrer"},
+        {"key":"X-Content-Type-Options","value":"nosniff"},
+        {"key":"X-Frame-Options","value":"DENY"},
+        {"key":"Content-Security-Policy","value":"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw; frame-ancestors 'none'"}
+      ]
+    },
+    {
+      "source": "/order-result.html",
+      "headers": [
+        {"key":"Cache-Control","value":"private, no-store, max-age=0"},
+        {"key":"Referrer-Policy","value":"no-referrer"},
+        {"key":"X-Content-Type-Options","value":"nosniff"},
+        {"key":"X-Frame-Options","value":"DENY"},
+        {"key":"Content-Security-Policy","value":"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"}
       ]
     },
     {

@@ -823,3 +823,10 @@ Owner Mason reproduces two P2 issues on physical iPhone production 438080f; MOB-
 ### MOB-FIX01 R2 · PR #43 · 2026-12-19
 Mason reports iPhone acceptance FAIL on the modified build despite f84aada CI 9/9 (50494802430, 50494802383). The head no longer changed scale on scroll, but interrupted strokes, sluggish drawing, pinch and page scrolling are release blockers. Exact URL/device trace not supplied. Withdraw the prior release recommendation. Baseline main and production remain 438080f. No approval to merge or deploy production.
 R2 candidate on fix/mob-01-02-mobile-drawing preserves width-based stage sizing, uses stable mobile editor minimum height and allows vertical swipes over the swatch strip. Touch brush feedback uses a clipped, temporary plain-color canvas. Committed paths still use the original smoothing, pigment and saved data. Draft writes/history remain synchronous, secondary thumbnails and hidden legacy code wait for an idle gap. Pinch coalesces updates per animation frame with a final flush. Distinguish descendant capture transfer from actual cancellation and keep two-finger gestures out of artwork. No measured iPhone root cause, latency or FPS claim. Existing CI coverage retained, plus mobile touch input, repeated strokes, lost capture, cancellation, pinch and scroll regression. R2 validation pending. Actual iPhone Safari testing required before accepting the fix. No backend, SQL, API, payment, refund, production release, flag, dependency or commercial changes. All HOLDs remain in effect.
+
+
+## CAT LAB｜正式訂製與接單候選版（基準 ebc44fe）
+
+一般顧客完成畫作後直接進入 checkout.html，單支指定左右、耳針／耳夾、7-ELEVEN、報價確認、綠界表單、order-result.html 查單及 owner 工作室訂單管理共用 /api/checkout。新建單與收款通知分開管控。詳見 [操作與驗收條件](docs/cat-pay/SHOP-ACCEPTANCE.md)，取代舊「只換金鑰上線」說明。
+
+本機隔離 PostgreSQL 17.12 安裝和重跑、權限、8 路建單／付款／寄信認領競態及 API 整合已驗證。Chromium 與 WebKit 為模擬，綠界、登入和郵件均用攔截或合成回應。未完成實機或綠界外部 Stage，尚無實收或撥款證據。正式站已在 Vercel 暫停新建單，保留原付款通知與查詢路徑。未在正式庫安裝新 SQL，未動 main，製作放行、退款與實際收款待批准。相關 CI 須另核對，既有凍結檔案及舊視覺檢查不得降級。下一步為候選版驗收、確認商用主機和綠界特店／物流，再安排外部測試。
