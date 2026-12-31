@@ -43,10 +43,17 @@ export async function notice(req,op,cfg,fetcher,shop) {
   if (op==='atm') {
     if (row.payment!=='ATM' || !/^ATM_[a-zA-Z0-9_]+$/.test(f.PaymentType) || !/^\d{1,20}$/.test(f.TradeNo)) fail('invalid_callback');
     if (f.RtnCode!=='2' || (f.SimulatePaid??'0')!=='0') return null;
-    if (confirmed(row,cfg,row.trade_no,row.total,f.TradeNo)) return null;
+    if (row.paid_at) {
+      if (!confirmed(row,cfg,row.trade_no,row.total,f.TradeNo)) fail('payment_conflict',409);
+      return null;
+    }
     const updated=await shop('atm',{p_trade_no:row.trade_no,p_total:row.total,p_provider:f.TradeNo,
       p_info:{bank:f.BankCode,account:f.vAccount,expires:f.ExpireDate}});
-    if (updated?.trade_no!==row.trade_no || updated.provider_trade_no!==f.TradeNo ||
+    // A payment can win the row lock after our first read. The ledger then returns the
+    // paid order without transfer instructions. Acknowledge only the same payment.
+    if (confirmed(updated,cfg,row.trade_no,row.total,f.TradeNo)) return null;
+    if (updated?.mode!==cfg.mode || updated.trade_no!==row.trade_no || updated.total!==row.total ||
+        updated.status!=='awaiting_payment' || updated.paid_at || updated.provider_trade_no!==f.TradeNo ||
         !updated.atm_info || updated.atm_info.account!==f.vAccount) fail('invalid_callback');
     return null;
   }

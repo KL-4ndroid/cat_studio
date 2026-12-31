@@ -121,6 +121,40 @@ test('intake off by default and when a preview has production credentials', asyn
   assert.equal((await call('create',base)).code,503);
 });
 
+test('ATM payment overtakes issuance after the initial order read',async t=>{
+  const rpc=await postgres(t);
+  let payment, paidReply, writes=0;
+  const {call,env,state,post,notice}=app(async(name,args)=>{
+    // The payment commits after the issue handler read the pending row, before its FOR UPDATE.
+    if(name==='pay_shop_atm'){
+      writes++;
+      paidReply=await post('callback',payment);
+    }
+    return rpc(name,args);
+  });
+  env.CAT_SHOP_INTAKE=env.ECPAY_MODE='stage';
+  env.VERCEL_ENV='preview';
+  const {memberBinding}=(await call('capabilities',undefined,asMember)).value;
+  const q=(await call('quote',{...opts,payment:'ATM'},asMember)).value;
+  const auth=getAuth();
+  const created=await call('create',{...base,...auth,member:true,memberBinding,payment:'ATM',quoteId:q.quoteId,total:q.total},asMember);
+  assert.equal(created.code,200);
+  state.payment=payment=notice(created.value.order,{PaymentType:'ATM_TAISHIN'});
+  const info={...payment,RtnCode:'2',BankCode:'012',vAccount:'0123456789012345',ExpireDate:'2099/01/01'};
+  delete env.CAT_SHOP_INTAKE;
+  const issued=await post('atm',info);
+  assert.equal(paidReply.value,'1|OK');
+  assert.equal(issued.value,'1|OK');
+  assert.equal((await post('atm',info)).value,'1|OK');
+  assert.equal((await post('atm',{...info,TradeNo:'999'})).value,'0|FAIL');
+  assert.equal(writes,1);
+  const {order}=(await call('status',auth,asMember)).value;
+  assert.equal(order.status,'pending_confirm');
+  assert.ok(order.paidAt && !order.atm);
+  assert.equal(state.queries,1);
+  assert.equal(state.emails,0);
+});
+
 test('integrated checkout · mounted handler + disposable PostgreSQL',async t=>{
   const rpc=await postgres(t);
   const {call,env,state,post,notice}=app(rpc);

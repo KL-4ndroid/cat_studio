@@ -860,3 +860,12 @@ cc39542 Preview 已 READY。補查未找到原單時，重選門市現在沿用�
 ## CAT LAB｜A 批次回歸與商用部署盤點
 
 PR #71 基準 44b4671。五個首頁檔案、兩個 CMS 入口及結帳入口分別比對已合併的 69aecbb、c0baafe、079ae94，其餘歷史檢查保留。修正舊介面重複命名與工具隱藏、320 × 568 登入按鈕超出首屏，以及隔離交易頁計價及顯示。更新目前導覽、收藏與三步訂製的驗收，另測舊模擬頁。一般入口不啟用金流。Windows 本機 Chrome 顧客回歸 32/32，Chromium 合成帳號與 HTTPS 測試通過。完整 Supabase 與 WebKit 以同一提交 CI 為準。商用與費用決策見 [操作說明](docs/cat-pay/SHOP-ACCEPTANCE.md)，無正式站或訂閱變更。
+
+
+## PR #71｜2026-12-31 校色與接單驗收
+
+[PR #71](https://github.com/KL-4ndroid/cat_studio/pull/71) 基準 1c186ce。14 個狀態成功，沿用 [shop](https://github.com/KL-4ndroid/cat_studio/actions/runs/52944151516)、[顧客與資料庫](https://github.com/KL-4ndroid/cat_studio/actions/runs/52944151526)、[協定](https://github.com/KL-4ndroid/cat_studio/actions/runs/52944151501) 的未受影響證據。[校色](https://github.com/KL-4ndroid/cat_studio/actions/runs/52944142872/job/163917447929) 及本機 Node v26.13.0 精確比對失敗，語法通過、單元 16/17。校色快照及 studio-render.js 仍為 105.42、55.33、35.33。3580bbe6 → 21d516ab 改為 55.34、35.34，9e8e7bcc → 9bb408c0 改為 105.43，三者均早於本 PR。
+
+本機 Chrome 模擬 1280 及 390。校色瀏覽器及備份通過。手機 bucket 改從「更多」實際開啟花色，照片測試將預覽置中並確認指標命中，避免誤按固定儲存鍵。兩個腳本修正後通過，含發佈色和製作顏料分離、離線及錯配。保留全部原斷言。
+
+隔離 PostgreSQL 17 以實際 RPC 重現 ATM 入帳先取得行鎖、取號回應誤回 0|FAIL。改為核對資料庫回傳的同一筆已付款紀錄，重送不再提供轉帳資料，錯誤綠界單號拒絕。本機新增情境與既有結帳整合 2/2 通過。登入、綠界與郵件均為合成替身。此處為提交前紀錄，後續以同一 SHA 的 Actions 為準。

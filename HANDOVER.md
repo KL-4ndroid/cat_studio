@@ -830,3 +830,10 @@ R2 candidate on fix/mob-01-02-mobile-drawing preserves width-based stage sizing,
 一般顧客完成畫作後直接進入 checkout.html，單支指定左右、耳針／耳夾、7-ELEVEN、報價確認、綠界表單、order-result.html 查單及 owner 工作室訂單管理共用 /api/checkout。新建單與收款通知分開管控。詳見 [操作與驗收條件](docs/cat-pay/SHOP-ACCEPTANCE.md)，取代舊「只換金鑰上線」說明。
 
 本機隔離 PostgreSQL 17.12 安裝和重跑、權限、8 路建單／付款／寄信認領競態及 API 整合已驗證。Chromium 與 WebKit 為模擬，綠界、登入和郵件均用攔截或合成回應。未完成實機或綠界外部 Stage，尚無實收或撥款證據。正式站已在 Vercel 暫停新建單，保留原付款通知與查詢路徑。未在正式庫安裝新 SQL，未動 main，製作放行、退款與實際收款待批准。相關 CI 須另核對，既有凍結檔案及舊視覺檢查不得降級。下一步為候選版驗收、確認商用主機和綠界特店／物流，再安排外部測試。
+
+
+## PR #71｜2026-12-31 校色與接單驗收
+
+基準 1c186ce，main ebc44fe。校色快照、工作室與最後通過校色的 main ee5624cc 三處座標一致。PR #61 及 #67 分別改動了兩處及一處，與版本替換吻合。舊 NPR 規格要求三段凍結，未找到單獨核准輪廓改版的紀錄。保留原檔及 FAIL，待 Owner 確認是否只還原 index.html 的三個數字。不得變更製作資料、斷言或觸發條件。已獨立執行四個校色瀏覽器腳本，修正手機操作路徑與落筆位置。接手時先查 PR 最新 SHA 的 checks，勿重跑未受影響項目。
+
+ATM 取號與付款通知交錯已納入 tests/shop-api-postgres.mjs。正式庫未安裝、未調整旗標或防火牆。條件和回退見 [接單驗收](docs/cat-pay/SHOP-ACCEPTANCE.md#接手核對與下一關)。

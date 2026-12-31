@@ -39,3 +39,24 @@
 - [綠界付款結果通知](https://developers.ecpay.com.tw/2878/) 和 [查詢訂單](https://developers.ecpay.com.tw/2890/)
 - [綠界 ATM 取號通知](https://developers.ecpay.com.tw/2881/) 和 [門市電子地圖](https://developers.ecpay.com.tw/8795/)
 - [Vercel 方案適用範圍](https://vercel.com/legal/terms)
+
+## 接手核對與下一關
+
+2026-12-31 唯讀核對，範圍為 Production ebc44fe 和 Preview 1c186ce。切換前須重新確認。
+
+- 兩個部署均 READY。Hobby 方案保留，正式站只阻擋 /api/checkout 的 op=create。Preview 的 callback 與 map-return GET 回應 HTTP 200，尚無綠界 POST 或回傳驗收證據。Preview 未見完整特店、同源網址、CMS 開關及指定測試會員設定。未讀取密鑰值。
+- Supabase PostgreSQL 17.12。cat_orders.orders、cat_cms.order_snapshots、studio_orders 均為 0 筆，另有 1 筆既有 hosted-test。已核對 active owner、工作階段 RPC、色票與 CMS 讀權限。公開 CMS revision 3 通過候選核價資料驗證，已啟用的 21 色均有獨立製作色號。未核實外部帳務或銀行撥款。
+- cat_shop_private 及 public.pay_shop_* 尚不存在。候選 SQL blob 為 d7eb8fb93d6cbc872d5e7308a96fac0b062e880f。安裝前須核實相關 CI、近期可復原備份、既有表與授權摘要、命名空間未被使用及回退方式。資料庫與私有 Storage 物件分開確認。舊備份與本機校色匯出測試不能代替本次核對。安裝後比對原有資料與權限，核對新表空白、RLS、禁止直讀、RPC 僅限服務端，檢查失敗維持入口關閉。
+
+### 外部 Stage 驗收紀錄
+
+只在授權的同源 HTTPS、獨立測試特店及伺服器白名單完成設定後執行。每次記錄候選 SHA、時間、環境、遮罩後的單號、預期與實際結果。不保存密鑰、原始表單、查單憑證、收件資料或虛擬帳號。以下均待驗。
+
+| 情境 | 判定依據 |
+| --- | --- |
+| 身分與選店 | 未指定會員不得建單。指定會員僅使用合成聯絡資料。依合約選取 7-ELEVEN，手機同一分頁回到原設計和規格，核對門市，未購買運單。 |
+| 信用卡 | 顧客送出總額與工作室一致。瀏覽器先返回仍不得宣告已付款。檢查通知與查詢結果相符才記為待確認。重送只保留一次入帳。 |
+| ATM | 取號只記等待付款。逾期不得再提供付款指示。模擬付款不入帳。若付款先於取號完成，後到的同筆取號不得重新開放轉帳。 |
+| 暫停與補查 | 只停止建單，仍可查單、接收通知與 owner 補查。依[綠界查詢指引](https://developers.ecpay.com.tw/2890/)控制頻率，未查到保留原單，不連續重送。 |
+| 工作室與通知 | owner 重新整理後核對作品、耳別、門市、金額、付款時間與綠界單號。非 owner 拒絕。Stage 不寄正式郵件、不放行製作。顧客先用原帳號查單。 |
+| 實機與對帳 | iOS Safari 與 Android Chrome 分別驗收。小額實付、退款、撥款及正式開放另案明示核准，工作室接單與銀行對帳各自留證。 |
