@@ -309,11 +309,12 @@ export function mountShopStudio({host, getSession, ask, onUnauthorized}) {
         ['單價',money(order.unit)],
         ['運費',order.shipping ? money(order.shipping) : '免運'],
         ['合計',money(order.total) + ' · ' + (order.payment === 'Credit' ? '信用卡' : 'ATM 轉帳')],
-        ['付款時間',order.paidAt ? date(order.paidAt) : '尚未確認'],
+        ['付款確認時間',order.paidAt ? date(order.paidAt) : '尚未確認'],
         ['綠界單號',order.providerTradeNo || '尚未取得'],
         ['7-ELEVEN',store.name + '（' + store.id + '）'],
         ['取貨地址',store.address || '待核對'],
-        ['門市核對',store.verified === true ? '已核對' : '待人工核對'],
+        ['選店方式',store.source === 'map' ? '地圖選取' : store.source === 'manual' ? '手動輸入' : '未記錄'],
+        ...(['shipped','picked_up'].includes(order.status) ? [] : [['門市核對','出貨前請人工複核']]),
         ['通知',order.mailSent ? '已寄出' : '尚未確認寄出'],
       ]),recipient);
       const grid = text('div',undefined,'shop-layout');

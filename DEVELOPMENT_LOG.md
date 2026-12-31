@@ -854,3 +854,5 @@ R2 candidate on fix/mob-01-02-mobile-drawing preserves width-based stage sizing,
 feature/checkout-fulfilment 將一般畫室接到三步訂製與查單，新增 owner 訂單桌與獨立訂單資料層。使用本機 PostgreSQL 17.12、瀏覽器模擬與假金流，8 路重送只建一單、入帳一次、認領一次通知。既有金流離線檢查 60/60 通過。正式站新增暫停新建單的防火牆規則，僅以 GET 確認分流。未部署正式碼或安裝正式 SQL。詳見 [操作說明](docs/cat-pay/SHOP-ACCEPTANCE.md)。
 
 PR #71 第一版 61a8cbc 的 shop-flow、shop-ledger 在 Actions 52873070751 通過，本機整合驗收 18/18。首次 Preview 因 checkout includeFiles 超出 256 字元被拒，改用 cat-shop-*.mjs 收納同一組模組並在 CI 檢查長度與必要檔案。其他回歸仍有紅燈，維持草稿與正式入口暫停。
+
+cc39542 Preview 已 READY。補查未找到原單時，重選門市現在沿用原請求識別並恢復新選店結果，兩個瀏覽器同步驗證報價更新、重選、丟失回應和原單續付。查單與接單均顯示系統確認時間，取貨資訊標出來源，付款中斷提供聯絡入口，不自動解除未決訂單。舊模擬頁取消製作承諾，Stage、mock 和 rehearsal 使用各自隔離測試合約的價格與配送。無正式付款、正式 DB 或主分支異動。

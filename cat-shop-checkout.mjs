@@ -357,6 +357,11 @@ async function recover() {
     retry = v;
     $('#receipt').hidden = true;
     $('#shop').hidden = false;
+    if (location.search === '?store=1') {
+      restoreMap();
+      if (pickup) error('目前查無原訂單。已更新取貨門市，請再次核對資料後送出。');
+      return true;
+    }
     show(1);
     error('目前查無這筆訂單。請重新核對資料，將沿用原訂單識別重試。');
     return true;

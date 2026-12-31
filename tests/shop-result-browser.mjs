@@ -121,6 +121,7 @@ for(const [engine,width,height] of [['chromium',320,568],['webkit',390,844],['ch
     current={...current,atm:{...atm,expires:'2001/01/01'}};
     await name('重新查詢付款與進度').click();
     await name('轉帳期限已過').waitFor();
+    assert.equal(await el('nav.links a[target="_blank"]').getAttribute('href'),'https://www.instagram.com/wapiti.earring/');
     assert.equal(await name('查看 ATM 轉帳資料').count(),0);
     assert(!(await result.textContent()).includes(atm.account));
     current={...current,atm};
@@ -158,6 +159,7 @@ for(const [engine,width,height] of [['chromium',320,568],['webkit',390,844],['ch
     current={...current,catName:'栗子',paidAt,member:true};
     await el('#current').click();
     await name('付款已確認').waitFor();
+    await name('付款確認時間').waitFor();
     assert.equal(await name('保存訪客查詢碼').count(),0);
     assert.equal(await result.locator('a').count(),0);
     await fit();

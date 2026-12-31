@@ -175,7 +175,7 @@ function showOrder(value, {v, tradeNo, mode, current}) {
     ['下單時間', date(o.createdAt)],
     ['規格',spec + ' × ' + o.qty + ' · ' + (o.hardware === 'clip' ? '耳夾' : '耳針')],
     ['付款方式',o.payment === 'ATM' ? 'ATM 轉帳' : '信用卡'],
-    ...(!pending ? [['付款時間',date(o.paidAt)]] : []),
+    ...(!pending ? [['付款確認時間',date(o.paidAt)]] : []),
     ['運費',o.shipping ? money(o.shipping) : '免運'],
     ['合計',money(o.total)],
   ]));

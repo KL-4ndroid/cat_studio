@@ -66,7 +66,7 @@ async function scene(t, engine, width, height, mode = null) {
         state.maps.push(fields);
         const reply = { MerchantTradeNo:fields.MerchantTradeNo, MerchantID:fields.MerchantID,
           ExtraData:fields.ExtraData, LogisticsSubType:fields.LogisticsSubType, CVSStoreName:'測試門市',
-          CVSStoreID:'012345', CVSAddress:'測試市測試路 1 號' };
+          CVSStoreID:state.newStore || '012345', CVSAddress:'測試市測試路 1 號' };
         // Simulate the provider's cross-origin form submission to the real callback builder.
         const html = '<!doctype html><form method="post" action="' + app + '/api/checkout?op=map-return">'
           + Object.entries(reply).map(([k, v]) => '<input name="' + k + '" value="' + v + '">').join('')
@@ -130,6 +130,7 @@ async function scene(t, engine, width, height, mode = null) {
       if (op === 'status' || op === 'resume') {
         const {requestId,accessToken}=state.submitted.at(-1);
         assert.deepEqual(input,{requestId,accessToken});
+        if (!state.order) return json({error:'not_found'},404);
         return json({order:state.order,...(op==='resume' && {form:state.form})});
       }
       throw Error('unexpected checkout operation');
@@ -251,6 +252,20 @@ for (const engine of ['chromium','webkit']) {
     assert.equal(await p.locator('#shipping').innerText(),'NT$80');
     assert(!await p.locator('#agree').isChecked());
     await log('new-quote');
+    // Before resubmission, change the pickup location in the same tab. The
+    // earlier quote conflict saved a receipt, but the server has no order yet.
+    state.newStore='065432';
+    await press('#back');
+    await press('#map');
+    await p.locator('#selected').filter({hasText:'065432'}).waitFor();
+    assert.equal(state.maps.length,2);
+    assert.equal(state.calls.at(-1),'status');
+    assert.equal(await p.evaluate(()=>sessionStorage.getItem('cat-shop-map-result-v1')),null);
+    assert.equal(await p.locator('[value=ATM]').isChecked(),true);
+    await press('#next');
+    await p.locator(ready).waitFor();
+    assert(!await p.locator('#agree').isChecked());
+    assert.equal(await p.locator('#total').innerText(),'NT$980');
     state.lostResponse=true;
     await press('#agree');
     await press('#next');
@@ -265,7 +280,8 @@ for (const engine of ['chromium','webkit']) {
     assert.equal(after.side,'right');
     assert.equal(after.qty,2);
     assert.equal(after.hardware,'pin');
-    assert.equal(after.store.id,'012345');
+    assert.equal(before.store.id,'012345');
+    assert.equal(after.store.id,'065432');
     assert(after.store.proof);
     const record=await p.evaluate(k=>JSON.parse(sessionStorage.getItem(k)),receipt);
     assert.deepEqual(record,{requestId:after.requestId, accessToken:after.accessToken, tradeNo:''});

@@ -1,5 +1,4 @@
-// V5.33 checkout art layer. Mirrors cat-checkout-demo.js copy so localhost
-// (where PC policy blocks .js writes) shows the same result. Idempotent.
+// The demo controller owns the result messages and isolated fixture prices.
 const $ = (id) => document.getElementById(id);
 const form = $('checkout');
 // crypto.randomUUID exists only in secure contexts: localhost yes, phone
@@ -16,7 +15,7 @@ try {
     } });
   }
 } catch { /* demo.js also has its own fallback */ }
-if (form) {
+if (form && !form.dataset.fixturePricing) {
   const notice = $('notice');
   if (notice && location.search === '') notice.textContent = '測試版 · 不收款、不建立正式訂單';
   const fill = $('fill'); if (fill) fill.textContent = '填入測試資料';
@@ -57,14 +56,6 @@ if (form) {
   const headingEl = $('heading');
   if (headingEl) new MutationObserver(fixSubtitle).observe(headingEl, { childList: true, characterData: true, subtree: true });
   form.querySelectorAll('[data-result]').forEach((btn) => btn.addEventListener('click', () => {
-    const name = $('design-title')?.textContent?.trim() || '你的貓咪';
-    const messages = {
-      success: ['謝謝你，' + name + '開始製作了', '我們會依你的設計手工上色，付款後 3–7 天出貨（視訂單量）。（本機模擬，不代表收款）'],
-      pending: ['已為你保留訂製名額', '請於期限內完成 ATM 付款；取號不等於付款完成，確認後才會開始製作。（本機模擬）'],
-      failed: ['付款未完成，你的設計已保留', '沒有扣款。可返回確認頁重新付款。'],
-    };
-    const m = messages[btn.dataset.result];
-    if (m && $('result-title')) { $('result-title').textContent = m[0]; $('result-msg').textContent = m[1]; }
     const order = $('test-order');
     if (order) order.textContent = order.textContent.replace('NT$ ', 'NT$');
   }));

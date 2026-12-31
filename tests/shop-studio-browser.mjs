@@ -26,7 +26,7 @@ function detail(item) {
   return {
     ...item, design, render,
     customer:{name:'合成資料',phone:'0900000000',email:contact,
-      store:{name:'測試門市',id:'000001',address:'範例地址',verified:false}},
+      store:{name:'測試門市',id:'000001',address:'範例地址',verified:false,source:'map'}},
     materials: {left:[{name:'左耳',hex:'#ffffff',code:'L01'}],right:[{name:'右耳',hex:'#EEEEEE',code:'R02'}]},
   };
 }
@@ -105,6 +105,9 @@ for (const [engine,width,height] of [['chromium',320,568],['webkit',390,844],['c
     await waitOrder();await fit();
     assert.equal(await host.getByRole('img').count(),1);
     assert.match(await host.textContent(),/R02/);
+    assert.match(await host.textContent(),/付款確認時間/);
+    assert.match(await host.textContent(),/地圖選取/);
+    assert.match(await host.textContent(),/出貨前請人工複核/);
     assert.doesNotMatch(await host.textContent(),/DO_NOT_TRUST|L01|synthetic@example/);
     assert.match(await host.textContent(),/栗子 <b>測試<\/b>/);
     assert.equal(await host.locator('h3 b').count(),0);
