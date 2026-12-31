@@ -43,6 +43,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Check checkout deployment bundle configuration
+        run: |
+          node - <<'NODE'
+          const assert = require('node:assert/strict');
+          const {matchesGlob} = require('node:path');
+          const pattern = require('./vercel.json').functions['api/checkout.js'].includeFiles;
+          assert.ok(Buffer.byteLength(pattern) <= 256, 'Checkout includeFiles too long');
+          for (const file of ['cat-pay-api.mjs', 'cat-shop-domain.mjs', 'cat-shop-provider.mjs'])
+            assert.ok(matchesGlob(file, pattern), file + ' missing from checkout bundle');
+          NODE
       - name: Prepare disposable browser and database fixtures
         run: |
           npm install --no-audit --no-fund --ignore-scripts --prefix "$RUNNER_TEMP/checkout" pg@8.23.1 playwright@1.57.0

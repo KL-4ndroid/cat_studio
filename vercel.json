@@ -10,7 +10,7 @@
       "includeFiles": "{cat-account-*.mjs,cat-gallery-*.mjs,cat-physical-image-format.mjs}"
     },
     "api/checkout.js": {
-      "includeFiles": "{cat-pay-api.mjs,cat-shop-domain.mjs,cat-shop-provider.mjs,cat-pay-unified.mjs,cat-cms-core.mjs,cat-pay-material.mjs,cat-pay-stage-contract.mjs,cat-pay-ecpay-evidence.mjs,cat-account-auth.mjs,cat-gallery-contract.mjs,cat-order-flow.mjs,cat-ecpay-checkout.mjs}"
+      "includeFiles": "{cat-pay-api.mjs,cat-shop-*.mjs,cat-pay-unified.mjs,cat-cms-core.mjs,cat-pay-material.mjs,cat-pay-stage-contract.mjs,cat-pay-ecpay-evidence.mjs,cat-account-auth.mjs,cat-gallery-contract.mjs,cat-order-flow.mjs,cat-ecpay-checkout.mjs}"
     },
     "api/pay-test.js": {
       "includeFiles": "{cat-pay-*.mjs,cat-account-auth.mjs,cat-gallery-contract.mjs}"

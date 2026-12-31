@@ -852,3 +852,5 @@ R2 candidate on fix/mob-01-02-mobile-drawing preserves width-based stage sizing,
 ## CAT LAB｜正式訂製與接單候選版（基準 ebc44fe）
 
 feature/checkout-fulfilment 將一般畫室接到三步訂製與查單，新增 owner 訂單桌與獨立訂單資料層。使用本機 PostgreSQL 17.12、瀏覽器模擬與假金流，8 路重送只建一單、入帳一次、認領一次通知。既有金流離線檢查 60/60 通過。正式站新增暫停新建單的防火牆規則，僅以 GET 確認分流。未部署正式碼或安裝正式 SQL。詳見 [操作說明](docs/cat-pay/SHOP-ACCEPTANCE.md)。
+
+PR #71 第一版 61a8cbc 的 shop-flow、shop-ledger 在 Actions 52873070751 通過，本機整合驗收 18/18。首次 Preview 因 checkout includeFiles 超出 256 字元被拒，改用 cat-shop-*.mjs 收納同一組模組並在 CI 檢查長度與必要檔案。其他回歸仍有紅燈，維持草稿與正式入口暫停。
