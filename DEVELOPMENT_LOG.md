@@ -876,3 +876,5 @@ PR #71 基準 44b4671。五個首頁檔案、兩個 CMS 入口及結帳入口分
 基準 fada5b1e，[校色 16/17](https://github.com/KL-4ndroid/cat_studio/actions/runs/52975062240/job/164020159090)，另有 14 項成功，包括 [shop-flow 20/20 及 shop-ledger](https://github.com/KL-4ndroid/cat_studio/actions/runs/52975067913)。依 Owner 核准，在 index.html 的 headPath 將 52、128、188（零起算）還原為 105.42、55.33、35.33。差異為 3 bytes。未更動斷言及工作流程。node --check cat-calibration-v1.mjs 及原單元測試 17/17 通過。本機 Chrome 顧客 bucket 兩種入口、兩種尺寸及發布色／實際顏料分離、錯配、離線通過。其餘由分支 CI 核對。未修改正式環境。
 
 0a78a67d 的 [calibration](https://github.com/KL-4ndroid/cat_studio/actions/runs/52980392561/job/164037851386) 已越過原文比對，校色頁面兩尺寸與桌機填色通過。手機重著色讀到前色 orange，預期 caramel。未在本機降速連續切色重現。測試改用手機觸控選色並驗證 aria-pressed 及色號，單次點擊 SVG 後確認收到該次 pointerup 再讀草稿，保留原斷言。本機兩種入口、兩尺寸及發布色檢查通過。商品程式未變。
+
+15de3350 [校色工作](https://github.com/KL-4ndroid/cat_studio/actions/runs/52981015360/job/164039913240) 顯示 Konva canvas 覆蓋 SVG，先前本機攔截外連只走到 SVG 備援。載入同版本 Konva 9.3.16 後用 0a78a67d 的操作重現第二次填色失效。SVG 接管第一指捕捉，Konva 收不到放開，下一指被當成雙指。修正為由 Konva 接回指標，縮放時取消先前的指標，單獨更新編輯器腳本快取版號。測試以實際最上層接收觸控，檢查已放開、雙指不落色、連續換色及原斷言。本機 Konva 兩種入口兩尺寸與發布色、離線、SVG 備援手機重著色通過。

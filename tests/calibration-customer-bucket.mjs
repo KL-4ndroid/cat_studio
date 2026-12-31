@@ -26,23 +26,32 @@ try{for(const [width,height,mobile,mvp] of [[1280,900,false,false],[390,844,true
  };
  const xy=async pts=>{await p.locator('#drawSvg').scrollIntoViewIfNeeded();return p.locator('#drawSvg').evaluate((s,pts)=>pts.map(([x,y])=>{const q=new DOMPoint(x*1.38,y*1.38+55).matrixTransform(s.getScreenCTM());return [q.x,q.y]}),pts)};
  const draw=async pts=>{const coords=await xy(pts);await p.mouse.move(...coords[0]);await p.mouse.down();for(const pt of coords.slice(1))await p.mouse.move(...pt,{steps:8});await p.mouse.up()};
- // Dispatch one gesture on the actual canvas and wait for its pointerup before reading the draft.
+ // Read geometry from the SVG, but exercise the topmost input layer like a real finger.
  const tap=async(x,y)=>{
   const [[px,py]]=await xy([[x,y]]);
   if(!mobile){await p.mouse.click(px,py);return}
-  const svg=p.locator('#drawSvg');
-  const box=await svg.boundingBox();
-  await svg.evaluate(el=>{
-   el.dataset.qaTouch='pending';
-   el.addEventListener('pointerup',e=>{if(e.pointerType==='touch')el.dataset.qaTouch='done'},{once:true,capture:true});
-  });
-  await svg.tap({position:{x:px-box.x,y:py-box.y}});
-  await p.locator('#drawSvg[data-qa-touch=done]').waitFor({state:'attached'});
+  const layer=await p.locator('#konvaMount').count() ? '#konvaMount' : '#drawSvg';
+  assert(await p.locator(layer).evaluate((el,[x,y])=>el.contains(document.elementFromPoint(x,y)),[px,py]),'tap hits drawing surface');
+  await p.touchscreen.tap(px,py);
+  assert.equal(await p.evaluate(()=>window.__catEditor.drawPointer),null,'touch has ended');
  };
  await pick(2);await tool('brush');await p.locator('#drawSize').evaluate(el=>{el.value='2';el.dispatchEvent(new Event('input',{bubbles:true}))});
  await draw([[47,66],[60,66],[60,88]]);await draw([[60,88],[47,88],[47,66]]);let d=await get(p);assert.equal(d.left.drawing.length,2);assert.deepEqual(d.left,d.right);
  const fill=await pick(3);await tool('bucket');assert.equal(await p.locator('#v42SizeMount').isVisible(),false,'bucket mode hides size panel');assert.equal(await p.locator('#lab46Size').isVisible(),false,'bucket mode hides mobile size button');assert.equal(await p.locator('#lab46Sym').isVisible(),false,'bucket mode hides mirror button');await tap(53,77);d=await get(p);assert.equal(d.left.drawing.length,3);assert.equal(d.left.drawing[2].tool,'shape');assert.equal(d.left.drawing[2].color,fill);assert.deepEqual(d.left,d.right);
- const filled=structuredClone(d.left.drawing);const recolor=await pick(4);await tap(53,77);d=await get(p);assert.equal(d.left.drawing.length,3);assert.equal(d.left.drawing[2].color,recolor);await p.locator('#drawUndo').click();assert.deepEqual((await get(p)).left.drawing,filled);await p.locator('#drawRedo').click();assert.equal((await get(p)).left.drawing[2].color,recolor);
+ const filled=structuredClone(d.left.drawing);const recolor=await pick(4);
+ if(mobile&&!mvp&&await p.locator('#konvaMount canvas').count()){
+  // A second finger must cancel the pending bucket action without cancelling the next tap.
+  const session=await ctx.newCDPSession(p);
+  try{
+   const touch=(type,touchPoints)=>session.send('Input.dispatchTouchEvent',{type,touchPoints});
+   const [[x,y]]=await xy([[53,77]]),a={x,y,id:0},b={x:x+65,y,id:1};
+   await touch('touchStart',[a]);await touch('touchStart',[a,b]);
+   await touch('touchMove',[a,{...b,x:x+80}]);await touch('touchEnd',[]);
+   assert.equal(await p.evaluate(()=>window.__catEditor.drawPointer),null);
+   assert.deepEqual((await get(p)).left.drawing,filled);
+  }finally{await session.detach()}
+ }
+ await tap(53,77);d=await get(p);assert.equal(d.left.drawing.length,3);assert.equal(d.left.drawing[2].color,recolor);await p.locator('#drawUndo').click();assert.deepEqual((await get(p)).left.drawing,filled);await p.locator('#drawRedo').click();assert.equal((await get(p)).left.drawing[2].color,recolor);
  const before=await get(p);await tap(85,58);assert.deepEqual(await get(p),before);await tap(70.7,80);assert.deepEqual(await get(p),before);
  // A dragged gesture in bucket mode is not a fill.
  await draw([[53,77],[85,58]]);assert.deepEqual(await get(p),before);await tool('brush');if(mobile){assert.equal(await p.locator('#lab46Size').isVisible(),true,'brush restores mobile size button');assert.equal(await p.locator('#lab46Sym').isVisible(),true,'brush restores mirror button')}else assert.equal(await p.locator('#v42SizeMount').isVisible(),true,'brush restores size panel');await tool('bucket');

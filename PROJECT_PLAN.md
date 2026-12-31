@@ -721,3 +721,5 @@ R2 candidate on fix/mob-01-02-mobile-drawing preserves width-based stage sizing,
 沿用 feature/checkout-fulfilment。Owner 核准還原三處 CAT6 凍結座標，保留精確比對。ATM 取號與入帳交錯已加入隔離回歸。正式庫安裝、外部測試與收款條件見 [接單驗收](docs/cat-pay/SHOP-ACCEPTANCE.md#接手核對與下一關)。
 
 0a78a67d 已通過原文比對，手機重著色另補觸控同步，待核對最新校色工作結果。
+
+補正 Konva 手機連續填色及雙指取消，沿用校色工作和原斷言。備份與基本復原另行核對。
