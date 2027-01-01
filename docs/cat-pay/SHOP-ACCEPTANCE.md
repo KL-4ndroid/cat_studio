@@ -62,3 +62,17 @@
 | 暫停與補查 | 只停止建單，仍可查單、接收通知與 owner 補查。依[綠界查詢指引](https://developers.ecpay.com.tw/2890/)控制頻率，未查到保留原單，不連續重送。 |
 | 工作室與通知 | owner 重新整理後核對作品、耳別、門市、金額、付款時間與綠界單號。非 owner 拒絕。Stage 不寄正式郵件、不放行製作。顧客先用原帳號查單。 |
 | 實機與對帳 | iOS Safari 與 Android Chrome 分別驗收。小額實付、退款、撥款及正式開放另案明示核准，工作室接單與銀行對帳各自留證。 |
+
+<a id="stage-20270101"></a>
+## 目前狀態與下次操作（2027-01-01）
+
+本節更新前述 1c186ce 舊快照。PR #71 的 5af8b8a0 全部 15 項檢查通過。現有資料庫已安裝 cat_shop_checkout_fulfilment 20261231151918，SQL Git blob 為 d7eb8fb93d6cbc872d5e7308a96fac0b062e880f。無須再次安裝或載入測試資料。仍維持正式防火牆、測試和正式建單關閉。
+
+1. Owner 已指定現有已驗證的非工作室測試會員及 7-ELEVEN UNIMART（B2C）。核對仍只符合一名買家、一名 owner 才沿用。僅透過安全管道設定，文件不含帳號識別資料。已限 feature/checkout-fulfilment 的 Preview 預設 CAT_SHOP_TEST_USERS、CAT_LOGISTICS_TYPE、ECPAY_MODE 與 CAT_CHECKOUT_ORIGIN。已核對分支與固定 HTTPS 網址。未重新部署，保留付款、接單、CMS 和會員入口關閉。CAT_ACCOUNT_ORIGIN 會改變會員服務的可用性，待恢復受控測試後再配置。
+2. 依 Owner 指示暫停外部測試。等獨立 Stage 特店設定完成且同意恢復受控測試，再限 feature/checkout-fulfilment 的 Preview，核對 Supabase 目標、受保護的特店設定、固定 HTTPS 分支網址、登入與白名單。保留註冊、郵件和製作關閉。不可挪用正式金鑰。
+3. 物流限 UNIMART，IsCollection=N。先核對物流測試特店是否需要單獨設定。依[綠界門市電子地圖說明](https://developers.ecpay.com.tw/8795/)，Stage 使用固定門市，核對回傳及原分頁恢復。另驗正式地圖操作。B2C 本機模擬已通過。
+4. 維持上述外部 Stage 驗收清單。Preview 未啟用時 GET 會回傳關閉狀態，無法據此確認回呼。核對指定會員、非白名單、[付款結果通知](https://developers.ecpay.com.tw/2878/)、[查詢](https://developers.ecpay.com.tw/2890/)、ATM 與原訂單。人工查單。任何正式交易、退款、製作、費用、公開營運或合併仍待另案批准。
+
+## 官方 Stage 受控部署（2027-01-01）
+
+更新上節第 2 點。已核准使用綠界官方測試帳號並限原分支部署。既有會員可登入，不開會員註冊或一般寫入。指定會員之外無法建單。外部選店已驗證官方 B2C 固定門市回傳與本機處理器相容。仍待指定會員在同源 Preview 完整測試。先核對是否已建立測試單，避免重送。

@@ -121,6 +121,22 @@ test('intake off by default and when a preview has production credentials', asyn
   assert.equal((await call('create',base)).code,503);
 });
 
+test('invalid map responses are bad requests, while invalid payment notifications retain the gateway ACK contract',async()=>{
+  const {call,env}=app(()=>{throw Error('no database calls for malformed input')});
+  env.CAT_SHOP_INTAKE=env.ECPAY_MODE='stage';
+  env.VERCEL_ENV='preview';
+  for(const raw of ['', 'MerchantTradeNo=%zz', 'ExtraData=a&ExtraData=b']){
+    const map=await call('map-return',raw);
+    assert.equal(map.code,400);
+    assert.deepEqual(map.value,{error:'invalid_callback'});
+    for(const op of ['callback','atm']){
+      const notice=await call(op,raw);
+      assert.equal(notice.code,200);
+      assert.equal(notice.value,'0|FAIL');
+    }
+  }
+});
+
 test('ATM payment overtakes issuance after the initial order read',async t=>{
   const rpc=await postgres(t);
   let payment, paidReply, writes=0;

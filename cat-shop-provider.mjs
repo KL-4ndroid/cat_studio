@@ -18,7 +18,11 @@ function formData(req) {
   let raw=req.body;
   if (Buffer.isBuffer(raw)) raw=raw.toString('utf8');
   if (raw && typeof raw==='object' && !Array.isArray(raw) && Object.values(raw).every(v=>typeof v==='string')) raw=new URLSearchParams(raw).toString();
-  return parseCallback(raw);
+  try { return parseCallback(raw); }
+  catch (err) {
+    if (err?.code === 'invalid_callback') fail('invalid_callback');
+    throw err;
+  }
 }
 const attempt=(row,cfg)=>({mode:row.mode,merchantId:cfg.merchantId,tradeNo:row.trade_no,total:row.total,payment:row.payment});
 export async function reconcile(row,cfg,fetcher,shop,notice=null) {

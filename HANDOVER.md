@@ -846,3 +846,17 @@ Owner 同意 A。index.html 的 headPath 已還原三個數字，校色快照、
 0a78a67d 之後的修正只涉及顧客填色測試的觸控同步及紀錄。原文比對已通過，最新校色與接單結果以 PR #71 的同一 SHA 為準。
 
 已追查 15de3350 失敗至 Konva 指標捕捉。以本次修正後的 CI 為準。接手時確認瀏覽器是否載入既有 Konva 9.3.16，攔截外部請求測試需另驗證上層畫布。正式庫備份存於受限本機目錄，禁止提交原檔。
+
+## PR #71｜已安裝新訂單資料層，外部 Stage 暫停（2027-01-01）
+
+本節更新舊版待安裝和校色失敗狀態。feature/checkout-fulfilment 的 5af8b8a0 與 main ebc44fe 分離，Draft 保留。15/15 成功，[校色](https://github.com/KL-4ndroid/cat_studio/actions/runs/52985160557/job/164053741921) 17/17 及後續瀏覽器通過，[接單](https://github.com/KL-4ndroid/cat_studio/actions/runs/52985166129/job/164060968795) 20/20，另有 [獨立訂單 SQL](https://github.com/KL-4ndroid/cat_studio/actions/runs/52985166129/job/164060972583)。
+
+現有 Supabase 已記錄 20261231151918，與此 SHA 的 docs/cat-pay/fulfilment.sql 相同。不要重複安裝。2027-01-01 新舊訂單仍為零。保留敏感備份於原本受限位置。復原驗證限必要欄位與檔案核對。實際 Preview 關閉接單的 UI、隔離 PostgreSQL 合成訂單與 B2C 選店模擬通過。尚無外部綠界交易、正式收款或銀行撥款證據。
+
+Owner 已指定現有已驗證非工作室測試會員及 7-ELEVEN UNIMART（B2C）。已限該分支 Preview 預存測試會員白名單、UNIMART、Stage 模式和結帳來源。特店尚未設定，保留關閉，未重新部署。下一項見 [Stage 操作條件](docs/cat-pay/SHOP-ACCEPTANCE.md#stage-20270101)。
+
+## 官方 Stage 受控部署（2027-01-01）
+
+Owner 已同意 A，使用官方測試帳號。分支 Preview 5af8b8a0 已受控啟用 Stage，部署 dpl_ENzuZF5p7odP2SY3VVgrQPbfqGru。現有非工作室指定測試會員須在分支登入，匿名無法建單。正式站及 main 未改，勿重套資料庫。先核對 cat_shop_private 訂單數再接續。舊版 cat_pay_stage_qa_private 有 2026-12-21 一筆信用卡通知與查詢成功，一筆 ATM 取號，勿算入新訂單流程。
+
+會員頁舊 hosted-test 入口與綠界 Stage 的新買家授權獨立。工作室後台須從 studio.html 以 owner 身分登入。買家登入後，結帳頁須顯示「綠界測試」才能進測。若只顯示預覽，請先核對登入角色、授權和版本，勿把預覽當付款證據。

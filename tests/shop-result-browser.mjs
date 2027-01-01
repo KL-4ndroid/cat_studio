@@ -41,7 +41,10 @@ for(const [engine,width,height] of [['chromium',320,568],['webkit',390,844],['ch
       if(url.pathname==='/api/account'){
         const action=url.searchParams.get('action');
         assert(['capabilities','status'].includes(action));
-        return route.fulfill({json:action==='capabilities'?{enabled:true}:{authenticated:true}});
+        return route.fulfill({json:action==='capabilities'?{enabled:true}:{authenticated:true,context:'a'.repeat(64)}});
+      }
+      if(url.pathname==='/api/pay-test' && url.searchParams.get('action')==='session'){
+        return route.fulfill({status:404,json:{error:'not_found'}});
       }
       if(url.pathname==='/api/checkout'){
         const op=url.searchParams.get('op');
@@ -174,6 +177,8 @@ for(const [engine,width,height] of [['chromium',320,568],['webkit',390,844],['ch
     await page.goto(origin+'/account.html');
     await el('#accMember').waitFor();
     assert(await el('.account-nav a[href="./order-result.html"]').isVisible());
+    await el('#accTestStatus[hidden]').waitFor({state:'attached'});
+    assert.equal(await el('#accTestStatus').textContent(),'');
     assert.equal(await el('#accOrdersEntry').isVisible(),false);
     assert.deepEqual(await page.evaluate(()=>window.violations),[]);
     await el('#accMember a[href="./order-result.html#member"]').click();

@@ -878,3 +878,16 @@ PR #71 基準 44b4671。五個首頁檔案、兩個 CMS 入口及結帳入口分
 0a78a67d 的 [calibration](https://github.com/KL-4ndroid/cat_studio/actions/runs/52980392561/job/164037851386) 已越過原文比對，校色頁面兩尺寸與桌機填色通過。手機重著色讀到前色 orange，預期 caramel。未在本機降速連續切色重現。測試改用手機觸控選色並驗證 aria-pressed 及色號，單次點擊 SVG 後確認收到該次 pointerup 再讀草稿，保留原斷言。本機兩種入口、兩尺寸及發布色檢查通過。商品程式未變。
 
 15de3350 [校色工作](https://github.com/KL-4ndroid/cat_studio/actions/runs/52981015360/job/164039913240) 顯示 Konva canvas 覆蓋 SVG，先前本機攔截外連只走到 SVG 備援。載入同版本 Konva 9.3.16 後用 0a78a67d 的操作重現第二次填色失效。SVG 接管第一指捕捉，Konva 收不到放開，下一指被當成雙指。修正為由 Konva 接回指標，縮放時取消先前的指標，單獨更新編輯器腳本快取版號。測試以實際最上層接收觸控，檢查已放開、雙指不落色、連續換色及原斷言。本機 Konva 兩種入口兩尺寸與發布色、離線、SVG 備援手機重著色通過。
+
+## 2026-12-31 至 2027-01-01｜PR #71 接單資料層與 B2C 模擬驗收
+
+- 5af8b8a0。[校色 52985160557 / 164053741921](https://github.com/KL-4ndroid/cat_studio/actions/runs/52985160557/job/164053741921)、[接單 52985166129 / 164060968795](https://github.com/KL-4ndroid/cat_studio/actions/runs/52985166129/job/164060968795) 與 [帳本 164060972583](https://github.com/KL-4ndroid/cat_studio/actions/runs/52985166129/job/164060972583) 成功。shop-flow 首次在瀏覽器安裝階段取消，只重跑該工作。
+- 備份、基本復原、資料及權限核對完成後，依常態授權安裝 cat_shop_checkout_fulfilment 20261231151918。原有 91 表資料摘要、522 項既有授權與定義摘要一致。新增兩表 RLS、無直讀，九支對外 RPC 只允許服務角色。詳見 ACCEPTANCE.md。
+- 2027-01-01 實際 Preview Chromium 及 WebKit 唯讀預覽通過。PR 手機編輯器作品另核對發布版本 3 和 21 色，隔離 PostgreSQL 17 的兩筆模擬訂單已回滾。新增本機 UNIMART 固定門市驗收，兩個引擎都能在原分頁保留作品和規格。未接外部綠界，未開入口。
+- 2027-01-01 20:12（臺灣）依 Owner 已指定的會員與物流方式，為本分支 Preview 預存白名單、UNIMART、Stage 模式及固定分支結帳來源。原有 81 筆設定未變。未設定測試特店，未部署。
+
+## 官方 Stage 受控部署（2027-01-01）
+
+使用同一 SHA 5af8b8a0，Vercel 僅新增分支 Preview 測試設定並部署，保留既有 85 筆設定。CMS revision 3 可用，帳號註冊與一般寫入停用。匿名建單及 owner 查詢遭拒。官方 UNIMART 固定門市實際回傳經本機 returnStore 通過。未以空白選店回傳的 503 當成有效回傳證據。既有 15 項 CI 結果沿用。
+
+本批修正會員頁把舊 /api/pay-test 關閉誤顯為整體測試停用的提示。舊測試入口不可用時隱藏其提示，保留新版會員查單。將表單解析錯誤轉為 invalid_callback 的 400，維持付款及 ATM 回應。僅執行本機相關 API 1/1 與查單瀏覽器 3/3。未調整權限或已付款判斷。
