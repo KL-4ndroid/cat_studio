@@ -184,10 +184,16 @@ test('hosted QA browser: actual editor, four steps, lost create response, same-o
   let releaseDesktop;const desktopGate=new Promise(ok=>{releaseDesktop=ok;});
   let releaseCaps;const capsGate=new Promise(ok=>{releaseCaps=ok;});
   try{
-   await desktop.route('**/cat-creative.js',async route=>{await desktopGate;await route.continue();});
+   await desktop.route('**/cat-creative.js*',async route=>{await desktopGate;await route.continue();});
    await desktop.route('**/api/account?action=*',async route=>{const action=new URL(route.request().url()).searchParams.get('action');if(action==='capabilities'){await capsGate;return route.fulfill({json:{enabled:true,private:true,write:false}});}if(action==='session-mode')return route.fulfill({json:{mode:'member',context:'a'.repeat(64)}});return route.fulfill({status:404,json:{error:'not_found'}});});
-   const visible=async id=>{const el=desktop.locator('#'+id);await el.waitFor({state:'visible'});assert(await el.evaluate(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight&&e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))&&[e,...(function*(n){while(n.parentElement){n=n.parentElement;yield n;}})(e)].every(n=>{const s=getComputedStyle(n);return s.visibility==='visible'&&Number(s.opacity)>0;});}));};
-   await desktop.goto(f.origin+'/',{waitUntil:'commit'});await visible('catAccountPending');await visible('catGalleryPending');releaseDesktop();await desktop.locator('#catNavStartup').waitFor({state:'detached'});await visible('catAccountPending');releaseCaps();await visible('catAccountNav');await desktop.locator('#catAccountPending').waitFor({state:'detached'});
+   const visible=async selector=>{const el=desktop.locator(selector);await el.waitFor({state:'visible'});assert(await el.evaluate(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight&&e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))&&[e,...(function*(n){while(n.parentElement){n=n.parentElement;yield n;}})(e)].every(n=>{const s=getComputedStyle(n);return s.visibility==='visible'&&Number(s.opacity)>0;});}));};
+   const accountLink='.ch2-icons a[href="./account.html"]',galleryLink='.ch2-nav a[href="./gallery.html"]';
+   await desktop.goto(f.origin+'/',{waitUntil:'commit'});
+   await visible(accountLink);await visible(galleryLink);
+   releaseDesktop();await desktop.locator('#catNavStartup').waitFor({state:'detached'});
+   await visible(accountLink);releaseCaps();
+   await desktop.locator('.cat-account-collection .cat-collection-tools a:first-child').waitFor({state:'attached'});
+   await visible(accountLink);await desktop.locator('#catAccountPending').waitFor({state:'detached'});
   }finally{releaseDesktop();releaseCaps();await desktop.waitForLoadState('networkidle').catch(()=>{});await desktop.close();}
   // MUSE-FIX02: isolated delayed identity response; no private collection writes.
   const identity=await ctx.newPage();
@@ -200,29 +206,29 @@ test('hosted QA browser: actual editor, four steps, lost create response, same-o
     if(action==='session-mode'){await identityGate;return route.fulfill({json:{mode:'member',context:'a'.repeat(64)}});}
     return route.fulfill({status:404,json:{error:'not_found'}});
    });
-   await identity.route('**/cat-creative.js',async route=>{await startupGate;await route.continue();});
+   await identity.route('**/cat-creative.js*',async route=>{await startupGate;await route.continue();});
    await identity.goto(f.origin+'/',{waitUntil:'commit'});
-   await identity.locator('#catNavStartup').waitFor({state:'visible'});
-   assert(await identity.locator('#catNavStartup').evaluate(e=>e.getBoundingClientRect().height>=44));
+   await identity.locator('.cat-shared-header .csh-menu summary').waitFor({state:'visible'});
+   assert(await identity.locator('.cat-shared-header .csh-menu summary').evaluate(e=>e.getBoundingClientRect().height>=44));
    releaseStartup();
-   await identity.locator('#clayMobileMenu').waitFor({state:'visible'});
+   await identity.locator('#catNavStartup').waitFor({state:'detached'});await identity.locator('.cat-shared-header .csh-menu summary').waitFor({state:'visible'});
    assert.equal(await identity.locator('#catNavStartup').count(),0);
-   await identity.locator('#catAccountEntry').waitFor({state:'attached'});
-   assert.equal(await identity.locator('#catAccountEntry').textContent(),'帳號');
+   await identity.locator('.cat-account-collection .cat-collection-tools a:first-child').waitFor({state:'attached'});
+   assert.equal(await identity.locator('.cat-account-collection .cat-collection-tools a:first-child').textContent(),'帳號');
    assert.equal(await identity.locator('#catAccountNav').textContent(),'帳號');
    releaseIdentity();
-   await identity.waitForFunction(()=>document.getElementById('catAccountEntry')?.textContent==='帳號管理');
+   await identity.waitForFunction(()=>document.querySelector('.cat-account-collection .cat-collection-tools a:first-child')?.textContent==='帳號管理');
    assert.equal(await identity.locator('#catAccountNav').textContent(),'已登入 · 帳號');
    // Force a one-shot collection rendering exception after verified identity.
    await identity.evaluate(()=>{const grid=document.getElementById('v42GalleryGrid'),original=grid.querySelectorAll;grid.querySelectorAll=function(...args){if(document.getElementById('catAccountNav').textContent==='已登入 · 帳號'){delete grid.querySelectorAll;throw Error('synthetic collection render failure');}return original.apply(this,args);};document.dispatchEvent(new Event('visibilitychange'));});
    await identity.waitForFunction(()=>document.body.textContent.includes('收藏暫時無法載入。請按重新整理再試。'));
-   assert.equal(await identity.locator('#catAccountEntry').textContent(),'帳號');
+   assert.equal(await identity.locator('.cat-account-collection .cat-collection-tools a:first-child').textContent(),'帳號');
    assert.equal(await identity.locator('#catAccountNav').textContent(),'帳號');
    await identity.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
-   await identity.waitForFunction(()=>document.getElementById('catAccountEntry')?.textContent==='帳號管理');
+   await identity.waitForFunction(()=>document.querySelector('.cat-account-collection .cat-collection-tools a:first-child')?.textContent==='帳號管理');
    assert.equal(await identity.locator('#catAccountNav').textContent(),'已登入 · 帳號');
   }finally{releaseStartup();releaseIdentity();await identity.waitForLoadState('networkidle').catch(()=>{});await identity.close();}
-  await p.goto(f.origin+'/?checkout-hosted-test=1');await p.locator('#catImportHome').waitFor();assert.match(await p.locator('#catB02Title').textContent(),/專屬貓咪耳環/);assert.match(await p.locator('#catB02Start').textContent(),/設計我的耳環/);assert.match(await p.locator('.b02-steps').textContent(),/訂製耳環/);await shot('PAY-UX-home');
+  await p.goto(f.origin+'/?checkout-hosted-test=1');await p.locator('#catImportHome').waitFor();assert.match(await p.locator('#catB02Title').textContent(),/把他的花色，畫進日常/);assert.match(await p.locator('#catB02Start').textContent(),/開始畫貓咪/);assert.match(await p.locator('.ch2-sub').textContent(),/親手畫一副貓咪耳環/);await shot('PAY-UX-home');
   await p.locator('#importDesign').setInputFiles({name:'fixture-cat.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...f.snap.design,title:'匯入驗收'}))});
   await p.locator('#v42Editor:not([hidden])').waitFor();assert.equal(await p.locator('#v42Name').inputValue(),'匯入驗收');await shot('FIX03-json-import');
   await p.waitForLoadState('networkidle');await p.reload();await p.locator('#catResumeDraftHome').waitFor();assert.match(await p.locator('#catResumeDraftLabel').textContent(),/匯入驗收/);assert.match(await p.locator('#catResumeDraftLabel').textContent(),/不是帳號收藏/);assert.match(await p.locator('#catResumeDraftLabel').textContent(),/不保留復原／重做歷史/);await p.locator('#catResumeDraftHome').click();await p.locator('#v42Editor:not([hidden])').waitFor();assert.equal(await p.locator('#v42Name').inputValue(),'匯入驗收');assert.match(await p.locator('#catEditorCanvasName').textContent(),/匯入驗收/);await shot('FIX03-draft-recovery');
@@ -260,7 +266,7 @@ test('hosted QA browser: actual editor, four steps, lost create response, same-o
   // Exercise natural and flat display, coalesced samples, cancel, canonical history replay.
   const strokeStatus=()=>p.locator('#drawStatus').textContent();
   const lastBrush=()=>svg.evaluate(e=>{const g=e.querySelector('g[clip-path="url(#drawCatclip)"]'),h=[...g.children].find(n=>n.getAttribute('d')==='M35 48 Q43 31 54 33');let n=h.previousElementSibling;if(n?.hasAttribute('data-pigment-coat'))n=n.previousElementSibling;return n?.outerHTML;});
-  const switchTexture=async()=>{await p.locator('#lab46More').click();await p.locator('#nprEditorSwitch').click();await p.locator('#lab46Close').click();};
+  const switchTexture=async()=>{await p.locator('#nprEditorSwitch').click();};
   assert.equal(await p.locator('#nprEditorSwitch').getAttribute('aria-checked'),'true');
   for(const mode of ['natural','flat']){
    if(mode==='flat')await switchTexture();
@@ -319,8 +325,8 @@ test('hosted QA browser: actual editor, four steps, lost create response, same-o
   assert.equal(await p.locator('#toast').textContent(),'已填滿花紋');
   await p.locator('#drawTool [data-tool=brush]').click();
   await p.locator('#v42Mode [data-focus=right]').click();await p.locator('#drawSvg').scrollIntoViewIfNeeded();await draw(92,45);
-  await p.locator('#v42DoneTop').click();await p.locator('#v42Finish').waitFor();
-  await p.locator('#v42Finish details.clay-naming > summary').click();await p.locator('#v42Name').fill('合成測試雙耳');
+  await p.locator('.ccb-confirm:visible, #v42Done:visible, #v42DoneTop:visible').first().click();await p.locator('#v42Finish').waitFor();
+  await p.locator('#catCatNameInput').fill('合成測試雙耳');assert.equal(await p.locator('#v42Name').inputValue(),'合成測試雙耳');
   // Order is the visible first action, not nested in the closed appearance disclosure.
   const order=p.locator('#v42Order');assert.equal(await order.isVisible(),true);assert.equal(await order.evaluate(e=>e.closest('details')===null),true);assert.equal(await order.evaluate(e=>!!(e.compareDocumentPosition(document.getElementById('v42SaveFinal'))&Node.DOCUMENT_POSITION_FOLLOWING)),true);assert.equal((await order.textContent()).trim(),'預覽訂製流程');await viewportShots('PAY-UX-finish');await p.setViewportSize({width:390,height:844});await p.evaluate(()=>window.scrollTo(0,0));assert(await order.evaluate(e=>{const r=e.getBoundingClientRect();return r.width>=44&&r.height>=44&&r.top>=0&&r.bottom<=innerHeight+1}),'primary CTA within first mobile viewport');await order.click();await p.locator('#catCheckoutDemo').waitFor({state:'visible'});assert.match(await p.locator('#catOrderGuide').textContent(),/不會收款/);await shot('PAY-UX-order-entry');await p.waitForLoadState('networkidle');await p.locator('#catCheckoutDemo').click();await p.waitForURL('**/checkout-test.html');await p.locator('#checkout:not([hidden])').waitFor();
   const snap=await p.evaluate(()=>JSON.parse(sessionStorage.getItem('cat-pay-hosted-test-snapshot-v1')));
@@ -340,28 +346,65 @@ test('hosted QA browser: actual editor, four steps, lost create response, same-o
   await p.evaluate(async token=>{const {mountHostedTestStudio}=await import('/cat-pay-hosted-test-studio.mjs');const view=mountHostedTestStudio({host:document.getElementById('owner'),getSession:()=>({token,role:'owner',epoch:1,view:'payment'})});await view.open();},f.actors.owner.jwt);
   await p.locator('#owner button.order').first().click();await p.getByRole('heading',{name:'製作資料核對（唯讀）',exact:true}).waitFor();await p.locator('#owner .pay-hosted-pair img').nth(1).waitFor();assert((await p.locator('#owner').textContent()).includes('SYNTHETIC-001'));assert.equal(await p.getByRole('button',{name:/放行|退款|扣款/}).count(),0);await shot('A06-owner-detail');
   f.actors.owner.allowed=false;await p.getByRole('button',{name:'重新確認',exact:true}).click();await p.getByText('測試入口未開放或管理員資格未確認。',{exact:true}).waitFor();assert.equal(await p.locator('#owner .pay-hosted-pair img').count(),0);
-  // Ordinary route now exposes the pure client-only checkout demo, never the hosted
-  // order authority. Use a guest, real editor artwork, exact no-query destination.
+  // The new guest path checks availability, then stays entirely in preview.
+  // Keep the legacy disconnected demo as an independent regression with the same artwork.
   await ctx.clearCookies();
-  // A clean link and common marketing links must show the same local-only CTA.
-  // Unknown controls and mixed authoritative flags must not become ordinary mode.
+  const finishGuest=async query=>{
+   await p.goto(f.origin+'/'+query,{waitUntil:'networkidle'});
+   await p.locator('#catB02Start').click();
+   await p.locator('#drawSvg').click();
+   await p.locator('.ccb-confirm:visible, #v42Done:visible, #v42DoneTop:visible').first().click();
+   await p.locator('#v42Finish').waitFor();
+   assert.equal(await p.locator('#catCheckoutDemo').count(),0);
+  };
+  const publicOrder=p.locator('#v42Order[data-shop-checkout="true"]');
   for(const [query,expected] of [['',true],['?utm_source=instagram&utm_medium=social&fbclid=synthetic',true],['?pigment=flat&utm_campaign=synthetic',true],['?checkout-hosted-test=1&utm_source=chatgpt.com',false],['?checkout-tx=1&utm_source=chatgpt.com',false],['?unknown_control=1&utm_source=chatgpt.com',false]]){
-   await p.goto(f.origin+'/'+query);await p.locator('#catB02Start').click();await p.locator('#v42DoneTop').click();await p.locator('#v42Order').click();
-   assert.equal(await p.locator('#catCheckoutSimulation').isVisible(),expected,query||'clean root');
-   assert.equal(await p.locator('#catCheckoutDemo').count(),0,query||'clean root');await p.waitForLoadState('networkidle');
+   await finishGuest(query);
+   assert.equal(await publicOrder.isVisible(),expected,query||'clean root');
+   assert.equal(await p.locator('#catCheckoutSimulation').count(),0);
   }
-  // Reproduce the Owner's exact tracked link and complete all four demo steps.
-  await p.goto(f.origin+'/?utm_source=chatgpt.com');await p.locator('#catB02Start').click();await p.locator('#v42DoneTop').click();await p.locator('#v42Order').click();
-  assert.equal(await p.locator('#catCheckoutDemo').count(),0);assert.match(await p.locator('#catOrderGuide').textContent(),/正式付款尚未開放/);
-  assert.equal(await p.locator('#v42OrderPanel .cat-order-preview svg').count(),2);assert.equal(await p.locator('#v42OrderPanel .cat-order-info > a').isVisible(),true);assert.equal(await p.locator('#v42OrderPanel .cat-order-info details[open]').count(),0);
-  const ordinaryCode=await p.locator('#v42HandoffCode').textContent();assert(ordinaryCode?.startsWith('MB-CAT-'));
-  const simulate=p.locator('#catCheckoutSimulation');await simulate.waitFor({state:'visible'});await viewportShots('PAY-UX-polished-order');await p.setViewportSize({width:390,height:844});await p.evaluate(()=>window.scrollTo(0,0));assert(await simulate.evaluate(e=>{const r=e.getBoundingClientRect();return r.width>=44&&r.height>=44&&r.top>=0&&r.bottom<=innerHeight+1}),'simulate CTA in first mobile viewport');await shot('PAY-UX-ordinary-simulation-entry');
+  await finishGuest('?utm_source=chatgpt.com');
+  await viewportShots('PAY-UX-polished-order');
+  await p.setViewportSize({width:390,height:844});await p.evaluate(()=>window.scrollTo(0,0));
+  assert(await publicOrder.evaluate(e=>{const r=e.getBoundingClientRect();return r.width>=44&&r.height>=44&&r.top>=0&&r.bottom<=innerHeight+1}),'guest CTA in first mobile viewport');
+  await shot('PAY-UX-ordinary-simulation-entry');
+  const guestCalls=[];
+  const trackGuest=r=>{
+   const u=new URL(r.url());
+   if(['data:','blob:'].includes(u.protocol))return;
+   if(u.origin!==f.origin||r.method()!=='GET'||u.pathname.startsWith('/api/'))guestCalls.push([r.method(),u.origin,u.pathname,u.search]);
+  };
+  await p.waitForLoadState('networkidle');p.on('request',trackGuest);
+  await publicOrder.click();await p.waitForURL(f.origin+'/checkout.html');
+  await p.locator('#shop').waitFor();
+  assert.equal(await p.locator('#mode').innerText(),'訂製預覽');
+  assert.match(await p.locator('#notice').textContent(),/不收款、不建單/);
+  assert.equal(await p.locator('.art img:visible').count(),2);
+  assert.equal(await p.locator('#total').innerText(),'NT$880');
+  await p.locator('#next').click();
+  for(const id of ['name','phone','email'])assert(await p.locator('#'+id).evaluate(e=>e.readOnly));
+  await p.locator('[name=store][value="000001"]').check();
+  await p.locator('#next').click();
+  assert(await p.locator('.help a[href^="https://www.instagram.com/"]').isVisible());
+  assert.equal(await p.locator('#s3 details[open]').count(),0);
+  await p.locator('#agree').check();await p.locator('#next').click();await p.locator('#status').click();
+  assert.match(await p.locator('h1').innerText(),/預覽.*付款已確認/);
+  await p.waitForLoadState('networkidle');p.off('request',trackGuest);
+  assert.deepEqual(guestCalls,[['GET',f.origin,'/api/checkout','?op=capabilities'],['GET',f.origin,'/api/config','']]);
+  assert.equal(f.orders.size,1);assert.equal(f.createCount(),createAttempts);
+  const ordinaryCode=await p.evaluate(()=>{
+   const data=JSON.parse(sessionStorage.getItem('cat-shop-snapshot-v1'));
+   if(!data?.design?.left?.drawing?.length||data.images.length!==2)throw Error('guest artwork lost');
+   sessionStorage.setItem('cat-checkout-demo-v1',JSON.stringify(data));
+   return data.design.code;
+  });
+  assert(ordinaryCode?.startsWith('MB-CAT-'));
   const demoNetwork=[];const observeDemo=r=>{if(r.url().includes('/api/')||r.method()!=='GET'||!r.url().startsWith(f.origin+'/')&&!r.url().startsWith('data:')&&!r.url().startsWith('blob:'))demoNetwork.push({url:r.url(),method:r.method()});};
-  await p.waitForLoadState('networkidle');p.on('request',observeDemo);await simulate.click();await p.waitForURL(u=>u.pathname==='/checkout-demo.html'&&u.search==='');
-  assert.equal(await p.locator('#art .pair img').count(),2);assert.match(await p.locator('#design-code').textContent(),new RegExp(ordinaryCode));assert.equal(await p.locator('#total').textContent(),'NT$ 880');await shot('PAY-UX-demo-step1');
+  p.on('request',observeDemo);await p.goto(f.origin+'/checkout-demo.html');
+  assert.equal(await p.locator('#art .pair img').count(),2);assert.match(await p.locator('#design-code').textContent(),new RegExp(ordinaryCode));assert.equal(await p.locator('#total').textContent(),'NT$880');await shot('PAY-UX-demo-step1');
   await p.locator('[data-next="1"]').click();for(const id of ['name','phone','email','address'])assert.equal(await p.locator('#'+id).evaluate(e=>e.readOnly),true);await p.locator('#fill').click();await p.locator('[data-next="2"]').click();await p.locator('#confirm').check();await p.locator('#pay').click();
   await p.locator('[data-result="success"]').click();await p.getByRole('heading',{name:'模擬付款成功',exact:true}).waitFor();assert.match(await p.locator('#result-msg').textContent(),/不代表收款/);assert.match(await p.locator('#test-order').textContent(),/^DEMO-/);await shot('PAY-UX-demo-result');p.off('request',observeDemo);assert.deepEqual(demoNetwork,[],'no checkout API or payment gateway traffic');assert.equal(f.orders.size,1);assert.equal(f.createCount(),createAttempts);
-  await cookie(f.actors.outsider);await p.goto(f.origin+'/?checkout-hosted-test=1');await p.locator('#catB02Start').click();await p.locator('#v42DoneTop').click();await p.locator('#v42Order').click();await p.getByText(/未取得測試資格/).waitFor();assert.equal(await p.locator('#catCheckoutDemo').isVisible(),false);await shot('PAY-UX-ineligible');await p.waitForLoadState('networkidle');
+  await cookie(f.actors.outsider);await p.goto(f.origin+'/?checkout-hosted-test=1');await p.locator('#catB02Start').click();await p.locator('.ccb-confirm:visible, #v42Done:visible, #v42DoneTop:visible').first().click();await p.locator('#v42Order').click();await p.getByText(/未取得測試資格/).waitFor();assert.equal(await p.locator('#catCheckoutDemo').isVisible(),false);await shot('PAY-UX-ineligible');await p.waitForLoadState('networkidle');
   // Complete the final document's in-flight public reads before checking errors.
   await p.waitForLoadState('networkidle');
   // Owner settings module: same isolated HTTPS page, no provider or actual Vault access.

@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw">
+<title>訂製我的貓咪｜CAT LAB</title>
+<link rel="stylesheet" href="./cat-shop-checkout.css">
+<script type="module" src="./cat-shop-checkout.mjs"></script>
+</head>
+<body>
+<header>
+  <button id="back" type="button">‹ 回畫室</button>
+  <b><small>MILU BANBAN</small>CAT LAB</b>
+  <span id="mode" role="status">載入中</span>
+</header>
+<main>
+  <p id="loading" role="status">正在確認你的作品與訂製服務…</p>
+  <noscript>請啟用 JavaScript，然後返回畫室重新開啟訂製。</noscript>
+  <div id="receipt" hidden>
+    <p id="receiptMessage" role="status"></p>
+    <a class="detail" href="./order-result.html">查詢原訂單</a>
+    <button class="detail" id="resume" hidden>繼續原訂單付款</button>
+    <button class="detail" id="checkAgain" hidden>重新查詢</button>
+  </div>
+  <div id="shop" hidden>
+    <ol aria-label="訂製進度">
+      <li aria-current="step">01 選規格</li><li>02 選門市</li><li>03 確認付款</li>
+    </ol>
+    <div class="layout">
+      <figure>
+        <div class="art"><img id="left" alt="作品左耳設計"><img id="right" alt="作品右耳設計"></div>
+        <figcaption><span id="title"></span><small id="desc"></small></figcaption>
+        <button class="detail" id="edit" hidden>改規格</button>
+      </figure>
+      <div>
+        <h1 tabindex="-1">選擇訂製規格</h1>
+        <section id="s1">
+          <fieldset>
+            <legend>訂製款式</legend>
+            <div class="picks">
+              <label><input name="spec" type="radio" value="pair" checked><span>一副<small id="pairPrice"></small></span></label>
+              <label><input name="spec" type="radio" value="single"><span>單支<small id="singlePrice"></small></span></label>
+            </div>
+          </fieldset>
+          <fieldset hidden id="sides">
+            <legend>要製作哪一耳？</legend>
+            <div class="picks">
+              <label><input name="side" type="radio" value="left">左耳</label>
+              <label><input name="side" type="radio" value="right">右耳</label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>配戴方式</legend>
+            <div class="picks">
+              <label><input name="hardware" type="radio" value="clip" checked><span>耳夾<small>無耳洞</small></span></label>
+              <label><input name="hardware" type="radio" value="pin"><span>耳針<small>有耳洞</small></span></label>
+            </div>
+          </fieldset>
+          <div class="line">
+            <span class="heading" id="ql">數量</span>
+            <div class="count" role="group" aria-labelledby="ql">
+              <button id="minus" aria-label="減少數量">−</button>
+              <output id="count" aria-live="polite">1</output>
+              <button id="plus" aria-label="增加數量">＋</button>
+            </div>
+          </div>
+          <aside id="dispatch"></aside>
+        </section>
+        <section id="s2" hidden>
+          <p class="note" id="customerTip"></p>
+          <fieldset id="stores">
+            <legend id="storeLabel">7-ELEVEN 取貨</legend>
+            <div class="picks" id="testStores" hidden>
+              <label class="store"><input name="store" type="radio" value="000001"><span>栗子門市<small>示意門市 A · 栗子路 1 號</small></span></label>
+              <label class="store"><input name="store" type="radio" value="000002"><span>小花門市<small>示意門市 B · 小花路 2 號</small></span></label>
+            </div>
+            <div id="pickup" hidden>
+              <p id="selected" role="status"></p>
+              <button id="map" class="outline" aria-describedby="mapHint">從地圖選擇門市</button>
+              <p id="mapHint" class="note">選擇門市後會返回此頁，再填收件人資料。</p>
+              <button id="manual" class="detail" aria-expanded="false" aria-controls="manualFields">改用手動輸入</button>
+              <div id="manualFields" class="fields" hidden>
+                <p class="note">請核對完整取貨資料，工作室會在出貨前複核門市。</p>
+                <label>門市店號<input type="text" id="storeId" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="off" placeholder="6 位數字"></label>
+                <label>門市名稱<input type="text" id="storeName" maxlength="40" required autocomplete="off"></label>
+                <label>門市地址<input type="text" id="storeAddress" maxlength="120" required autocomplete="off" placeholder="縣市、區域、街道與門牌"></label>
+              </div>
+            </div>
+          </fieldset>
+          <div class="fields" id="contacts">
+            <label>收件人<input type="text" id="name" maxlength="40" required placeholder="取貨證件上的姓名" autocomplete="shipping name"></label>
+            <label>手機<input type="tel" id="phone" maxlength="10" pattern="09[0-9]{8}" inputmode="tel" required placeholder="09 開頭，共 10 碼" autocomplete="shipping tel-national"></label>
+            <label>Email<input type="email" id="email" maxlength="120" required placeholder="收取訂單通知" autocomplete="email"></label>
+          </div>
+        </section>
+        <section id="s3" hidden>
+          <div class="group">
+            <div class="row"><span>規格</span><b id="items"></b></div>
+            <div class="row"><span>取貨門市</span><b id="ship"></b></div>
+            <div class="row"><span>收件人</span><b id="contact"></b></div>
+            <div class="row"><span>運費</span><b id="shipping"></b></div>
+          </div>
+          <fieldset>
+            <legend>付款方式</legend>
+            <div class="picks">
+              <label><input type="radio" name="payment" value="Credit" checked>信用卡</label>
+              <label><input type="radio" name="payment" value="ATM">ATM 轉帳</label>
+            </div>
+          </fieldset>
+          <p class="note" id="paynote"></p>
+          <details>
+            <summary>訂製與配送須知</summary>
+            <p class="note" id="detailsText"></p>
+          </details>
+          <label class="check"><input type="checkbox" id="agree">我已核對作品、規格、門市及總額，並了解手工製作的花紋與顏色可能略有差異。</label>
+        </section>
+        <section id="s4" hidden>
+          <p id="resultText" role="status"></p>
+          <div class="group">
+            <div class="row"><span>示意金額</span><b id="amount"></b></div>
+            <div class="row"><span>工作室</span><b>尚未接單或製作</b></div>
+          </div>
+          <button id="status" class="go">預覽付款確認後的畫面</button>
+          <button id="reset" class="detail">重新選規格</button>
+        </section>
+        <p id="alert" class="err" role="alert" hidden></p>
+        <footer>
+          <div><small>合計 · 含運</small><div class="money" id="total" aria-live="polite"></div></div>
+          <button class="go" id="next">下一步，選門市</button>
+        </footer>
+        <p class="offline" id="notice"></p>
+      </div>
+    </div>
+  </div>
+  <div class="help">
+    <a class="detail" href="https://www.instagram.com/wapiti.earring/" target="_blank" rel="noopener noreferrer">私訊工作室洽詢訂製 ↗</a>
+    <a class="detail" href="./order-result.html">查詢訂單</a>
+    <a class="detail" href="./">回首頁</a>
+  </div>
+</main>
+</body>
+</html>

@@ -823,3 +823,46 @@ Owner Mason reproduces two P2 issues on physical iPhone production 438080f; MOB-
 ### MOB-FIX01 R2 · PR #43 · 2026-12-19
 Mason reports iPhone acceptance FAIL on the modified build despite f84aada CI 9/9 (50494802430, 50494802383). The head no longer changed scale on scroll, but interrupted strokes, sluggish drawing, pinch and page scrolling are release blockers. Exact URL/device trace not supplied. Withdraw the prior release recommendation. Baseline main and production remain 438080f. No approval to merge or deploy production.
 R2 candidate on fix/mob-01-02-mobile-drawing preserves width-based stage sizing, uses stable mobile editor minimum height and allows vertical swipes over the swatch strip. Touch brush feedback uses a clipped, temporary plain-color canvas. Committed paths still use the original smoothing, pigment and saved data. Draft writes/history remain synchronous, secondary thumbnails and hidden legacy code wait for an idle gap. Pinch coalesces updates per animation frame with a final flush. Distinguish descendant capture transfer from actual cancellation and keep two-finger gestures out of artwork. No measured iPhone root cause, latency or FPS claim. Existing CI coverage retained, plus mobile touch input, repeated strokes, lost capture, cancellation, pinch and scroll regression. R2 validation pending. Actual iPhone Safari testing required before accepting the fix. No backend, SQL, API, payment, refund, production release, flag, dependency or commercial changes. All HOLDs remain in effect.
+
+
+## CAT LAB｜正式訂製與接單候選版（基準 ebc44fe）
+
+一般顧客完成畫作後直接進入 checkout.html，單支指定左右、耳針／耳夾、7-ELEVEN、報價確認、綠界表單、order-result.html 查單及 owner 工作室訂單管理共用 /api/checkout。新建單與收款通知分開管控。詳見 [操作與驗收條件](docs/cat-pay/SHOP-ACCEPTANCE.md)，取代舊「只換金鑰上線」說明。
+
+本機隔離 PostgreSQL 17.12 安裝和重跑、權限、8 路建單／付款／寄信認領競態及 API 整合已驗證。Chromium 與 WebKit 為模擬，綠界、登入和郵件均用攔截或合成回應。未完成實機或綠界外部 Stage，尚無實收或撥款證據。正式站已在 Vercel 暫停新建單，保留原付款通知與查詢路徑。未在正式庫安裝新 SQL，未動 main，製作放行、退款與實際收款待批准。相關 CI 須另核對，既有凍結檔案及舊視覺檢查不得降級。下一步為候選版驗收、確認商用主機和綠界特店／物流，再安排外部測試。
+
+
+## PR #71｜2026-12-31 校色與接單驗收
+
+基準 1c186ce，main ebc44fe。校色快照、工作室與最後通過校色的 main ee5624cc 三處座標一致。PR #61 及 #67 分別改動了兩處及一處，與版本替換吻合。舊 NPR 規格要求三段凍結，未找到單獨核准輪廓改版的紀錄。保留原檔及 FAIL，待 Owner 確認是否只還原 index.html 的三個數字。不得變更製作資料、斷言或觸發條件。已獨立執行四個校色瀏覽器腳本，修正手機操作路徑與落筆位置。接手時先查 PR 最新 SHA 的 checks，勿重跑未受影響項目。
+
+ATM 取號與付款通知交錯已納入 tests/shop-api-postgres.mjs。正式庫未安裝、未調整旗標或防火牆。條件和回退見 [接單驗收](docs/cat-pay/SHOP-ACCEPTANCE.md#接手核對與下一關)。
+
+
+## PR #71｜核准還原 CAT6 凍結座標及調整驗收順序（2026-12-31）
+
+Owner 同意 A。index.html 的 headPath 已還原三個數字，校色快照、工作室渲染、已存作品及製作資料未改。本機單元 17/17 與顧客填色腳本通過。以原 PR 新 SHA 查核 CI，再核對目前資料庫備份、基本復原、權限及隔離安裝條件。B 至 E 維持零新增費用。依 Owner 最新指示，商用主機安排移至開發與金流測試完成後。禁止挪用正式特店、解除防護、真實交易或合併 main。
+
+0a78a67d 之後的修正只涉及顧客填色測試的觸控同步及紀錄。原文比對已通過，最新校色與接單結果以 PR #71 的同一 SHA 為準。
+
+已追查 15de3350 失敗至 Konva 指標捕捉。以本次修正後的 CI 為準。接手時確認瀏覽器是否載入既有 Konva 9.3.16，攔截外部請求測試需另驗證上層畫布。正式庫備份存於受限本機目錄，禁止提交原檔。
+
+## PR #71｜已安裝新訂單資料層，外部 Stage 暫停（2027-01-01）
+
+本節更新舊版待安裝和校色失敗狀態。feature/checkout-fulfilment 的 5af8b8a0 與 main ebc44fe 分離，Draft 保留。15/15 成功，[校色](https://github.com/KL-4ndroid/cat_studio/actions/runs/52985160557/job/164053741921) 17/17 及後續瀏覽器通過，[接單](https://github.com/KL-4ndroid/cat_studio/actions/runs/52985166129/job/164060968795) 20/20，另有 [獨立訂單 SQL](https://github.com/KL-4ndroid/cat_studio/actions/runs/52985166129/job/164060972583)。
+
+現有 Supabase 已記錄 20261231151918，與此 SHA 的 docs/cat-pay/fulfilment.sql 相同。不要重複安裝。2027-01-01 新舊訂單仍為零。保留敏感備份於原本受限位置。復原驗證限必要欄位與檔案核對。實際 Preview 關閉接單的 UI、隔離 PostgreSQL 合成訂單與 B2C 選店模擬通過。尚無外部綠界交易、正式收款或銀行撥款證據。
+
+Owner 已指定現有已驗證非工作室測試會員及 7-ELEVEN UNIMART（B2C）。已限該分支 Preview 預存測試會員白名單、UNIMART、Stage 模式和結帳來源。特店尚未設定，保留關閉，未重新部署。下一項見 [Stage 操作條件](docs/cat-pay/SHOP-ACCEPTANCE.md#stage-20270101)。
+
+## 官方 Stage 受控部署（2027-01-01）
+
+Owner 已同意 A，使用官方測試帳號。分支 Preview 5af8b8a0 已受控啟用 Stage，部署 dpl_ENzuZF5p7odP2SY3VVgrQPbfqGru。現有非工作室指定測試會員須在分支登入，匿名無法建單。正式站及 main 未改，勿重套資料庫。先核對 cat_shop_private 訂單數再接續。舊版 cat_pay_stage_qa_private 有 2026-12-21 一筆信用卡通知與查詢成功，一筆 ATM 取號，勿算入新訂單流程。
+
+會員頁舊 hosted-test 入口與綠界 Stage 的新買家授權獨立。工作室後台須從 studio.html 以 owner 身分登入。買家登入後，結帳頁須顯示「綠界測試」才能進測。若只顯示預覽，請先核對登入角色、授權和版本，勿把預覽當付款證據。
+
+## PR #71 綠界實測與付款完成頁（2027-01-02）
+
+此節更新前述必須先登入指定買家的狀態。Owner 核准暫時以本人測試後，79b798a4 已有 3 筆受控 Stage 訂單。白名單與固定 Preview 已恢復原指定會員。不要重送、擅自補標付款或重加 owner。工作室仍可查單。完成頁已依付款狀態簡化，驗收範圍見 docs/cat-pay/SHOP-ACCEPTANCE.md。
+
+工作室已對逾期信用卡原單執行一次綠界補查，付款仍未確認。遇到 not_paid 時保留原清單並清除展開的聯絡資料，無須重送補查。外部結果已留證，清單保留以本機隔離測試驗證。

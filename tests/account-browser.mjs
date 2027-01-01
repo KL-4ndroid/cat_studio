@@ -46,14 +46,25 @@ try{
   return deny(400,'unexpected_action');
  });
  await p.goto('http://127.0.0.1:8765/?release=mvp');
- await p.locator('#catAccountEntry').waitFor({state:'attached'});await p.locator('#catGalleryNav').waitFor({state:'visible'});for(const viewport of [{width:320,height:568},{width:390,height:844},{width:844,height:390},{width:1280,height:800}]){await p.setViewportSize(viewport);assert(await p.locator('#catGalleryNav').evaluate(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.height>=44}));assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));}await p.setViewportSize({width:390,height:844});
+ await p.locator('#catAccountEntry').waitFor({state:'attached'});
+ for(const viewport of [{width:320,height:568},{width:390,height:844},{width:844,height:390},{width:1280,height:800}]){
+  await p.setViewportSize(viewport);
+  const mobile=viewport.width<900,menu=p.locator('.cat-shared-header .csh-menu summary');
+  if(mobile)await menu.click();
+  const gallery=p.locator(mobile?'.cat-shared-header a[href="./gallery.html"]':'#catGalleryNav');
+  await gallery.waitFor({state:'visible'});
+  assert(await gallery.evaluate(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.height>=44}));
+  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  if(mobile)await menu.click();
+ }
+ await p.setViewportSize({width:390,height:844});
  await p.locator('#v42DoneTop').click();await p.locator('#v42Name').fill('Member QA');assert.equal(await p.locator('#v42SaveFinal').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(56, 102, 83)');assert(await p.locator('#v42SaveFinal').evaluate(e=>!!(e.compareDocumentPosition(document.getElementById('v42Order'))&Node.DOCUMENT_POSITION_FOLLOWING)));await p.setViewportSize({width:844,height:390});await p.waitForFunction(()=>matchMedia('(orientation:landscape) and (max-height:500px) and (min-width:600px)').matches&&document.querySelector('.c1-finish-showcase')?.firstElementChild?.contains(document.getElementById('v55Finish3D')));await p.evaluate(async()=>{await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)));window.scrollTo(0,0);});for(const id of ['v42SaveFinal','v42Share','catGalleryDirect','v55Finish3D','nprFinishSwitch']){const el=p.locator('#'+id);await el.waitFor({state:'visible'});const bounds=await el.evaluate(e=>{const r=e.getBoundingClientRect();return {width:r.width,height:r.height,top:r.top,bottom:r.bottom,left:r.left,right:r.right,innerWidth,innerHeight,parent:e.parentElement.className,scrollY};});assert(bounds.width>=44&&bounds.height>=44&&bounds.top>=0&&bounds.bottom<=bounds.innerHeight+1&&bounds.left>=0&&bounds.right<=bounds.innerWidth+1,id+' outside enabled landscape first screen '+JSON.stringify(bounds));}await p.screenshot({path:'gallery-ui-results/'+engine+'-polish-finish-landscape.png'});await p.setViewportSize({width:390,height:844});await p.screenshot({path:'gallery-ui-results/'+engine+'-polish-finish-mobile.png'});
  await p.locator('#v42SaveFinal').click();
  await p.locator('.cat-account-save-status').filter({hasText:'雲端尚未成功'}).first().waitFor({state:'attached'});
  await p.locator('#v42SaveFinal').click();await p.locator('.cat-account-save-status').filter({hasText:'雲端尚未成功'}).first().waitFor({state:'attached'});
  await p.locator('#v42SaveFinal').click();await p.locator('.cat-account-save-status').filter({hasText:'已保存到我的貓咪'}).first().waitFor({state:'attached'});
  assert.equal(writes.length,3);assert.equal(writes[0].requestId,writes[1].requestId);assert.equal(writes[1].requestId,writes[2].requestId);assert(readBacks>=2,'cloud success requires readback after initial probe and readback failures');assert(listReads>=2,'cloud success must await list projection after a transient empty result');
- await p.locator('#v42FinishGallery').click();await p.getByRole('button',{name:'查看作品',exact:true}).waitFor({state:'visible'});assert(listReads>=4,'first collection entry automatically retries transient empty list');await p.goto('http://127.0.0.1:8765/?release=mvp#my-cats');await p.getByRole('button',{name:'查看作品',exact:true}).waitFor({state:'visible'});assert.equal(await p.locator('.cat-account-list article').count(),1);assert.equal(await p.locator('#catCloudTab').getAttribute('aria-pressed'),'true');assert.equal(await p.locator('#catCloudTab').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(200, 220, 177)');await p.locator('#catDeviceTab').click();assert.equal(await p.locator('#catCloudCollection').isVisible(),false);assert.equal(await p.locator('#catDeviceTab').getAttribute('aria-pressed'),'true');assert.equal(await p.locator('#catDeviceTab').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(200, 220, 177)');assert.notEqual(await p.locator('#catCloudTab').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(200, 220, 177)');await p.evaluate(()=>window.scrollTo(0,0));await p.screenshot({path:'gallery-ui-results/'+engine+'-polish-device-collection.png'});assert.equal(await p.locator('#v42GalleryGrid').isVisible(),true);const join=p.locator('#v42GalleryGrid .cat-device-join').first();await join.click();await p.getByRole('button',{name:'加入帳號',exact:true}).click();await p.locator('#v42GalleryGrid .cat-device-join:disabled').first().waitFor({state:'visible'});assert.equal(writes.length,4);assert.equal(await p.locator('#v42GalleryGrid .v42-gallery-card').count()>0,true);await p.screenshot({path:'gallery-ui-results/'+engine+'-collection-direct-join.png'});await p.locator('#catCloudTab').click();assert.equal(await p.locator('#v42GalleryGrid').isVisible(),false);await p.locator('.cat-account-thumb').first().scrollIntoViewIfNeeded();await p.locator('.cat-account-thumb img').first().waitFor({state:'visible'});if(await p.locator('#b02BookNew').count()){assert(await p.locator('#b02BookNew').isVisible());await p.screenshot({path:'gallery-ui-results/'+engine+'-closeout-account-collection-390.png',fullPage:true});}await p.getByRole('button',{name:'查看作品',exact:true}).click();
+ await p.goto('http://127.0.0.1:8765/#my-cats');await p.getByRole('button',{name:'查看作品',exact:true}).waitFor({state:'visible'});assert(listReads>=4,'first collection entry automatically retries transient empty list');await p.goto('http://127.0.0.1:8765/?release=mvp#my-cats');await p.getByRole('button',{name:'查看作品',exact:true}).waitFor({state:'visible'});assert.equal(await p.locator('.cat-account-list article').count(),1);assert.equal(await p.locator('#catCloudTab').getAttribute('aria-pressed'),'true');assert.equal(await p.locator('#catCloudTab').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(200, 220, 177)');await p.locator('#catDeviceTab').click();assert.equal(await p.locator('#catCloudCollection').isVisible(),false);assert.equal(await p.locator('#catDeviceTab').getAttribute('aria-pressed'),'true');assert.equal(await p.locator('#catDeviceTab').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(200, 220, 177)');assert.notEqual(await p.locator('#catCloudTab').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(200, 220, 177)');await p.evaluate(()=>window.scrollTo(0,0));await p.screenshot({path:'gallery-ui-results/'+engine+'-polish-device-collection.png'});assert.equal(await p.locator('#v42GalleryGrid').isVisible(),true);const join=p.locator('#v42GalleryGrid .cat-device-join').first();await join.click();await p.getByRole('button',{name:'加入帳號',exact:true}).click();await p.locator('#v42GalleryGrid .cat-device-join:disabled').first().waitFor({state:'visible'});assert.equal(writes.length,4);assert.equal(await p.locator('#v42GalleryGrid .v42-gallery-card').count()>0,true);await p.screenshot({path:'gallery-ui-results/'+engine+'-collection-direct-join.png'});await p.locator('#catCloudTab').click();assert.equal(await p.locator('#v42GalleryGrid').isVisible(),false);await p.locator('.cat-account-thumb').first().scrollIntoViewIfNeeded();await p.locator('.cat-account-thumb img').first().waitFor({state:'visible'});if(await p.locator('#b02BookNew').count()){assert(await p.locator('#b02BookNew').isVisible());await p.screenshot({path:'gallery-ui-results/'+engine+'-closeout-account-collection-390.png',fullPage:true});}await p.getByRole('button',{name:'查看作品',exact:true}).click();
  await p.getByRole('button',{name:'繼續編輯原收藏',exact:true}).click();
  // Existing app confirmation dialog: choose the affirmative button by its exact text.
  await p.getByRole('button',{name:'編輯原作品',exact:true}).click();
@@ -67,7 +78,7 @@ try{
  assert.equal(submits.length,0);assert.equal(await p.locator('#catGallerySend').isEnabled(),true);
  await p.locator('#catGallerySend').click();await p.waitForFunction(()=>document.getElementById('catGallerySend').textContent==='已送出');
  assert.equal(submits.length,1);assert.equal(images.length,1);assert.equal(guestPosts,0);
- await p.locator('#catGalleryClose').click();await p.locator('#cardClose').click();await p.locator('#v42FinishGallery').click();
+ await p.locator('#catGalleryClose').click();await p.locator('#cardClose').click();await p.goto('http://127.0.0.1:8765/#my-cats');
  await p.getByRole('button',{name:'管理作品',exact:true}).click();
  await p.getByLabel('創作故事',{exact:true}).fill('Member revised QA');await p.locator('.cat-account-detail input[type=checkbox]').check();
  await p.getByRole('button',{name:'提交故事修訂',exact:true}).click();await p.locator('.cat-account-collection [role=status]').filter({hasText:'故事已提交'}).waitFor({state:'visible'});
@@ -77,6 +88,8 @@ try{
   await p.setViewportSize(viewport);assert.equal(await p.evaluate(()=>Math.max(0,document.documentElement.scrollWidth-innerWidth)),0);
  }
  await p.screenshot({path:'gallery-ui-results/'+engine+'-account-member-fixture.png'});
+ // Select the account tab explicitly so logout does not switch to device storage.
+ await p.locator('#catCloudTab').click();
  mode='guest';await p.getByRole('button',{name:'重新整理',exact:true}).click();await p.locator('.cat-account-collection [role=status]').filter({hasText:'登入即可'}).waitFor({state:'visible'});
  assert.equal(await p.locator('.cat-account-list article').count(),0);assert.equal(await p.locator('.cat-account-detail:visible').count(),0);
  await p.goto('http://127.0.0.1:8765/#my-cats');await p.locator('#v42Gallery').waitFor({state:'visible'});await p.locator('#catDeviceTab').waitFor({state:'visible'});await p.locator('#catDeviceTab').click();assert.equal(await p.locator('#catDeviceCollection').isVisible(),true);assert.equal(await p.locator('#catCloudCollection').isVisible(),false);await p.locator('#catCreateNav').click();assert.equal(await p.locator('#v42Editor').isVisible(),true);assert.deepEqual(errors,[]);console.log('PASS '+engine+' member save retry, original edit CAS, member consent/no guest code, management/story/withdrawal, responsive, session UI clear (fixture)');
@@ -100,10 +113,10 @@ try{
  await p.getByRole('button',{name:'編輯原作品',exact:true}).click();
  await p.locator('#v42Editor:not([hidden])').waitFor();
  assert.match(await p.locator('#catEditorCanvasName').textContent(),/Member QA/);
- await p.locator('#v42SaveQuick').click();
+ await p.locator('.ccb-save:visible, #v42SaveQuick:visible').first().click();
  await p.locator('.cat-account-save-status').filter({hasText:'已保存到我的貓咪'}).last().waitFor({state:'attached'});
  assert.equal(writes.length,before+1);assert.equal(writes.at(-1).itemId,itemId);assert.equal(writes.at(-1).expected,previousSeq);
- await p.locator('#v42Back').click();await cloudCard.waitFor({state:'visible'});assert.equal(await cloudCard.count(),1);
+ await p.goto('http://127.0.0.1:8765/#my-cats');await cloudCard.waitFor({state:'visible'});assert.equal(await cloudCard.count(),1);
  await p.locator('#catDeviceTab').click();const localCard=p.locator('#v42GalleryGrid .v42-gallery-card');
  await localCard.waitFor({state:'visible'});assert.equal(await localCard.count(),1);
  assert.equal(await localCard.locator('.v42-quick').count(),0);assert.equal(await localCard.locator('.cat-device-actions').count(),1);
@@ -120,11 +133,11 @@ try{
  await cloudCard.getByRole('button',{name:'訂製這副耳環',exact:true}).click();
  await p.getByRole('button',{name:'確認設計',exact:true}).click();
  await p.locator('#v42Finish:not([hidden])').waitFor();assert.equal(await p.locator('#v42Name').inputValue(),'Member QA');assert.equal(await p.locator('#v42Order').isVisible(),true);assert.equal(writes.length,writesBeforeOrder);
- await p.locator('#v42FinishGallery').click();await p.locator('#catDeviceTab').click();await localCard.waitFor({state:'visible'});
+ await p.goto('http://127.0.0.1:8765/#my-cats');await p.locator('#catDeviceTab').click();await localCard.waitFor({state:'visible'});
  await localCard.locator('[data-order42]').click();
  const confirmOrder=p.getByRole('button',{name:'開啟作品',exact:true});if(await confirmOrder.isVisible())await confirmOrder.click();
  await p.locator('#v42Finish:not([hidden])').waitFor();assert.equal(await p.locator('#v42Name').inputValue(),'Member QA');assert.equal(writes.length,writesBeforeOrder);
- await p.locator('#v42FinishGallery').click();await p.locator('#catCloudTab').click();await cloudCard.waitFor({state:'visible'});console.log('PASS '+engine+' PAY-UX saved cloud/device design to order confirmation without writes');
+ await p.goto('http://127.0.0.1:8765/#my-cats');await p.locator('#catCloudTab').click();await cloudCard.waitFor({state:'visible'});console.log('PASS '+engine+' PAY-UX saved cloud/device design to order confirmation without writes');
  mode='guest';await p.getByRole('button',{name:'重新整理',exact:true}).click();await p.locator('.cat-account-collection [role=status]').filter({hasText:'登入即可'}).waitFor({state:'attached'});
  assert.equal(await cloudCard.count(),0);assert.deepEqual(errors,[]);console.log('PASS '+engine+' R3 production Clay original quick-save, first device copy, refresh, reload and logout clearing');
  await ctx.close();

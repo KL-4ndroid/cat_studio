@@ -847,3 +847,53 @@ Owner Mason reproduces two P2 issues on physical iPhone production 438080f; MOB-
 ### MOB-FIX01 R2 · PR #43 · 2026-12-19
 Mason reports iPhone acceptance FAIL on the modified build despite f84aada CI 9/9 (50494802430, 50494802383). The head no longer changed scale on scroll, but interrupted strokes, sluggish drawing, pinch and page scrolling are release blockers. Exact URL/device trace not supplied. Withdraw the prior release recommendation. Baseline main and production remain 438080f. No approval to merge or deploy production.
 R2 candidate on fix/mob-01-02-mobile-drawing preserves width-based stage sizing, uses stable mobile editor minimum height and allows vertical swipes over the swatch strip. Touch brush feedback uses a clipped, temporary plain-color canvas. Committed paths still use the original smoothing, pigment and saved data. Draft writes/history remain synchronous, secondary thumbnails and hidden legacy code wait for an idle gap. Pinch coalesces updates per animation frame with a final flush. Distinguish descendant capture transfer from actual cancellation and keep two-finger gestures out of artwork. No measured iPhone root cause, latency or FPS claim. Existing CI coverage retained, plus mobile touch input, repeated strokes, lost capture, cancellation, pinch and scroll regression. R2 validation pending. Actual iPhone Safari testing required before accepting the fix. No backend, SQL, API, payment, refund, production release, flag, dependency or commercial changes. All HOLDs remain in effect.
+
+
+## CAT LAB｜正式訂製與接單候選版（基準 ebc44fe）
+
+feature/checkout-fulfilment 將一般畫室接到三步訂製與查單，新增 owner 訂單桌與獨立訂單資料層。使用本機 PostgreSQL 17.12、瀏覽器模擬與假金流，8 路重送只建一單、入帳一次、認領一次通知。既有金流離線檢查 60/60 通過。正式站新增暫停新建單的防火牆規則，僅以 GET 確認分流。未部署正式碼或安裝正式 SQL。詳見 [操作說明](docs/cat-pay/SHOP-ACCEPTANCE.md)。
+
+PR #71 第一版 61a8cbc 的 shop-flow、shop-ledger 在 Actions 52873070751 通過，本機整合驗收 18/18。首次 Preview 因 checkout includeFiles 超出 256 字元被拒，改用 cat-shop-*.mjs 收納同一組模組並在 CI 檢查長度與必要檔案。其他回歸仍有紅燈，維持草稿與正式入口暫停。
+
+cc39542 Preview 已 READY。補查未找到原單時，重選門市現在沿用原請求識別並恢復新選店結果，兩個瀏覽器同步驗證報價更新、重選、丟失回應和原單續付。查單與接單均顯示系統確認時間，取貨資訊標出來源，付款中斷提供聯絡入口，不自動解除未決訂單。舊模擬頁取消製作承諾，Stage、mock 和 rehearsal 使用各自隔離測試合約的價格與配送。無正式付款、正式 DB 或主分支異動。
+
+## CAT LAB｜A 批次回歸與商用部署盤點
+
+PR #71 基準 44b4671。五個首頁檔案、兩個 CMS 入口及結帳入口分別比對已合併的 69aecbb、c0baafe、079ae94，其餘歷史檢查保留。修正舊介面重複命名與工具隱藏、320 × 568 登入按鈕超出首屏，以及隔離交易頁計價及顯示。更新目前導覽、收藏與三步訂製的驗收，另測舊模擬頁。一般入口不啟用金流。Windows 本機 Chrome 顧客回歸 32/32，Chromium 合成帳號與 HTTPS 測試通過。完整 Supabase 與 WebKit 以同一提交 CI 為準。商用與費用決策見 [操作說明](docs/cat-pay/SHOP-ACCEPTANCE.md)，無正式站或訂閱變更。
+
+
+## PR #71｜2026-12-31 校色與接單驗收
+
+[PR #71](https://github.com/KL-4ndroid/cat_studio/pull/71) 基準 1c186ce。14 個狀態成功，沿用 [shop](https://github.com/KL-4ndroid/cat_studio/actions/runs/52944151516)、[顧客與資料庫](https://github.com/KL-4ndroid/cat_studio/actions/runs/52944151526)、[協定](https://github.com/KL-4ndroid/cat_studio/actions/runs/52944151501) 的未受影響證據。[校色](https://github.com/KL-4ndroid/cat_studio/actions/runs/52944142872/job/163917447929) 及本機 Node v26.13.0 精確比對失敗，語法通過、單元 16/17。校色快照及 studio-render.js 仍為 105.42、55.33、35.33。3580bbe6 → 21d516ab 改為 55.34、35.34，9e8e7bcc → 9bb408c0 改為 105.43，三者均早於本 PR。
+
+本機 Chrome 模擬 1280 及 390。校色瀏覽器及備份通過。手機 bucket 改從「更多」實際開啟花色，照片測試將預覽置中並確認指標命中，避免誤按固定儲存鍵。兩個腳本修正後通過，含發佈色和製作顏料分離、離線及錯配。保留全部原斷言。
+
+隔離 PostgreSQL 17 以實際 RPC 重現 ATM 入帳先取得行鎖、取號回應誤回 0|FAIL。改為核對資料庫回傳的同一筆已付款紀錄，重送不再提供轉帳資料，錯誤綠界單號拒絕。本機新增情境與既有結帳整合 2/2 通過。登入、綠界與郵件均為合成替身。此處為提交前紀錄，後續以同一 SHA 的 Actions 為準。
+
+
+## PR #71｜核准還原 CAT6 凍結座標及調整驗收順序（2026-12-31）
+
+基準 fada5b1e，[校色 16/17](https://github.com/KL-4ndroid/cat_studio/actions/runs/52975062240/job/164020159090)，另有 14 項成功，包括 [shop-flow 20/20 及 shop-ledger](https://github.com/KL-4ndroid/cat_studio/actions/runs/52975067913)。依 Owner 核准，在 index.html 的 headPath 將 52、128、188（零起算）還原為 105.42、55.33、35.33。差異為 3 bytes。未更動斷言及工作流程。node --check cat-calibration-v1.mjs 及原單元測試 17/17 通過。本機 Chrome 顧客 bucket 兩種入口、兩種尺寸及發布色／實際顏料分離、錯配、離線通過。其餘由分支 CI 核對。未修改正式環境。
+
+0a78a67d 的 [calibration](https://github.com/KL-4ndroid/cat_studio/actions/runs/52980392561/job/164037851386) 已越過原文比對，校色頁面兩尺寸與桌機填色通過。手機重著色讀到前色 orange，預期 caramel。未在本機降速連續切色重現。測試改用手機觸控選色並驗證 aria-pressed 及色號，單次點擊 SVG 後確認收到該次 pointerup 再讀草稿，保留原斷言。本機兩種入口、兩尺寸及發布色檢查通過。商品程式未變。
+
+15de3350 [校色工作](https://github.com/KL-4ndroid/cat_studio/actions/runs/52981015360/job/164039913240) 顯示 Konva canvas 覆蓋 SVG，先前本機攔截外連只走到 SVG 備援。載入同版本 Konva 9.3.16 後用 0a78a67d 的操作重現第二次填色失效。SVG 接管第一指捕捉，Konva 收不到放開，下一指被當成雙指。修正為由 Konva 接回指標，縮放時取消先前的指標，單獨更新編輯器腳本快取版號。測試以實際最上層接收觸控，檢查已放開、雙指不落色、連續換色及原斷言。本機 Konva 兩種入口兩尺寸與發布色、離線、SVG 備援手機重著色通過。
+
+## 2026-12-31 至 2027-01-01｜PR #71 接單資料層與 B2C 模擬驗收
+
+- 5af8b8a0。[校色 52985160557 / 164053741921](https://github.com/KL-4ndroid/cat_studio/actions/runs/52985160557/job/164053741921)、[接單 52985166129 / 164060968795](https://github.com/KL-4ndroid/cat_studio/actions/runs/52985166129/job/164060968795) 與 [帳本 164060972583](https://github.com/KL-4ndroid/cat_studio/actions/runs/52985166129/job/164060972583) 成功。shop-flow 首次在瀏覽器安裝階段取消，只重跑該工作。
+- 備份、基本復原、資料及權限核對完成後，依常態授權安裝 cat_shop_checkout_fulfilment 20261231151918。原有 91 表資料摘要、522 項既有授權與定義摘要一致。新增兩表 RLS、無直讀，九支對外 RPC 只允許服務角色。詳見 ACCEPTANCE.md。
+- 2027-01-01 實際 Preview Chromium 及 WebKit 唯讀預覽通過。PR 手機編輯器作品另核對發布版本 3 和 21 色，隔離 PostgreSQL 17 的兩筆模擬訂單已回滾。新增本機 UNIMART 固定門市驗收，兩個引擎都能在原分頁保留作品和規格。未接外部綠界，未開入口。
+- 2027-01-01 20:12（臺灣）依 Owner 已指定的會員與物流方式，為本分支 Preview 預存白名單、UNIMART、Stage 模式及固定分支結帳來源。原有 81 筆設定未變。未設定測試特店，未部署。
+
+## 官方 Stage 受控部署（2027-01-01）
+
+使用同一 SHA 5af8b8a0，Vercel 僅新增分支 Preview 測試設定並部署，保留既有 85 筆設定。CMS revision 3 可用，帳號註冊與一般寫入停用。匿名建單及 owner 查詢遭拒。官方 UNIMART 固定門市實際回傳經本機 returnStore 通過。未以空白選店回傳的 503 當成有效回傳證據。既有 15 項 CI 結果沿用。
+
+本批修正會員頁把舊 /api/pay-test 關閉誤顯為整體測試停用的提示。舊測試入口不可用時隱藏其提示，保留新版會員查單。將表單解析錯誤轉為 invalid_callback 的 400，維持付款及 ATM 回應。僅執行本機相關 API 1/1 與查單瀏覽器 3/3。未調整權限或已付款判斷。
+
+## PR #71 綠界實測與付款完成頁（2027-01-02）
+
+79b798a4 的外部測試已完成兩筆信用卡情境與一筆 ATM 取號，工作室已核對。這一批前端保留明細，會員已付款僅一個主按鈕，協助區預設收合。修正 WebKit 取消清除後的焦點回復。本機 node --test tests/shop-result-browser.mjs 通過 3/3。付款判斷、查詢權限及資料層不變。
+
+[22ac3be1 的 shop-flow](https://github.com/KL-4ndroid/cat_studio/actions/runs/53195592730/job/164730736664) 21/21 通過。實測 owner 補查尚未付款時清單消失。在 Chromium 320 重現後，修正未付款的回應處理，保留既有清單與分頁，不新增遠端請求。其餘錯誤仍清除資料。

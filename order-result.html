@@ -1,1 +1,62 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>CAT LAB｜訂單查詢</title><link rel="stylesheet" href="./cat-checkout-demo.css"><link rel="stylesheet" href="./cat-shared-header.css?v=5.45"></head><body><header class="cat-shared-header"><details class="csh-menu"><summary aria-label="選單">☰</summary><nav aria-label="CAT LAB 導覽"><a href="./?draw=1" data-csh-studio>畫室</a><a href="./gallery.html">故事藝廊</a><a href="./account.html">我的貓咪</a></nav></details><a class="csh-brand" href="./" aria-label="CAT LAB 首頁" data-csh-home><small>MILU BANBAN</small><strong>CAT LAB</strong></a><span class="csh-spacer" aria-hidden="true"></span></header><main><section class="paper"><h1>返回 CAT LAB</h1><p>返回此頁不代表付款成功。請以訂單查詢顯示的伺服器交易證據為準。</p><a href="./checkout-live.html">查詢原訂單</a></section></main></body></html>
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>CAT LAB｜訂單查詢</title>
+<link rel="stylesheet" href="./cat-shop-result.css">
+<link rel="stylesheet" href="./cat-shared-header.css?v=5.45">
+<script type="module" src="./cat-shop-result.mjs"></script>
+</head>
+<body>
+<header class="cat-shared-header">
+  <details class="csh-menu"><summary aria-label="選單">☰</summary>
+    <nav aria-label="CAT LAB 導覽"><a href="./?draw=1" data-csh-studio>畫室</a><a href="./gallery.html">故事藝廊</a><a href="./account.html">我的貓咪</a></nav>
+  </details>
+  <a class="csh-brand" href="./" aria-label="CAT LAB 首頁" data-csh-home><small>MILU BANBAN</small><strong>CAT LAB</strong></a>
+  <span class="csh-spacer" aria-hidden="true"></span>
+</header>
+<main>
+  <a class="result-brand" href="./"><small>MILU BANBAN</small>CAT LAB</a>
+  <h1>訂單查詢</h1>
+  <noscript>訂單查詢需要啟用 JavaScript。若已完成付款，請勿重複付款。</noscript>
+  <p id="status" role="status" tabindex="-1">正在讀取本頁的訂單資訊…</p>
+  <div id="result"></div>
+  <div id="lookup">
+    <button id="member">查看會員訂單</button>
+    <div id="next" hidden>
+      <button id="continue" hidden>繼續創作</button>
+      <button id="help" aria-expanded="false" aria-controls="options">訂單協助</button>
+    </div>
+    <div id="options">
+      <button id="refresh" hidden>更新訂單進度</button>
+      <button id="current" hidden>查詢本次訂單</button>
+      <details id="restore">
+        <summary>使用訪客查詢碼</summary>
+        <form id="recover" autocomplete="off">
+          <label for="code">貼上先前保存的查詢碼</label>
+          <input id="code" type="password" required maxlength="90" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="codeHint">
+          <p class="note" id="codeHint">查詢碼只用於核對這筆訂單。請勿公開或傳送給他人。</p>
+          <button type="submit" class="primary">查詢訂單</button>
+        </form>
+      </details>
+      <p class="note" id="issue">付款中斷或轉帳逾期？請先聯絡工作室核對訂單編號，勿重複付款或傳送查詢碼。</p>
+      <nav class="links" aria-label="其他功能">
+        <a href="https://www.instagram.com/wapiti.earring/" target="_blank" rel="noopener noreferrer">私訊工作室 ↗</a>
+        <a id="login" href="./account.html">會員登入</a>
+        <a id="home" href="./">返回 CAT LAB</a>
+      </nav>
+    </div>
+  </div>
+</main>
+<dialog id="forget" aria-labelledby="forgetHeading">
+  <h2 id="forgetHeading">清除本次查詢紀錄？</h2>
+  <p>繼續創作會清除這個分頁的查詢紀錄，訂單仍會保留。</p>
+  <p id="forgetHint"></p>
+  <button id="cancel" autofocus>保留紀錄</button>
+  <button id="clear" class="primary">清除紀錄並繼續創作</button>
+</dialog>
+</body></html>

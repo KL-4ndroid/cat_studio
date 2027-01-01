@@ -105,14 +105,13 @@ export async function runTxVisualQA({h,member,owner,orderId,providerRef,engine})
   };
   await draw(48,45);
   await ep.locator('#v42Mode [data-focus=right]').click();await ep.locator('#drawSvg').scrollIntoViewIfNeeded();await draw(92,45);
-  await ep.locator('#v42DoneTop').click();await ep.locator('#v42Finish').waitFor();
-  // The approved Clay finish page collapses optional naming by default.
-  await ep.locator('#v42Finish details.clay-naming > summary').click();
-  await ep.locator('#v42Name').fill('V01 合成雙耳');
+  await ep.locator('.ccb-confirm:visible, #v42Done:visible, #v42DoneTop:visible').first().click();
+  await ep.locator('#v42Finish').waitFor();
+  await ep.locator('#catCatNameInput').fill('V01 合成雙耳');
+  assert.equal(await ep.locator('#v42Name').inputValue(),'V01 合成雙耳');
   await ep.screenshot({path:dir+'/V01-editor-finish-390x844.png',fullPage:true,animations:'disabled'});
   manifest.push({id:'V01-editor-finish',engine,viewport:sizes[1],fixture:'synthetic-tx-v1',sha:process.env.GITHUB_SHA||'local',file:'V01-editor-finish-390x844.png'});
-  // Follow the real customer disclosure before the manufacturing information button.
-  await ep.locator('#v42Finish details.clay-appearance > summary').click();
+  assert(await ep.locator('#v42Order').isVisible());
   await ep.locator('#v42Order').click();await ep.locator('#catCheckoutDemo').click();await ep.waitForURL('**/checkout-demo.html?tx=1');
   const handoff=await ep.evaluate(()=>JSON.parse(sessionStorage.getItem('cat-checkout-demo-v1')));
   assert.equal(handoff.design.same,false);assert(handoff.design.left.drawing.length>0&&handoff.design.right.drawing.length>0);

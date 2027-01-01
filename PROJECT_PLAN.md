@@ -709,3 +709,33 @@ Owner Mason reproduces two P2 issues on physical iPhone production 438080f; MOB-
 ### MOB-FIX01 R2 · PR #43 · 2026-12-19
 Mason reports iPhone acceptance FAIL on the modified build despite f84aada CI 9/9 (50494802430, 50494802383). The head no longer changed scale on scroll, but interrupted strokes, sluggish drawing, pinch and page scrolling are release blockers. Exact URL/device trace not supplied. Withdraw the prior release recommendation. Baseline main and production remain 438080f. No approval to merge or deploy production.
 R2 candidate on fix/mob-01-02-mobile-drawing preserves width-based stage sizing, uses stable mobile editor minimum height and allows vertical swipes over the swatch strip. Touch brush feedback uses a clipped, temporary plain-color canvas. Committed paths still use the original smoothing, pigment and saved data. Draft writes/history remain synchronous, secondary thumbnails and hidden legacy code wait for an idle gap. Pinch coalesces updates per animation frame with a final flush. Distinguish descendant capture transfer from actual cancellation and keep two-finger gestures out of artwork. No measured iPhone root cause, latency or FPS claim. Existing CI coverage retained, plus mobile touch input, repeated strokes, lost capture, cancellation, pinch and scroll regression. R2 validation pending. Actual iPhone Safari testing required before accepting the fix. No backend, SQL, API, payment, refund, production release, flag, dependency or commercial changes. All HOLDs remain in effect.
+
+
+## CAT LAB｜正式訂製與接單候選版（基準 ebc44fe）
+
+本批只接通現有 CAT LAB 畫室、三步訂製、綠界和 owner 工作室。一般訪客與會員可分別查單，手動推進保留獨立開關。完成隔離驗收後，依 [收款與接單條件](docs/cat-pay/SHOP-ACCEPTANCE.md) 依序核對資料庫與備份、測試金流與物流、外部 Stage 和實機。開發及金流測試完成後才處理商用安排，小額實收與銀行入帳另待核准。其他 HOLD 維持原狀。
+
+
+## PR #71｜2026-12-31 校色與接單驗收
+
+沿用 feature/checkout-fulfilment。Owner 核准還原三處 CAT6 凍結座標，保留精確比對。ATM 取號與入帳交錯已加入隔離回歸。正式庫安裝、外部測試與收款條件見 [接單驗收](docs/cat-pay/SHOP-ACCEPTANCE.md#接手核對與下一關)。
+
+0a78a67d 已通過原文比對，手機重著色另補觸控同步，待核對最新校色工作結果。
+
+補正 Konva 手機連續填色及雙指取消，沿用校色工作和原斷言。備份與基本復原另行核對。
+
+## PR #71｜下一階段（2027-01-01）
+
+5af8b8a0 已通過全部 15 項檢查，cat_shop_checkout_fulfilment 已安裝。保留既有 DB 與入口防護。下次先核對 SHA、部署與已安裝版本，不重跑未受影響的項目。外部 Stage 目前依 Owner 決定關閉。分支 Preview 已預存四項設定，沒有開啟金流或會員服務。待獨立測試特店到位後，依 [指定條件](docs/cat-pay/SHOP-ACCEPTANCE.md#stage-20270101) 繼續。
+
+## 官方 Stage 受控部署（2027-01-01）
+
+先前「等待測試特店」已解除。分支 Preview 已部署官方測試設定。核對既有指定會員在新分支的有效登入，再補新版同分頁門市、信用卡及 ATM 到工作室的驗收。
+
+5af8b8a0 受控分支的非買家預覽已核對。會員頁舊測試入口提示與門市錯誤回應一併修正。先確認更新後的遠端檢查與分支部署，再依指定身分完成外部綠界接單驗收。
+
+## PR #71 綠界實測與付款完成頁（2027-01-02）
+
+已完成官方 Stage 信用卡成功、信用卡付款頁逾期保護、ATM 取號、UNIMART 同分頁選店和工作室查單。買家名單已恢復。後續核對 ATM 到期與綠界通知、真機及營運前的對帳條件。正式付款、退款、製作放行、商用切換和合併仍待核准。
+
+工作室補查未確認付款後可直接回原清單，維持待付款與人工查單。仍不自動補查、重試、寄信或進入製作。

@@ -97,14 +97,21 @@
   el.addEventListener('auxclick',e=>{if(e.button===1)e.preventDefault();});
   el.addEventListener('pointerdown',e=>{
    el.setPointerCapture(e.pointerId);pointers.set(e.pointerId,pos(e));
-   if(pointers.size===2){const[a,b]=[...pointers.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),s:view.s,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,vx:view.x,vy:view.y};if(drawing){E.finishDraw(e,false);drawing=false;if(line){line.destroy();line=null;layer.draw();}}return;}
+   if(pointers.size===2){const[a,b]=[...pointers.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),s:view.s,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,vx:view.x,vy:view.y};if(drawing){E.finishDraw({pointerId:E.drawPointer},false);drawing=false;if(line){line.destroy();line=null;layer.draw();}}return;}
    if(e.pointerType==='mouse'&&(e.button===1||(e.button===0&&spaceDown))){
     const p=pos(e);pan={id:e.pointerId,sx:p.x,sy:p.y,vx:view.x,vy:view.y};
     mount.style.cursor='grabbing';e.preventDefault();return;
    }
    if(e.button!==0&&e.pointerType==='mouse')return;
    // delegate state creation to existing model
-   if(E.drawTool==='bucket'){svg.dispatchEvent(new PointerEvent('pointerdown',{pointerId:e.pointerId,clientX:e.clientX,clientY:e.clientY,button:0,bubbles:true}));drawing=true;return;}
+   if(E.drawTool==='bucket'){
+    svg.dispatchEvent(new PointerEvent('pointerdown',{pointerId:e.pointerId,clientX:e.clientX,clientY:e.clientY,button:0,bubbles:true}));
+    // The SVG handler captures accepted fills. Keep move/up on this layer so each
+    // touch leaves the pointer map before the next finger can start a pinch.
+    drawing=E.drawPointer===e.pointerId&&E.drawPending?.tool==='bucket';
+    if(drawing)el.setPointerCapture(e.pointerId);
+    return;
+   }
    if((E.state.drawing||[]).length+(document.getElementById('v42Sym').checked?2:1)>E.MAX_OPS){E.toast('手繪筆數已達上限');return;}
    E.drawPointer=e.pointerId;
    E.drawPending={tool:E.drawTool,color:E.drawColor,width:Number(document.getElementById('drawSize').value),points:[E.drawPoint(e)]};

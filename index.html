@@ -375,11 +375,11 @@ body.cat-b02-landing :is(#v42Editor,#cat-color-photos,#catPhotoLink,.cloud50-bar
 #bucketKeyHelp{display:none;position:absolute;z-index:2;inset:6px 6px auto;margin:0 auto;width:fit-content;max-width:calc(100% - 12px);padding:4px 8px;border-radius:8px;background:#fffdf8;color:#294a39;font-size:12px;line-height:1.5;pointer-events:none}
 #drawSvg[role=button]:is(:focus-visible,[data-bucket-keyboard]:focus) ~ #bucketKeyHelp{display:block}
 .bucket-key-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-/* tools-cleanup: hide low-use features (function retained) */
-[data-lab46-tab="preview"],#lab46Previewmount,#lab46Preview,#v2PreviewDesktop,#v42Patterns{display:none!important}
-.c1-palette-assist .c1-palette-label,#c1PaletteSearch{display:none!important}
+/* The reduced toolbar belongs to Clay. Explicit classic routes use the original controls. */
+:where(html.cat-clay) [data-lab46-tab="preview"],:where(html.cat-clay) #lab46Previewmount,:where(html.cat-clay) #lab46Preview,:where(html.cat-clay) #v2PreviewDesktop,#v42Patterns{display:none!important}
+:where(html.cat-clay) .c1-palette-assist .c1-palette-label,:where(html.cat-clay) #c1PaletteSearch{display:none!important}
 #v42Patterns+details{display:none!important}
-#lab46Colors,#lab46More,#lab46Palettebar,[data-lab46-tab="colors"],[data-lab46-tab="more"],#lab46Fullpalette,#lab46Palettehint{display:none!important}
+:where(html.cat-clay) :is(#lab46Colors,#lab46More,#lab46Palettebar,#lab46Fullpalette,#lab46Palettehint),:where(html.cat-clay) :is([data-lab46-tab="colors"],[data-lab46-tab="more"]){display:none!important}
 .v42-appearance-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .v42-appearance-bar :is(#nprEditorSwitch,#b02EditorPearl){min-height:44px;padding:8px 14px;border-radius:999px}
 </style>
@@ -636,6 +636,7 @@ const candidateParams=new URLSearchParams(location.search);
 const clayCandidate=document.documentElement.classList.contains('cat-clay')&&customer2DOnly&&!manualPreviewFrame;
 const b02DrawingUX=mvpRelease&&customer2DOnly&&!manualPreviewFrame&&(clayCandidate||candidateParams.get('brand')==='b')&&!candidateParams.has('remix');
 const remixRouteRequested=mvpRelease&&candidateParams.has('remix');
+const shopReturn=clayCandidate&&window.parent===window&&candidateParams.size===1&&candidateParams.get('draw')==='1'&&location.hash==='#shop-design';
 const integratedCandidate=customer2DOnly&&document.documentElement.classList.contains('cat-ui-concept1')&&(mvpRelease||candidateParams.get('candidate')==='1');
 const bucketCandidate=customer2DOnly&&(mvpRelease||candidateParams.get('paint')==='1'||(integratedCandidate&&candidateParams.get('paint')!=='0'));
 const inspirationCandidate=!manualPreviewFrame&&customer2DOnly&&document.documentElement.classList.contains('cat-ui-concept1')&&(mvpRelease||candidateParams.get('inspiration')==='1'||((integratedCandidate||bucketCandidate)&&candidateParams.get('inspiration')!=='0'));
@@ -1004,7 +1005,7 @@ function tabbyShapes(g){const xs=[70-g.stripeSpread,70,70+g.stripeSpread];return
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 
 // Orthographic CAT6 front projection in the original 140 × 130 drawing coordinates.
-const headPath='M38.08 15.71 Q38.67 15.62 39.33 15.67 Q40.00 15.71 41.58 16.71 Q43.17 17.71 47.23 21.81 Q51.29 25.92 54.44 29.56 Q57.58 33.21 59.12 33.62 Q60.67 34.04 67.21 33.79 Q73.75 33.54 77.00 34.12 Q80.25 34.71 81.92 34.75 Q83.58 34.79 84.33 34.50 Q85.08 34.21 88.38 31.29 Q91.67 28.38 95.75 25.75 Q99.83 23.12 102.17 22.29 Q104.50 21.46 105.43 21.42 Q106.33 21.38 107.35 21.81 Q108.38 22.25 109.08 23.46 Q109.79 24.67 110.12 27.96 Q110.46 31.25 110.54 36.00 Q110.62 40.75 110.21 46.21 Q109.79 51.67 109.92 52.75 Q110.04 53.83 112.67 61.04 Q115.29 68.25 115.62 71.50 Q115.96 74.75 115.83 77.00 Q115.71 79.25 115.29 81.29 Q114.88 83.33 113.42 86.33 Q111.96 89.33 110.02 91.77 Q108.08 94.21 105.67 95.96 Q103.25 97.71 101.54 98.54 Q99.83 99.38 97.88 99.96 Q95.92 100.54 89.54 101.54 Q83.17 102.54 73.88 102.67 Q64.58 102.79 62.50 102.71 Q60.42 102.62 55.34 101.92 Q50.25 101.21 47.12 100.42 Q44.00 99.62 41.12 98.21 Q38.25 96.79 36.02 94.90 Q33.79 93.00 32.08 90.79 Q30.38 88.58 29.38 86.33 Q28.38 84.08 27.75 81.04 Q27.12 78.00 27.08 75.83 Q27.04 73.67 27.33 71.17 Q27.62 68.67 28.29 66.33 Q28.96 64.00 30.79 59.88 Q32.62 55.75 33.29 53.54 Q33.96 51.33 34.08 49.71 Q34.21 48.08 33.71 40.29 Q33.21 32.50 33.79 27.25 Q34.38 22.00 35.34 19.50 Q36.29 17.00 36.90 16.40 Q37.50 15.79 38.08 15.71 Z';
+const headPath='M38.08 15.71 Q38.67 15.62 39.33 15.67 Q40.00 15.71 41.58 16.71 Q43.17 17.71 47.23 21.81 Q51.29 25.92 54.44 29.56 Q57.58 33.21 59.12 33.62 Q60.67 34.04 67.21 33.79 Q73.75 33.54 77.00 34.12 Q80.25 34.71 81.92 34.75 Q83.58 34.79 84.33 34.50 Q85.08 34.21 88.38 31.29 Q91.67 28.38 95.75 25.75 Q99.83 23.12 102.17 22.29 Q104.50 21.46 105.42 21.42 Q106.33 21.38 107.35 21.81 Q108.38 22.25 109.08 23.46 Q109.79 24.67 110.12 27.96 Q110.46 31.25 110.54 36.00 Q110.62 40.75 110.21 46.21 Q109.79 51.67 109.92 52.75 Q110.04 53.83 112.67 61.04 Q115.29 68.25 115.62 71.50 Q115.96 74.75 115.83 77.00 Q115.71 79.25 115.29 81.29 Q114.88 83.33 113.42 86.33 Q111.96 89.33 110.02 91.77 Q108.08 94.21 105.67 95.96 Q103.25 97.71 101.54 98.54 Q99.83 99.38 97.88 99.96 Q95.92 100.54 89.54 101.54 Q83.17 102.54 73.88 102.67 Q64.58 102.79 62.50 102.71 Q60.42 102.62 55.33 101.92 Q50.25 101.21 47.12 100.42 Q44.00 99.62 41.12 98.21 Q38.25 96.79 36.02 94.90 Q33.79 93.00 32.08 90.79 Q30.38 88.58 29.38 86.33 Q28.38 84.08 27.75 81.04 Q27.12 78.00 27.08 75.83 Q27.04 73.67 27.33 71.17 Q27.62 68.67 28.29 66.33 Q28.96 64.00 30.79 59.88 Q32.62 55.75 33.29 53.54 Q33.96 51.33 34.08 49.71 Q34.21 48.08 33.71 40.29 Q33.21 32.50 33.79 27.25 Q34.38 22.00 35.33 19.50 Q36.29 17.00 36.90 16.40 Q37.50 15.79 38.08 15.71 Z';
 function hexMix(a,b,t){const parse=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));const A=parse(a),B=parse(b);return '#'+A.map((x,i)=>Math.round(x*(1-t)+B[i]*t).toString(16).padStart(2,'0')).join('');}
 function stripeColor(){const main=state.join==='bridge'?colorFor('centerForehead'):colorFor('leftForehead');return nearestColor(hexMix(main,'#2b211c',.65));}
 function drawingMarkup(id,ops){let art='',defs='';for(let i=0;i<(ops||[]).length;i++){const o=ops[i];const pts=o.points;const d=pts.map((p,j)=>`${j?'L':'M'}${p[0]} ${p[1]}`).join(' ')+(o.tool==='shape'&&pts.length>=3?' Z':pts.length===1?' l.01 0':'');const color=colorData(o.color).hex;const stroke=`<path d="${d}" fill="${o.tool==='shape'&&pts.length>=3?color:'none'}" stroke="${color}" stroke-width="${o.tool==='shape'?0.5:o.width}" stroke-linecap="round" stroke-linejoin="round"/>`;if(o.tool==='erase'){const mid=id+'erase'+i;defs+=`<mask id="${mid}" maskUnits="userSpaceOnUse" x="0" y="0" width="140" height="130"><rect width="140" height="130" fill="white"/><path d="${d}" fill="none" stroke="black" stroke-width="${o.width}" stroke-linecap="round" stroke-linejoin="round"/></mask>`;art=`<g mask="url(#${mid})">${art}</g>`;}else art+=stroke;}return `<defs>${defs}</defs>${art}`;}
@@ -1882,7 +1883,7 @@ function refresh42(){
  renderEarThumbnails();
  if(screen42==='finish')$('v42FinalArt').innerHTML=finalDesignArtwork();
 }
-function show42(which){screen42=which;for(const [key,id] of Object.entries({editor:'v42Editor',finish:'v42Finish',gallery:'v42Gallery'}))$(id).hidden=which!==key;$('cat-color-photos').hidden=$('catPhotoLink').hidden=which!=='editor';if(which==='finish'){$('v42FinalArt').innerHTML=finalDesignArtwork();$('v42OrderPanel').hidden=true;if(mvpRelease)$('v42Order').setAttribute('aria-expanded','false');}if(which==='gallery')renderGallery42();if(which==='editor')refresh42();window.scrollTo(0,0);}
+function show42(which){screen42=which;for(const [key,id] of Object.entries({editor:'v42Editor',finish:'v42Finish',gallery:'v42Gallery'}))$(id).hidden=which!==key;$('cat-color-photos').hidden=$('catPhotoLink').hidden=which!=='editor';if(which==='finish'){$('v42FinalArt').innerHTML=finalDesignArtwork();$('v42OrderPanel').hidden=true;if(mvpRelease&&$('v42Order').hasAttribute('aria-controls'))$('v42Order').setAttribute('aria-expanded','false');}if(which==='gallery')renderGallery42();if(which==='editor')refresh42();window.scrollTo(0,0);}
 function replace42(st,all=false){if(all)resetDrawHistory();else pushDrawUndo();state=adaptState(st);if(all){pair.same=true;pair.active='left';pair.left=clone(state);pair.right=clone(state);}renderAll();}
 function blank42(all=false){const c=mapAvailable('cream');replace42({...clone(presets[0]),name:'我的自由手繪',mode:1,unpaintedBase:true,cols:[c,c,c],zones:Object.fromEntries(zoneKeys.map(k=>[k,0])),muzzle:0,stripe:0,drawing:[]},all);}
 function random42(all=false){if(baseLocked()){const choices=availablePalette(),pick=()=>choices[Math.floor(Math.random()*choices.length)].id,c=mapAvailable('cream'),spot=(cx,cy,rx,ry)=>({tool:'shape',color:pick(),width:2,points:Array.from({length:24},(_,i)=>{const a=i*Math.PI/12;return [Math.round((cx+rx*Math.cos(a))*10)/10,Math.round((cy+ry*Math.sin(a))*10)/10]})});replace42({...clone(presets[0]),name:'靈感小貓',mode:1,unpaintedBase:true,cols:[c,c,c],zones:Object.fromEntries(zoneKeys.map(k=>[k,0])),muzzle:0,stripe:0,drawing:[spot(42,38,23,27),spot(102,35,22,25),spot(105,88,18,12)]},all);return;}const choices=availablePalette();const shuffled=choices.slice().sort(()=>Math.random()-.5);const preset=clone(presets[Math.floor(Math.random()*8)]);preset.cols=[0,1,2].map(i=>shuffled[i%shuffled.length].id);preset.name='靈感小貓';preset.drawing=[];replace42(preset,all);}
@@ -1924,7 +1925,7 @@ let keepCurrent43=false,keepRemixRoute43=false;
 if(priorPairStored){
  try{const raw=JSON.parse(priorPairRaw);if(typeof raw?.draftTitle==='string')$('v42Name').value=raw.draftTitle.slice(0,40);}catch(_){}
  if(meaningfulPair43()){
-  if((remixRouteRequested||remixMeta)&&knownDraftColors43()){keepCurrent43=true;keepRemixRoute43=true;designGeom=clone(designGeom||publishedGeom);designPalette=normalizedPalette(shownPalette()).map(p=>({...p,code:''}));}
+  if((shopReturn||remixRouteRequested||remixMeta)&&knownDraftColors43()){keepCurrent43=true;keepRemixRoute43=true;designGeom=clone(designGeom||publishedGeom);designPalette=normalizedPalette(shownPalette()).map(p=>({...p,code:''}));}
   else if(!knownDraftColors43()){
    rawDraft43=priorPairRaw;
    try{localStorage.setItem('mb-cat-v20-raw-recovery',rawDraft43);}catch(_){draftStorageBlocked=true;}
@@ -2522,7 +2523,8 @@ function mobileCanvas46(){
  const desktopView=mvpRelease&&customer2DOnly&&!manualPreviewFrame;
  const viewAllowed=()=>!adminMode&&screen42==='editor'&&(mobile||desktopView);
  const viewTools=el('div','lab53ViewTools',desktopView?'lab53-viewtools':'lab46-only lab53-viewtools');
- viewTools.hidden=true;viewTools.style.display='none';
+ const hostedControls=clayCandidate&&location.search==='?checkout-hosted-test=1'&&!adminMode&&!manualPreviewFrame;
+ viewTools.hidden=!hostedControls;viewTools.style.display=hostedControls?'flex':'none';
  const panBtn=button('lab53Pan','移動畫布','移動'),resetViewBtn=button('lab53Reset','畫布回正','回正'),zoomBtn=button('lab53Zoom','放大畫布','＋'),zoomOutBtn=button('lab53ZoomOut','縮小畫布','－');
  const zoomText=el('span','lab53ZoomText','lab53-zoomtext','100%');
  if(desktopView)for(const b of [panBtn,zoomOutBtn,resetViewBtn,zoomBtn])b.classList.remove('lab46-only');
@@ -2530,7 +2532,8 @@ function mobileCanvas46(){
  viewTools.append(panBtn,zoomOutBtn,zoomText,zoomBtn,resetViewBtn);
  if(clayCandidate){
   const viewOptions=el('details','clayViewOptions',desktopView?'clay-view-options':'lab46-only clay-view-options');
-  const summary=el('summary',null,'','');viewOptions.hidden=true;viewOptions.style.display='none';
+  const summary=el('summary',null,'','畫布縮放與移動');
+  viewOptions.hidden=!hostedControls;viewOptions.style.display=hostedControls?'block':'none';
   viewOptions.append(summary,viewTools);
   primaryDock.after(viewOptions);
  }else if(concept1&&!desktopView)primaryDock.after(viewTools);
@@ -2799,6 +2802,15 @@ function cloudCustomer50(){
     syncProductName();specification.textContent='一副雙耳 · '+(showPearls2D?'搭配珍珠':'不搭配珍珠');window.scrollTo(0,0);});
  const cshHome=document.querySelector('[data-csh-home]'),cshBrand=document.querySelector('.site-header .brand');if(cshHome&&cshBrand)cshHome.addEventListener('click',e=>{e.preventDefault();cshBrand.click();document.querySelector('.csh-menu')?.removeAttribute('open');});
  const cshStudio=document.querySelector('[data-csh-studio]');if(cshStudio)cshStudio.addEventListener('click',e=>{e.preventDefault();document.querySelector('.csh-menu')?.removeAttribute('open');const st=document.getElementById('catB02Start');if(st&&!document.getElementById('catB02Home')?.hidden)st.click();else show42('editor');});
+ if(shopReturn){
+  // Keep a newer drawing from another tab intact. Never overwrite it with the checkout snapshot.
+  try{
+   const saved=JSON.parse(sessionStorage.getItem('cat-shop-snapshot-v1'));
+   if(validDesign(saved?.design)&&saved.design.code===getDesignCode()&&['flat','natural'].includes(saved.render?.pigment)&&typeof saved.pearls==='boolean'){
+    showPearls2D=saved.pearls;nprDisplayOverride=saved.render.pigment;syncNprSwitches();updatePearlSwitches2D();renderAll();
+   }else toast('畫室已開啟目前草稿。請檢查是否為原本的訂製作品。');
+  }catch{toast('請從這台裝置的收藏或草稿繼續修改。');}
+ }
  if(new URLSearchParams(location.search).has('draw')){history.replaceState(history.state,'',location.pathname);const st=document.getElementById('catB02Start');if(st)st.click();else show42('editor');}
  
    back.addEventListener('click',()=>{
@@ -2817,17 +2829,20 @@ function cloudCustomer50(){
   // keys (and the existing public pigment preference); never strip or reinterpret
   // control parameters, and keep both authoritative mode gates above unchanged.
   const trackingKeys=new Set(['utm_source','utm_medium','utm_campaign','utm_id','utm_term','utm_content','utm_source_platform','utm_creative_format','utm_marketing_tactic','fbclid','gclid','dclid','gbraid','wbraid','igsh','igshid','ttclid','msclkid']);
-  const publicQuery=[...candidateParams].every(([key,value])=>trackingKeys.has(key)||(key==='pigment'&&candidateParams.getAll(key).length===1&&['natural','flat'].includes(value)));
-  const ordinarySimulation=clayCandidate&&publicQuery&&window.parent===window&&customer2DOnly;
-  if((ordinarySimulation||liveCandidate||productionCandidate||hostedTest||candidateParams.get('checkout-preview')==='1'&&!candidateParams.has('checkout-hosted-test')&&(!candidateParams.has('checkout-tx')||localTx))&&!adminMode&&!manualPreviewFrame){
-   const checkout=document.createElement('button');
-   checkout.type='button';checkout.id=ordinarySimulation?'catCheckoutSimulation':'catCheckoutDemo';checkout.className='action primary';
-   checkout.textContent=ordinarySimulation?'開始模擬結帳　→':liveCandidate?'訂製服務候選（尚未開放）':productionCandidate?'隔離訂製驗收（不收款）':hostedTest?'線上測試訂製（不收款）':localTx?'本機交易候選（合成測試）':'試用線上訂製（測試）';
+  const publicQuery=[...candidateParams].every(([key,value])=>trackingKeys.has(key)||(key==='draw'&&value==='1'&&candidateParams.getAll(key).length===1)||(key==='pigment'&&candidateParams.getAll(key).length===1&&['natural','flat'].includes(value)));
+  const shopCheckout=clayCandidate&&publicQuery&&window.parent===window&&customer2DOnly;
+  if((shopCheckout||liveCandidate||productionCandidate||hostedTest||candidateParams.get('checkout-preview')==='1'&&!candidateParams.has('checkout-hosted-test')&&(!candidateParams.has('checkout-tx')||localTx))&&!adminMode&&!manualPreviewFrame){
+   const checkout=shopCheckout?$('v42Order'):document.createElement('button');
+   if(shopCheckout){
+    checkout.dataset.shopCheckout='true';checkout.removeAttribute('aria-expanded');checkout.removeAttribute('aria-controls');
+   }else{
+    checkout.type='button';checkout.id='catCheckoutDemo';checkout.className='action primary';
+    checkout.textContent=liveCandidate?'訂製服務候選（尚未開放）':productionCandidate?'隔離訂製驗收（不收款）':hostedTest?'線上測試訂製（不收款）':localTx?'本機交易候選（合成測試）':'試用線上訂製（測試）';
+   }
    const guide=$('catOrderGuide');
-   if(ordinarySimulation&&guide)guide.textContent='線上正式付款尚未開放。可先完整體驗規格、配送與模擬付款；不會收款或建立訂單。';
    if(productionCandidate&&guide)guide.textContent='隔離驗收入口，只使用測試資料，不會正式收款或製作。';
    if(hostedTest){checkout.hidden=true;if(guide)guide.textContent='正在確認線上測試訂製資格；不會收款。';void import('./cat-pay-hosted-test-client.mjs?v=5.45').then(c=>c.memberSession()).then(()=>{if(checkout.isConnected){checkout.hidden=false;if(guide)guide.textContent='已取得測試資格。可確認規格與配送，僅建立合成測試訂單，不會收款。';}}).catch(()=>{if(guide)guide.textContent='尚未登入或未取得測試資格。線上正式付款尚未開放，可下載設計備份並洽詢工作室。';});}
-   if(guide){guide.closest('.cat-order-info')?.append(checkout);checkout.classList.add('cat-checkout-primary');}else panel.append(checkout);
+   if(!shopCheckout){if(guide){guide.closest('.cat-order-info')?.append(checkout);checkout.classList.add('cat-checkout-primary');}else panel.append(checkout);}
    // The checkout reader limits each SVG to <1M characters. Keep small vectors;
    // for larger natural-pigment SVGs, rasterize only the display preview, never the design.
    async function boundedPreview(svg){
@@ -2845,7 +2860,10 @@ function cloudCustomer50(){
      return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+width+' '+height+'"><image width="'+width+'" height="'+height+'" href="'+png+'"/></svg>';
     }finally{URL.revokeObjectURL(url);}
    }
-   checkout.addEventListener('click',async()=>{
+   checkout.addEventListener('click',async event=>{
+    // Only the ordinary customer goes directly to the three-step page.
+    // The internal opt-in routes still open their own gated handoff panel.
+    if(shopCheckout)event.stopImmediatePropagation();
     if(checkout.disabled)return;checkout.disabled=true;
     try{
      const design=fullDesign(), pearls=showPearls2D, pigment=nprMaterialMode(new URLSearchParams(location.search));
@@ -2880,16 +2898,23 @@ function cloudCustomer50(){
       txContext={policyVersion:ctx.policyVersion,paletteVersion:ctx.paletteVersion};
      }
      const images=[];for(const svg of artwork)images.push(await boundedPreview(svg));
-     if(!checkout.isConnected||panel.hidden||screen42!=='finish'||signature!==JSON.stringify(designPayload())||pearls!==showPearls2D||pigment!==nprMaterialMode(new URLSearchParams(location.search))||design.title!==$('v42Name').value.trim().slice(0,40))throw Error('demo_design_changed');
+     if(!checkout.isConnected||(!shopCheckout&&panel.hidden)||screen42!=='finish'||signature!==JSON.stringify(designPayload())||pearls!==showPearls2D||pigment!==nprMaterialMode(new URLSearchParams(location.search))||design.title!==$('v42Name').value.trim().slice(0,40))throw Error('demo_design_changed');
      const data=JSON.stringify({design,images,pearls,render:{renderer:'catlab-2d-v1',pigment,pearls},...(localTx||hostedTest||productionCandidate||liveCandidate?{txContext}:{}),...(hostedTest?{hostedBinding}:{})});
      if(data.length>=4000000||images.some(s=>s.length>=1000000))throw Error('demo_snapshot_too_large');
-     sessionStorage.setItem(liveCandidate?'cat-pay-live-snapshot-v1':productionCandidate?'cat-pay-production-snapshot-v1':hostedTest?'cat-pay-hosted-test-snapshot-v1':'cat-checkout-demo-v1',data);
-     location.assign(ordinarySimulation?'./checkout-demo.html':liveCandidate?'./checkout-live.html':productionCandidate?'./checkout-candidate.html':hostedTest?'./checkout-test.html':'./checkout-demo.html'+(localTx?'?tx=1':new URLSearchParams(location.search).get('checkout-stage')==='1'?'?stage=1':new URLSearchParams(location.search).get('checkout-mock')==='1'?'?mock=1':''));
+     sessionStorage.setItem(shopCheckout?'cat-shop-snapshot-v1':liveCandidate?'cat-pay-live-snapshot-v1':productionCandidate?'cat-pay-production-snapshot-v1':hostedTest?'cat-pay-hosted-test-snapshot-v1':'cat-checkout-demo-v1',data);
+     location.assign(shopCheckout?'./checkout.html':liveCandidate?'./checkout-live.html':productionCandidate?'./checkout-candidate.html':hostedTest?'./checkout-test.html':'./checkout-demo.html'+(localTx?'?tx=1':new URLSearchParams(location.search).get('checkout-stage')==='1'?'?stage=1':new URLSearchParams(location.search).get('checkout-mock')==='1'?'?mock=1':''));
     }catch(e){
+     if(shopCheckout){
+      panel.hidden=false; $('v42Order').setAttribute('aria-controls','v42OrderPanel');
+      $('v42Order').setAttribute('aria-expanded','true');
+      status.setAttribute('role','alert');
+      status.textContent='暫時無法開啟訂製頁。請確認瀏覽器有可用空間，再返回作品重試或私訊工作室。尚未送出訂單。';
+      panel.focus();return;
+     }
      status.textContent=productionCandidate?(e.message==='request_conflict'?'已有原測試訂單，請前往隔離結帳頁恢復，勿重複建立。':'作品或色票尚未確認，請先保存設計。未建立訂單。'):hostedTest?(e.message==='request_conflict'?'已有待確認的測試訂單。請先前往原結帳頁恢復，勿重複建立。':'測試身份或已發布色票尚未確認，請先保存設計檔。未建立訂單。'):localTx&&['tx_fixture_unavailable','tx_fixture_mismatch'].includes(e.message)?'本機合成色票未就緒或與作品不一致。請先備份設計檔，再使用本機測試色票；不會建立訂單。':'暫時無法開啟訂製測試。你的作品仍可下載，請先保存設計檔。';
      status.setAttribute('role','alert');
     }finally{checkout.disabled=false;}
-   });
+   },{capture:shopCheckout});
   }
  }else{panel.prepend(status,actions);const msg=panel.querySelectorAll('p');if(msg[1])msg[1].textContent='也可以下載作品圖及設計檔，與工作室聯絡。';if(msg[2])msg[2].textContent='送出設計不代表完成訂購或付款，仍須由工作室確認。';}
  function publicDesign(){const d=fullDesign();return {format:d.format,version:d.version,revision:'5.0.1',same:d.same,left:d.left,right:d.right,geometry:d.geometry,palette:d.palette.map(p=>({id:p.id,name:p.name,hex:p.hex,enabled:p.enabled!==false})),title:d.title,code:d.code}}
@@ -3230,9 +3255,23 @@ if(!manualPreviewFrame&&mvpRelease&&customer2DOnly&&!adminMode){
  else tools.append(pearl);
  $('v42DoneTop').textContent='確認設計';$('v42Done').textContent='確認設計';
  $('v42FinishTitle').textContent='設計完成';
- $('v42Order').textContent='預覽訂製流程';
+ $('v42Order').textContent=$('v42Order').dataset.shopCheckout?'訂製我的貓咪　→':'預覽訂製流程';
  const hint=$('cozyOrderHint');if(hint)hint.textContent='單支 NT$450 · 一副 NT$880 免運 · 線上正式付款尚未開放';
  const orderRow=$('v42Order').parentElement;const lead=document.createElement('div');lead.className='cat-pay-ux-lead';const title=document.createElement('span');title.id='catFinishProductName';title.textContent='專屬手工貓咪耳環';const amount=document.createElement('span');amount.className='cat-pay-ux-amount';amount.textContent='NT$880';const unit=document.createElement('small');unit.textContent='／副（單支 NT$450）';amount.append(unit);lead.append(title,amount);orderRow.prepend(lead);
+ if($('v42Order').dataset.shopCheckout){
+  const renderPrices=()=>{
+   const c=window.__catCmsCommerce;
+   const money=n=>'NT$'+n.toLocaleString('zh-TW');
+   if(c){
+    amount.replaceChildren(money(c.pairPrice),unit);
+    unit.textContent='／副（單支 '+money(c.singlePrice)+'）';
+    const price=document.querySelector('.cat-order-price');
+    if(price)price.textContent='單支 '+money(c.singlePrice)+' · 一副 '+money(c.pairPrice)+(c.shippingFee?'（運費 '+money(c.shippingFee)+'）':'（免運）');
+   }
+   if(hint)hint.textContent='下一步選擇規格與配送，確認前不會建立訂單。';
+  };
+  renderPrices();window.addEventListener('cat-cms-config',renderPrices);
+ }
  const flow=document.createElement('p');flow.className='cat-pay-ux-flow';flow.textContent='Complete';$('v42FinishTitle').before(flow);
  const finishEl=$('v42Finish'),nameInput=$('v42Name');let naming=finishEl.querySelector('.clay-naming');
  if(nameInput&&!naming){naming=document.createElement('div');naming.className='clay-naming';const nl=finishEl.querySelector('label[for="v42Name"]');if(nl)naming.append(nl);if(nameInput.parentElement)naming.append(nameInput.parentElement);else naming.append(nameInput);}
@@ -3249,12 +3288,14 @@ if(!manualPreviewFrame&&mvpRelease&&customer2DOnly&&!adminMode&&screen42==='edit
  if(brandLink)brandLink.addEventListener('click',e=>{e.preventDefault();home.hidden=false;for(const id of ['v42Editor','v42Finish','v42Gallery','cat-color-photos'])$(id).hidden=true;$('catPhotoLink').hidden=true;document.body.classList.add('cat-b02-landing');document.body.dataset.catView='home';document.querySelector('[data-ch2-studio]')?.setAttribute('aria-current','false');const menu=document.getElementById('clayMobileMenu');if(menu)menu.open=false;if(location.hash)history.replaceState(history.state,'',location.pathname+location.search);window.scrollTo(0,0);});
  if(previousDraft43&&validDesign(previousDraft43)){
   const resume=document.createElement('button');resume.id='catResumeDraftHome';resume.type='button';resume.className='quiet-btn';resume.textContent='繼續上次創作 →';
-  const draftLabel=document.createElement('p');draftLabel.id='catResumeDraftLabel';draftLabel.textContent='上次未完成的創作還在這台裝置上';
+  const draftLabel=document.createElement('p');draftLabel.id='catResumeDraftLabel';draftLabel.textContent=draftLabel43(previousDraft43)+'｜保存在這台裝置，不是帳號收藏。不保留復原／重做歷史。';
   resume.setAttribute('aria-describedby',draftLabel.id);
   const draftGroup=document.createElement('div');draftGroup.className='cat-home-draft-group';draftGroup.append(draftLabel,resume);home.querySelector('.b02-links').append(draftGroup);
   resume.onclick=()=>{$('v43RestoreDraft').click();};
  }
  const importEntry=document.createElement('button');importEntry.id='catImportHome';importEntry.type='button';importEntry.className='quiet-btn';importEntry.textContent='載入之前的設計';home.querySelector('.b02-links').append(importEntry);
+ // Only the isolated hosted checkout entry exposes the existing recovery links.
+ if(location.search==='?checkout-hosted-test=1')home.classList.add('hosted-checkout-home');
  importEntry.onclick=()=>{$('importDesign').click();};
  const start=()=>{if(location.hash==='#b02Inspiration')history.replaceState(history.state,'',location.pathname+location.search);show42('editor');const title=$('v42EditorTitle');title.tabIndex=-1;title.focus({preventScroll:true});};
  if(b02Startup.earlyStart)$('catB02Start').removeEventListener('click',b02Startup.earlyStart);
@@ -3270,7 +3311,7 @@ cloudCustomer50();
 window.__catEditor={get state(){return state},get drawTool(){return drawTool},get drawColor(){return drawColor},get drawPending(){return drawPending},set drawPending(v){drawPending=v},get drawPointer(){return drawPointer},set drawPointer(v){drawPointer=v},MAX_OPS,drawPoint,appendDrawPoint,finishDraw,colorData,toast,resetDesign:()=>new42()};
 })();
 </script>
-<script src="./cat-art-fixes.js?v=5.45"></script><script src="https://unpkg.com/konva@9.3.16/konva.min.js"></script><script src="cat-konva-editor.js?v=5.45"></script><script>
+<script src="./cat-art-fixes.js?v=5.45"></script><script src="https://unpkg.com/konva@9.3.16/konva.min.js"></script><script src="cat-konva-editor.js?v=5.45.1"></script><script>
 /* Desktop rail normal flow (Owner 2026-12-24): brush/eraser/fill in
    the right rail under symmetry, and the save-design panel moved into
    the rail flow above the preview/collect dock (it used to be
@@ -3303,6 +3344,8 @@ document.addEventListener('DOMContentLoaded',()=>{
  var display=document.getElementById('catCatNameDisplay');
  var finish=document.getElementById('v42Finish');
  if(!box||!input||!finish)return;
+ // Classic layouts have their own visible name input and draft binding.
+ if(!document.documentElement.classList.contains('cat-clay')){box.remove();return;}
  function legacy(){return document.getElementById('v42Name');}
  function place(){
   var panel=document.getElementById('v42OrderPanel');

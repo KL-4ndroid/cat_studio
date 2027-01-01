@@ -28,12 +28,18 @@ async function run(fn){
 }
 function member(v){
  memberContext=v?.context??null;show('accMember');$('accClaim').hidden=caps?.claim!==true;status('已登入。');$('accOrdersEntry').hidden=true;
- const hint=$('accTestStatus'),current=epoch,ctx=memberContext;hint.hidden=false;hint.textContent='正在確認線上測試訂製資格…';
+ const hint=$('accTestStatus'),current=epoch,ctx=memberContext;hint.hidden=false;hint.textContent='正在確認舊版測試訂單權限…';
  const fresh=()=>current===epoch&&ctx===memberContext&&!$('accMember').hidden;
- if(!ctx){hint.textContent='會員已登入；線上測試資格尚未確認。';return;}
+ if(!ctx){hint.textContent='';hint.hidden=true;return;}
  void import('./cat-pay-hosted-test-client.mjs').then(m=>m.memberSession()).then(s=>{
   if(fresh()&&s.context===ctx){$('accOrdersEntry').hidden=false;hint.textContent='已取得受控測試資格（不收款、不放行製作）。';}
- }).catch(e=>{if(fresh())hint.textContent=e.message==='forbidden'?'已登入會員；此帳號尚未取得線上測試資格，仍可創作與收藏。':e.message==='not_found'?'已登入會員；線上測試訂製尚未開放。':'已登入會員；目前無法確認測試資格，請重新整理後確認。';});
+ }).catch(e=>{
+  if(!fresh())return;
+  // The optional hosted-test ledger is separate from /api/checkout.
+  if(e.message==='forbidden'||e.message==='not_found'){
+   hint.textContent='';hint.hidden=true;
+  }else hint.textContent='暫時無法查詢舊版測試訂單。';
+ });
 }
 function guest(){
  clearPrivate();show('accGuest');

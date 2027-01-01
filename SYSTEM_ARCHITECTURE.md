@@ -177,3 +177,8 @@ Owner「繼續」；延續無金鑰、集中驗收後置。runtime（含待驗�
 - cat-pay-ecpay-transport-candidate.mjs：離線注入 fixture transport，生成已簽章的 QueryTradeInfo request 並交叉核對通知與查詢；不使用預設 fetch、不得正式模式、結果永不入帳/放行。正式 provider transport、實際證據持久化與原子入帳、真實收件、正式製作釋放及退款仍未完成，不等於只差 key。
 - tests/pay-hosted-boundary.test.mjs 及 .github/workflows/pay-consolidated-candidate.yml 已撰寫未執行；僅 manual workflow_dispatch，分組 syntax/offline contracts 與 disposable PostgreSQL。GitHub 要求 workflow 在 default branch 才能 dispatch；現階段可由 Codex 在隔離 checkout 執行同等命令，或集中驗收時另核准 CI 路徑，不為觸發而合併 main。既有 stage/browser workflow、未驗收/失敗紀錄保持；仍須完整 local Auth/REST、兩引擎/真機、V01–V09 圖稿、既有功能回歸及安全驗收。未啟動任何測試或 CI。
 - 本批結束後凍結非必要無金鑰功能開發，集中驗收以實際缺口修正為主，勿無限增加候選層。正式政策、外部證據及正式寫入/授權需獨立實作與驗收；正式 key、正式交易/DB/migration/部署需 owner 核准。Supabase API grants/RLS 官方文件已查閱，changelog.md 無法讀取，後續補核對。main、正式 DB、費用、其他 HOLD、UI v1.1 不變。
+
+
+## CAT LAB｜正式訂製與接單候選版（基準 ebc44fe）
+
+checkout.html、order-result.html 與 studio.html 共用 /api/checkout。CAT_SHOP_INTAKE 僅控制新單。通知與已建立訂單查詢不得依賴此開關。cat_shop_private 與舊 cat_orders 分離，訪客以高熵憑證查詢，會員與 owner 由 ACC 工作階段核對。伺服器鎖價、鎖色票、比對交易通知及查詢證據，工作室不得憑瀏覽器返回值將訂單視為已付款。詳見 [交易邊界](docs/cat-pay/SHOP-ACCEPTANCE.md)。

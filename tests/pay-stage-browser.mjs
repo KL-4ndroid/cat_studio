@@ -56,6 +56,9 @@ try{
   await p.screenshot({path:'pay-ui-results/'+engine+'-'+viewport.width+'-design.png',fullPage:true});
   const payment=i===1?'ATM':'Credit',delivery=i===1?'manual':'home';
   await fill(p,{payment,delivery});await layout(p);
+  assert.equal(await p.locator('#total').textContent(),delivery==='home'?'NT$1,680':'NT$1,600');
+  assert.equal(await p.locator('#shipping').textContent(),delivery==='home'?'NT$80':'免運');
+  assert.match(await p.locator('#review').textContent(),delivery==='home'?/宅配/:/另約取貨/);
   await p.screenshot({path:'pay-ui-results/'+engine+'-'+viewport.width+'-review.png',fullPage:true});
   await p.locator('#pay').click();await p.locator('#return').waitFor();
   assert.equal(posts.length,1);const f=posts[0];assert.equal(f.TotalAmount,delivery==='home'?'1680':'1600');assert.equal(f.ChoosePayment,payment);

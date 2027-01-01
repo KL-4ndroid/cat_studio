@@ -7,7 +7,11 @@ const subtitles=['把你的設計變成一副手工耳環。','填寫收件資�
 let current=0, testId=null, frozen=null;
 const money=n=>'NT$'+n.toLocaleString('zh-TW');
 const delivery=()=>form.elements.delivery.value;
-const commerce=()=>{const c=window.__catCmsCommerce||{},ok=(v,d)=>Number.isInteger(v)&&v>=0?v:d;return {singlePrice:ok(c.singlePrice,450),pairPrice:ok(c.pairPrice,880),shippingFee:ok(c.shippingFee,0)};};
+const commerce=()=>{
+ if(form.dataset.fixturePricing)return {pairPrice:800,shippingFee:delivery()==='home'?80:0};
+ const c=window.__catCmsCommerce||{},ok=(v,d)=>Number.isInteger(v)&&v>=0?v:d;
+ return {singlePrice:ok(c.singlePrice,450),pairPrice:ok(c.pairPrice,880),shippingFee:ok(c.shippingFee,0)};
+};
 const price=()=>{const c=commerce(),qty=Number($('qty').value),unit=form.elements.spec?.value==='single'?c.singlePrice:c.pairPrice,subtotal=unit*qty,shipping=c.shippingFee;return {qty,unit,subtotal,shipping,total:subtotal+shipping};};
 let snapshot=null,snapshotInvalid=false;
 const snapshotError='無法讀取原作品預覽，請返回完成作品重新開啟訂製測試。';
@@ -15,7 +19,7 @@ try{const raw=sessionStorage.getItem('cat-checkout-demo-v1');snapshotInvalid=raw
 if(snapshotInvalid){$('art').textContent=snapshotError;$('design-title').textContent='原作品尚未載入';$('design-code').textContent='不會以示範作品替代';}
 function sync(){const p=price();$('subtotal').textContent=money(p.subtotal);$('shipping').textContent=p.shipping===0?'免運':money(p.shipping);$('total').textContent=money(p.total);$('line-product').textContent=(form.elements.spec?.value==='single'?'單支':'一副')+' × '+p.qty;const qo=$('qty-out');if(qo)qo.textContent=String(p.qty);$('address-wrap').hidden=true;$('address').required=false;}
 function showError(msg){$('error').hidden=!msg;$('error').textContent=msg||'';}
-function review(){const info=[['配戴方式',form.elements.hardware.value==='clip'?'斑斑耳夾':'耳針'],['規格',(form.elements.spec?.value==='single'?'單支':'一副')+' × '+price().qty],['珍珠',snapshot?(snapshot.pearls?'保留珍珠':'無珍珠'):'示範作品'],['收件人',$('name').value],['聯絡手機',$('phone').value],['通知信箱',$('email').value],['配送','7-ELEVEN 取貨（'+(price().shipping===0?'免運':'運費 '+money(price().shipping))+'）']];const dl=$('review');dl.replaceChildren();for(const [k,v] of info){const row=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=k;dd.textContent=v;row.append(dt,dd);dl.append(row);}}
+function review(){const info=[['配戴方式',form.elements.hardware.value==='clip'?'斑斑耳夾':'耳針'],['規格',(form.elements.spec?.value==='single'?'單支':'一副')+' × '+price().qty],['珍珠',snapshot?(snapshot.pearls?'保留珍珠':'無珍珠'):'示範作品'],['收件人',$('name').value],['聯絡手機',$('phone').value],['通知信箱',$('email').value],['配送',(form.dataset.fixturePricing?(delivery()==='home'?'宅配':'另約取貨'):'7-ELEVEN 取貨')+'（'+(price().shipping===0?'免運':'運費 '+money(price().shipping))+'）']];const dl=$('review');dl.replaceChildren();for(const [k,v] of info){const row=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=k;dd.textContent=v;row.append(dt,dd);dl.append(row);}}
 function go(n){if(n<0||n>3)return;current=n;parts.forEach((el,i)=>el.hidden=i!==n);steps.forEach((el,i)=>i===n?el.setAttribute('aria-current','step'):el.removeAttribute('aria-current'));$('heading').textContent=titles[n];$('subtitle').textContent=subtitles[n];if(n===2){review();$('confirm').checked=false;}if(n===3){$('sim').hidden=false;$('outcome').hidden=true;}showError('');$('heading').focus();window.scrollTo(0,0);}
 function validShipping(){for(const id of ['name','phone','email']){const el=$(id);if(!el.value.trim()||!el.checkValidity()){el.reportValidity();el.focus();showError('請填寫完整的測試配送資料。');return false;}}return true;}
 // Ordinary demonstration is intentionally local, with synthetic recipient fields only.
@@ -34,7 +38,7 @@ form.querySelectorAll('[data-prev]').forEach(btn=>btn.addEventListener('click',(
 // Qty stepper owned solely by cat-checkout-art.mjs (avoid double increment).
 $('fill').addEventListener('click',()=>{$('name').value='測試顧客';$('phone').value='0900000000';$('email').value='customer@example.invalid';$('address').value='測試市測試區測試路1號（非真實地址）';});
 $('pay').addEventListener('click',()=>{if(snapshotInvalid){showError(snapshotError);return;}if(current!==2||!validShipping())return;if(!$('confirm').checked){$('confirm').reportValidity();showError('請先確認測試訂製內容。');return;}if(txRequested){if(txMode)void startTx();else showError('交易候選僅限本機隔離入口。');return;}if(rehearsalMode){void startRehearsal();return;}if(window.CatPayStage.active){void startStage();return;}if(mockMode){void startMock();return;}frozen={...price(),payment:form.elements.payment.value,hardware:form.elements.hardware.value};testId='DEMO-'+(crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&0x3|0x8)).toString(16);})).slice(0,8).toUpperCase();go(3);});
-form.querySelectorAll('[data-result]').forEach(btn=>btn.addEventListener('click',()=>{if(current!==3||!frozen||!testId)return;const result=btn.dataset.result;$('sim').hidden=true;$('outcome').hidden=false;const nm=catDisplayName||'你的貓咪';const messages={success:['謝謝你，'+nm+'開始製作了','我們會依你的設計手工上色，付款後 3–7 天出貨（視訂單量）。（本機模擬，不代表收款）'],pending:['已為你保留訂製名額','請於期限內完成 ATM 付款；取號不等於付款完成，確認後才會開始製作。（本機模擬）'],failed:['付款未完成，你的設計已保留','沒有扣款。可返回確認頁重新付款。']};$('result-title').textContent=messages[result][0];$('result-msg').textContent=messages[result][1];$('test-order').textContent=testId+' · '+money(frozen.total);$('retry').hidden=result==='success';$('result-title').tabIndex=-1;$('result-title').focus();}));
+form.querySelectorAll('[data-result]').forEach(btn=>btn.addEventListener('click',()=>{if(current!==3||!frozen||!testId)return;const result=btn.dataset.result;$('sim').hidden=true;$('outcome').hidden=false;const nm=catDisplayName||'你的貓咪';const messages={success:['模擬付款成功','「'+nm+'」完成訂製預覽。本次模擬不代表收款，未建立正式訂單，也不會開始製作。'],pending:['模擬等待轉帳','本次模擬不會建立訂單或保留名額，請勿實際轉帳。'],failed:['模擬付款未完成','這是預覽，未扣款或建單。可返回確認頁再次模擬。']};$('result-title').textContent=messages[result][0];$('result-msg').textContent=messages[result][1];$('test-order').textContent=testId+' · '+money(frozen.total);$('retry').hidden=result==='success';$('result-title').tabIndex=-1;$('result-title').focus();}));
 $('retry').addEventListener('click',()=>{frozen=null;testId=null;go(2);});sync();
 
  // Stage mode is explicitly selected and requires the isolated HTTP service.
@@ -82,7 +86,34 @@ $('retry').addEventListener('click',()=>{frozen=null;testId=null;go(2);});sync()
   catch{showError('無法保存測試訂單，請從完成作品重新進入，並保留原設計檔。');return;}
   await dispatchStage();
  }
+ // The legacy isolated fixtures accept pairs and home/manual delivery only.
+ // Do not display the public CMS prices or 7-ELEVEN controls for those orders.
+ function showFixtureOptions(){
+  form.dataset.fixturePricing='stage-v1';
+  titles[0]='將我的貓咪帶回家';
+  $('heading').textContent=titles[0];
+  form.querySelector('[name="spec"]').closest('fieldset').replaceChildren('測試規格 · 一副 NT$800');
+  const qty=$('qty');
+  qty.closest('.qty-stepper').replaceWith(qty);
+  qty.classList.remove('sr-only');
+  qty.removeAttribute('aria-hidden');
+  qty.removeAttribute('tabindex');
+  const group=document.createElement('fieldset'), legend=document.createElement('legend');
+  legend.textContent='測試配送方式';
+  group.append(legend);
+  for(const [value,label] of [['home','宅配 NT$80'],['manual','另約取貨 免運']]){
+   const choice=document.createElement('label'),radio=document.createElement('input');
+   radio.type='radio';radio.name='delivery';radio.value=value;radio.checked=value==='home';
+   choice.append(radio,' '+label);group.append(choice);
+  }
+  form.querySelector('label[for="delivery"]').remove();
+  form.querySelector('.delivery-info').remove();
+  $('delivery').replaceWith(group);
+  for(const id of ['name','phone','email','address'])$(id).readOnly=true;
+  sync();
+ }
  if(stage.active){
+  showFixtureOptions();
   $('notice').textContent='綠界測試環境 · 不收真實款項、不建立正式製作任務。只接受合成收件資料。';
   $('payment-explanation').textContent='將跳轉至綠界官方測試付款頁。CAT LAB 不接觸信用卡資料。測試結果以伺服器查詢為準。';
   $('pay').textContent='前往綠界測試付款';
@@ -127,6 +158,7 @@ $('retry').addEventListener('click',()=>{frozen=null;testId=null;go(2);});sync()
   finally{mockBusy=false;$('pay').disabled=false;}
  }
  if(mockMode){
+  showFixtureOptions();
   $('notice').textContent='無金鑰模擬 · 不連線綠界、不收款、不建立正式製作單。請只使用合成資料。';
   $('payment-explanation').textContent='建立模擬訂單後，在金流模擬器測試付款、ATM、取消與退款。沒有真實轉帳或卡號輸入。';
   $('pay').textContent='建立模擬訂單';$('mock-entry').hidden=false;
@@ -161,6 +193,7 @@ $('retry').addEventListener('click',()=>{frozen=null;testId=null;go(2);});sync()
   catch{showError('無法恢復原訂單；若是會員演練，請重新輸入同一合成會員憑證。');}finally{rehearsalBusy=false;$('rehearsal-resume').disabled=false;}
  }
  if(rehearsalMode){
+  showFixtureOptions();
   $('notice').textContent='本機持久化演練 · 不連線綠界、不收款、不放行正式製作。只使用合成資料。';
   $('payment-explanation').textContent='建立本機資料庫的演練訂單。訪客可直接建立，會員演練請輸入本機合成憑證。';
   $('pay').textContent='建立演練訂單';$('rehearsal-entry').hidden=false;$('rehearsal-member-wrap').hidden=false;
@@ -197,6 +230,8 @@ $('retry').addEventListener('click',()=>{frozen=null;testId=null;go(2);});sync()
   finally{txBusy=false;$('pay').disabled=false;$('tx-resume').disabled=false;}
  }
  if(txMode){
+  document.documentElement.classList.add('tx-local');
+  showFixtureOptions();
   $('notice').textContent='本機交易候選 · 不連線綠界、不收款、不放行製作。只接受合成資料。';
   $('payment-explanation').textContent='以本機權威交易服務建單；訪客可直接建立，會員可登入本機測試帳號。';
   $('pay').textContent='建立交易候選訂單';$('tx-entry').hidden=false;$('tx-member-wrap').hidden=false;
