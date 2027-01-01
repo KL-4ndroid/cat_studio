@@ -25,7 +25,7 @@ const errors = {
   unauthorized: '登入已失效，請重新登入工作室。',
   forbidden: '目前帳號無權讀取訂單。請使用管理者帳號登入。',
   mail_unavailable: '通知未確認送達。請重新讀取訂單並核對寄信紀錄。',
-  not_paid: '尚未確認付款。請稍後再查詢原訂單。',
+  not_paid: '尚未確認付款。請留意付款通知，暫勿製作。',
   release_disabled: '目前未開放變更製作狀態。請重新讀取訂單。',
   invalid_transition: '訂單狀態已變更。請重新讀取並核對後再操作。',
   payment_conflict: '交易資料與原訂單不符。請在綠界核對交易，先不要製作或寄出。',
@@ -191,10 +191,15 @@ export function mountShopStudio({host, getSession, ask, onUnauthorized}) {
       } catch (error) {
         if (!active()) return;
         if (error.message === 'unauthorized' && onUnauthorized) { reset(); onUnauthorized(); return; }
-        inbox.replaceChildren();
-        badge.textContent = '';
+        // A negative reconciliation is expected. Keep the existing page of
+        // orders, but never retain the open recipient details or retry a query.
+        if (error.message !== 'not_paid') {
+          inbox.replaceChildren();
+          badge.textContent = '';
+          more.hidden = true;
+        }
         listView.hidden = false;
-        detail.hidden = more.hidden = true;
+        detail.hidden = true;
         const fallback = '操作結果尚未確認，請重新整理後核對訂單，避免重複送出。';
         message(Object.hasOwn(errors,error.message) ? errors[error.message] : fallback, true);
         notice.tabIndex = -1;

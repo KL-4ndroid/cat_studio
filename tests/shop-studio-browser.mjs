@@ -38,7 +38,7 @@ for (const [engine,width,height] of [['chromium',320,568],['webkit',390,844],['c
     const ctx=await browser.newContext({viewport:{width,height},hasTouch:width<700,isMobile:width<700,serviceWorkers:'block'});
     const page=await ctx.newPage();
     const events=[],failed=[],outbound=[];
-    let current={...order},role='owner',expired=false,blockDetail=false,unblock,empty=true;
+    let current={...order},role='owner',expired=false,blockDetail=false,unblock,empty=true,unpaid=true;
     page.on('pageerror',e=>failed.push(e.message));
     page.setDefaultTimeout(7000);
     await ctx.route('**/*',async route=>{
@@ -66,6 +66,7 @@ for (const [engine,width,height] of [['chromium',320,568],['webkit',390,844],['c
           assert.deepEqual(body,{tradeNo:current.tradeNo});
           if(op==='owner-notify'){current.mailSent=true;current.canNotify=false;}
           else if(op==='owner-reconcile'){
+            if(unpaid)return route.fulfill({status:409,json:{error:'not_paid'}});
             current.status='pending_confirm';
             current.paidAt='2026-01-01T08:30:30Z';
             current.canAdvance=current.canNotify=true; // Stage must refuse these, even on inconsistent data.
@@ -116,6 +117,17 @@ for (const [engine,width,height] of [['chromium',320,568],['webkit',390,844],['c
     await button('向綠界查詢付款').click();
     await el('#confirmNo').click();
     assert(!events.includes('owner-reconcile'));
+    const beforeReconcile=events.length;
+    await button('向綠界查詢付款').click();
+    await el('#confirmYes').click();
+    await host.getByText(/尚未確認付款。/).waitFor();
+    assert(await host.locator('.shop-order').isVisible());
+    assert.match(await host.locator('.shop-order').textContent(),/待付款/);
+    assert.doesNotMatch(await host.textContent(),/範例地址|synthetic@example|確認接單並開始製作|重試通知/);
+    assert.deepEqual(events.slice(beforeReconcile),['owner-reconcile']);
+    await host.locator('.shop-order').click();
+    await waitOrder();
+    unpaid=false;
     await button('向綠界查詢付款').click();
     await el('#confirmYes').click();
     await waitOrder();
