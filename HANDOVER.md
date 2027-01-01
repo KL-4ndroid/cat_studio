@@ -860,3 +860,7 @@ Owner 已指定現有已驗證非工作室測試會員及 7-ELEVEN UNIMART（B2C
 Owner 已同意 A，使用官方測試帳號。分支 Preview 5af8b8a0 已受控啟用 Stage，部署 dpl_ENzuZF5p7odP2SY3VVgrQPbfqGru。現有非工作室指定測試會員須在分支登入，匿名無法建單。正式站及 main 未改，勿重套資料庫。先核對 cat_shop_private 訂單數再接續。舊版 cat_pay_stage_qa_private 有 2026-12-21 一筆信用卡通知與查詢成功，一筆 ATM 取號，勿算入新訂單流程。
 
 會員頁舊 hosted-test 入口與綠界 Stage 的新買家授權獨立。工作室後台須從 studio.html 以 owner 身分登入。買家登入後，結帳頁須顯示「綠界測試」才能進測。若只顯示預覽，請先核對登入角色、授權和版本，勿把預覽當付款證據。
+
+## PR #71 綠界實測與付款完成頁（2027-01-02）
+
+此節更新前述必須先登入指定買家的狀態。Owner 核准暫時以本人測試後，79b798a4 已有 3 筆受控 Stage 訂單。白名單與固定 Preview 已恢復原指定會員。不要重送、擅自補標付款或重加 owner。工作室仍可查單。完成頁已依付款狀態簡化，驗收範圍見 docs/cat-pay/SHOP-ACCEPTANCE.md。

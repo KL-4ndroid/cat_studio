@@ -70,6 +70,14 @@ function message(value, failure = false) {
   $('status').classList.toggle('error', failure);
 }
 let controller, forgetReceipt;
+function setHelp(open) {
+  $('help').setAttribute('aria-expanded', String(open));
+  $('options').hidden = !open;
+  if (!open) {
+    $('restore').open = false;
+    $('code').value = '';
+  }
+}
 function reset() {
   controller?.abort();
   controller = null;
@@ -78,7 +86,15 @@ function reset() {
   $('code').value = '';
   $('result').replaceChildren();
   $('restore').open = false;
+  $('options').hidden = false;
+  $('help').setAttribute('aria-expanded','false');
+  $('next').hidden = $('continue').hidden = $('refresh').hidden = true;
+  $('continue').onclick = $('refresh').onclick = null;
+  $('forgetHint').textContent = '';
+  $('issue').hidden = $('login').hidden = $('home').hidden = false;
   $('current').hidden = !receipt();
+  $('member').hidden = false;
+  $('member').classList.remove('primary');
   $('member').textContent = '查看會員訂單';
   message('');
 }
@@ -192,7 +208,7 @@ function showOrder(value, {v, tradeNo, mode, current}) {
     article.append(bank);
   }
   if (v && o.member === false) article.append(saveCode(v));
-  else if (v && o.member === true) article.append(node('p','日後可登入下單時使用的帳號，在會員訂單查看進度。','note'));
+  else if (pending && v && o.member === true) article.append(node('p','日後可登入下單時使用的帳號，在會員訂單查看進度。','note'));
   const saved = receipt();
   const same = current && saved && codeOf(saved) === codeOf(v) && saved.tradeNo === v.tradeNo;
   if (same && pending && !v.tradeNo && !atm) {
@@ -200,13 +216,29 @@ function showOrder(value, {v, tradeNo, mode, current}) {
     resume.href = './checkout.html';
     article.append(resume);
   }
-  article.append(button('重新查詢付款與進度', () => v ? lookup(v,current) : memberOrder(o),pending ? 'primary' : ''));
-  if (same && !pending) {
-    article.append(button('清除紀錄並繼續創作', () => {
-      forgetReceipt = v;
-      $('forget').showModal();
-      $('cancel').focus();
-    },'primary'));
+  const refresh = () => v ? lookup(v,current) : memberOrder(o);
+  if (pending) {
+    article.append(button('重新查詢付款與進度', refresh, 'primary'));
+  } else {
+    $('member').hidden = o.member === false;
+    $('member').classList.add('primary');
+    $('next').hidden = $('refresh').hidden = false;
+    $('refresh').onclick = refresh;
+    $('issue').hidden = true;
+    $('login').hidden = o.member === true;
+    $('home').hidden = !!same;
+    setHelp(false);
+    if (same) {
+      $('continue').hidden = false;
+      $('continue').onclick = () => {
+        forgetReceipt = v;
+        $('forgetHint').textContent = o.member === true
+          ? '之後可登入原帳號，在會員訂單查看進度。'
+          : '請先保存訪客查詢碼，日後需要用它查看訂單。';
+        $('forget').showModal();
+        $('cancel').focus();
+      };
+    }
   }
   $('current').hidden = !saved || same;
   $('result').append(article);
@@ -260,7 +292,12 @@ $('current').onclick = () => {
   else hide();
 };
 $('member').onclick = () => memberList();
+$('help').onclick = () => setHelp($('options').hidden);
 $('forget').oncancel = () => { forgetReceipt = null; };
+$('forget').onclose = () => {
+  // A tap in WebKit need not focus the opener before the dialog appears.
+  if (!document.hidden && !$('continue').hidden) $('continue').focus();
+};
 $('cancel').onclick = () => {
   forgetReceipt = null;
   $('forget').close();

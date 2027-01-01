@@ -24,7 +24,7 @@ button:disabled {opacity:.6;cursor:wait}
 input {border-radius:10px;background:#fffcf9;font-size:16px;text-align:left;font-family:ui-monospace,monospace}
 :focus-visible {outline:3px solid #06616b;outline-offset:3px}
 [tabindex="-1"]:focus {outline:none}
-#status,.receipt {scroll-margin-top:75px}
+#status,.receipt,main :is(a,button,input,summary) {scroll-margin-top:75px}
 #status:empty {margin:0}
 #status.error {color:#932723}
 #result {margin-bottom:18px}
@@ -37,10 +37,17 @@ dd:last-child {color:var(--wine);font-size:18px;font-weight:600}
 main details {border-top:1px solid var(--line);margin:14px 0}
 main summary {font-weight:600;padding:12px 0;color:var(--wine)}
 #lookup {margin:18px 0}
+#next {display:flex;justify-content:center;align-items:center;gap:8px 20px;flex-wrap:wrap}
+#next button {width:auto;padding:10px 8px;margin:0;border:0;border-radius:6px;color:var(--wine);min-height:44px}
+#continue {text-decoration:underline;text-underline-offset:4px}
+#help::after {content:"";display:inline-block;width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 2px 3px 10px}
+#help[aria-expanded="true"]::after {transform:rotate(225deg);margin-bottom:0}
+#next:not([hidden]) + #options {margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+@media (hover:hover){#next button:hover {background:#f3e7e2}}
 .links {display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .links a {padding:10px 0}
 .member-order {display:grid;grid-template-columns:1fr auto;text-align:start;gap:4px 10px;border-radius:14px;align-items:center;overflow-wrap:anywhere}
 .member-order span {grid-column:1/-1;font-size:14px;color:var(--soft)}
-dialog {width:min(400px,calc(100% - 28px));padding:22px;border-radius:18px;background:var(--bg);border:0;max-height:calc(100dvh - 24px)}
+dialog {width:min(400px,calc(100% - 28px));padding:22px;border-radius:18px;background:var(--bg);border:0;max-height:calc(100dvh - 24px);overscroll-behavior:contain}
 dialog::backdrop {background:#3e282c66}
 @media(max-width:360px){main{padding:18px 14px}h1{font-size:27px}h2{font-size:23px}}
