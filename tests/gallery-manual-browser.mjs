@@ -1,4 +1,5 @@
 // B browser candidate: real existing 2D capture and opaque-origin reference, mock HTTP.
+import {mockGalleryCms} from './gallery-cms-fixture.mjs';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {execFileSync} from 'node:child_process';
@@ -9,6 +10,7 @@ const engine=process.env.CAT_BROWSER||'chromium',browser=await(engine==='webkit'
 const hash=b=>createHash('sha256').update(b).digest('hex');
 const ctx=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true});
 const p=await ctx.newPage(),posts=[],apiFrameRequests=[];
+await mockGalleryCms(p);
 await p.route('**/api/account?**',r=>r.fulfill({json:{enabled:false,signup:false,claim:false}}));
 let submitted=null,candidate=null,receipt=null,item=null,failReference=true;const childNetwork=[];p.on('request',r=>{try{if(r.frame()!==p.mainFrame()&&/^https?:/.test(r.url()))childNetwork.push(new URL(r.url()).pathname)}catch{}});
 const caps={submissions:true,management:true,publicRead:false,largeUpload:false,publish:true,remix:false,manualReview:true};

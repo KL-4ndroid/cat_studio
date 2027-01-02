@@ -909,3 +909,7 @@ B01–B08。4 組導覽與鍵盤測試及 9 組結帳、3 組收據測試通過�
 ## 2027-01-02 ｜ UX-06、07 ｜ C 批及整合驗收
 
 C01–05 與 A、B 批合併跑 node --test tests/ux-browser.mjs tests/shop-result-browser.mjs tests/shop-checkout-browser.mjs 通過 27/27。追加省略導覽標記、雙耳合成圖模擬後，node --test --test-name-pattern=A0 tests/ux-browser.mjs 8/8。兩次重疊 7 組。Chromium 1280 縮放、平移、視圖復位及雙耳資料比對，另在 WebKit 390、Chromium 320 取消／確認清除與復原。320×568 規格漏選、左右切換、一副、1 到 5 支、改回 1 支、門市／ATM 保留及核對焦點通過。收據證據遮訂單編號，僅合成資料。未連接實際金流、變更權限、接單或解除 HOLD。
+
+## 2027-01-02 ｜ UX-01～07 ｜ PR #72 發布驗證
+
+原分支 f450adcf 隔離瀏覽器 28/28 通過。藝廊 Linux CI 53311509720 已能載入，Chromium 停在舊淺桃色斷言，WebKit 缺本機 CMS。依 71dc6ed7 精確檢查梅色、文字色及切換狀態，隔離公開 CMS 讀取。編輯器先提供既有介面再啟動，恢復原算圖測試的唯一定位，保留所有算圖與安全斷言。以 PR 最新檢查和正式部署 SHA 核對發布，真機另驗。無正式交易、設定或 HOLD 變動。

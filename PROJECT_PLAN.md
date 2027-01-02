@@ -751,3 +751,7 @@ R2 candidate on fix/mob-01-02-mobile-drawing preserves width-based stage sizing,
 ## 2027-01-02 ｜ UX-06、07 ｜ C 批及整合驗收
 
 七項既有流程均已完成本機修改。原尺寸只重設視圖，清除花紋沿用確認及復原。單支多件顯示同側件數，價格與規格仍由既有計算處理。下一步集中 iPhone Safari 與 Android Chrome 實機確認。
+
+## 2027-01-02 ｜ UX-01～07 ｜ PR #72 發布驗證
+
+原分支 f450adcf 隔離瀏覽器 28/28 通過。藝廊 Linux CI 53311509720 已能載入，Chromium 停在舊淺桃色斷言，WebKit 缺本機 CMS。依 71dc6ed7 精確檢查梅色、文字色及切換狀態，隔離公開 CMS 讀取。編輯器先提供既有介面再啟動，恢復原算圖測試的唯一定位，保留所有算圖與安全斷言。以 PR 最新檢查和正式部署 SHA 核對發布，真機另驗。無正式交易、設定或 HOLD 變動。
