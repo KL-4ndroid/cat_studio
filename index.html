@@ -412,7 +412,7 @@ if(catB02Startup.clay){
 }
 </script>
 <link rel="stylesheet" href="./cat-shared-header.css?v=5.45"></head>
-<body><header class="cat-shared-header"><details class="csh-menu"><summary aria-label="選單">☰</summary><nav aria-label="CAT LAB 導覽"><a href="./?draw=1" data-csh-studio>畫室</a><a href="./gallery.html">故事藝廊</a><a href="#my-cats" data-my-cats>我的收藏</a><a href="./account.html">我的貓咪</a></nav></details><a class="csh-brand" href="./" aria-label="CAT LAB 首頁" data-csh-home><small>MILU BANBAN</small><strong>CAT LAB</strong></a><span class="csh-spacer" aria-hidden="true"></span></header>
+<body><header class="cat-shared-header"><details class="csh-menu"><summary aria-label="選單">☰</summary><nav aria-label="CAT LAB 導覽"><a href="./?draw=1" data-csh-studio>畫室</a><a href="./gallery.html">故事藝廊</a><a href="#my-cats" data-my-cats>我的收藏</a><a href="./account.html">我的貓咪</a><a href="./order-result.html">查詢訂單</a></nav></details><a class="csh-brand" href="./" aria-label="CAT LAB 首頁" data-csh-home><small>MILU BANBAN</small><strong>CAT LAB</strong></a><span class="csh-spacer" aria-hidden="true"></span></header>
 <header class="site-header"><a class="brand" href="./" aria-label="CAT LAB 首頁">MILU BANBAN<small>麋鹿斑斑 · CAT COLOR STUDIO</small></a><div class="header-right"><button id="catCreateNav" class="quiet-btn" type="button" hidden>畫室</button><button id="catCollectionNav" class="quiet-btn" type="button" hidden>我的收藏</button><a id="catAccountNav" href="./account.html" hidden>帳號</a><a id="catGalleryNav" href="./gallery.html" hidden>故事藝廊</a><a id="catPhotoLink" class="cat-photo-nav" href="#cat-color-photos" hidden>看成品色號</a><div class="header-note">小小一隻，配成你喜歡的樣子。</div><button id="adminToggle" hidden type="button" class="top-admin" aria-pressed="false"><span>⚙</span> 管理員編輯</button></div></header>
 <script>
 if(catB02Startup.eligible){
@@ -484,13 +484,14 @@ function createCatB02Home(){
    +'<h1 id="catB02Title"><span class="ch2-line ch2-line-1">把他的花色<span class="ch2-punct">，</span></span><br><span class="ch2-line ch2-line-2">畫進日常<span class="ch2-punct">。</span></span></h1>'
    +'<p class="ch2-sub">親手畫一副貓咪耳環</p>'
    +'<p class="ch2-meta"><span class="ch2-meta-type">耳針／耳夾可選</span><span class="ch2-price ch2-price-single">單支 <span class="ch2-num">NT$450</span></span><span class="ch2-price ch2-price-pair">一副 <strong class="ch2-num">NT$880</strong><span class="ch2-paren">（</span><span class="ch2-free">免運</span><span class="ch2-paren ch2-paren-close">）</span></span></p>'
+   +'<p id="catShopStatus" role="status">目前可試畫與預覽</p>'
    +'<div class="ch2-earrings" aria-hidden="true"><img src="./assets/cat-finished-calico.webp" alt=""><img src="./assets/cat-finished-calico.webp" alt=""></div>'
    +'<button type="button" class="action primary" id="catB02Start">開始畫貓咪　→</button></div>'
    +'<div class="ch2-palette"><span class="ch2-cat"><img src="./assets/cat-finished-calico.webp" alt="" aria-hidden="true">小福 / 三花</span><span class="ch2-palette-mid"><span class="ch2-try">試試配色</span>'+dots+'</span><span class="ch2-arrow" aria-hidden="true"><i></i>→</span></div>'
    +'</div><nav class="b02-links" aria-label="其他創作入口"><a href="#b02Inspiration">看看花色靈感</a><a href="'+collectionHref+'">我的收藏</a></nav></div>'
    +'<ol class="b02-steps" aria-label="三步訂製流程"><li><span aria-hidden="true">01</span><div><b>設計耳環</b><p>自由選色、畫花紋</p></div></li><li><span aria-hidden="true">02</span><div><b>確認設計</b><p>確認左右耳的樣子</p></div></li><li><span aria-hidden="true">03</span><div><b>訂製耳環</b><p>選擇規格，由工作室手工製作</p></div></li></ol>'
    +'<section id="b02Inspiration" aria-labelledby="b02InspirationTitle"><p class="b02-kicker" hidden>FIND YOUR COLORS</p><h2 id="b02InspirationTitle">今天的花色靈感</h2><p>品牌實體作品參考，不代表在售清單或庫存。</p><div class="b02-photos">'+cards(photos,false)+'</div></section>'
-   +'<section class="b02-craft" aria-labelledby="b02CraftTitle"><p class="b02-kicker" hidden>MADE BY HAND</p><h2 id="b02CraftTitle">你負責想像，我們負責手工實現。</h2><p>貓咪尺寸約 1.1 × 1.0 cm，黃銅鑄造、依確認設計圖手工上色。螢幕色彩與實體手作可能有細微差異。</p><p>目前可洽詢工作室訂製；線上正式付款尚未開放。僅限 7-ELEVEN 取貨，付款後 3–7 天出貨（視訂單量）；訂製商品無七天鑑賞期。</p></section>'
+   +'<section class="b02-craft" aria-labelledby="b02CraftTitle"><p class="b02-kicker" hidden>MADE BY HAND</p><h2 id="b02CraftTitle">你負責想像，我們負責手工實現。</h2><p>貓咪尺寸約 1.1 × 1.0 cm，黃銅鑄造、依確認設計圖手工上色。螢幕色彩與實體手作可能有細微差異。</p><p>接單狀態請見上方說明。僅限 7-ELEVEN 取貨，付款後 3–7 天出貨（視訂單量）；訂製商品無七天鑑賞期。</p></section>'
    +'<section class="b02-story"><h2>貓咪故事藝廊</h2><p>探索顧客投稿並經審核公開的創作故事。</p><a href="./gallery.html">探索故事藝廊 →</a></section>';
   return home;
  }
@@ -510,7 +511,7 @@ if(catB02Startup.eligible){
    const nav=document.createElement('nav');nav.className='ch2-nav';nav.setAttribute('aria-label','主要導覽');
    nav.innerHTML='<a href="#" data-ch2-studio>畫室</a><a href="./gallery.html">故事藝廊</a>';
    const icons=document.createElement('div');icons.className='ch2-icons';
-   icons.innerHTML='<a href="#my-cats" data-my-cats aria-label="我的收藏" title="我的收藏"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5C7 16.5 3.5 13.3 3.5 9.6 3.5 7 5.4 5 7.8 5c1.7 0 3.3 1 4.2 2.4C12.9 6 14.5 5 16.2 5c2.4 0 4.3 2 4.3 4.6 0 3.7-3.5 6.9-8.5 10.9z"/></svg></a><a href="./account.html" aria-label="帳號"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.2-3.4 3.8-5 7-5s5.8 1.6 7 5"/></svg></a>';
+   icons.innerHTML='<a href="#my-cats" data-my-cats aria-label="我的收藏" title="我的收藏"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5C7 16.5 3.5 13.3 3.5 9.6 3.5 7 5.4 5 7.8 5c1.7 0 3.3 1 4.2 2.4C12.9 6 14.5 5 16.2 5c2.4 0 4.3 2 4.3 4.6 0 3.7-3.5 6.9-8.5 10.9z"/></svg></a><a href="./order-result.html" class="ch2-lookup">查詢訂單</a><a href="./account.html" aria-label="帳號"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.2-3.4 3.8-5 7-5s5.8 1.6 7 5"/></svg></a>';
    const bag=document.createElement('a');bag.className='ch2-bag';bag.href='./account.html';bag.setAttribute('aria-label','購物袋');bag.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>';
    header.append(nav,icons,bag);
    nav.querySelector('[data-ch2-studio]').addEventListener('click',e=>{e.preventDefault();const st=document.getElementById('catB02Start');if(st)st.click();});
@@ -3225,7 +3226,7 @@ if(!manualPreviewFrame&&mvpRelease&&customer2DOnly&&!adminMode){
    if(narrow.matches){
     collection.hidden=true;account.hidden=true;$('catPhotoLink').hidden=true;
     create.hidden=false;gallery.hidden=false;
-    if(!menu.isConnected){siteHeader.prepend(menu);links.replaceChildren(create,gallery,cartLink);}
+    if(!menu.isConnected){siteHeader.prepend(menu);const lookup=document.createElement('a');lookup.href='./order-result.html';lookup.textContent='查詢訂單';links.replaceChildren(create,gallery,cartLink,lookup);}
     if(links.contains(active))summary.focus({preventScroll:true});
    }else if(menu.isConnected){
     header.prepend(...items);menu.remove();
@@ -3319,7 +3320,7 @@ if(!manualPreviewFrame&&mvpRelease&&customer2DOnly&&!adminMode){
  else tools.append(pearl);
  $('v42DoneTop').textContent='確認設計';$('v42Done').textContent='確認設計';
  $('v42FinishTitle').textContent='設計完成';
- $('v42Order').textContent=$('v42Order').dataset.shopCheckout?'訂製我的貓咪　→':'預覽訂製流程';
+ $('v42Order').textContent='預覽訂製流程';
  const hint=$('cozyOrderHint');if(hint)hint.textContent='單支 NT$450 · 一副 NT$880 免運 · 線上正式付款尚未開放';
  const orderRow=$('v42Order').parentElement;const lead=document.createElement('div');lead.className='cat-pay-ux-lead';const title=document.createElement('span');title.id='catFinishProductName';title.textContent='專屬手工貓咪耳環';const amount=document.createElement('span');amount.className='cat-pay-ux-amount';amount.textContent='NT$880';const unit=document.createElement('small');unit.textContent='／副（單支 NT$450）';amount.append(unit);lead.append(title,amount);orderRow.prepend(lead);
  if($('v42Order').dataset.shopCheckout){
@@ -3332,9 +3333,40 @@ if(!manualPreviewFrame&&mvpRelease&&customer2DOnly&&!adminMode){
     const price=document.querySelector('.cat-order-price');
     if(price)price.textContent='單支 '+money(c.singlePrice)+' · 一副 '+money(c.pairPrice)+(c.shippingFee?'（運費 '+money(c.shippingFee)+'）':'（免運）');
    }
-   if(hint)hint.textContent='下一步選擇規格與配送，確認前不會建立訂單。';
   };
   renderPrices();window.addEventListener('cat-cms-config',renderPrices);
+  const order=$('v42Order'),status=$('catShopStatus');
+  if(hint)order.before(hint);
+  const display={
+   closed:['目前可試畫與預覽，暫未接單','預覽訂製流程'],
+   unknown:['暫時無法確認接單狀態，仍可試畫與預覽','預覽訂製流程'],
+   stage:['綠界測試環境，不收款、不製作','測試訂製流程'],
+   production:['目前開放訂製','選擇訂製規格']
+  };
+  let check=0;
+  const updateShop=async()=>{
+   const run=++check;
+   const mode=await import('./cat-shop-capabilities.mjs').then(m=>m.shopDisplayMode()).catch(()=>'unknown');
+   if(run!==check)return;
+   const [message,label]=display[mode];
+   if(status)status.textContent=message;
+   if(hint)hint.textContent=message;
+   order.textContent=label;
+  };
+  if(hint)hint.textContent='正在確認接單狀態…';
+  void updateShop();
+  window.addEventListener('pageshow',event=>{if(event.persisted)void updateShop();});
+
+  const share=$('v42Share'),more=document.createElement('details'),summary=document.createElement('summary');
+  more.id='catFinishMore';summary.textContent='更多';
+  share.parentElement.after(more);more.append(summary,share);
+  const closeMore=()=>{more.open=false;summary.focus({preventScroll:true});};
+  more.addEventListener('keydown',event=>{
+   if(event.key==='Escape'&&more.open){event.preventDefault();closeMore();}
+  });
+  summary.addEventListener('click',()=>{if(more.open)summary.focus({preventScroll:true});});
+  $('catFinishShareDialog')?.addEventListener('close',closeMore);
+  $('v42EditAgain').addEventListener('click',()=>{more.open=false;});
  }
  const flow=document.createElement('p');flow.className='cat-pay-ux-flow';flow.textContent='Complete';$('v42FinishTitle').before(flow);
  const finishEl=$('v42Finish'),nameInput=$('v42Name');let naming=finishEl.querySelector('.clay-naming');

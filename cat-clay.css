@@ -2102,7 +2102,7 @@ html.cat-clay body.lab45 #v42Finish .v55-finish-design{background:transparent!im
 html.cat-clay body.lab45 #v42Finish .v55-finish-brand{display:none!important}
 html.cat-clay body.lab45 #v42Finish .v55-finish-pair figcaption{font-size:13px;letter-spacing:.14em;color:#6d5a52;margin-top:10px}
 html.cat-clay body.lab45 #v42Finish .c1-finish-info{display:flex;flex-direction:column;gap:0;min-width:0}
-html.cat-clay body.lab45 #v42Finish :is(.clay-naming,.clay-appearance,.c1-finish-nav,.c1-finish-preview-settings,.v2-note,.lab45-caption,.cat-pay-ux-lead,#cozyOrderHint,#c1CollectionStatus,.small-hint){display:none!important}
+html.cat-clay body.lab45 #v42Finish :is(.clay-naming,.clay-appearance,.c1-finish-nav,.c1-finish-preview-settings,.v2-note,.lab45-caption,.cat-pay-ux-lead,#c1CollectionStatus,.small-hint){display:none!important}
 html.cat-clay body.lab45 #v42Finish .c1-finish-main-actions{order:1}
 html.cat-clay body.lab45 #v42Finish .c1-finish-main-actions .v42-actionbar{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0}
 html.cat-clay body.lab45 #v42Finish .c1-finish-main-actions :is(#v42SaveFinal,#v42EditAgain){min-height:50px;border-radius:8px;font-size:15px;letter-spacing:.08em;background:transparent;border:1px solid #cdbfae;color:#3b2a2e;box-shadow:none;text-decoration:none}
@@ -2275,15 +2275,52 @@ html.cat-clay body.lab45 #v42Finish .cat-finish-naming label,html.cat-clay body.
 /* V5.27 名字框只在設計完成頁，訂購須知不顯示 */
 #v42Finish:has(#v42OrderPanel:not([hidden])) #catFinishNameBox{display:none!important}
 
-/* V5.28 恢復分享按鈕到設計完成頁次要按鈕列（收藏/分享/繼續修改三等寬）
+/* 收藏及修改並列，分享與投稿收在「更多」內。
    分享 dialog 限動9:16/貼文4:5 下載 PNG 功能保留不變。 */
-html.cat-clay body.lab45 #v42Finish .c1-finish-main-actions .v42-actionbar{display:grid!important;grid-template-columns:1fr 1fr 1fr!important;gap:12px!important}
+html.cat-clay body.lab45 #v42Finish .c1-finish-main-actions .v42-actionbar{display:grid!important;grid-template-columns:1fr 1fr!important;gap:12px!important}
 html.cat-clay body.lab45 #v42Finish .c1-finish-main-actions #v42Share{display:block!important;visibility:visible!important;opacity:1!important;grid-column:auto!important;width:100%!important;min-height:50px!important;border-radius:999px!important;background:transparent!important;border:1px solid #cdbfae!important;color:#3b2a2e!important;text-decoration:none!important;box-shadow:none!important;font-size:15px!important;letter-spacing:.08em!important}
 @media(max-width:899px){
  html.cat-clay body.lab45 #v42Finish .c1-finish-main-actions .v42-actionbar{gap:8px!important}
  html.cat-clay body.lab45 #v42Finish .c1-finish-main-actions :is(#v42SaveFinal,#v42Share,#v42EditAgain){font-size:14px!important;letter-spacing:.02em!important;padding-inline:4px!important}
 }
 @media(min-width:900px){
- html.cat-clay body.lab45 #v42Finish.c1-finish:has(#v42OrderPanel[hidden]) .c1-finish-main-actions .v42-actionbar{grid-template-columns:1fr 1fr 1fr!important;gap:16px!important}
+ html.cat-clay body.lab45 #v42Finish.c1-finish:has(#v42OrderPanel[hidden]) .c1-finish-main-actions .v42-actionbar{grid-template-columns:1fr 1fr!important;gap:16px!important}
  html.cat-clay body.lab45 #v42Finish.c1-finish:has(#v42OrderPanel[hidden]) .c1-finish-main-actions #v42Share{min-height:56px!important;font-size:16px!important}
+}
+
+/* Public checkout status and secondary actions. Keep visual order in sync with Tab. */
+html.cat-clay #catB02Home #catShopStatus{
+ margin:6px 0 0;font-size:.875rem;line-height:1.6;font-weight:600;color:var(--clay-ink);
+ background:rgba(255,250,245,.88);border-radius:8px;padding:3px 9px;letter-spacing:.04em
+}
+@media(min-width:900px){
+ html.cat-clay body .site-header .ch2-icons a.ch2-lookup{
+  width:auto;white-space:nowrap;font-size:15px;letter-spacing:.08em;padding-inline:6px
+ }
+ html.cat-clay body.cat-atelier .site-header:has(.ch2-icons) .header-right{display:none!important}
+}
+html.cat-clay body.lab45 #v42Finish.c1-finish:has(#v42OrderPanel[hidden]) .c1-finish-info .cat-pay-ux-primary:has([data-shop-checkout]){
+ order:0!important;display:flex!important;flex-direction:column;gap:8px;padding:0!important;margin:0 0 14px!important;border:0!important
+}
+html.cat-clay body.lab45 #v42Finish.c1-finish #cozyOrderHint{
+ display:block!important;width:100%;margin:0;font-size:.9375rem;line-height:1.55;color:var(--clay-ink);text-align:center
+}
+html.cat-clay body.lab45 #v42Finish #catFinishMore{
+ margin:8px 0 0;border:0;background:transparent!important;color:var(--clay-ink)!important;text-align:center
+}
+#catFinishMore summary{
+ cursor:pointer;padding:12px;min-height:44px;font-weight:600;letter-spacing:.08em;list-style:none
+}
+#catFinishMore summary::-webkit-details-marker{display:none}
+#catFinishMore summary::after{
+ content:"";display:inline-block;height:7px;width:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;
+ transform:rotate(45deg);margin:0 0 3px 10px
+}
+#catFinishMore[open] summary::after{transform:rotate(225deg);margin-bottom:0}
+html.cat-clay body.lab45 #v42Finish #catFinishMore #catGalleryDirect:not([hidden]){
+ width:100%;margin:10px 0 0;font-size:15px;letter-spacing:.08em
+}
+#catFinishMore summary:focus-visible,.ch2-icons a:focus-visible{outline:3px solid var(--clay-ink);outline-offset:2px}
+@media(max-width:360px){
+ html.cat-clay #catB02Home .ch2-copy{background:linear-gradient(90deg,rgba(251,247,241,.72),transparent 95%)}
 }

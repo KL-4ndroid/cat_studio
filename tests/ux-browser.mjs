@@ -197,3 +197,55 @@ test('A02 · renaming on exit preserves the previous local copy',async t=>{
   assert.equal(saved[0].title,'栗子');
   assert.deepEqual(state.writes,[]);assert.deepEqual(state.errors,[]);
 });
+
+for(const [width,height,engine] of [[390,844,'webkit'],[1280,720,'chromium'],[320,568,'chromium']]){
+  test('B01–04 · public mode, finish and lookup · '+engine+' '+width,async t=>{
+    const {go,p,shot,state}=await scene(t,width,height,engine);
+    await go('/');
+    const status=p.locator('#catShopStatus');
+    await status.filter({hasText:'暫未接單'}).waitFor();
+    await shot('B01');
+    if(width<900){await p.click('.csh-menu summary');await shot('B04');}
+    await p.getByRole('link',{name:'查詢訂單',exact:true}).click();
+    await p.locator('#restore summary').click();await p.locator('#code').waitFor();
+    assert.match(await p.innerText('#codeHint'),/私人管理碼/);await shot('B04-guest');
+    await go('/');
+    if(width===1280)await drawRight(p);
+    else await p.click('#catB02Start');
+    await p.click('.ccb-confirm:visible, #v42Done:visible');
+    await p.fill('#catCatNameInput','栗子');
+    assert.equal(await p.innerText('#v42Order'),'預覽訂製流程');
+    assert(await p.isVisible('#cozyOrderHint'));
+    assert.match(await p.innerText('#cozyOrderHint'),/暫未接單/);
+    assert.equal(await p.locator('#v42Finish .primary:visible').count(),1);
+    assert.equal(await p.locator('#v42FinalArt figure:visible').count(),2);
+    await p.locator('#v42Order').scrollIntoViewIfNeeded();
+    await shot('B03');
+    await p.focus('#v42Order');
+    for(const id of ['v42SaveFinal','v42EditAgain','catFinishMore']){
+      await p.keyboard.press('Tab');
+      assert.equal(await p.evaluate(()=>document.activeElement.closest('[id]').id),id);
+    }
+    await p.keyboard.press('Enter');
+    await p.locator('#catGalleryDirect').waitFor();
+    await p.keyboard.press('Tab');assert(await p.isVisible('#v42Share:focus'));
+    await p.keyboard.press('Tab');assert(await p.isVisible('#catGalleryDirect:focus'));
+    await shot('B03-more');
+    await p.keyboard.press('Escape');
+    assert(await p.isVisible('#catFinishMore summary:focus'));assert(await p.isHidden('#v42Share'));
+    assert.deepEqual(state.errors,[]);assert.deepEqual(state.writes,[]);
+  });
+}
+test('B02 · unknown, stage and production display modes use read-only checks',async t=>{
+  const {go,p,state,shot}=await scene(t);
+  for(const [mode,message,cta] of [['unknown','無法確認','預覽訂製流程'],['stage','綠界測試','測試訂製流程'],['production','開放訂製','選擇訂製規格']]){
+    state.mode=mode;
+    await go('/');await p.locator('#catShopStatus').filter({hasText:message}).waitFor();
+    await shot('B02-'+mode);
+    await p.click('#catB02Start');await p.click('#v42Done');
+    assert.equal(await p.innerText('#v42Order'),cta);
+    assert((await p.innerText('#cozyOrderHint')).includes(message));
+    assert(!(await p.content()).includes('fixture-only'));
+  }
+  assert.deepEqual(state.errors,[]);assert.deepEqual(state.writes,[]);
+});
