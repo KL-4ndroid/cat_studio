@@ -2,9 +2,19 @@
 // Keeps the existing vector design model (E.state.drawing ops) and SVG art/export;
 // Konva only owns pointer capture, live ink, and pinch zoom/pan (MOB-01/02 fix).
 (function(){
- if(!window.Konva||!window.__catEditor)return;const E=window.__catEditor;
+ if(!window.__catEditor)return;const E=window.__catEditor;
  const svg=document.getElementById('drawSvg');if(!svg)return;
  const stageBox=svg.parentElement;stageBox.style.position='relative';
+ // The existing button owns confirmation and undo. Keep it away from zoom
+ // and available on touch screens even if the Konva CDN is unavailable.
+ const clear=document.getElementById('v42Blank');
+ if(clear&&(window.Konva||document.documentElement.classList.contains('cat-clay'))){
+  clear.textContent='清除花紋';clear.type='button';
+  clear.style.cssText='position:absolute;left:16px;top:16px;z-index:6;min-height:44px;padding:8px 12px;font-size:14px';
+  clear.addEventListener('pointerdown',e=>e.stopPropagation());
+  stageBox.appendChild(clear);
+ }
+ if(!window.Konva)return;
  const mount=document.createElement('div');
  mount.id='konvaMount';
  mount.style.cssText='position:absolute;inset:0;touch-action:none;z-index:4;cursor:crosshair';
@@ -15,19 +25,16 @@
  function defaultView(){const{w,h}=size();const mobile=matchMedia('(max-width:899px)').matches;return{s:mobile?Math.min(.82,Math.max(.55,(h/Math.max(w,1))*.72)):1.13,x:0,y:mobile?-6:0};}
  function applyView(){svg.style.transform=`translate(${view.x}px,${view.y}px) scale(${view.s})`;svg.style.transformOrigin='center center';}
  function resetView(){view=defaultView();applyView();}
- // Reset now runs the former [重新開始] logic (confirm + blank42) and restores view.
- function resetAll(){resetView();const b=document.getElementById('v42Blank');if(b)b.click();else if(E.resetDesign)E.resetDesign();}
- // Fully hide [給我靈感] and the relocated [重新開始] (function kept, CSS only).
  const hideSt=document.createElement('style');
- hideSt.textContent='#v42Random,#v42Blank{display:none!important}@media(max-width:760px){#canvasZoom{display:none!important}}';
+ hideSt.textContent='#v42Random{display:none!important}@media(max-width:760px){#canvasZoom{display:none!important}}';
  document.head.appendChild(hideSt);
  const leftBar=document.createElement('div');
  leftBar.style.cssText='position:absolute;left:8px;bottom:8px;z-index:6;display:flex;gap:6px;align-items:center';
  const pill='min-height:44px;padding:8px 12px;font-size:14px;border-radius:999px;background:rgba(255,255,255,.94);color:#4f4038;box-shadow:0 1px 6px rgba(0,0,0,.18);border:0;cursor:pointer';
  const resetBtn=document.createElement('button');
- resetBtn.type='button';resetBtn.textContent='重置';resetBtn.className='quiet-btn';
+ resetBtn.type='button';resetBtn.textContent='原尺寸';resetBtn.className='quiet-btn';
  resetBtn.style.cssText=pill+';min-width:64px';
- resetBtn.addEventListener('click',resetAll);leftBar.appendChild(resetBtn);
+ resetBtn.addEventListener('click',resetView);leftBar.appendChild(resetBtn);
  // Web-only zoom +/- beside reset (hidden on mobile via media query above).
  const zoom=document.createElement('div');zoom.id='canvasZoom';
  zoom.style.cssText='display:flex;gap:6px';
@@ -78,7 +85,7 @@
   const editable=t=>t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName||''));
   const editorVisible=()=>{const r=stageBox.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight;};
   addEventListener('keydown',e=>{
-   if(e.code!=='Space'||editable(e.target)||!editorVisible())return;
+   if(e.code!=='Space'||editable(e.target)||e.target.closest?.('button,a,summary,[role="button"]')||!editorVisible())return;
    e.preventDefault();spaceDown=true;if(!pan)mount.style.cursor='grab';
   },{passive:false});
   addEventListener('keyup',e=>{

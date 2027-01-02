@@ -137,6 +137,10 @@ function refresh() {
   $('#minus').disabled = qty <= 1;
   $('#plus').disabled = qty >= 5;
   $('#count').textContent = String(qty);
+  const countLabel = ['', '一', '兩', '三', '四', '五'][qty];
+  $('#quantityHint').textContent = spec === 'single' && qty > 1
+    ? (side ? ear + ' × ' + qty + '，' + countLabel + '支都是' + ear : '請選耳別，' + countLabel + '支將製作同一側')
+    : '';
   $('#desc').textContent = (page === 1 ? (spec === 'single' ? (side ? ear : '請選左右耳') : '左右耳一副') : parts)
     + (snapshot.pearls ? ' · 搭配珍珠' : ' · 無珍珠');
   $('#singlePrice').textContent = currency(commerce.singlePrice);

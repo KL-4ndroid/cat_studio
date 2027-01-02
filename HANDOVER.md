@@ -874,3 +874,7 @@ Owner 已同意 A，使用官方測試帳號。分支 Preview 5af8b8a0 已受控
 ## 2027-01-02 ｜ UX-03–05 ｜ B 批本機驗收
 
 cat-shop-capabilities.mjs 共用原有唯讀接單條件，首頁只使用模式，結帳時獨立重讀。狀態不明仍可預覽。收據保留原始訂單、查詢權限及清除確認。訪客查詢入口位於手機選單與桌面帳號旁。未更動 API、旗標、白名單或寄信。
+
+## 2027-01-02 ｜ UX-06、07 ｜ C 批及整合驗收
+
+承接 A 批 0e7a7385、B 批 019b98fe。測試入口為 tests/ux-browser.mjs、tests/shop-checkout-browser.mjs、tests/shop-result-browser.mjs。設定 CAT_PLAYWRIGHT_PATH 及 CAT_KONVA_PATH 指向現有 Playwright 與本機 Konva 9.3.16。無本機 Konva 時 C01–02 不執行。本輪有提供，未跳過。只在原分支提交，無遠端 PR、CI 或發布。舊 CI 01–12 原紀錄保留，曾通過的 calibration 未改判。

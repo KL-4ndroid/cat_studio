@@ -2324,3 +2324,9 @@ html.cat-clay body.lab45 #v42Finish #catFinishMore #catGalleryDirect:not([hidden
 @media(max-width:360px){
  html.cat-clay #catB02Home .ch2-copy{background:linear-gradient(90deg,rgba(251,247,241,.72),transparent 95%)}
 }
+
+html.cat-clay body.cat-atelier #v42Editor .draw-stage > #v42Blank{
+ display:inline-flex!important;align-items:center;justify-content:center;white-space:nowrap;
+ background:var(--clay-card)!important;color:var(--clay-ink)!important;border:1px solid var(--atelier-line)!important;
+ text-decoration:none;border-radius:10px;box-shadow:none
+}

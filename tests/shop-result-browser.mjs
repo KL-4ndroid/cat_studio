@@ -83,7 +83,7 @@ for(const [engine,width,height] of [['chromium',320,568],['webkit',390,844],['ch
       await page.evaluate(()=>scrollTo(0,0));
     };
     const shot=async tag=>{
-      if(process.env.CAT_SHOP_SHOTS)await page.screenshot({caret:'initial',mask:[el('.receipt dd:nth-of-type(2)')],path:resolve(process.env.CAT_SHOP_SHOTS,'result-'+engine+'-'+width+'-'+tag+'.png')});
+      if(process.env.CAT_SHOP_SHOTS)await page.screenshot({caret:'initial',mask:[el('.receipt dd:nth-of-type(2)')],maskColor:'#e4d3c9',fullPage:true,path:resolve(process.env.CAT_SHOP_SHOTS,'result-'+engine+'-'+width+'-'+tag+'.png')});
     };
     const stored=()=>page.evaluate(k=>sessionStorage.getItem(k),key);
     const update=async v=>page.evaluate(([k,v])=>sessionStorage.setItem(k,JSON.stringify(v)),[key,v]);
@@ -155,6 +155,7 @@ for(const [engine,width,height] of [['chromium',320,568],['webkit',390,844],['ch
     assert.deepEqual(await page.evaluate(()=>window.violations),[]);
     // Playwright captures inject a transient inline style in WebKit. Exercise
     // CSP before taking the first screenshot. Keep the page policy enforced.
+    await fit();await shot('expired');
     await name('重新查詢付款與進度').click();
     await name('等待 ATM 轉帳').waitFor();
     await fit();await shot('pending');

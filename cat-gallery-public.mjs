@@ -15,7 +15,7 @@ const galleryHref=(publicId)=>{
 if(clayGallery){
  document.documentElement.classList.add('cat-clay','cat-clay-public');
  const style=document.createElement('link');style.rel='stylesheet';style.href='./cat-clay.css';document.head.append(style);
- const studio='./',bar=document.querySelector('.bar'),nav=bar.querySelector('nav'),brand=bar.querySelector('.brand');
+ const studio='./',bar=document.querySelector('.bar'),nav=bar?.querySelector('nav'),brand=bar?.querySelector('.brand');
  if(brand){
   brand.href=studio;
   brand.replaceChildren(nodeForBrand('CAT LAB'),nodeForBrand('MILU BANBAN'));
@@ -29,12 +29,14 @@ if(clayGallery){
   document.querySelector('footer')?.prepend(inspiration);
  }
  for(const back of document.querySelectorAll('.back'))back.href=galleryHref();
- const narrow=matchMedia('(max-width:760px)'),menu=document.createElement('details'),summary=document.createElement('summary');
- summary.textContent='選單';menu.append(summary);bar.append(menu);
- const place=()=>{const active=document.activeElement;menu.open=false;if(narrow.matches)menu.append(nav);else menu.before(nav);if(nav.contains(active)&&narrow.matches)summary.focus();else if(nav.contains(active))active.focus();};
- narrow.addEventListener('change',place);place();
- menu.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.open){e.preventDefault();menu.open=false;summary.focus();}});
- document.addEventListener('pointerdown',e=>{if(menu.open&&!menu.contains(e.target))menu.open=false;});
+ if(nav){
+  const narrow=matchMedia('(max-width:760px)'),menu=document.createElement('details'),summary=document.createElement('summary');
+  summary.textContent='選單';menu.append(summary);bar.append(menu);
+  const place=()=>{const active=document.activeElement;menu.open=false;if(narrow.matches)menu.append(nav);else menu.before(nav);if(nav.contains(active)&&narrow.matches)summary.focus();else if(nav.contains(active))active.focus();};
+  narrow.addEventListener('change',place);place();
+  menu.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.open){e.preventDefault();menu.open=false;summary.focus();}});
+  document.addEventListener('pointerdown',e=>{if(menu.open&&!menu.contains(e.target))menu.open=false;});
+ }
 }
 
 let generation=0,controller=null,filter='all',next=null,busy=false,seen=new Set(),current=null,batchStart=null,backStack=[],pagesInBatch=0,retryMode=null,resumeNeeded=false;

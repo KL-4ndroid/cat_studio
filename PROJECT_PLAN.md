@@ -747,3 +747,7 @@ R2 candidate on fix/mob-01-02-mobile-drawing preserves width-based stage sizing,
 ## 2027-01-02 ｜ UX-03–05 ｜ B 批本機驗收
 
 原分支 A 批 0e7a7385。已接上首頁、完成頁接單狀態、查單捷徑與單一主要付款操作。下一批處理原尺寸與同側數量提示。
+
+## 2027-01-02 ｜ UX-06、07 ｜ C 批及整合驗收
+
+七項既有流程均已完成本機修改。原尺寸只重設視圖，清除花紋沿用確認及復原。單支多件顯示同側件數，價格與規格仍由既有計算處理。下一步集中 iPhone Safari 與 Android Chrome 實機確認。

@@ -1923,7 +1923,7 @@ $('drawTool').addEventListener('click',e=>{
  if(!useDrawingUpdate()){refresh42();return;}
  if(e.target.closest('[data-tool]')&&drawPointer===null)refreshDrawingHint();
 });
-btn42('v42Base',()=>{if(baseLocked())return;pushDrawUndo();delete state.unpaintedBase;state.cols[0]=drawColor;if(state.mode===1)state.cols=[drawColor,drawColor,drawColor];renderAll();});btn42('v42Random',async()=>{if(state.drawing?.length&&!await catUX.ask('試試新的靈感？','目前的手繪會被新花色取代，可透過復原找回。','給我靈感',true,'繼續畫'))return;random42();});btn42('v42Blank',async()=>{if(await catUX.ask('重新開始畫？',baseLocked()?'會恢復固定的原始底材，清除目前這隻貓咪的花紋。你可以使用復原找回上一個狀態。':'會改成純色底，清除目前這隻貓咪的花紋。你可以使用復原找回上一個狀態。','重新開始',true,'繼續畫'))blank42();});
+btn42('v42Base',()=>{if(baseLocked())return;pushDrawUndo();delete state.unpaintedBase;state.cols[0]=drawColor;if(state.mode===1)state.cols=[drawColor,drawColor,drawColor];renderAll();});btn42('v42Random',async()=>{if(state.drawing?.length&&!await catUX.ask('試試新的靈感？','目前的手繪會被新花色取代，可透過復原找回。','給我靈感',true,'繼續畫'))return;random42();});btn42('v42Blank',async()=>{if(await catUX.ask('清除'+(pair.same?'雙耳':pair.active==='left'?'左耳':'右耳')+'花紋？',baseLocked()?'會恢復原始底材。清除後可按「復原」找回花紋。':'會改成純色底。清除後可按「復原」找回花紋。','清除花紋',true,'繼續畫'))blank42();});
 for(const id of ['v42Done','v42DoneTop'])btn42(id,()=>show42('finish'));btn42('v42EditAgain',()=>show42('editor'));btn42('v42SaveQuick',save42);btn42('v42SaveFinal',()=>{const ok=save42();if(document.getElementById('c1CollectionStatus'))$('v42SaveFinal').dispatchEvent(new CustomEvent('cat-collection-result',{detail:ok}));});btn42('v42Order',()=>{const panel=$('v42OrderPanel');panel.hidden=false;if(mvpRelease){$('v42Order').setAttribute('aria-expanded','true');panel.focus({preventScroll:true});panel.scrollIntoView({block:'nearest',behavior:'auto'});}});btn42('v42OrderImage',()=>$('downloadBtn').click());btn42('v42OrderSpec',()=>$('exportDesign').click());
 
 // Preserve a recoverable draft before opening a fresh blank canvas.
@@ -3407,7 +3407,7 @@ cloudCustomer50();
 window.__catEditor={get state(){return state},get drawTool(){return drawTool},get drawColor(){return drawColor},get drawPending(){return drawPending},set drawPending(v){drawPending=v},get drawPointer(){return drawPointer},set drawPointer(v){drawPointer=v},MAX_OPS,drawPoint,appendDrawPoint,finishDraw,colorData,toast,resetDesign:()=>new42()};
 })();
 </script>
-<script src="./cat-art-fixes.js?v=5.45"></script><script src="https://unpkg.com/konva@9.3.16/konva.min.js"></script><script src="cat-konva-editor.js?v=5.45.1"></script><script>
+<script src="./cat-art-fixes.js?v=5.45"></script><script src="https://unpkg.com/konva@9.3.16/konva.min.js"></script><script src="cat-konva-editor.js?v=5.45.2"></script><script>
 /* Desktop rail normal flow (Owner 2026-12-24): brush/eraser/fill in
    the right rail under symmetry, and the save-design panel moved into
    the rail flow above the preview/collect dock (it used to be

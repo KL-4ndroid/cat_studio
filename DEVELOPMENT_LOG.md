@@ -905,3 +905,7 @@ A01–A07 使用現有 Playwright 與本機 Konva 9.3.16，node --test tests/ux-
 ## 2027-01-02 ｜ UX-03–05 ｜ B 批本機驗收
 
 B01–B08。4 組導覽與鍵盤測試及 9 組結帳、3 組收據測試通過。涵蓋 Chromium 320、390、1280 與 WebKit 390。增加讀取接單狀態的 GET 次數斷言，保留預覽零送單。會員不呈現訪客輸入區，原有關閉協助清除敏感輸入的測試移至訪客流程。收據增測 404、無效日期、單一主動作及會員保護。僅本機攔截回應，未使用綠界或真機。
+
+## 2027-01-02 ｜ UX-06、07 ｜ C 批及整合驗收
+
+C01–05 與 A、B 批合併跑 node --test tests/ux-browser.mjs tests/shop-result-browser.mjs tests/shop-checkout-browser.mjs 通過 27/27。追加省略導覽標記、雙耳合成圖模擬後，node --test --test-name-pattern=A0 tests/ux-browser.mjs 8/8。兩次重疊 7 組。Chromium 1280 縮放、平移、視圖復位及雙耳資料比對，另在 WebKit 390、Chromium 320 取消／確認清除與復原。320×568 規格漏選、左右切換、一副、1 到 5 支、改回 1 支、門市／ATM 保留及核對焦點通過。收據證據遮訂單編號，僅合成資料。未連接實際金流、變更權限、接單或解除 HOLD。
