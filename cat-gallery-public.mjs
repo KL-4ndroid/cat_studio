@@ -16,17 +16,18 @@ if(clayGallery){
  document.documentElement.classList.add('cat-clay','cat-clay-public');
  const style=document.createElement('link');style.rel='stylesheet';style.href='./cat-clay.css';document.head.append(style);
  const studio='./',bar=document.querySelector('.bar'),nav=bar.querySelector('nav'),brand=bar.querySelector('.brand');
- brand.href=studio;
- const wordmark=nodeForBrand('CAT LAB'),maker=nodeForBrand('MILU BANBAN');
- brand.replaceChildren(wordmark,maker);
+ if(brand){
+  brand.href=studio;
+  brand.replaceChildren(nodeForBrand('CAT LAB'),nodeForBrand('MILU BANBAN'));
+ }
  function nodeForBrand(text){const span=document.createElement('span');span.textContent=text;return span;}
- nav.querySelector('a[href="./"]').href=studio;
- nav.querySelector('a[href="./#my-cats"]').href=studio+'#my-cats';
- nav.querySelector('[aria-current]').href=galleryHref();
- const inspiration=document.querySelector('.b02-gallery-source a');
- inspiration.href=studio+'#b02Inspiration';inspiration.className='clay-inspiration-link';
- document.querySelector('footer').prepend(inspiration);
- document.querySelector('.detail-actions a').href=studio;
+ // Account and studio links are ordinary HTML. Optional navigation must
+ // never prevent the feed from starting.
+ const inspiration=document.querySelector('[data-gallery-inspiration]');
+ if(inspiration){
+  inspiration.href=studio+'#b02Inspiration';inspiration.className='clay-inspiration-link';
+  document.querySelector('footer')?.prepend(inspiration);
+ }
  for(const back of document.querySelectorAll('.back'))back.href=galleryHref();
  const narrow=matchMedia('(max-width:760px)'),menu=document.createElement('details'),summary=document.createElement('summary');
  summary.textContent='選單';menu.append(summary);bar.append(menu);
@@ -45,7 +46,7 @@ function valid(v,detail=false){
  return typeof v.designImage==='string'&&new RegExp('^/api/gallery\\?action=design-image&id='+v.publicId+'&revision=[1-9][0-9]{0,9}$').test(v.designImage);
 }
 // Same-origin cookies are needed by protected Vercel Preview; the API still accepts anonymous public GETs. Never attach Studio tokens or management credentials.
-async function request(action,params,signal){const q=new URLSearchParams({action,...params});const r=await fetch('/api/gallery?'+q,{cache:'no-store',credentials:'same-origin',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.any([signal,AbortSignal.timeout(15000)])});if(!r.ok)throw Object.assign(Error('unavailable'),{status:r.status});return r.json();}
+async function request(action,params,signal){const q=new URLSearchParams({action,...params});const r=await fetch('/api/gallery?'+q,{cache:'no-store',credentials:'same-origin',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.any([signal,AbortSignal.timeout(8000)])});if(!r.ok)throw Object.assign(Error('unavailable'),{status:r.status});return r.json();}
 function clear(){resetImageQueue();batchEnabled=false;document.title='CAT GALLERY｜貓咪故事藝廊';$('cgManage').hidden=true;controller?.abort();controller=new AbortController();generation++;busy=false;next=null;seen=new Set();current=null;batchStart=null;backStack=[];pagesInBatch=0;retryMode=null;$('cgPrevBatch').hidden=true;$('cgBatchNote').textContent='';$('cgGrid').replaceChildren();$('cgImage').removeAttribute('src');$('cgImage').alt='';$('cgImage').hidden=false;$('cgDetail').querySelector('.image-unavailable')?.remove();$('cgDetail').hidden=true;$('cgFeed').hidden=true;$('cgLoading').hidden=true;$('cgMore').hidden=true;$('cgRetry').hidden=true;$('cgReturn').hidden=true;$('cgLink').hidden=true;$('cgLink').value='';$('cgRemixEntry').hidden=true;$('cgRemix').removeAttribute('href');for(const k of ['cgTitle','cgAuthor','cgStory'])$(k).textContent='';return {g:generation,signal:controller.signal};}
 // ECO: viewport-driven, at most one batch in flight, at most 4/6 targets.
 let batchEnabled=false,imageEpoch=0,imageObserver=null,imageTimer=null,imageController=new AbortController(),imageBusy=false;
@@ -148,11 +149,11 @@ async function load(){
   const v=boot.result;if(v===null)throw Object.assign(Error('not_found'),{status:404});if(!valid(v,true)||v.publicId!==id)throw Error('invalid detail');
   current=v;if(c?.remix===true&&v.remixAllowed===true){try{const t=targetFromImage(v.publicId,v.designImage),url=new URL('./',location.href);url.searchParams.set('release','mvp');url.searchParams.set('remix',t.publicId);url.searchParams.set('revision',String(t.revision));$('cgRemix').href=url.href;$('cgRemixEntry').hidden=false;}catch{}}$('cgTitle').textContent=v.title;$('cgAuthor').textContent=v.displayName;$('cgStory').textContent=v.story||'（創作者沒有留下文字故事。）';$('cgTag').hidden=!v.featured;
   const img=$('cgImage');img.setAttribute('fetchpriority','high');img.alt=v.title+'的雙耳設計圖';img.onerror=()=>{if(g===generation)imageError(img,img.parentElement);};img.src=v.designImage;$('cgIntro').hidden=true;$('cgDetail').hidden=false;say('');document.title=v.title+'｜CAT GALLERY';
- }catch(e){if(g!==generation)return;clear();say(e.status===404?'這件作品目前未公開或已撤回。':e.status===401||e.status===403?'目前無法連線至藝廊，請重新整理或稍後再試。':'暫時無法讀取藝廊，請再試一次。');$('cgRetry').hidden=e.status===404;$('cgReturn').hidden=e.status!==404;}
+ }catch(e){if(g!==generation)return;clear();say(e.name==='TimeoutError'?'讀取時間較久，請重新整理，或先看看品牌實體花色靈感。':e.status===404?'這件作品目前未公開或已撤回。':e.status===401||e.status===403?'目前無法連線至藝廊，請重新整理或稍後再試。':'暫時無法讀取藝廊，請再試一次。');$('cgRetry').hidden=e.status===404;$('cgReturn').hidden=e.status!==404;}
 }
 function choose(f){if(id||f===filter&&$('cgFeed').hidden===false)return;filter=f;void load();}
 $('cgAll').onclick=()=>choose('all');$('cgFeatured').onclick=()=>choose('featured');$('cgMore').onclick=()=>{if(next&&!busy&&controller)void page(generation,controller.signal,pagesInBatch>=PAGES_PER_BATCH?'next':'append');};$('cgPrevBatch').onclick=()=>{if(!busy&&controller&&backStack.length)void page(generation,controller.signal,'previous');};$('cgRetry').onclick=()=>{if(busy)return;if(retryMode&&controller)void page(generation,controller.signal,retryMode);else void load();};
-$('cgShare').onclick=async()=>{if(!current)return;const url=new URL('./gallery.html',location.href);url.searchParams.set('id',current.publicId);try{await navigator.clipboard.writeText(url.href);say('已複製公開作品連結。');}catch{$('cgLink').value=url.href;$('cgLink').hidden=false;$('cgLink').focus();$('cgLink').select();say('請複製此公開作品連結。');}};
+$('cgShare').onclick=async()=>{if(!current)return;const g=generation,url=new URL('./gallery.html',location.href);url.searchParams.set('id',current.publicId);try{await navigator.clipboard.writeText(url.href);if(g!==generation)return;say('已複製公開作品連結。');}catch{if(g!==generation)return;$('cgLink').value=url.href;$('cgLink').hidden=false;$('cgLink').focus();$('cgLink').select();say('請複製此公開作品連結。');}};
 // Clear public content while hidden as before. Coalesce pageshow + visibilitychange
 // into a single fresh bootstrap; never display a withdrawn cached listing.
 function suspend(){if(resumeNeeded)return;resumeNeeded=true;clear();say('返回時重新確認作品狀態。');}

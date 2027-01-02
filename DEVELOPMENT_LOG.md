@@ -897,3 +897,7 @@ PR #71 基準 44b4671。五個首頁檔案、兩個 CMS 入口及結帳入口分
 79b798a4 的外部測試已完成兩筆信用卡情境與一筆 ATM 取號，工作室已核對。這一批前端保留明細，會員已付款僅一個主按鈕，協助區預設收合。修正 WebKit 取消清除後的焦點回復。本機 node --test tests/shop-result-browser.mjs 通過 3/3。付款判斷、查詢權限及資料層不變。
 
 [22ac3be1 的 shop-flow](https://github.com/KL-4ndroid/cat_studio/actions/runs/53195592730/job/164730736664) 21/21 通過。實測 owner 補查尚未付款時清單消失。在 Chromium 320 重現後，修正未付款的回應處理，保留既有清單與分頁，不新增遠端請求。其餘錯誤仍清除資料。
+
+## 2027-01-02 ｜ UX-01、02 ｜ A 批本機驗收
+
+A01–A07 使用現有 Playwright 與本機 Konva 9.3.16，node --test tests/ux-browser.mjs 7/7。Chromium 1280×720 取消、復原、儲存失敗重試、保留改名前原件、切換模擬會員及返回。Chromium 320、1280 與 WebKit 390 模擬藝廊初載、空清單、分享和撤回，另在 320 測 8 秒逾時及遲到回應。舊 CI 01 初始導覽錯誤已在隔離測試修正，未複跑 Linux CI 與舊 WebKit CMS。其餘 11 項未改判，無真機或雲端操作。
