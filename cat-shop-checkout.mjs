@@ -1,3 +1,4 @@
+import { positive, validCommerce, readShopCapabilities } from './cat-shop-capabilities.mjs';
 import { CMS_DEFAULTS } from './cat-cms-core.mjs';
 
 const $ = selector => document.querySelector(selector);
@@ -19,18 +20,13 @@ const real = () => mode === 'production';
 const preview = () => mode === null;
 const shipping = () => commerce.shippingFee ? currency(commerce.shippingFee) : '免運';
 const designName = () => String(snapshot.design.title || '').trim().slice(0, 40);
-const positive = n => Number.isSafeInteger(n) && n > 0;
-const validCommerce = c => positive(c?.singlePrice) && positive(c.pairPrice)
-  && Number.isSafeInteger(c.shippingFee) && c.shippingFee >= 0
-  && Number.isSafeInteger(c.dispatchMin) && c.dispatchMin >= 0
-  && Number.isSafeInteger(c.dispatchMax) && c.dispatchMax >= c.dispatchMin;
 
 async function request(op, body) {
   if (body && preview()) throw Error('pay_disabled');
   const r = await fetch('/api/checkout?op=' + op, {
     ...(body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
     credentials: 'same-origin', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer',
-    signal: AbortSignal.timeout(op === 'capabilities' ? 6000 : 26000),
+    signal: AbortSignal.timeout(26000),
   });
   const result = await r.json();
   if (!r.ok) throw Object.assign(Error(result?.error || 'unavailable'), { status: r.status });
@@ -60,12 +56,8 @@ async function loadDesign() {
 }
 
 async function capabilities() {
-  const c = await request('capabilities').catch(() => null);
-  if (c?.open === true && ['stage', 'production'].includes(c.mode) && location.protocol === 'https:'
-      && validCommerce(c.commerce) && positive(c.revision) && typeof c.member === 'boolean'
-      && (c.mode !== 'stage' || c.member)
-      && (!c.member || (typeof c.memberBinding === 'string' && c.memberBinding))) return c;
-  return null;
+  const c = await readShopCapabilities();
+  return c?.open ? c : null;
 }
 
 async function previewCommerce() {
@@ -145,6 +137,10 @@ function refresh() {
   $('#minus').disabled = qty <= 1;
   $('#plus').disabled = qty >= 5;
   $('#count').textContent = String(qty);
+  const countLabel = ['', '一', '兩', '三', '四', '五'][qty];
+  $('#quantityHint').textContent = spec === 'single' && qty > 1
+    ? (side ? ear + ' × ' + qty + '，' + countLabel + '支都是' + ear : '請選耳別，' + countLabel + '支將製作同一側')
+    : '';
   $('#desc').textContent = (page === 1 ? (spec === 'single' ? (side ? ear : '請選左右耳') : '左右耳一副') : parts)
     + (snapshot.pearls ? ' · 搭配珍珠' : ' · 無珍珠');
   $('#singlePrice').textContent = currency(commerce.singlePrice);
@@ -178,6 +174,7 @@ function show(n) {
   $('#back').textContent = n === 1 || n === 4 ? '‹ 回畫室' : '‹ 上一步';
   $('#edit').hidden = n === 1 || n === 4;
   $('footer').hidden = n === 4;
+  $('#orderLookup').textContent = n === 4 ? '查詢其他訂單' : '查詢訂單';
   $('ol').hidden = n === 4;
   $('h1').textContent = titles[n - 1];
   $('#agree').checked = false;
@@ -559,7 +556,7 @@ $('#next').onclick = next;
 $('#status').onclick = () => {
   if (!preview() || page !== 4) return;
   $('h1').textContent = '預覽 · 付款已確認';
-  $('#resultText').textContent = '正式訂單在付款確認後，由工作室核對規格，再通知製作進度。這次僅供預覽。';
+  $('#resultText').textContent = '正式訂單在付款確認後，由工作室核對規格，再通知製作進度。這次沒有收款或建立訂單。';
   $('#status').hidden = true;
   $('h1').focus();
 };

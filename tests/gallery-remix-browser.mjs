@@ -1,3 +1,4 @@
+import {mockGalleryCms} from './gallery-cms-fixture.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {createRequire} from 'node:module';
@@ -8,6 +9,7 @@ const {chromium,webkit}=createRequire(import.meta.url)(process.env.RUNNER_TEMP+'
 const engine=process.env.CAT_BROWSER||'chromium',browser=await(engine==='webkit'?webkit:chromium).launch(engine==='webkit'?{headless:true}:{headless:true,executablePath:execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim()});
 const root='http://127.0.0.1:8765/',id='e81c0231-156a-4b29-baa2-100000000001',req='e81c0231-156a-4b29-baa2-100000000002',now='2026-12-08T00:00:00.000Z';
 const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,acceptDownloads:true}),p=await ctx.newPage(),errors=[],calls=[];
+await mockGalleryCms(p);
 p.on('pageerror',e=>errors.push(e.message));
 const PAIR='mb-cat-v4-pair',SAVED='mb-cat-v4-saved',PRIOR='mb-cat-v43-previous-draft';
 const read=()=>p.evaluate(([a,b,c])=>({pair:localStorage.getItem(a),saved:localStorage.getItem(b),prior:localStorage.getItem(c)}),[PAIR,SAVED,PRIOR]);

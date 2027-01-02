@@ -52,7 +52,7 @@ async function scene(t, engine, width, height, mode = null) {
     if (shots) {
       await mkdir(shots, { recursive:true });
       await p.waitForTimeout(250); // allow native touch highlight to fade before the evidence capture
-      await p.screenshot({path:resolve(shots, [engine, width, mode || 'preview',label].join('-') + '.png')});
+      await p.screenshot({mask:[p.locator('#contact:visible')],path:resolve(shots, [engine, width, mode || 'preview',label].join('-') + '.png')});
     }
   };
   const press = s => click(p, s);
@@ -207,12 +207,21 @@ for (const [engine,width,height] of [
     await press('#agree');
     await press('#next');
     assert.match(await p.locator('h1').innerText(),/等待轉帳/);
+    assert.match(await p.innerText('#resultText'),/沒有收款或建立訂單/);
+    assert.equal(await p.innerText('#orderLookup'),'查詢其他訂單');
+    await log('05-atm',false);
+    await press('#status');
+    assert.match(await p.innerText('#resultText'),/沒有收款或建立訂單/);
+    assert.equal(await p.evaluate(k=>sessionStorage.getItem(k),receipt),null);
+    assert.equal(state.payment.length+state.submitted.length,0);
+    await log('06-atm-confirmed',false);
     await press('#back');
     await p.locator('#drawSvg').waitFor();
     await press(done);
     assert.equal(await p.locator('#catCatNameInput').inputValue(),'栗子');
     assert(await p.evaluate(()=>JSON.parse(localStorage.getItem('mb-cat-v4-pair')).left.drawing.length > 0));
-    assert.deepEqual(state.calls,['capabilities']);
+    // Independent GETs on landing, checkout and return to the studio.
+    assert.deepEqual(state.calls,['capabilities','capabilities','capabilities']);
     assert.deepEqual(state.errors,[]);
   });
 }
@@ -349,7 +358,7 @@ test('shop · incomplete stage identity stays in local preview', async t=>{
   await press('#agree');
   await press('#next');
   assert.match(await p.locator('h1').innerText(),/預覽/);
-  assert.deepEqual(state.calls,['capabilities']);
+  assert.deepEqual(state.calls,['capabilities','capabilities']);
   assert.equal(state.submitted.length,0);
   assert.equal(state.payment.length,0);
   assert.deepEqual(state.errors,[]);

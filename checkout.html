@@ -60,7 +60,9 @@
             </div>
           </fieldset>
           <div class="line">
-            <span class="heading" id="ql">數量</span>
+            <div><span class="heading" id="ql">數量</span>
+              <span id="quantityHint" role="status"></span>
+            </div>
             <div class="count" role="group" aria-labelledby="ql">
               <button id="minus" aria-label="減少數量">−</button>
               <output id="count" aria-live="polite">1</output>
@@ -137,7 +139,7 @@
   </div>
   <div class="help">
     <a class="detail" href="https://www.instagram.com/wapiti.earring/" target="_blank" rel="noopener noreferrer">私訊工作室洽詢訂製 ↗</a>
-    <a class="detail" href="./order-result.html">查詢訂單</a>
+    <a class="detail" id="orderLookup" href="./order-result.html">查詢訂單</a>
     <a class="detail" href="./">回首頁</a>
   </div>
 </main>

@@ -866,3 +866,19 @@ Owner 已同意 A，使用官方測試帳號。分支 Preview 5af8b8a0 已受控
 此節更新前述必須先登入指定買家的狀態。Owner 核准暫時以本人測試後，79b798a4 已有 3 筆受控 Stage 訂單。白名單與固定 Preview 已恢復原指定會員。不要重送、擅自補標付款或重加 owner。工作室仍可查單。完成頁已依付款狀態簡化，驗收範圍見 docs/cat-pay/SHOP-ACCEPTANCE.md。
 
 工作室已對逾期信用卡原單執行一次綠界補查，付款仍未確認。遇到 not_paid 時保留原清單並清除展開的聯絡資料，無須重送補查。外部結果已留證，清單保留以本機隔離測試驗證。
+
+## 2027-01-02 ｜ UX-01、02 ｜ A 批本機驗收
+
+基準 main 4efba039 與 feature/checkout-fulfilment c976e9d7 同樹。愛心開啟站內個人收藏。離開視窗預設留在畫室，明確選擇裝置收藏才會寫入本機。公開藝廊獨立取得資料。無 PR、推送或部署。
+
+## 2027-01-02 ｜ UX-03–05 ｜ B 批本機驗收
+
+cat-shop-capabilities.mjs 共用原有唯讀接單條件，首頁只使用模式，結帳時獨立重讀。狀態不明仍可預覽。收據保留原始訂單、查詢權限及清除確認。訪客查詢入口位於手機選單與桌面帳號旁。未更動 API、旗標、白名單或寄信。
+
+## 2027-01-02 ｜ UX-06、07 ｜ C 批及整合驗收
+
+承接 A 批 0e7a7385、B 批 019b98fe。測試入口為 tests/ux-browser.mjs、tests/shop-checkout-browser.mjs、tests/shop-result-browser.mjs。設定 CAT_PLAYWRIGHT_PATH 及 CAT_KONVA_PATH 指向現有 Playwright 與本機 Konva 9.3.16。無本機 Konva 時 C01–02 不執行。本輪有提供，未跳過。只在原分支提交，無遠端 PR、CI 或發布。舊 CI 01–12 原紀錄保留，曾通過的 calibration 未改判。
+
+## 2027-01-02 ｜ UX-01～07 ｜ PR #72 發布驗證
+
+原分支 f450adcf 隔離瀏覽器 28/28 通過。藝廊 Linux CI 53311509720 已能載入，Chromium 停在舊淺桃色斷言，WebKit 缺本機 CMS。依 71dc6ed7 精確檢查梅色、文字色及切換狀態，隔離公開 CMS 讀取。編輯器先提供既有介面再啟動，恢復原算圖測試的唯一定位，保留所有算圖與安全斷言。以 PR 最新檢查和正式部署 SHA 核對發布，真機另驗。無正式交易、設定或 HOLD 變動。

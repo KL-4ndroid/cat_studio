@@ -1,6 +1,7 @@
 // Candidate trusted rendering worker: local checkout only, synthetic/official recipes only in CI.
 // Never execute guest-provided markup or open a guest-supplied URL.
 import fs from 'node:fs/promises';
+import {mockGalleryCms} from './tests/gallery-cms-fixture.mjs';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {execFileSync} from 'node:child_process';
@@ -27,6 +28,7 @@ try{
   if(url.pathname==='/')return route.fulfill({contentType:'text/html; charset=utf-8',body:html});
   return route.continue();
  });
+ await mockGalleryCms(page);
  await page.goto(root+'/?release=mvp');await page.waitForFunction(()=>!!window.__galleryRenderFixture);
  const before=await page.evaluate(()=>({design:window.__galleryRenderFixture.snapshot(),storage:Object.fromEntries(Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)]))}));
  const base=validateDesign(before.design).snapshot,report=[];

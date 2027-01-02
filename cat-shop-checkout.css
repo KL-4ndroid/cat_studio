@@ -35,6 +35,8 @@ input{margin:0;width:18px;height:18px;flex:none}
 .line,.count,footer,.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .line{border-top:1px solid var(--line);padding:8px 0}
 .line .heading{margin:0}
+#quantityHint:not(:empty){display:block;color:var(--wine);font-size:14px;line-height:1.55;font-weight:600}
+.count{flex:none}
 .count{border:1px solid var(--line);border-radius:23px;font:600 17px/1.2 Georgia,serif}
 .count button{font:20px system-ui;width:44px}
 .count output{min-width:16px;text-align:center}

@@ -76,9 +76,14 @@ for(const [engine,width,height] of [['chromium',320,568],['webkit',390,844],['ch
     const el=s=>page.locator(s);
     const name=n=>page.getByText(n,{exact:true});
     const result=el('#result');
-    const fit=async()=>assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    const fit=async()=>{
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+      await page.evaluate(()=>scrollTo(0,document.documentElement.scrollHeight));
+      assert(await el('main .primary:visible').count()<=1);
+      await page.evaluate(()=>scrollTo(0,0));
+    };
     const shot=async tag=>{
-      if(process.env.CAT_SHOP_SHOTS)await page.screenshot({caret:'initial',path:resolve(process.env.CAT_SHOP_SHOTS,'result-'+engine+'-'+width+'-'+tag+'.png')});
+      if(process.env.CAT_SHOP_SHOTS)await page.screenshot({caret:'initial',mask:[el('.receipt dd:nth-of-type(2)')],maskColor:'#e4d3c9',fullPage:true,path:resolve(process.env.CAT_SHOP_SHOTS,'result-'+engine+'-'+width+'-'+tag+'.png')});
     };
     const stored=()=>page.evaluate(k=>sessionStorage.getItem(k),key);
     const update=async v=>page.evaluate(([k,v])=>sessionStorage.setItem(k,JSON.stringify(v)),[key,v]);
@@ -90,6 +95,15 @@ for(const [engine,width,height] of [['chromium',320,568],['webkit',390,844],['ch
     await el('#recover button').click();
     assert.match(await el('#status').textContent(),/格式不正確/);
     assert.equal(requests.length,0);
+    status=404;
+    await el('#code').fill(secret);
+    await el('#recover button').click();
+    await page.getByText(/尚未查到訂單/).waitFor();
+    assert.equal(await result.textContent(),'');
+    assert.equal(await el('#code').inputValue(),'');
+    assert(!eqSecret(await page.content()));
+    status=200;
+    await el('#restore summary').click();
     await el('#code').fill(secret);
     await el('#recover button').click();
     await name('等待付款確認').waitFor();
@@ -104,7 +118,9 @@ for(const [engine,width,height] of [['chromium',320,568],['webkit',390,844],['ch
     await page.reload();
     await name('尚未前往綠界？回到原訂單').waitFor();
     assert.equal(await el('#result a').getAttribute('href'),'./checkout.html');
-    assert.equal(requests.filter(x=>x==='status').length,2);
+    assert.deepEqual(await el('main .primary:visible').allTextContents(),['重新查詢付款與進度']);
+    assert(await page.getByText(/關閉分頁前，請先保存訪客查詢碼/).isVisible());
+    assert.equal(requests.filter(x=>x==='status').length,3);
     await name('保存訪客查詢碼').click();
     const code=el('#result input');
     await code.waitFor();
@@ -113,6 +129,11 @@ for(const [engine,width,height] of [['chromium',320,568],['webkit',390,844],['ch
     assert((await code.inputValue())===secret);
     await name('保存訪客查詢碼').click();
     await page.waitForFunction(()=>document.querySelector('#result input').value==='');
+    current={...fixture,atm:{...atm,expires:'2099/02/31'}};
+    await name('重新查詢付款與進度').click();
+    await name('等待付款確認').waitFor();
+    assert.equal(await name('查看 ATM 轉帳資料').count(),0);
+    assert(!(await result.textContent()).includes(atm.account));
     current={...fixture,catName:'栗子',atm};
     await name('重新查詢付款與進度').click();
     await name('等待 ATM 轉帳').waitFor();
@@ -124,6 +145,7 @@ for(const [engine,width,height] of [['chromium',320,568],['webkit',390,844],['ch
     current={...current,atm:{...atm,expires:'2001/01/01'}};
     await name('重新查詢付款與進度').click();
     await name('轉帳期限已過').waitFor();
+    assert.equal(await el('main .primary:visible').count(),1);
     assert(await el('#issue').isVisible());
     assert(await name('重新查詢付款與進度').isVisible());
     assert.equal(await el('nav.links a[target="_blank"]').getAttribute('href'),'https://www.instagram.com/wapiti.earring/');
@@ -133,9 +155,12 @@ for(const [engine,width,height] of [['chromium',320,568],['webkit',390,844],['ch
     assert.deepEqual(await page.evaluate(()=>window.violations),[]);
     // Playwright captures inject a transient inline style in WebKit. Exercise
     // CSP before taking the first screenshot. Keep the page policy enforced.
+    await fit();await shot('expired');
     await name('重新查詢付款與進度').click();
     await name('等待 ATM 轉帳').waitFor();
-    await shot('pending');
+    await fit();await shot('pending');
+    assert.match(await result.innerText(),/2099\/01\/04/);
+    assert.equal(await el('main .primary:visible').count(),1);
     await name('查看 ATM 轉帳資料').click();
     await name(atm.account).waitFor();
     await page.evaluate(()=>window.dispatchEvent(new Event('pagehide')));
@@ -165,6 +190,7 @@ for(const [engine,width,height] of [['chromium',320,568],['webkit',390,844],['ch
     await el('#current').click();
     await name('付款已確認').waitFor();
     await name('付款確認時間').waitFor();
+    assert.match(await result.innerText(),/等待工作室確認接單/);
     assert.equal(await name('保存訪客查詢碼').count(),0);
     assert.equal(await result.locator('a').count(),0);
     assert.deepEqual(await el('main button:visible').allTextContents(),['查看會員訂單','繼續創作','訂單協助']);
@@ -181,12 +207,7 @@ for(const [engine,width,height] of [['chromium',320,568],['webkit',390,844],['ch
     assert(await el('#refresh').isVisible());
     assert(await el('.links a[target="_blank"]').isVisible());
     for (const id of ['issue','home','login','code']) assert(!await el('#'+id).isVisible());
-    await el('#restore summary').click();
-    await el('#code').fill('partial');
-    await el('#help').click();
-    assert.equal(await el('#code').inputValue(),'');
-    await el('#help').click();
-    assert(!await el('#code').isVisible());
+    assert(!await el('#restore').isVisible());
     await el('#refresh').click();
     await name('付款已確認').waitFor();
     assert(!await el('#options').isVisible());
@@ -211,7 +232,16 @@ for(const [engine,width,height] of [['chromium',320,568],['webkit',390,844],['ch
     current={...current,member:false};
     await page.reload();
     await name('保存訪客查詢碼').waitFor();
+    await fit();
     assert(!await el('#member').isVisible());
+    await el('#help').click();
+    await el('#restore summary').click();
+    await el('#code').fill('partial');
+    await el('#help').click();
+    assert.equal(await el('#code').inputValue(),'');
+    await el('#help').click();
+    assert(!await el('#code').isVisible());
+    await el('#help').click();
     await el('#continue').click();
     assert.match(await el('#forgetHint').textContent(),/保存訪客查詢碼/);
     assert.equal(await el('#clear').textContent(),'清除紀錄並繼續創作');
@@ -229,6 +259,7 @@ for(const [engine,width,height] of [['chromium',320,568],['webkit',390,844],['ch
     await el('#accMember a[href="./order-result.html#member"]').click();
     await page.waitForURL(origin+'/order-result.html#member');
     await el('.member-order').waitFor();
+    assert(!await el('#restore').isVisible());
     await fit();
     await name('較早的訂單').click();
     await name('目前沒有其他訂單。').waitFor();
@@ -253,6 +284,7 @@ for(const [engine,width,height] of [['chromium',320,568],['webkit',390,844],['ch
     status=200;
     await el('#member').click();
     await el('.member-order').waitFor();
+    assert(!await el('#restore').isVisible());
     block=true;
     await Promise.all([page.waitForRequest(/member-detail/),el('.member-order').click()]);
     await page.evaluate(()=>window.dispatchEvent(new Event('pagehide')));

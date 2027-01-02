@@ -5,7 +5,7 @@ const $ = id => document.getElementById(id);
 const modeNames = {production:'正式訂單',stage:'測試訂單 · 不收款、不製作'};
 const stateNames = {
   awaiting_payment: ['等待付款確認','若你已付款，請勿重複付款。請稍後重新查詢原訂單。'],
-  pending_confirm: ['付款已確認','工作室已收到你的訂單。確認作品與規格後，才會開始製作。'],
+  pending_confirm: ['付款已確認','已收到款項，正等待工作室確認接單。核對作品與規格後才會開始製作。'],
   making: ['製作中','工作室正在製作你的耳環。'],
   completed: ['製作完成','你的耳環已完成，正在準備出貨。'],
   shipped: ['已出貨','請留意取貨通知，依通知前往指定門市。'],
@@ -86,6 +86,8 @@ function reset() {
   $('code').value = '';
   $('result').replaceChildren();
   $('restore').open = false;
+  $('restore').hidden = false;
+  $('recover').querySelector('button').classList.add('primary');
   $('options').hidden = false;
   $('help').setAttribute('aria-expanded','false');
   $('next').hidden = $('continue').hidden = $('refresh').hidden = true;
@@ -164,6 +166,12 @@ function saveCode(v) {
   }), reveal, hint);
   return group;
 }
+function validDeadline(value) {
+  if (typeof value !== 'string' || !/^\d{4}([/-])\d{2}\1\d{2}$/.test(value)) return false;
+  const ymd = value.replaceAll('/','-');
+  const date = new Date(ymd + 'T00:00:00Z');
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0,10) === ymd;
+}
 function expired(ymd) {
   const today = new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   return String(ymd).replaceAll('/','-') < today;
@@ -175,8 +183,10 @@ function showOrder(value, {v, tradeNo, mode, current}) {
   const atm = pending && o.payment === 'ATM' ? o.atm : null;
   const article = node('article',undefined,'receipt');
   const [heading,body] = stateNames[o.status];
-  const validAtm = atm && /^\d{3}$/.test(atm.bank) && /^\d{1,16}$/.test(atm.account) && /^\d{4}([/-])\d{2}\1\d{2}$/.test(atm.expires);
-  const overdue = validAtm && expired(atm.expires);
+  const dated = atm && validDeadline(atm.expires);
+  const validAtm = dated && typeof atm.bank === 'string' && /^\d{3}$/.test(atm.bank)
+    && typeof atm.account === 'string' && /^\d{1,16}$/.test(atm.account);
+  const overdue = dated && expired(atm.expires);
   const title = node('h2', (stage ? '測試 · ' : '') + (overdue ? '轉帳期限已過' : validAtm ? '等待 ATM 轉帳' : heading));
   title.tabIndex = -1;
   article.append(node('b',modeNames[o.mode],'mode'), title);
@@ -198,25 +208,37 @@ function showOrder(value, {v, tradeNo, mode, current}) {
   if (validAtm && !stage && !overdue) {
     const bank = node('details');
     const data = node('div');
+    article.append(node('p','繳款期限至 ' + atm.expires + '（台灣時間）','note'));
     bank.append(node('summary','查看 ATM 轉帳資料'), data,
       node('p','請先核對付款期限與金額。逾期請聯絡工作室，勿再次轉帳。','note'));
     bank.ontoggle = () => {
       data.replaceChildren();
-      if (bank.open && bank.isConnected && !document.hidden)
-        data.append(rows([['銀行代碼',atm.bank],['轉帳帳號',atm.account],['繳款期限',atm.expires]]));
+      if (!bank.open || !bank.isConnected || document.hidden) return;
+      if (expired(atm.expires)) {
+        bank.replaceWith(node('p','轉帳期限已過，請勿轉帳。請重新查詢原訂單。'));
+        return;
+      }
+      data.append(rows([['銀行代碼',atm.bank],['轉帳帳號',atm.account]]));
     };
     article.append(bank);
   }
-  if (v && o.member === false) article.append(saveCode(v));
+  if (v && o.member === false) {
+    article.append(node('p','關閉分頁前，請先保存訪客查詢碼，日後查單會用到。請勿傳送給他人。','note'), saveCode(v));
+  }
   else if (pending && v && o.member === true) article.append(node('p','日後可登入下單時使用的帳號，在會員訂單查看進度。','note'));
   const saved = receipt();
   const same = current && saved && codeOf(saved) === codeOf(v) && saved.tradeNo === v.tradeNo;
   if (same && pending && !v.tradeNo && !atm) {
-    const resume = node('a','尚未前往綠界？回到原訂單','primary');
+    const resume = node('a','尚未前往綠界？回到原訂單','resume');
     resume.href = './checkout.html';
     article.append(resume);
   }
   const refresh = () => v ? lookup(v,current) : memberOrder(o);
+  $('recover').querySelector('button').classList.remove('primary');
+  if (o.member === true || !v) {
+    $('restore').hidden = true;
+    $('login').hidden = true;
+  }
   if (pending) {
     article.append(button('重新查詢付款與進度', refresh, 'primary'));
   } else {
@@ -225,7 +247,6 @@ function showOrder(value, {v, tradeNo, mode, current}) {
     $('next').hidden = $('refresh').hidden = false;
     $('refresh').onclick = refresh;
     $('issue').hidden = true;
-    $('login').hidden = o.member === true;
     $('home').hidden = !!same;
     setHelp(false);
     if (same) {
@@ -266,6 +287,7 @@ function memberList(before, mode) {
     }
     if (!result.orders.length) $('result').append(node('p','目前沒有其他訂單。'));
     if (result.nextBefore) $('result').append(button('較早的訂單',()=>memberList(result.nextBefore,result.mode)));
+    $('restore').hidden = $('login').hidden = true;
     $('member').textContent = before ? '返回最新訂單' : '重新查詢會員訂單';
     title.focus();
   });

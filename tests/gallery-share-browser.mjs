@@ -1,3 +1,4 @@
+import {mockGalleryCms} from './gallery-cms-fixture.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {createRequire} from 'node:module';
@@ -8,6 +9,7 @@ await fs.mkdir('gallery-ui-results',{recursive:true});
 try{
  for(const theme of ['classic','cozy'])for(const enabled of [false,true]){
  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true}),p=await ctx.newPage(),errors=[],posts=[];
+ await mockGalleryCms(p);
  p.on('pageerror',e=>errors.push(e.message));
  await p.route('**/api/account?**',r=>r.fulfill({json:{enabled:false,signup:false,claim:false}}));
  await p.route('**/api/studio?**',r=>r.fulfill({status:503,json:{error:'isolated'}}));
